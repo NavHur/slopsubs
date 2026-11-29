@@ -26,15 +26,8 @@ import {
 	updateFocus,
 } from "./focusState";
 
-export type {
-	ModelEmphasis,
-	RestingEmphasis,
-	SeriesEmphasis,
-	ShownDetails,
-} from "./emphasis";
-
 /** What a part spreads on a point's or model's button so it can be singled out. */
-export type TargetHandlers = {
+type TargetHandlers = {
 	onMouseEnter: () => void;
 	onMouseLeave: () => void;
 	onFocus: (event: ReactFocusEvent) => void;
@@ -45,7 +38,7 @@ export type TargetHandlers = {
 
 /** A model's label also ends its previews when it unmounts, since it then
  * never sends mouseleave or blur. */
-export type ModelTargetHandlers = TargetHandlers & {
+type ModelTargetHandlers = TargetHandlers & {
 	ref: (element: Element | null) => () => void;
 };
 

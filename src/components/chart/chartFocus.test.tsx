@@ -251,6 +251,18 @@ describe("useChartFocus, points", () => {
 		expect(chart.focus().details).toBeNull();
 	});
 
+	it("forgets a point's pin, hover and focus together when it leaves the chart", () => {
+		const chart = mount(points);
+		chart.act((f) => f.pointTarget(atOpus).onClick());
+		chart.act((f) => f.pointTarget(atOpus).onMouseEnter());
+		chart.act((f) => f.pointTarget(atOpus).onFocus(keyboard));
+		expect(chart.focus().details?.point).toBe(atOpus);
+		chart.replot([atHaiku, atGpt]);
+		expect(chart.focus().details).toBeNull();
+		chart.replot(points);
+		expect(chart.focus().details).toBeNull();
+	});
+
 	it("keeps only a resting frontier's points lit while nothing is singled out", () => {
 		const resting = { lit: new Set([atOpus]), models: [opus] };
 		const chart = mount(points, resting);
@@ -290,6 +302,20 @@ describe("useChartFocus, Escape", () => {
 		escape();
 		expect(pinnedModels(chart.focus(), all)).toEqual([]);
 		expect(litTags(chart.focus(), all)).toEqual(all);
+	});
+
+	it("leaves open details and model pins alone for any other key", () => {
+		const chart = mount(points);
+		chart.act((f) => f.toggleModel(opus));
+		chart.act((f) => f.pointTarget(atGpt).onClick());
+		fireEvent.keyDown(window, { key: "a" });
+		expect(chart.focus().details?.point).toBe(atGpt);
+		expect(pinnedModels(chart.focus(), all)).toEqual([opus]);
+		escape();
+		expect(chart.focus().details).toBeNull();
+		expect(pinnedModels(chart.focus(), all)).toEqual([opus]);
+		escape();
+		expect(pinnedModels(chart.focus(), all)).toEqual([]);
 	});
 
 	it("leaves Escape alone while a sheet makes the chart inert", () => {

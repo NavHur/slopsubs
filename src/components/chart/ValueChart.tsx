@@ -5,7 +5,7 @@ import type { BenchmarkView } from "#/lib/benchmarks";
 import { paretoFrontier, spreadLabels } from "#/lib/chart";
 import { nothingToPlot } from "#/lib/emptyChart";
 import { familyColor } from "#/lib/families";
-import { type RestingEmphasis, useChartFocus } from "./chartFocus";
+import { useChartFocus } from "./chartFocus";
 import {
 	Axes,
 	ModelLegend,
@@ -14,6 +14,7 @@ import {
 	SeriesLine,
 } from "./ChartParts";
 import { Crosshair, pointReadouts, shownCrosshairs } from "./Crosshair";
+import type { RestingEmphasis } from "./emphasis";
 import {
 	type AxisScale,
 	type ChartLayout,
