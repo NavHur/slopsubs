@@ -16,6 +16,12 @@
 
 **API line**: The cost-against-score line a model family draws at pay-per-token list prices. It is the baseline every value multiple is measured against.
 
+**Plan value**: What a plan is worth for each model family it lists: that family's weekly allowance and its value multiple, worked out from the plan's measured samples or published figures.
+
+**Value multiple**: The API-priced dollars a plan buys per subscription dollar for one model family, counting any bundled API credit. Below 1, paying per token is cheaper.
+
+**Served effort**: A reasoning effort at or below a plan's effort cap for a model family. Plan lines and plan fit count only served efforts.
+
 **Pay per token**: Buying model use at API list prices instead of through a plan. In the UI, the toggle that shows API lines.
 
 **Plan-covered family**: A model family that at least one checked plan draws a plan line for. API lines appear only for plan-covered families, so every API line has a plan line to compare against.
