@@ -43,4 +43,4 @@ _Avoid_: Stale figure
 
 **Preview**: A hover or keyboard focus that singles out a model or point until it ends, without pinning it.
 
-**Faded**: Drawn dimmed because something else is singled out: a pinned or previewed model or point, or, on the value chart, every point off the Pareto frontier while its line is shown. The trade-off chart's gentler fade for options not worth weighing is a different thing.
+**Faded**: Drawn dimmed because something else is singled out: a pinned or previewed model or point, or, on the value chart while the Pareto frontier is shown, every series line, every point off the frontier, and the tags of models with no point on it. The trade-off chart's gentler fade for options not worth weighing is a different thing.
