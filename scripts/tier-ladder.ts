@@ -3,7 +3,7 @@
 
 import { Effect } from "effect";
 import type { ReportedCap } from "../src/domain/model.ts";
-import { PlanDataError } from "./plan-offers.ts";
+import { PlanDataError } from "./plan-data-error.ts";
 
 /**
  * The one tier of a ladder whose weekly cap someone reported. `base` names the

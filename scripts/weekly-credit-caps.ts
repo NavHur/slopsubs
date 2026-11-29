@@ -4,7 +4,7 @@
 import { Effect } from "effect";
 import type { ReportedCap } from "../src/domain/model.ts";
 import { listPriced, type ListRates, type TokenRates } from "./list-price.ts";
-import { PlanDataError } from "./plan-offers.ts";
+import { PlanDataError } from "./plan-data-error.ts";
 
 export type WeeklyCreditPlan = {
 	weeklyCredits: number;

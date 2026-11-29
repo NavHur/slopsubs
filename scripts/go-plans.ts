@@ -9,7 +9,7 @@ import {
 	type RatePromo,
 	type TokenRates,
 } from "./list-price.ts";
-import { PlanDataError } from "./plan-offers.ts";
+import { PlanDataError } from "./plan-data-error.ts";
 
 /** Go is tier 0 and Go Plus tier 1, the order of a family's usage pair. */
 export type GoTier = 0 | 1;

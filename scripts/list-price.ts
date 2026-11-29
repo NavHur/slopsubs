@@ -3,7 +3,7 @@
 
 import type { Effect } from "effect";
 import type { Promotion } from "../src/domain/model.ts";
-import type { PlanDataError } from "./plan-offers.ts";
+import type { PlanDataError } from "./plan-data-error.ts";
 
 /** [input, output] per million tokens. */
 export type TokenRates = [input: number, output: number];

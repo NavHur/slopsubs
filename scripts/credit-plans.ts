@@ -9,7 +9,7 @@ import {
 	type RatePromo,
 	type TokenRates,
 } from "./list-price.ts";
-import { PlanDataError } from "./plan-offers.ts";
+import { PlanDataError } from "./plan-data-error.ts";
 
 export type CreditPlan = {
 	/** The monthly credit, in dollars or, for `unit: "credits"`, the vendor's
