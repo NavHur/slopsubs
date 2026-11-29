@@ -2,6 +2,7 @@ import type { ScaleLinear } from "d3-scale";
 import type { ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { formatUsd } from "#/lib/format";
+import type { ShownDetails } from "./chartFocus";
 import {
 	type AxisReadout,
 	type AxisReadouts,
@@ -12,7 +13,6 @@ import {
 	separateReadouts,
 	type XScale,
 } from "./geometry";
-import type { ShownDetails } from "./pointDetails";
 
 /** A point's effective cost and score on the axes, in the tick formats. */
 export function pointReadouts(

@@ -3,11 +3,8 @@ import * as Effect from "effect/Effect";
 import { useMemo } from "react";
 import type { TimedPoint } from "#/domain/tradeoffs";
 import type { BenchmarkView } from "#/lib/benchmarks";
-import { useChartEscape } from "./chartEscape";
+import { useChartFocus } from "./chartFocus";
 import { ModelLegend } from "./ChartParts";
-import { highlightedModels, useModelHighlight } from "./highlight";
-import { litModels } from "./litModels";
-import { usePointDetails } from "./pointDetails";
 import { PointTooltip } from "./PointTooltip";
 import type { Angles } from "./projection";
 import {
@@ -56,19 +53,10 @@ export function TradeoffChart({
 		() => tradeoffScene(points, angles, viewport),
 		[points, angles, viewport],
 	);
-	const [details, dispatch] = usePointDetails(points);
+	const focus = useChartFocus(element, points);
+	const { details } = focus;
 	const shown = details && scene.points.find((p) => p.point === details.point);
 	const models = useMemo(() => groupByModel(buildSeries(points)), [points]);
-	const plotted = useMemo(() => new Set(models.map((m) => m.id)), [models]);
-	const [highlight, dispatchHighlight] = useModelHighlight(plotted);
-	const lit = litModels(details, highlightedModels(highlight));
-	useChartEscape(element, [
-		{ open: details !== null, close: () => dispatch({ type: "close" }) },
-		{
-			open: highlight.pinned.length > 0,
-			close: () => dispatchHighlight({ type: "clear" }),
-		},
-	]);
 	const camera = useCameraControls(angles, onAnglesChange);
 	return (
 		<div ref={ref} data-chart-width={width} className="relative">
@@ -89,15 +77,13 @@ export function TradeoffChart({
 				)}
 			>
 				<SceneFrame scene={scene} view={view} />
-				<EffortLines steps={scene.efforts} pricings={pricings} lit={lit} />
+				<EffortLines steps={scene.efforts} pricings={pricings} focus={focus} />
 				{scene.points.map((p) => (
 					<TradeoffPoint
 						key={`${p.point.seriesId}/${p.point.benchmark.id}`}
 						scenePoint={p}
 						pricing={Effect.runSync(styleOf(pricings, p.point.pricing))}
-						active={p === shown || p.point === details?.selected}
-						lit={lit}
-						onDetails={dispatch}
+						focus={focus}
 						view={view}
 					/>
 				))}
@@ -105,9 +91,7 @@ export function TradeoffChart({
 					scene={scene}
 					viewport={viewport}
 					models={models}
-					lit={lit}
-					pinnedModels={highlight.pinned}
-					onHighlight={dispatchHighlight}
+					focus={focus}
 				/>
 			</svg>
 			{details && shown && (
@@ -117,18 +101,11 @@ export function TradeoffChart({
 					anchor={shown.at}
 					bounds={viewport}
 					pinned={details.pinned}
-					onClose={() => dispatch({ type: "close" })}
+					onClose={focus.closeDetails}
 					view={view}
 				/>
 			)}
-			{!hasModelColumn(width) && (
-				<ModelLegend
-					models={models}
-					lit={lit}
-					pinnedModels={highlight.pinned}
-					onHighlight={dispatchHighlight}
-				/>
-			)}
+			{!hasModelColumn(width) && <ModelLegend models={models} focus={focus} />}
 		</div>
 	);
 }

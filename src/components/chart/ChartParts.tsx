@@ -1,12 +1,11 @@
 import type { ScaleLinear } from "d3-scale";
-import { type FocusEvent, type KeyboardEvent, useEffect } from "react";
-import type { FamilyId } from "#/domain/model";
 import type { ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import type { LineLabel } from "#/lib/chart";
 import { familyLabId } from "#/lib/families";
 import { formatUsd } from "#/lib/format";
 import { ProviderLogo } from "../ProviderLogo";
+import type { ChartFocus } from "./chartFocus";
 import { ColorDot } from "./ColorDot";
 import {
 	type AxisReadouts,
@@ -23,9 +22,6 @@ import {
 	Y_TICK_LABEL_GAP_PX,
 	yTickLabelBox,
 } from "./geometry";
-import type { HighlightEvent, PreviewSource } from "./highlight";
-import { isFaded, type LitModels } from "./litModels";
-import type { PointDetailsEvent } from "./pointDetails";
 import { API_DASH, type ModelGroup, modelEnd, type Series } from "./series";
 
 export function Axes({
@@ -141,48 +137,6 @@ function pointLabel(
 	return `${series.label}, ${point.benchmark.effortLabel}, effective cost per task ${formatUsd(point.costPerTaskUsd)}, ${benchmark.scoreLabel} ${benchmark.formatScore(point.score)}`;
 }
 
-/** A key handler that runs `action` on Enter or Space, as a button does. */
-export function onActivationKey(action: () => void) {
-	return (event: KeyboardEvent) => {
-		if (event.key !== "Enter" && event.key !== " ") return;
-		event.preventDefault();
-		action();
-	};
-}
-
-/**
- * A focus handler that runs `action` for keyboard focus only, since a mouse
- * press focuses the point too.
- */
-export function onKeyboardFocus(action: () => void) {
-	return (event: FocusEvent) => {
-		if (event.currentTarget.matches(":focus-visible")) action();
-	};
-}
-
-/** How strongly a line draws: whole, faded, or faded but for some points. */
-export type LineEmphasis =
-	| { kind: "lit" }
-	| { kind: "dimmed" }
-	| { kind: "points"; lit: ReadonlySet<ValuePoint> };
-
-const DIMMED_OPACITY = 0.15;
-
-/**
- * A whole or dimmed series fades as one group, so a hollow marker hides the
- * line beneath it; only `points` fades its line and each point on their own.
- */
-const groupOpacity = (emphasis: LineEmphasis) =>
-	emphasis.kind === "dimmed" ? DIMMED_OPACITY : 1;
-
-const lineOpacity = (emphasis: LineEmphasis) =>
-	emphasis.kind === "points" ? DIMMED_OPACITY : undefined;
-
-function pointOpacity(emphasis: LineEmphasis, point: ValuePoint) {
-	if (emphasis.kind !== "points") return undefined;
-	return emphasis.lit.has(point) ? 1 : DIMMED_OPACITY;
-}
-
 /**
  * Hover or focus previews a point's details; click, Enter or Space pins them,
  * or unpins them.
@@ -191,26 +145,21 @@ export function SeriesLine({
 	series,
 	x,
 	y,
-	shownPoints,
-	emphasis,
-	onDetails,
+	focus,
 	benchmark,
 }: {
 	series: Series;
 	x: XScale;
 	y: ScaleLinear<number, number>;
-	/** The points whose details show, drawn larger. */
-	shownPoints: readonly ValuePoint[];
-	emphasis: LineEmphasis;
-	onDetails: (event: PointDetailsEvent) => void;
+	focus: ChartFocus;
 	/** Names and formats the points' scores for screen readers. */
 	benchmark: BenchmarkView;
 }) {
 	const { isApi, lineWidth } = series.pricing;
-	const shown = new Set(shownPoints);
+	const emphasis = focus.series(series);
 	return (
-		<g opacity={groupOpacity(emphasis)} className="transition-opacity">
-			<g opacity={lineOpacity(emphasis)} className="transition-opacity">
+		<g opacity={emphasis.opacity} className="transition-opacity">
+			<g opacity={emphasis.lineOpacity} className="transition-opacity">
 				<path
 					d={pathOf(series.points, x, y)}
 					fill="none"
@@ -223,7 +172,7 @@ export function SeriesLine({
 			{series.points.map((p) => (
 				<g
 					key={p.benchmark.id}
-					opacity={pointOpacity(emphasis, p)}
+					opacity={emphasis.pointOpacity(p)}
 					className="transition-opacity"
 				>
 					<SeriesPoint
@@ -231,8 +180,7 @@ export function SeriesLine({
 						point={p}
 						x={x}
 						y={y}
-						shown={shown.has(p)}
-						onDetails={onDetails}
+						focus={focus}
 						benchmark={benchmark}
 					/>
 				</g>
@@ -246,25 +194,17 @@ function SeriesPoint({
 	point,
 	x,
 	y,
-	shown,
-	onDetails,
+	focus,
 	benchmark,
 }: {
 	series: Series;
 	point: ValuePoint;
 	x: XScale;
 	y: ScaleLinear<number, number>;
-	/** Its details show, so it draws larger. */
-	shown: boolean;
-	onDetails: (event: PointDetailsEvent) => void;
+	focus: ChartFocus;
 	benchmark: BenchmarkView;
 }) {
 	const { isApi, marker } = series.pricing;
-	const preview = (source: PreviewSource) => () =>
-		onDetails({ type: "preview", source, point });
-	const endPreview = (source: PreviewSource) => () =>
-		onDetails({ type: "endPreview", source, point });
-	const pin = () => onDetails({ type: "togglePin", point });
 	return (
 		<g
 			// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- SVG has no native button; the point needs focus to expose its tooltip
@@ -272,12 +212,7 @@ function SeriesPoint({
 			tabIndex={0}
 			aria-label={pointLabel(series, point, benchmark)}
 			className="group cursor-pointer outline-none"
-			onMouseEnter={preview("hover")}
-			onMouseLeave={endPreview("hover")}
-			onClick={pin}
-			onKeyDown={onActivationKey(pin)}
-			onFocus={onKeyboardFocus(preview("focus"))}
-			onBlur={endPreview("focus")}
+			{...focus.pointTarget(point)}
 		>
 			<circle
 				cx={px(x(point.costPerTaskUsd))}
@@ -290,7 +225,7 @@ function SeriesPoint({
 					marker,
 					x(point.costPerTaskUsd),
 					y(point.score),
-					shown ? 6 : 4,
+					focus.isShown(point) ? 6 : 4,
 				)}
 				fill={isApi ? "var(--bg)" : series.color}
 				stroke={series.color}
@@ -307,21 +242,14 @@ export function ModelTags({
 	models,
 	x,
 	right,
-	lit,
-	pinnedModels,
-	onHighlight,
+	focus,
 }: {
 	labels: readonly LineLabel[];
 	models: readonly ModelGroup[];
 	x: XScale;
 	right: number;
-	/** The models that stay lit; the rest fade. */
-	lit: LitModels;
-	/** Models clicked to stay lit, in the order they were pinned. */
-	pinnedModels: readonly FamilyId[];
-	onHighlight: (event: HighlightEvent) => void;
+	focus: ChartFocus;
 }) {
-	const pinned = new Set(pinnedModels);
 	return labels.map((label) => {
 		const model = models.find((candidate) => candidate.id === label.id);
 		if (!model) return null;
@@ -331,9 +259,7 @@ export function ModelTags({
 				model={model}
 				from={[px(x(modelEnd(model).costPerTaskUsd)), label.anchorY]}
 				at={[right + 24, label.y]}
-				dimmed={isFaded(lit, model.id)}
-				pinned={pinned.has(model.id)}
-				onHighlight={onHighlight}
+				focus={focus}
 			/>
 		);
 	});
@@ -346,31 +272,14 @@ export function ModelTag({
 	model,
 	from,
 	at,
-	dimmed,
-	pinned,
-	onHighlight,
+	focus,
 }: {
 	model: ModelGroup;
 	from: [number, number];
 	at: [number, number];
-	dimmed: boolean;
-	pinned: boolean;
-	onHighlight: (event: HighlightEvent) => void;
+	focus: ChartFocus;
 }) {
-	const modelId = model.id;
-	const preview = (source: PreviewSource) => () =>
-		onHighlight({ type: "preview", source, modelId });
-	const endPreview = (source: PreviewSource) => () =>
-		onHighlight({ type: "endPreview", source, modelId });
-	const toggle = () => onHighlight({ type: "toggle", modelId });
-	// An unmounted label never sends mouseleave or blur, so end its previews here.
-	useEffect(
-		() => () => {
-			onHighlight({ type: "endPreview", source: "hover", modelId });
-			onHighlight({ type: "endPreview", source: "focus", modelId });
-		},
-		[modelId, onHighlight],
-	);
+	const { pinned, tagOpacity } = focus.model(model.id);
 	return (
 		<g
 			// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- SVG has no native button; the label toggles its model's highlight
@@ -378,19 +287,10 @@ export function ModelTag({
 			tabIndex={0}
 			aria-pressed={pinned}
 			aria-label={`Highlight ${model.name}`}
-			opacity={dimmed ? 0.25 : 1}
+			opacity={tagOpacity}
+			{...focus.modelTarget(model.id)}
 			// A press on a label pins it rather than starting a camera turn.
 			onPointerDown={(event) => event.stopPropagation()}
-			onMouseEnter={preview("hover")}
-			onMouseLeave={endPreview("hover")}
-			onFocus={preview("focus")}
-			onBlur={endPreview("focus")}
-			onClick={toggle}
-			onKeyDown={(event) => {
-				if (event.key !== "Enter" && event.key !== " ") return;
-				event.preventDefault();
-				toggle();
-			}}
 			className="group cursor-pointer outline-none transition-opacity"
 			style={{ color: model.color }}
 		>
@@ -422,28 +322,16 @@ export function ModelTag({
 /** Below-chart legend for narrow screens: one entry per model. */
 export function ModelLegend({
 	models,
-	lit,
-	pinnedModels,
-	onHighlight,
+	focus,
 }: {
 	models: readonly ModelGroup[];
-	/** The models that stay lit; the rest fade. */
-	lit: LitModels;
-	/** Models clicked to stay lit, in the order they were pinned. */
-	pinnedModels: readonly FamilyId[];
-	onHighlight: (event: HighlightEvent) => void;
+	focus: ChartFocus;
 }) {
-	const pinned = new Set(pinnedModels);
 	return (
 		<ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[14px] font-medium">
 			{models.map((model) => (
 				<li key={model.id} className="min-w-0">
-					<LegendButton
-						model={model}
-						pinned={pinned.has(model.id)}
-						muted={isFaded(lit, model.id)}
-						onHighlight={onHighlight}
-					/>
+					<LegendButton model={model} focus={focus} />
 				</li>
 			))}
 		</ul>
@@ -452,22 +340,19 @@ export function ModelLegend({
 
 function LegendButton({
 	model,
-	pinned,
-	muted,
-	onHighlight,
+	focus,
 }: {
 	model: ModelGroup;
-	pinned: boolean;
-	muted: boolean;
-	onHighlight: (event: HighlightEvent) => void;
+	focus: ChartFocus;
 }) {
+	const { pinned, legendOpacity } = focus.model(model.id);
 	return (
 		<button
 			type="button"
 			aria-pressed={pinned}
-			onClick={() => onHighlight({ type: "toggle", modelId: model.id })}
+			onClick={() => focus.toggleModel(model.id)}
 			className="flex min-h-8 w-full items-center gap-2 text-left text-fg transition-opacity"
-			style={{ opacity: muted ? 0.4 : 1 }}
+			style={{ opacity: legendOpacity }}
 		>
 			<ColorDot color={model.color} />
 			<ProviderLogo lab={familyLabId(model.id)} />

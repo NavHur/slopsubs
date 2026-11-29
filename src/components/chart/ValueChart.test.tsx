@@ -1,11 +1,14 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { scaleLinear } from "d3-scale";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { leaderboards } from "#/data";
 import type { ValuePoint } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
-import { type LineEmphasis, SeriesLine } from "./ChartParts";
+import { useChartFocus } from "./chartFocus";
+import { SeriesLine } from "./ChartParts";
 import { markerPath } from "./geometry";
 import { buildSeries } from "./series";
 import { ValueChart } from "./ValueChart";
@@ -18,6 +21,8 @@ vi.mock("./useChartRef", () => ({
 		size,
 	}),
 }));
+
+afterEach(cleanup);
 
 const point: ValuePoint = {
 	seriesId: "example@api",
@@ -188,38 +193,119 @@ describe("ValueChart", () => {
 	});
 });
 
-function renderLine(emphasis: LineEmphasis) {
+/** The chart mounted in a document, so its labels and points take events. */
+function mountChart(points: ValuePoint[]) {
+	const view = render(
+		<ValueChart
+			points={points}
+			scale="log"
+			showPareto={false}
+			showLabels
+			benchmark={benchmark}
+			plansChecked
+		/>,
+	);
+	return () => view.container.innerHTML;
+}
+
+const tag = (p: ValuePoint) =>
+	screen.getByRole("button", {
+		name: `Highlight ${familyName(p.benchmark.family)}`,
+	});
+const pointButton = (p: ValuePoint) =>
+	screen.getByRole("button", { name: new RegExp(`^${pointLabelOf(p)}`) });
+const escape = () => fireEvent.keyDown(window, { key: "Escape" });
+
+describe("ValueChart, singling out", () => {
+	const other = apiPoint(1, 30, 2);
+	const third = apiPoint(2, 20, 3);
+	const points = [point, other, third];
+
+	it("fades a dimmed series as one group, so its hollow marker hides the line", () => {
+		size.width = 960;
+		const html = mountChart(points);
+		fireEvent.mouseEnter(tag(other));
+		expect(pointOpacities(html(), points)).toEqual([0.15, 1, 0.15]);
+		expect(lineOpacities(html(), [point])).toEqual([0.15]);
+		expect(fading(openOpacities(beforePoint(html(), point)))).toEqual([0.15]);
+		expect(fading(openOpacities(beforeLine(html(), point)))).toEqual([0.15]);
+		expect(tagOpacities(html(), points)).toEqual([0.25, 1, 0.25]);
+	});
+
+	it("keeps a pinned point's model and a compared one lit, then peels Escape off in layers", () => {
+		size.width = 960;
+		const html = mountChart(points);
+		fireEvent.click(tag(third));
+		fireEvent.click(pointButton(point));
+		fireEvent.mouseEnter(pointButton(other));
+		expect(pointOpacities(html(), points)).toEqual([1, 1, 0.15]);
+		expect(tagOpacities(html(), points)).toEqual([1, 1, 0.25]);
+		escape();
+		expect(tagOpacities(html(), points)).toEqual([0.25, 0.25, 1]);
+		expect(tag(third).getAttribute("aria-pressed")).toBe("true");
+		escape();
+		expect(tagOpacities(html(), points)).toEqual([1, 1, 1]);
+		expect(tag(third).getAttribute("aria-pressed")).toBe("false");
+	});
+
+	it("drops a pin whose model leaves the chart", () => {
+		size.width = 960;
+		const view = render(
+			<ValueChart
+				points={points}
+				scale="log"
+				showPareto={false}
+				showLabels
+				benchmark={benchmark}
+				plansChecked
+			/>,
+		);
+		fireEvent.click(tag(third));
+		const rerender = (shown: ValuePoint[]) =>
+			view.rerender(
+				<ValueChart
+					points={shown}
+					scale="log"
+					showPareto={false}
+					showLabels
+					benchmark={benchmark}
+					plansChecked
+				/>,
+			);
+		rerender([point, other]);
+		rerender(points);
+		expect(tagOpacities(view.container.innerHTML, points)).toEqual([1, 1, 1]);
+	});
+});
+
+/** One series with its focus, as the chart draws it. */
+function Line({ series }: { series: ReturnType<typeof buildSeries>[number] }) {
+	const focus = useChartFocus({ current: null }, series.points);
 	const x = scaleLinear().domain([0, 2]).range([0, 200]);
 	const y = scaleLinear().domain([0, 80]).range([400, 0]);
-	return renderToStaticMarkup(
-		<SeriesLine
-			series={buildSeries([point])[0]}
-			x={x}
-			y={y}
-			shownPoints={[]}
-			emphasis={emphasis}
-			onDetails={() => {}}
-			benchmark={benchmark}
-		/>,
+	return (
+		<svg>
+			<SeriesLine
+				series={series}
+				x={x}
+				y={y}
+				focus={focus}
+				benchmark={benchmark}
+			/>
+		</svg>
 	);
 }
 
 describe("SeriesLine", () => {
-	it("fades a dimmed series as one group, so its hollow marker hides the line", () => {
-		const html = renderLine({ kind: "dimmed" });
-		expect(pointOpacities(html, [point])).toEqual([0.15]);
-		expect(lineOpacities(html, [point])).toEqual([0.15]);
-		expect(fading(openOpacities(beforePoint(html, point)))).toEqual([0.15]);
-		expect(fading(openOpacities(beforeLine(html, point)))).toEqual([0.15]);
-		expect(html.match(/<g opacity="0.15"/g)).toHaveLength(1);
-	});
 	it("draws a lit series at full opacity", () => {
-		const html = renderLine({ kind: "lit" });
+		const html = renderToStaticMarkup(
+			<Line series={buildSeries([point])[0]} />,
+		);
 		expect(pointOpacities(html, [point])).toEqual([1]);
 		expect(lineOpacities(html, [point])).toEqual([1]);
 	});
 	it.each([true, false])(
-		"keeps marker style and selected size for API=%s",
+		"keeps marker style and shown size for API=%s",
 		(isApi) => {
 			const built = buildSeries([point])[0];
 			const marker = isApi ? built.pricing.marker : "diamond";
@@ -229,18 +315,9 @@ describe("SeriesLine", () => {
 			} as typeof built;
 			const x = scaleLinear().domain([0, 2]).range([0, 200]);
 			const y = scaleLinear().domain([0, 80]).range([400, 0]);
-			const html = renderToStaticMarkup(
-				<SeriesLine
-					series={series}
-					x={x}
-					y={y}
-					shownPoints={[point]}
-					emphasis={{ kind: "dimmed" }}
-					onDetails={() => {}}
-					benchmark={benchmark}
-				/>,
-			);
-			expect(html).toContain('opacity="0.15"');
+			const view = render(<Line series={series} />);
+			fireEvent.mouseEnter(view.getByRole("button"));
+			const html = view.container.innerHTML;
 			expect(html).toContain('role="button" tabindex="0"');
 			expect(html).toContain(
 				`d="${markerPath(series.pricing.marker, x(1), y(40), 6)}"`,
