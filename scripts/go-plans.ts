@@ -40,6 +40,8 @@ export type GoPricing = {
 	/** Go's regular rates where they differ from the list price. */
 	offListRates: Record<string, TokenRates>;
 	promos: Record<string, GoPromo>;
+	/** The page that publishes the usage, rates and promos. */
+	url: string;
 };
 
 export type GoPlan = {
