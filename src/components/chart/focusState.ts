@@ -24,7 +24,7 @@ export type FocusTarget =
 	| { kind: "model"; modelId: FamilyId }
 	| { kind: "point"; point: ValuePoint };
 
-export type FocusEvent =
+export type FocusChange =
 	| { type: "preview"; source: PreviewSource; target: FocusTarget }
 	| { type: "endPreview"; source: PreviewSource; target: FocusTarget }
 	| { type: "toggle"; target: FocusTarget }
@@ -47,7 +47,7 @@ export const NO_FOCUS: FocusState = { models: NO_MODELS, points: NO_POINTS };
 export const pointKey = (point: ValuePoint) =>
 	`${point.seriesId}/${point.benchmark.id}`;
 
-export function updateFocus(state: FocusState, event: FocusEvent): FocusState {
+export function updateFocus(state: FocusState, event: FocusChange): FocusState {
 	switch (event.type) {
 		case "preview":
 			return previewed(state, event.source, event.target);

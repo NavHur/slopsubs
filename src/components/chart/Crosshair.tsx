@@ -2,7 +2,7 @@ import type { ScaleLinear } from "d3-scale";
 import type { ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { formatUsd } from "#/lib/format";
-import type { ShownDetails } from "./emphasis";
+import type { ShownDetails } from "./chartFocus";
 import {
 	type AxisReadout,
 	type AxisReadouts,

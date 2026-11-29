@@ -1,5 +1,5 @@
 import {
-	type FocusEvent as ReactFocusEvent,
+	type FocusEvent,
 	type KeyboardEvent as ReactKeyboardEvent,
 	type RefObject,
 	useEffect,
@@ -19,7 +19,7 @@ import {
 	shownDetails,
 } from "./emphasis";
 import {
-	type FocusEvent,
+	type FocusChange,
 	type FocusTarget,
 	NO_FOCUS,
 	type PreviewSource,
@@ -30,7 +30,7 @@ import {
 type TargetHandlers = {
 	onMouseEnter: () => void;
 	onMouseLeave: () => void;
-	onFocus: (event: ReactFocusEvent) => void;
+	onFocus: (event: FocusEvent) => void;
 	onBlur: () => void;
 	onClick: () => void;
 	onKeyDown: (event: ReactKeyboardEvent) => void;
@@ -57,6 +57,8 @@ export type ChartFocus = Emphasis & {
 	 * Space pins them. */
 	pointTarget: (point: ValuePoint) => TargetHandlers;
 };
+
+export type { RestingEmphasis, ShownDetails };
 
 /**
  * Pins and previews of the models and points in `points`, forgotten when
@@ -96,7 +98,7 @@ export function useChartFocus(
 	};
 }
 
-type Dispatch = (event: FocusEvent) => void;
+type Dispatch = (event: FocusChange) => void;
 
 function targetHandlers(dispatch: Dispatch, target: FocusTarget) {
 	const preview = (source: PreviewSource) => () =>
@@ -162,7 +164,7 @@ function onActivationKey(action: () => void) {
 }
 
 function onKeyboardFocus(action: () => void) {
-	return (event: ReactFocusEvent) => {
+	return (event: FocusEvent) => {
 		if (event.currentTarget.matches(":focus-visible")) action();
 	};
 }

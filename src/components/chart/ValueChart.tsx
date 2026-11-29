@@ -6,6 +6,7 @@ import { paretoFrontier, spreadLabels } from "#/lib/chart";
 import { nothingToPlot } from "#/lib/emptyChart";
 import { familyColor } from "#/lib/families";
 import { useChartFocus } from "./chartFocus";
+import type { RestingEmphasis } from "./chartFocus";
 import {
 	Axes,
 	ModelLegend,
@@ -14,7 +15,6 @@ import {
 	SeriesLine,
 } from "./ChartParts";
 import { Crosshair, pointReadouts, shownCrosshairs } from "./Crosshair";
-import type { RestingEmphasis } from "./emphasis";
 import {
 	type AxisScale,
 	type ChartLayout,

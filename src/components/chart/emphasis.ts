@@ -8,7 +8,7 @@ import type { Series } from "./series";
  * further because it also fades beaten options, to `BEATEN_OPACITY`, and a
  * model faded for focus must read fainter than those.
  */
-const DIMMED_OPACITY = { value: 0.15, tradeoff: 0.12 } as const;
+const FADED_OPACITY = { value: 0.15, tradeoff: 0.12 } as const;
 /** An option another is no worse than on every measure and better than on one. */
 const BEATEN_OPACITY = 0.25;
 /** A faded model's tag beside the plot, and its entry in the legend below. */
@@ -80,9 +80,9 @@ const WHOLE: SeriesEmphasis = {
 	lineOpacity: undefined,
 	pointOpacity: () => undefined,
 };
-const DIMMED: SeriesEmphasis = {
+const FADED_SERIES: SeriesEmphasis = {
 	...WHOLE,
-	opacity: DIMMED_OPACITY.value,
+	opacity: FADED_OPACITY.value,
 };
 
 /**
@@ -149,7 +149,7 @@ function seriesEmphasis(
 	highlighted: readonly FamilyId[],
 	resting: ReadonlySet<ValuePoint>,
 ): SeriesEmphasis {
-	const litIf = (lit: boolean) => (lit ? WHOLE : DIMMED);
+	const litIf = (lit: boolean) => (lit ? WHOLE : FADED_SERIES);
 	if (shown.length > 0)
 		return litIf(shown.some((p) => p.seriesId === series.id));
 	if (highlighted.length > 0)
@@ -160,13 +160,13 @@ function seriesEmphasis(
 /** Fades the line and every point but the resting ones, each on its own. */
 function restingPointsOnly(resting: ReadonlySet<ValuePoint>): SeriesEmphasis {
 	const pointOpacity = (point: ValuePoint) =>
-		resting.has(point) ? 1 : DIMMED_OPACITY.value;
-	return { opacity: 1, lineOpacity: DIMMED_OPACITY.value, pointOpacity };
+		resting.has(point) ? 1 : FADED_OPACITY.value;
+	return { opacity: 1, lineOpacity: FADED_OPACITY.value, pointOpacity };
 }
 
 /** A 3D option or effort line fades while other models are lit, else when
  * beaten. */
 function optionOpacity(faded: boolean, worthWeighing: boolean) {
-	if (faded) return DIMMED_OPACITY.tradeoff;
+	if (faded) return FADED_OPACITY.tradeoff;
 	return worthWeighing ? 1 : BEATEN_OPACITY;
 }
