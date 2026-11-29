@@ -2,24 +2,27 @@
 // 2026-11-15, cited in research/plans/); JetBrains publishes none, so list price.
 
 import type { CreditPlan } from "./credit-plans.ts";
-import type { TokenRates } from "./list-price.ts";
+import { halfPrice, type TokenRates } from "./list-price.ts";
 
 const COPILOT_PLANS = "https://docs.github.com/en/copilot/get-started/plans";
 const COPILOT_RATES =
 	"https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing";
 
 /** Copilot's per-token prices match list price, except promotions. */
-const COPILOT_GEMINI_PROMO = (model: string) => ({
-	rates: [2, 10] satisfies TokenRates,
-	promotion: {
-		summary: `Copilot bills ${model} at 50% off, doubling its usage`,
-		endsOn: "2026-11-30",
-		url: COPILOT_RATES,
-	},
-});
+const COPILOT_GEMINI_HALF = { endsOn: "2026-11-30", url: COPILOT_RATES };
 const COPILOT_PROMOS = {
-	"gemini-4-argon": COPILOT_GEMINI_PROMO("Gemini 4 Argon"),
-	"gemini-4-carbon": COPILOT_GEMINI_PROMO("Gemini 4 Carbon"),
+	"gemini-4-argon": halfPrice(
+		"Copilot",
+		"Gemini 4 Argon",
+		[2, 10],
+		COPILOT_GEMINI_HALF,
+	),
+	"gemini-4-carbon": halfPrice(
+		"Copilot",
+		"Gemini 4 Carbon",
+		[2, 10],
+		COPILOT_GEMINI_HALF,
+	),
 };
 
 const count = (n: number) => n.toLocaleString("en-US");

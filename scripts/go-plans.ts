@@ -3,7 +3,12 @@
 
 import { Effect } from "effect";
 import type { Promotion } from "../src/domain/model.ts";
-import { listPriced, type ListRates, type TokenRates } from "./list-price.ts";
+import {
+	listPriced,
+	type ListRates,
+	type RatePromo,
+	type TokenRates,
+} from "./list-price.ts";
 import { PlanDataError } from "./plan-offers.ts";
 
 /** Go is tier 0 and Go Plus tier 1, the order of a family's usage pair. */
@@ -18,7 +23,7 @@ type TierUsd = [go: number, goPlus: number];
  * raises its monthly dollars outright.
  */
 type GoPromo =
-	| { kind: "price"; prices: TokenRates; promotion: Promotion }
+	| ({ kind: "price" } & RatePromo)
 	| {
 			kind: "allowance";
 			/** Replaces the regular usage while the promo runs. */
@@ -103,6 +108,6 @@ const listPricedUsd = Effect.fnUntraced(function* (
 			? promo.usageUsd[tier]
 			: pricing.usageUsd[family][tier];
 	const goRates =
-		promo?.kind === "price" ? promo.prices : pricing.offListRates[family];
+		promo?.kind === "price" ? promo.rates : pricing.offListRates[family];
 	return goRates ? listPriced(goUsd, goRates, yield* listRates(family)) : goUsd;
 });

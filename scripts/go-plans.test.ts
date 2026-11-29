@@ -30,7 +30,7 @@ const pricing: GoPricing = {
 	// A 2 $/MTok blend: the same dollars buy twice the list-priced usage.
 	offListRates: { offList: [1, 5], raisedOffList: [1, 5] },
 	promos: {
-		discounted: { kind: "price", prices: [1, 5], promotion: halfPrice },
+		discounted: { kind: "price", rates: [1, 5], promotion: halfPrice },
 		raised: {
 			kind: "allowance",
 			usageUsd: [50, 100],

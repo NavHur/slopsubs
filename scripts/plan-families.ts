@@ -2,6 +2,7 @@
 // multiple. import-benchmarks keeps the AA models these name; build-plans builds from them.
 
 import { CLAUDE_TIMES_PRO } from "./claude-caps.ts";
+import { GO_PRICING } from "./go-pricing.ts";
 import { MUSE_TIMES_EVERYDAY } from "./muse-caps.ts";
 import type { Tier } from "./tier-ladder.ts";
 
@@ -16,40 +17,7 @@ const OPENAI = [
 	"gpt-6-luna",
 ];
 const CLAUDE = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"];
-// Monthly usage on Go and Go Plus (opencode.ai/docs/go, 2026-11-06), in dollars
-// at Go's token prices; go-plans.ts converts the off-list ones.
-export const OPENCODE_GO_USD: Record<string, [go: number, goPlus: number]> = {
-	"kimi-k3-1-pro": [15, 60],
-	"kimi-k3": [15, 60],
-	"kimi-k2-7-code": [60, 180],
-	"gemini-4-argon": [30, 120],
-	"step-5-preview": [15, 60],
-	"minimax-m3-1-flash": [20, 80],
-	"minimax-m3": [60, 180],
-	"muse-spark-1-3": [60, 120],
-	"muse-spark-1-2": [60, 120],
-	"claude-haiku-5-5": [15, 60],
-	"gpt-6-luna": [15, 60],
-	"gpt-5-6-luna": [15, 60],
-	"qwen3-7-plus": [60, 180],
-	"qwen3-8-max": [15, 60],
-	// Raised on the Console Go page (opencode.ai/console/go, rechecked 2026-11-23).
-	"glm-5-3": [200, 400],
-	"glm-5-2": [60, 180],
-	"glm-5-3-flash": [60, 180],
-	"longcat-2-0": [60, 240],
-	"mimo-v2-6-pro": [15, 60],
-	"mimo-v2-6-flash": [60, 120],
-	"mimo-v2-5-pro": [15, 60],
-	"mimo-v2-5-0424": [60, 120],
-	hy3: [60, 240],
-	// Go serves V4.1 Flash's 1017 build since 2026-10-19 (research/plans/opencode.json).
-	// At peak prices, which match the list; off-peak usage goes twice as far.
-	"deepseek-v4-1-flash-1017": [100, 200],
-	"deepseek-v4-pro": [15, 60],
-	"grok-4-7": [15, 60],
-};
-const OPENCODE_GO = Object.keys(OPENCODE_GO_USD);
+const OPENCODE_GO = Object.keys(GO_PRICING.usageUsd);
 
 /** "Fable included, up to half your weekly limit" (claude.com/pricing). */
 const FABLE_HALF = { "claude-fable-5-2": 0.5 };
