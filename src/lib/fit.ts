@@ -157,6 +157,6 @@ export function unitChange(unit: FitUnit): Partial<FitSearch> {
 }
 
 /** Every plan's value, worked out once. */
-export const SIZED_PLANS: readonly PlanValue[] = plans.map((plan) =>
+export const PLAN_VALUES: readonly PlanValue[] = plans.map((plan) =>
 	planValue(plan, samples),
 );

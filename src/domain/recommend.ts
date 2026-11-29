@@ -109,8 +109,8 @@ export const recommendPlans = Effect.fnUntraced(function* ({
 	const budget = workload.monthlyBudgetUsd ?? Infinity;
 	const inBudget = plans.filter((p) => p.plan.monthlyPriceUsd <= budget);
 	const overBudget = plans.filter((p) => p.plan.monthlyPriceUsd > budget);
-	const verdictsOf = (sized: readonly PlanValue[]) =>
-		sized.map((p) => bestVerdict(p, options, effort, 1));
+	const verdictsOf = (values: readonly PlanValue[]) =>
+		values.map((p) => bestVerdict(p, options, effort, 1));
 	const verdicts = verdictsOf(inBudget);
 	const fits = cheapestFirst(verdicts);
 	const overBudgetFits = cheapestFirst(verdictsOf(overBudget));
@@ -231,13 +231,13 @@ function apiUsdPerUnit(
 
 /** The plan's verdict on the way of running the week it serves best. */
 function bestVerdict(
-	sized: PlanValue,
+	value: PlanValue,
 	options: readonly Demand[],
 	effort: Effort | null,
 	scale: number,
 ): Verdict {
 	return options
-		.map((demand) => verdictFor(sized, demand, effort, scale))
+		.map((demand) => verdictFor(value, demand, effort, scale))
 		.reduce((best, next) =>
 			verdictRank(next) < verdictRank(best) ? next : best,
 		);

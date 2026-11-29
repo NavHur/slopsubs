@@ -4,7 +4,7 @@ import { leaderboards } from "#/data";
 import type { BenchmarkId } from "#/domain/enums";
 import { recommendPlans } from "#/domain/recommend";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
-import { type FitSearch, fitInputs, fitWorkload, SIZED_PLANS } from "#/lib/fit";
+import { type FitSearch, fitInputs, fitWorkload, PLAN_VALUES } from "#/lib/fit";
 import {
 	advanced,
 	answered,
@@ -126,7 +126,7 @@ function Answer({
 		() =>
 			Effect.runSync(
 				recommendPlans({
-					plans: SIZED_PLANS,
+					plans: PLAN_VALUES,
 					points: leaderboards[benchmark].models,
 					workload: fitWorkload(inputs),
 				}),
