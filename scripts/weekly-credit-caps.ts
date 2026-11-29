@@ -56,7 +56,8 @@ const ZAI_RATES: Record<string, TokenRates> = {
 	"glm-5-3-flash": [230, 800],
 };
 
-function zai(weeklyCredits: number): WeeklyCreditPlan {
+/** A Z.ai GLM Coding plan with `weeklyCredits` a week. */
+export function zai(weeklyCredits: number): WeeklyCreditPlan {
 	return {
 		weeklyCredits,
 		rates: ZAI_RATES,
@@ -65,10 +66,3 @@ function zai(weeklyCredits: number): WeeklyCreditPlan {
 		basis: `${weeklyCredits.toLocaleString("en-US")} weekly credits at Z.ai's per-token credit rates, valued at list price (input and output blended 3:1, no cache discount), at peak hours. Off-peak usage costs half the credits, so up to twice this`,
 	};
 }
-
-/** Every shipped weekly-credit plan, by plan id. */
-export const WEEKLY_CREDIT_PLANS: Record<string, WeeklyCreditPlan> = {
-	"zai-glm-coding-lite": zai(10_000),
-	"zai-glm-coding-pro": zai(60_000),
-	"zai-glm-coding-max": zai(140_000),
-};

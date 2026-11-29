@@ -38,7 +38,7 @@ const OPENCODE_GO_USD: GoPricing["usageUsd"] = {
 	"grok-4-7": [15, 60],
 };
 /** Go's docs, the source of its allowances, prices and promos. */
-export const OPENCODE_DOCS = "https://opencode.ai/docs/go#usage-limits";
+const OPENCODE_DOCS = "https://opencode.ai/docs/go#usage-limits";
 
 export const GO_PRICING: GoPricing = {
 	usageUsd: OPENCODE_GO_USD,

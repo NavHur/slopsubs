@@ -3,9 +3,9 @@ import { describe, expect, it } from "vite-plus/test";
 import type { FamilyId } from "../src/domain/model.ts";
 import type { TokenRates } from "./list-price.ts";
 import {
-	WEEKLY_CREDIT_PLANS,
 	type WeeklyCreditPlan,
 	weeklyCreditCap as weeklyCreditCapEffect,
+	zai,
 } from "./weekly-credit-caps.ts";
 
 const weeklyCreditCap = (...args: Parameters<typeof weeklyCreditCapEffect>) =>
@@ -40,21 +40,12 @@ describe("weeklyCreditCap", () => {
 	});
 
 	it("states the 3:1 uncached blend its figure assumes", () => {
-		const lite = WEEKLY_CREDIT_PLANS["zai-glm-coding-lite"];
-		expect(lite.basis).toMatch(/blended 3:1, no cache discount/);
+		expect(zai(10_000).basis).toMatch(/blended 3:1, no cache discount/);
 	});
 
 	it("scales Z.ai's tiers with their weekly credits", () => {
-		const lite = weeklyCreditCap(
-			WEEKLY_CREDIT_PLANS["zai-glm-coding-lite"],
-			[glm],
-			listRates,
-		);
-		const max = weeklyCreditCap(
-			WEEKLY_CREDIT_PLANS["zai-glm-coding-max"],
-			[glm],
-			listRates,
-		);
+		const lite = weeklyCreditCap(zai(10_000), [glm], listRates);
+		const max = weeklyCreditCap(zai(140_000), [glm], listRates);
 		expect(
 			max.weeklyCapApiUsdByFamily[glm] / lite.weeklyCapApiUsdByFamily[glm],
 		).toBeCloseTo(14);

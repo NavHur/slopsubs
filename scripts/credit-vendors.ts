@@ -28,7 +28,7 @@ const COPILOT_PROMOS = {
 const count = (n: number) => n.toLocaleString("en-US");
 
 /** "1 AI credit = $0.01 USD", base plus flex credits a month. */
-function copilot(baseCredits: number, flexCredits: number): CreditPlan {
+export function copilot(baseCredits: number, flexCredits: number): CreditPlan {
 	const usd = (baseCredits + flexCredits) / 100;
 	return {
 		monthlyCredit: usd,
@@ -42,7 +42,7 @@ function copilot(baseCredits: number, flexCredits: number): CreditPlan {
 }
 
 /** Ollama's rate table matches list price except MiniMax M3, at twice it. */
-function ollama(creditUsd: number): CreditPlan {
+export function ollama(creditUsd: number): CreditPlan {
 	return {
 		monthlyCredit: creditUsd,
 		unit: "usd",
@@ -55,7 +55,7 @@ function ollama(creditUsd: number): CreditPlan {
 }
 
 /** "Each AI credit equals $1 USD"; JetBrains publishes no per-model rates. */
-function jetbrains(credits: number): CreditPlan {
+export function jetbrains(credits: number): CreditPlan {
 	return {
 		monthlyCredit: credits,
 		unit: "usd",
@@ -68,7 +68,7 @@ function jetbrains(credits: number): CreditPlan {
 }
 
 /** "$20 of agent usage included each month at API rates". */
-function warp(usd: number): CreditPlan {
+export function warp(usd: number): CreditPlan {
 	return {
 		monthlyCredit: usd,
 		unit: "usd",
@@ -85,7 +85,7 @@ const MIMO_RATES: Record<string, TokenRates> = {
 	"mimo-v2-6-pro": [300e6, 600e6],
 	"mimo-v2-6-flash": [100e6, 200e6],
 };
-function mimo(billions: number): CreditPlan {
+export function mimo(billions: number): CreditPlan {
 	return {
 		monthlyCredit: billions * 1e9,
 		unit: "credits",
@@ -96,20 +96,3 @@ function mimo(billions: number): CreditPlan {
 			`${billions} billion credits a month for $${priceUsd}, at MiMo's per-token credit rates, valued at list price (input and output blended 3:1, no cache discount, at peak hours)`,
 	};
 }
-
-/** Every shipped credit plan, by plan id. */
-export const CREDIT_PLANS: Record<string, CreditPlan> = {
-	"copilot-pro": copilot(1000, 500),
-	"copilot-pro-plus": copilot(3900, 3100),
-	"copilot-max": copilot(10000, 10000),
-	"jetbrains-ai-pro": jetbrains(10),
-	"jetbrains-ai-ultimate": jetbrains(35),
-	"ollama-pro": ollama(60),
-	"ollama-max": ollama(300),
-	"warp-build": warp(20),
-	"warp-max": warp(200),
-	"mimo-token-lite": mimo(4.1),
-	"mimo-token-standard": mimo(11),
-	"mimo-token-pro": mimo(38),
-	"mimo-token-max": mimo(82),
-};

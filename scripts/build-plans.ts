@@ -13,112 +13,15 @@ import {
 	ChartData,
 	FrontierCodeDataset,
 	Plans,
-	type Promotion,
-	type PublishedAllowance,
-	type ReportedCap,
 } from "../src/domain/model.ts";
 import { IsoDate, UrlString } from "../src/domain/wire-schemas.ts";
-import { CLAUDE_ULTRA } from "./claude-caps.ts";
-import { creditAllowance, creditPromotions } from "./credit-plans.ts";
-import { CREDIT_PLANS } from "./credit-vendors.ts";
+import { type CapSource, resolveCap } from "./cap-source.ts";
 import { readJsonFile, TextFiles } from "./effects/files.ts";
-import { type GoTier, goPlan } from "./go-plans.ts";
-import { GO_PRICING, OPENCODE_DOCS } from "./go-pricing.ts";
 import type { ListRates, TokenRates } from "./list-price.ts";
-import { MUSE_EVERYDAY } from "./muse-caps.ts";
 import { PLAN_FAMILIES } from "./plan-families.ts";
 import { checkOffers, PlanDataError } from "./plan-offers.ts";
-import { type KnownTier, type Ladder, ladderCap } from "./tier-ladder.ts";
-import { WEEKLY_CREDIT_PLANS, weeklyCreditCap } from "./weekly-credit-caps.ts";
 
 const ROOT = new URL("..", import.meta.url);
-
-/** Max effort on Muse Spark is only served by Meta's own API. */
-const OPENCODE_MAX_EFFORT = {
-	"muse-spark-1-3": "xhigh",
-	"muse-spark-1-2": "xhigh",
-} as const;
-
-const GO_TIERS: Partial<Record<string, GoTier>> = {
-	"opencode-go": 0,
-	"opencode-go-plus": 1,
-};
-
-/** Each tier ladder's reported tier, which its other tiers scale from. A
- * ladder without one ships its plans unmeasured. */
-const KNOWN_TIERS: Partial<Record<Ladder, KnownTier>> = {
-	claude: CLAUDE_ULTRA,
-	"muse-code": MUSE_EVERYDAY,
-};
-
-// Theo (t3.gg), "OpenAI is getting desperate", 2026-11-02, 5:08: "on the $500
-// plan, you now get around $10.5,000 of usage. And on the $200 plan... 4.3K".
-const THEO = {
-	by: "Theo",
-	url: "https://www.youtube.com/watch?v=Hq2c7pww1Ds&t=308s",
-};
-// mypriors' plan builder, read 2026-11-23: each Google AI tier's own multiple.
-const MYPRIORS = { by: "mypriors", url: "https://mypriors.com/builder" };
-const WEEKS_PER_MONTH = 52 / 12;
-const CODEX_PRO_MULTIPLE = 21;
-
-/** Who reported a plan's multiple: the API-priced dollars a month each dollar
- * of its price (or of `listPriceUsd`) buys, on every model the plan serves. */
-type ReportedMultiple = {
-	by: string;
-	url: string;
-	multiple: number;
-	/** The list price the multiple is of, for a plan sold below it: the same
-	 * plan at a deal price has the same usage, not a multiple of its own. */
-	listPriceUsd?: number;
-};
-
-const GOOGLE_PRO_LIST_PRICE_USD = 19.99;
-const GOOGLE_PRO_MULTIPLE = { ...MYPRIORS, multiple: 23 };
-const GOOGLE_PRO_DEAL = {
-	...GOOGLE_PRO_MULTIPLE,
-	listPriceUsd: GOOGLE_PRO_LIST_PRICE_USD,
-};
-
-/**
- * Theo's 21x on every Codex Pro tier (2026-11-02), with Plus at half: Pro 100,
- * 200 and 500 give 10x, 20x and 50x Plus's usage, so a Pro dollar buys twice
- * what a Plus dollar does.
- */
-const REPORTED_MULTIPLES: Record<string, ReportedMultiple> = {
-	"chatgpt-plus": { ...THEO, multiple: CODEX_PRO_MULTIPLE / 2 },
-	"chatgpt-pro-100": { ...THEO, multiple: CODEX_PRO_MULTIPLE },
-	"chatgpt-pro-200": { ...THEO, multiple: CODEX_PRO_MULTIPLE },
-	"chatgpt-pro-500": { ...THEO, multiple: CODEX_PRO_MULTIPLE },
-	"google-ai-pro": GOOGLE_PRO_MULTIPLE,
-	"google-ai-pro-deal-4-99": GOOGLE_PRO_DEAL,
-	"google-ai-pro-deal-9-99": GOOGLE_PRO_DEAL,
-	"google-ai-pro-annual": GOOGLE_PRO_DEAL,
-	"google-ai-ultra-5x": { ...MYPRIORS, multiple: 24 },
-	"google-ai-ultra-20x": { ...MYPRIORS, multiple: 49 },
-};
-
-/** The plan's weekly cap from a reported multiple of its price (or of its
- * `listPriceUsd`), the same on each model, or null with no reported multiple. */
-function multipleCap(
-	planId: string,
-	monthlyPriceUsd: number,
-	families: readonly string[],
-): ReportedCap | null {
-	const reported = REPORTED_MULTIPLES[planId];
-	if (reported === undefined) return null;
-	const pricedAtUsd = reported.listPriceUsd ?? monthlyPriceUsd;
-	const monthlyApiUsd = pricedAtUsd * reported.multiple;
-	const weekly = monthlyApiUsd / WEEKS_PER_MONTH;
-	return {
-		weeklyCapApiUsdByFamily: Object.fromEntries(
-			families.map((family) => [family, weekly]),
-		),
-		by: reported.by,
-		url: reported.url,
-		basis: `${reported.by}: ${reported.multiple}x the ${reported.listPriceUsd === undefined ? "price" : `$${reported.listPriceUsd} list price`}, $${Math.round(monthlyApiUsd).toLocaleString("en-US")} a month of API-priced inference`,
-	};
-}
 
 const ResearchPlan = Schema.Struct({
 	vendor: Schema.String,
@@ -198,74 +101,20 @@ const listRates = Effect.fnUntraced(function* (
 	] satisfies TokenRates;
 });
 
-/** The vendor's own statement of each model's monthly usage: OpenCode Go's
- * per-model dollars, or a credit plan's credit valued at list price. */
-const publishedAllowance = Effect.fnUntraced(function* (
-	planId: string,
-	priceUsd: number,
-	families: readonly string[],
-	listRates: ListRates,
-) {
-	const credit = CREDIT_PLANS[planId];
-	if (credit)
-		return yield* creditAllowance(credit, priceUsd, families, listRates);
-	const tier = GO_TIERS[planId];
-	if (tier === undefined) return null;
-	return {
-		apiUsdPerMonthByFamily: (yield* goPlan(
-			GO_PRICING,
-			tier,
-			families,
-			listRates,
-		)).apiUsdPerMonthByFamily,
-		url: OPENCODE_DOCS,
-		basis:
-			"OpenCode's published monthly usage for each model, at list prices, with current promos",
-	} satisfies PublishedAllowance;
-});
-
-/** A weekly credit quota's estimated cap, for plans billed in credits. */
-const creditCap = Effect.fnUntraced(function* (
-	p: ResearchPlan,
-	families: readonly string[],
-	listRates: ListRates,
-) {
-	const plan = WEEKLY_CREDIT_PLANS[p.planId];
-	if (!plan) return null;
-	yield* requireCited(p, plan.url, "weekly credits");
-	return yield* weeklyCreditCap(plan, families, listRates);
-});
-
-/** The limited-time promotions a plan's allowance counts, by family. */
-const promotions = Effect.fnUntraced(function* (
-	planId: string,
-	families: readonly string[],
-	listRates: ListRates,
-) {
-	const credit = CREDIT_PLANS[planId];
-	if (credit) return creditPromotions(credit, families);
-	const tier = GO_TIERS[planId];
-	if (tier === undefined) return {} as Record<string, Promotion>;
-	return (yield* goPlan(GO_PRICING, tier, families, listRates))
-		.promotionByFamily;
-});
-
-/** A plan has a credit exactly when its research row says credit, and the
- * credit cites a page that row lists. */
+/** A plan has a credit exactly when its research row says credit. */
 const requireSourcedCredit = Effect.fnUntraced(function* (
 	p: ResearchPlan,
-	allowance: PublishedAllowance | null,
+	source: CapSource,
 ) {
-	if (p.planId in CREDIT_PLANS && p.allowanceKind !== "credit")
+	const hasCredit = source.kind === "credit";
+	if (hasCredit && p.allowanceKind !== "credit")
 		return yield* new PlanDataError({
 			message: `${p.planId}: it has a credit, but its research row says ${p.allowanceKind}`,
 		});
-	if (p.allowanceKind !== "credit") return;
-	if (!allowance)
+	if (!hasCredit && p.allowanceKind === "credit")
 		return yield* new PlanDataError({
 			message: `${p.planId}: a credit plan needs its sourced credit`,
 		});
-	yield* requireCited(p, allowance.url, "credit");
 });
 
 /** Refuses a figure whose page the plan's research row does not list. */
@@ -297,6 +146,7 @@ const planRows = Effect.fnUntraced(function* (
 				families,
 				includedApiCreditUsd = 0,
 				weeklyShareByFamily = {},
+				maxEffortByFamily = {},
 			} = entry;
 			const unknown = families.filter((f) => !benchmarked.has(f));
 			if (unknown.length)
@@ -304,13 +154,13 @@ const planRows = Effect.fnUntraced(function* (
 					message: `${p.planId}: unbenchmarked ${unknown.join(", ")}`,
 				});
 			const label = entry.shortLabel ?? p.label;
-			const allowance = yield* publishedAllowance(
-				p.planId,
-				p.monthlyPriceUsd,
-				families,
+			yield* requireSourcedCredit(p, entry.cap);
+			const cap = yield* resolveCap(
+				entry.cap,
+				{ label, monthlyPriceUsd: p.monthlyPriceUsd, families },
 				rates,
 			);
-			yield* requireSourcedCredit(p, allowance);
+			if (cap.cites) yield* requireCited(p, cap.cites.url, cap.cites.figure);
 			return {
 				id: p.planId,
 				vendor,
@@ -325,14 +175,11 @@ const planRows = Effect.fnUntraced(function* (
 				thirdPartyHarnessAllowed: p.thirdPartyHarnessAllowed,
 				confidence: p.confidence,
 				sourceUrl: p.sources[0].url,
-				reportedCap:
-					multipleCap(p.planId, p.monthlyPriceUsd, families) ??
-					(yield* creditCap(p, families, rates)) ??
-					(yield* ladderCap(KNOWN_TIERS, entry.tier, label, families)),
-				publishedAllowance: allowance,
+				reportedCap: cap.reportedCap,
+				publishedAllowance: cap.publishedAllowance,
 				weeklyShareByFamily,
-				maxEffortByFamily: lab === "opencode" ? OPENCODE_MAX_EFFORT : {},
-				promotionByFamily: yield* promotions(p.planId, families, rates),
+				maxEffortByFamily,
+				promotionByFamily: cap.promotionByFamily,
 			};
 		}),
 	);
