@@ -4,6 +4,12 @@
 
 **Plan**: A paid subscription tier, such as Claude Max 20x, that serves a set of model families up to a usage cap.
 
+**Cap source**: Where a plan's usage cap comes from. Each plan has exactly one: a published credit, an OpenCode Go tier, a reported multiple, weekly credits, a tier ladder, or none, which leaves its cap unmeasured.
+
+**Tier ladder**: A vendor's tiers sold as fixed multiples of a base tier, so one measured tier's cap gives its siblings' caps.
+
+**Reported multiple**: A third party's estimate of how many dollars of API-priced use each dollar of a plan buys in a month.
+
 **Checked plan**: A plan the visitor has ticked in the plan list. There can be none, one, or many.
 
 **Plan line**: The cost-against-score line a checked plan draws for one model family, at that plan's effective cost per task. A plan draws no line for a family it lists if its cap for that family is unmeasured, or if none of the efforts it serves are shown.
