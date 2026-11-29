@@ -1,8 +1,8 @@
 import * as Schema from "effect/Schema";
 import { frontier, plans, samples } from "#/data";
 import type { Effort, FamilyId } from "#/domain/model";
-import type { SizedPlan, Workload } from "#/domain/recommend";
-import { planCapacity } from "#/domain/value";
+import type { Workload } from "#/domain/recommend";
+import { type PlanValue, planValue } from "#/domain/value";
 import { knownItems, optionalValid } from "./search-schema";
 
 /**
@@ -156,8 +156,7 @@ export function unitChange(unit: FitUnit): Partial<FitSearch> {
 	return { unit, amount: DEFAULT_AMOUNT[unit] };
 }
 
-/** Every plan with its capacity, worked out once. */
-export const SIZED_PLANS: readonly SizedPlan[] = plans.map((plan) => ({
-	plan,
-	capacity: planCapacity(plan, samples),
-}));
+/** Every plan's value, worked out once. */
+export const PLAN_VALUES: readonly PlanValue[] = plans.map((plan) =>
+	planValue(plan, samples),
+);

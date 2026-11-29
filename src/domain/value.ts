@@ -29,7 +29,7 @@ export type PlanCapacity =
  * samples, falls back to the vendor's published allowance, then to a reported
  * figure, published by someone else or read off our own gauge by hand.
  */
-export function planCapacity(
+function planCapacity(
 	plan: Plan,
 	samples: readonly LimitSample[],
 ): PlanCapacity {
@@ -95,7 +95,7 @@ export type FasterFill = { times: number; than: FamilyId };
  * is unknown or doesn't cover the family. A monthly allowance becomes its
  * weekly average: a week may burst higher, but not every week.
  */
-export function weeklyAllowance(
+function weeklyAllowance(
 	plan: Plan,
 	capacity: PlanCapacity,
 	family: FamilyId,
@@ -170,17 +170,68 @@ function wholeWeeklyAllowance(
  * held to part of the cap keeps the multiple its own cap gives; the share
  * limits only how much of it a week can use, so its tasks a week shrink.
  */
-export function valueMultiple({
-	plan,
-	allowance,
-}: {
-	plan: Plan;
-	allowance: WeeklyAllowance;
-}): number {
+function valueMultiple(plan: Plan, allowance: WeeklyAllowance): number {
 	return (
 		(allowance.capApiUsd * WEEKS_PER_MONTH + plan.includedApiCreditUsd) /
 		plan.monthlyPriceUsd
 	);
+}
+
+/** What one model family gets from a plan, and what that is worth. */
+export type FamilyValue = {
+	allowance: WeeklyAllowance;
+	/** API-equivalent dollars per subscription dollar; see `valueMultiple`. */
+	valueMultiple: number;
+};
+
+/** A plan's weekly cap and what it is worth to each family it lists. */
+export type PlanValue = {
+	plan: Plan;
+	capacity: PlanCapacity;
+	/**
+	 * The listed families whose cap is known, in the plan's order. A family
+	 * missing here draws no Plan line and can't be sized for a week.
+	 */
+	families: ReadonlyMap<FamilyId, FamilyValue>;
+	/**
+	 * Whether the plan serves the family at the effort: it lists the family and
+	 * the effort doesn't exceed the family's cap.
+	 */
+	serves: (family: FamilyId, effort: Effort) => boolean;
+};
+
+/**
+ * Values the plan once from its samples: capacity, then each family's weekly
+ * allowance and value multiple, with bundled API credit counted in.
+ */
+export function planValue(
+	plan: Plan,
+	samples: readonly LimitSample[],
+): PlanValue {
+	const capacity = planCapacity(plan, samples);
+	const families = new Map(
+		plan.families.flatMap((family) => {
+			const allowance = weeklyAllowance(plan, capacity, family);
+			if (allowance === null) return [];
+			const value = {
+				allowance,
+				valueMultiple: valueMultiple(plan, allowance),
+			};
+			return [[family, value] as const];
+		}),
+	);
+	return {
+		plan,
+		capacity,
+		families,
+		serves: (family, effort) => servesEffort(plan, family, effort),
+	};
+}
+
+function servesEffort(plan: Plan, family: FamilyId, effort: Effort): boolean {
+	if (!plan.families.includes(family)) return false;
+	const max = plan.maxEffortByFamily[family];
+	return max === undefined || EFFORTS.indexOf(effort) <= EFFORTS.indexOf(max);
 }
 
 export type Pricing =
@@ -210,14 +261,6 @@ export type ValuePoint = {
 
 function isPlottable(point: BenchmarkPoint): point is PlottableBenchmark {
 	return point.score !== null && point.costPerTaskUsd !== null;
-}
-
-/** Drops efforts above the highest one the plan serves for the family. */
-function servedBy(plan: Plan, family: FamilyId) {
-	const max = plan.maxEffortByFamily[family];
-	if (!max) return () => true;
-	return (point: BenchmarkPoint) =>
-		EFFORTS.indexOf(point.effort) <= EFFORTS.indexOf(max);
 }
 
 function seriesFor(
@@ -268,18 +311,16 @@ export function valuePoints({
 		.filter(isPlottable)
 		.filter((p) => !hidden.has(p.effort));
 	const subscribed = plans.flatMap((plan) => {
-		const capacity = planCapacity(plan, samples);
-		return plan.families
-			.filter((f) => shownFamilies.has(f))
-			.flatMap((family) => {
-				const allowance = weeklyAllowance(plan, capacity, family);
-				if (allowance === null) return [];
-				const served = plottable.filter(servedBy(plan, family));
+		const value = planValue(plan, samples);
+		return [...value.families]
+			.filter(([family]) => shownFamilies.has(family))
+			.flatMap(([family, { allowance, valueMultiple }]) => {
+				const served = plottable.filter((p) => value.serves(family, p.effort));
 				return seriesFor(served, family, {
 					kind: "plan",
 					plan,
 					allowance,
-					valueMultiple: valueMultiple({ plan, allowance }),
+					valueMultiple,
 				});
 			});
 	});

@@ -13,7 +13,7 @@ import type {
 	Plan,
 	PlanId,
 } from "./model";
-import { planCapacity, valueMultiple, weeklyAllowance } from "./value";
+import { planValue } from "./value";
 
 /** Score moves smaller than this many points are rounding, not news. */
 const MIN_SCORE_DELTA = 0.1;
@@ -214,12 +214,12 @@ function valueMultiples(snapshot: DataSnapshot) {
 	>();
 	const multiples = new Map<string, number>();
 	for (const plan of snapshot.plans) {
-		const capacity = planCapacity(plan, snapshot.samples);
+		const value = planValue(plan, snapshot.samples);
 		for (const family of plan.families) {
 			const key = `${plan.id}@${family}`;
 			values.set(key, { planId: plan.id, label: plan.label, family });
-			const allowance = weeklyAllowance(plan, capacity, family);
-			if (allowance) multiples.set(key, valueMultiple({ plan, allowance }));
+			const multiple = value.families.get(family)?.valueMultiple;
+			if (multiple !== undefined) multiples.set(key, multiple);
 		}
 	}
 	return { values, multiples };

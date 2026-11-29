@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import type { BenchmarkPoint, Effort, FamilyId, Plan, PlanId } from "./model";
 import { recommendPlans, type Workload } from "./recommend";
-import { planCapacity } from "./value";
+import { planValue } from "./value";
 
 const opus = "claude-opus-5-5" as FamilyId;
 const fable = "claude-fable-5-2" as FamilyId;
@@ -96,7 +96,7 @@ const POINTS = [point(opus, 2), point(sonnet, 1), point(fable, 5)];
 function recommend(plans: readonly Plan[], workload: Workload) {
 	return Effect.runSync(
 		recommendPlans({
-			plans: plans.map((p) => ({ plan: p, capacity: planCapacity(p, []) })),
+			plans: plans.map((p) => planValue(p, [])),
 			points: POINTS,
 			workload,
 		}),
