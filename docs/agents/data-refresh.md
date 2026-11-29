@@ -54,6 +54,28 @@ Field by field:
   `tokensPerTask` is `tokens`. The family is the slugified model name, with the
   aliases in `scripts/import-frontiercode.ts`.
 
+## Adding or removing a plan
+
+A code change, never part of a refresh run: from a refresh, open an issue
+instead. A plan ships when `research/plans/` has its row, on sale, and
+`PLAN_FAMILIES` in `scripts/plan-families.ts` has its entry.
+
+- **Add:** write the research row, then the entry: its families, and exactly
+  one `cap` from `scripts/cap-source.ts`. Use `credit` for a monthly credit the
+  vendor publishes (the row's `allowanceKind` must be `credit`), `goTier` for
+  an OpenCode Go tier, `reportedMultiple` for a reported multiple of the price,
+  `weeklyCredits` for a weekly credit quota, `tierLadder` to scale a measured
+  sibling tier, or `UNMEASURED` when nobody has a figure. A credit or weekly
+  credit figure must cite a URL the research row lists. Then run
+  `bun run build-plans`.
+- **Remove:** delete the research row and the entry, then rebuild. A few
+  tests read shipped plans from `plans.json` by id; delete the cases for the
+  removed plan.
+
+The builder (`scripts/plan-builder.ts`) refuses a credit on a non-credit row,
+an uncited figure, an ended promotion or offer, and a family the catalog does
+not benchmark; `scripts/plan-builder.test.ts` covers each.
+
 ## When a script fails
 
 1. Match the error against [Failure modes](#failure-modes). It tells you which
@@ -236,7 +258,7 @@ Run these before committing, patched or not:
 | `HTTP 403`/`429`/5xx, any other non-200 from `/evaluations/<page>` but a 404 or 3xx, timeouts | AA or Cognition is blocking or down. | Rerun once; if it repeats, hand-patch from the browser (for `import-aa-evals`, keep `aa-evals.json` as `main` has it) and open an issue. |
 | `build-plans`: `No catalog model for <family>@<effort>` | An `aa-evals.json` row names a point `benchmarks.json` lacks, e.g. `import-benchmarks` dropped a variant after `import-aa-evals` failed and left `main`'s file. | Rerun `import-aa-evals` if it can now run. If it still fails, delete that point's rows (`family`, `effort`) from `aa-evals.json` and name them in the PR's **Stale data** section, then rerun `build-plans`. |
 | `build-plans`: promotion ended | A plan's promotion is past its end date. | Code change: open an issue, and stop before pushing. |
-| `build-plans`: `<planId>: the offer ended on <date>` | A research plan's `offerEndsOn` has passed. | Code change: delete the plan from `research/plans/` and its id from `plan-families.ts`, `REPORTED_MULTIPLES` in `build-plans.ts`, and its tests; open an issue, and stop before pushing. |
+| `build-plans`: `<planId>: the offer ended on <date>` | A shipped plan's `offerEndsOn` has passed. | Code change: [remove the plan](#adding-or-removing-a-plan); open an issue, and stop before pushing. |
 
 Anything else that only a code change can fix: hand-patch what you can, open
 an issue with the error, and still ship the PR with the stale rows listed.
