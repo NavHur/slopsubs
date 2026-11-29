@@ -101,7 +101,10 @@ describe("planValue capacity", () => {
 
 	it("extrapolates pooled samples to a full gauge, over any other figure", () => {
 		const samples = [sample(10, 20, 150), sample(40, 50, 50)];
-		const value = planValue({ ...plan, reportedCap }, samples);
+		const value = planValue(
+			{ ...plan, reportedCap, publishedAllowance },
+			samples,
+		);
 		expect(value.capacity).toMatchObject({
 			kind: "measured",
 			weeklyCapApiUsd: 1000,
@@ -189,5 +192,9 @@ describe("planValue per family", () => {
 		expect(value.serves(fable, "high")).toBe(true);
 		expect(value.serves(fable, "xhigh")).toBe(false);
 		expect(value.serves(opus, "max")).toBe(true);
+	});
+
+	it("serves no effort of a family the plan doesn't list", () => {
+		expect(planValue(plan, []).serves(sonnet, "low")).toBe(false);
 	});
 });

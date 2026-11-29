@@ -193,7 +193,10 @@ export type PlanValue = {
 	 * missing here draws no Plan line and can't be sized for a week.
 	 */
 	families: ReadonlyMap<FamilyId, FamilyValue>;
-	/** Whether the plan serves the family at the effort: none above its cap. */
+	/**
+	 * Whether the plan serves the family at the effort: it lists the family and
+	 * the effort is none above its cap.
+	 */
 	serves: (family: FamilyId, effort: Effort) => boolean;
 };
 
@@ -226,6 +229,7 @@ export function planValue(
 }
 
 function servesEffort(plan: Plan, family: FamilyId, effort: Effort): boolean {
+	if (!plan.families.includes(family)) return false;
 	const max = plan.maxEffortByFamily[family];
 	return max === undefined || EFFORTS.indexOf(effort) <= EFFORTS.indexOf(max);
 }
