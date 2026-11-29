@@ -195,17 +195,21 @@ describe("ValueChart", () => {
 
 /** The chart mounted in a document, so its labels and points take events. */
 function mountChart(points: ValuePoint[]) {
-	const view = render(
+	const chartOf = (shown: ValuePoint[]) => (
 		<ValueChart
-			points={points}
+			points={shown}
 			scale="log"
 			showPareto={false}
 			showLabels
 			benchmark={benchmark}
 			plansChecked
-		/>,
+		/>
 	);
-	return () => view.container.innerHTML;
+	const view = render(chartOf(points));
+	return {
+		html: () => view.container.innerHTML,
+		replot: (shown: ValuePoint[]) => view.rerender(chartOf(shown)),
+	};
 }
 
 const tag = (p: ValuePoint) =>
@@ -223,7 +227,7 @@ describe("ValueChart, singling out", () => {
 
 	it("fades a dimmed series as one group, so its hollow marker hides the line", () => {
 		size.width = 960;
-		const html = mountChart(points);
+		const { html } = mountChart(points);
 		fireEvent.mouseEnter(tag(other));
 		expect(pointOpacities(html(), points)).toEqual([0.15, 1, 0.15]);
 		expect(lineOpacities(html(), [point])).toEqual([0.15]);
@@ -234,7 +238,7 @@ describe("ValueChart, singling out", () => {
 
 	it("keeps a pinned point's model and a compared one lit, then peels Escape off in layers", () => {
 		size.width = 960;
-		const html = mountChart(points);
+		const { html } = mountChart(points);
 		fireEvent.click(tag(third));
 		fireEvent.click(pointButton(point));
 		fireEvent.mouseEnter(pointButton(other));
@@ -250,31 +254,11 @@ describe("ValueChart, singling out", () => {
 
 	it("drops a pin whose model leaves the chart", () => {
 		size.width = 960;
-		const view = render(
-			<ValueChart
-				points={points}
-				scale="log"
-				showPareto={false}
-				showLabels
-				benchmark={benchmark}
-				plansChecked
-			/>,
-		);
+		const chart = mountChart(points);
 		fireEvent.click(tag(third));
-		const rerender = (shown: ValuePoint[]) =>
-			view.rerender(
-				<ValueChart
-					points={shown}
-					scale="log"
-					showPareto={false}
-					showLabels
-					benchmark={benchmark}
-					plansChecked
-				/>,
-			);
-		rerender([point, other]);
-		rerender(points);
-		expect(tagOpacities(view.container.innerHTML, points)).toEqual([1, 1, 1]);
+		chart.replot([point, other]);
+		chart.replot(points);
+		expect(tagOpacities(chart.html(), points)).toEqual([1, 1, 1]);
 	});
 });
 

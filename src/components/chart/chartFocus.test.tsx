@@ -196,6 +196,37 @@ describe("useChartFocus, points", () => {
 		expect(chart.focus().details).toBeNull();
 	});
 
+	it("compares nothing while the pinned point itself is hovered", () => {
+		const chart = mount(points);
+		chart.act((f) => f.pointTarget(atOpus).onClick());
+		chart.act((f) => f.pointTarget(atOpus).onMouseEnter());
+		expect(chart.focus().details).toEqual({
+			point: atOpus,
+			pinned: true,
+			selected: null,
+		});
+	});
+
+	it("keeps the hovered point when focus leaves another, and ignores a stale leave", () => {
+		const chart = mount(points);
+		chart.act((f) => f.pointTarget(atHaiku).onMouseEnter());
+		chart.act((f) => f.pointTarget(atOpus).onFocus(keyboard));
+		chart.act((f) => f.pointTarget(atOpus).onBlur());
+		expect(chart.focus().details?.point).toBe(atHaiku);
+		chart.act((f) => f.pointTarget(atGpt).onMouseEnter());
+		chart.act((f) => f.pointTarget(atHaiku).onMouseLeave());
+		expect(chart.focus().details?.point).toBe(atGpt);
+	});
+
+	it("moves a preview onto the rebuilt point", () => {
+		const chart = mount(points);
+		chart.act((f) => f.pointTarget(atOpus).onMouseEnter());
+		const rebuilt = all.map((family) => point(family));
+		chart.replot(rebuilt);
+		expect(chart.focus().details?.point).toBe(rebuilt[0]);
+		expect(chart.focus().isShown(rebuilt[0])).toBe(true);
+	});
+
 	it("ignores a mouse press's focus, and closes a pin clicked again", () => {
 		const chart = mount(points);
 		const mouse = {
@@ -259,6 +290,17 @@ describe("useChartFocus, Escape", () => {
 		escape();
 		expect(pinnedModels(chart.focus(), all)).toEqual([]);
 		expect(litTags(chart.focus(), all)).toEqual(all);
+	});
+
+	it("leaves Escape alone while a sheet makes the chart inert", () => {
+		const sheet = document.createElement("div");
+		sheet.setAttribute("inert", "");
+		const element = document.createElement("div");
+		sheet.append(element);
+		const hook = renderHook(() => useChartFocus({ current: element }, points));
+		act(() => hook.result.current.toggleModel(opus));
+		escape();
+		expect(pinnedModels(hook.result.current, all)).toEqual([opus]);
 	});
 
 	it("leaves Escape typed in a text field alone", () => {
