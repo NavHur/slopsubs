@@ -1,9 +1,29 @@
-// Each plan's benchmarked families, sidebar group, chart label and tier
-// multiple. import-benchmarks keeps the AA models these name; build-plans builds from them.
+// Each plan's benchmarked families, sidebar group, chart label and cap source.
+// import-benchmarks keeps the AA models these name; build-plans builds from them.
 
-import { CLAUDE_TIMES_PRO } from "./claude-caps.ts";
-import { MUSE_TIMES_EVERYDAY } from "./muse-caps.ts";
-import type { Tier } from "./tier-ladder.ts";
+import type { Effort } from "../src/domain/model.ts";
+import {
+	type CapSource,
+	credit,
+	goTier,
+	reportedMultiple,
+	tierLadder,
+	UNMEASURED,
+	weeklyCredits,
+} from "./cap-source.ts";
+import { CLAUDE_TIMES_PRO, CLAUDE_ULTRA } from "./claude-caps.ts";
+import { copilot, jetbrains, mimo, ollama, warp } from "./credit-vendors.ts";
+import { GO_PRICING } from "./go-pricing.ts";
+import { MUSE_EVERYDAY, MUSE_TIMES_EVERYDAY } from "./muse-caps.ts";
+import {
+	CODEX_PLUS,
+	CODEX_PRO,
+	GOOGLE_PRO,
+	GOOGLE_PRO_DEAL,
+	GOOGLE_ULTRA_5X,
+	GOOGLE_ULTRA_20X,
+} from "./reported-multiples.ts";
+import { zai } from "./weekly-credit-caps.ts";
 
 // Codex serves GPT-6.2 Astra and Sol on Plus and every Pro tier alongside the
 // models they succeed (learn.chatgpt.com/docs/pricing, 2026-11-17).
@@ -16,40 +36,7 @@ const OPENAI = [
 	"gpt-6-luna",
 ];
 const CLAUDE = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"];
-// Monthly usage on Go and Go Plus (opencode.ai/docs/go, 2026-11-06), in dollars
-// at Go's token prices; go-plans.ts converts the off-list ones.
-export const OPENCODE_GO_USD: Record<string, [go: number, goPlus: number]> = {
-	"kimi-k3-1-pro": [15, 60],
-	"kimi-k3": [15, 60],
-	"kimi-k2-7-code": [60, 180],
-	"gemini-4-argon": [30, 120],
-	"step-5-preview": [15, 60],
-	"minimax-m3-1-flash": [20, 80],
-	"minimax-m3": [60, 180],
-	"muse-spark-1-3": [60, 120],
-	"muse-spark-1-2": [60, 120],
-	"claude-haiku-5-5": [15, 60],
-	"gpt-6-luna": [15, 60],
-	"gpt-5-6-luna": [15, 60],
-	"qwen3-7-plus": [60, 180],
-	"qwen3-8-max": [15, 60],
-	// Raised on the Console Go page (opencode.ai/console/go, rechecked 2026-11-23).
-	"glm-5-3": [200, 400],
-	"glm-5-2": [60, 180],
-	"glm-5-3-flash": [60, 180],
-	"longcat-2-0": [60, 240],
-	"mimo-v2-6-pro": [15, 60],
-	"mimo-v2-6-flash": [60, 120],
-	"mimo-v2-5-pro": [15, 60],
-	"mimo-v2-5-0424": [60, 120],
-	hy3: [60, 240],
-	// Go serves V4.1 Flash's 1017 build since 2026-10-19 (research/plans/opencode.json).
-	// At peak prices, which match the list; off-peak usage goes twice as far.
-	"deepseek-v4-1-flash-1017": [100, 200],
-	"deepseek-v4-pro": [15, 60],
-	"grok-4-7": [15, 60],
-};
-const OPENCODE_GO = Object.keys(OPENCODE_GO_USD);
+const OPENCODE_GO = Object.keys(GO_PRICING.usageUsd);
 
 /** "Fable included, up to half your weekly limit" (claude.com/pricing). */
 const FABLE_HALF = { "claude-fable-5-2": 0.5 };
@@ -66,8 +53,10 @@ export type PlanEntry = {
 	families: string[];
 	includedApiCreditUsd?: number;
 	weeklyShareByFamily?: Record<string, number>;
-	/** The vendor's published usage multiple against its base tier. */
-	tier?: Tier;
+	/** Highest effort the plan serves for a family, where below its maximum. */
+	maxEffortByFamily?: Readonly<Record<string, Effort>>;
+	/** Where the plan's usage cap comes from: exactly one source. */
+	cap: CapSource;
 };
 
 // The benchmarked models each credit plan serves, from the vendors' model
@@ -140,7 +129,13 @@ const WARP_MODELS = [
 
 const CLAUDE_CODE = { lab: "anthropic", vendor: "Claude Code" };
 const CODEX = { lab: "openai", vendor: "Codex", families: OPENAI };
-const GO = { lab: "opencode", vendor: "OpenCode Go", families: OPENCODE_GO };
+const GO = {
+	lab: "opencode",
+	vendor: "OpenCode Go",
+	families: OPENCODE_GO,
+	// Max effort on Muse Spark is only served by Meta's own API.
+	maxEffortByFamily: { "muse-spark-1-3": "xhigh", "muse-spark-1-2": "xhigh" },
+} as const;
 const COPILOT = { lab: "github", vendor: "Copilot" };
 const OLLAMA = { lab: "ollama", vendor: "Ollama", families: OLLAMA_CLOUD };
 const JETBRAINS = {
@@ -162,7 +157,7 @@ const ZAI = {
 /** Google AI Pro, and Ultra at "5x" and "20x higher usage limits vs. AI Pro".
  * Ultra adds Carbon (antigravity.google/docs/models, 2026-11-23). */
 const GOOGLE = { lab: "google", vendor: "Antigravity" };
-const GOOGLE_PRO = [
+const GOOGLE_PRO_FAMILIES = [
 	"gemini-4-neon",
 	"gemini-4-argon",
 	"gemini-4-hydrogen",
@@ -170,7 +165,13 @@ const GOOGLE_PRO = [
 	"claude-sonnet-5-5",
 	"claude-opus-5-5",
 ];
-const GOOGLE_ULTRA = ["gemini-4-carbon", ...GOOGLE_PRO];
+const GOOGLE_ULTRA = ["gemini-4-carbon", ...GOOGLE_PRO_FAMILIES];
+/** Google AI Pro at a deal price: the same plan, so Pro's usage. */
+const GOOGLE_PRO_DEAL_ENTRY: PlanEntry = {
+	...GOOGLE,
+	families: GOOGLE_PRO_FAMILIES,
+	cap: reportedMultiple(GOOGLE_PRO_DEAL),
+};
 const KIMI_PLUS = ["kimi-k3", "kimi-k3-1-pro"];
 /** Pro and up add K2.7 Code HighSpeed. */
 const KIMI = {
@@ -178,19 +179,19 @@ const KIMI = {
 	vendor: "Kimi Code",
 	families: [...KIMI_PLUS, "kimi-k2-7-code"],
 };
-/** M Plan Go, Explore "3x Go usage" and Build "7.5x Go usage". */
+/** M Plan Go, Explore "3x Go usage" and Build "7.5x Go usage". No tier is
+ * measured, so all three ship unmeasured until one is. */
 const MINIMAX = {
 	lab: "minimax",
 	vendor: "MiniMax Code",
 	families: ["minimax-m3-1-flash"],
 };
-const minimaxTier = (times: number): Tier => ({ ladder: "minimax-m", times });
 /** The pool covers Grok models only; third-party models bill at API list
  * price, so they are not part of the plan. Premium, Super and Ultra give
- * "4x", "15x" and "50x more usage compared to Plus". */
+ * "4x", "15x" and "50x more usage compared to Plus", but no tier is measured,
+ * so all four ship unmeasured until one is. */
 const X = { lab: "xai", vendor: "Cursor and Grok", families: ["grok-4-7"] };
-const xTier = (times: number): Tier => ({ ladder: "x-subscription", times });
-const claudeTier = (times: number): Tier => ({ ladder: "claude", times });
+const claudeTier = (times: number) => tierLadder(CLAUDE_ULTRA, times);
 /** Wonder Full, on Power and Maximum, isn't sold on the API, so it has no
  * list price to value. Ember isn't on the plan page, but Muse Code serves it. */
 const MUSE = {
@@ -198,14 +199,14 @@ const MUSE = {
 	vendor: "Muse Code",
 	families: ["muse-wonder", "muse-spark-1-3", "muse-ember"],
 };
-const museTier = (times: number): Tier => ({ ladder: "muse-code", times });
+const museTier = (times: number) => tierLadder(MUSE_EVERYDAY, times);
 
-/** Each plan's families, and how it is grouped, labelled and scaled. */
+/** Each plan's families, how it is grouped and labelled, and its cap source. */
 export const PLAN_FAMILIES: Record<string, PlanEntry> = {
 	"claude-pro": {
 		...CLAUDE_CODE,
 		families: CLAUDE,
-		tier: claudeTier(CLAUDE_TIMES_PRO.pro),
+		cap: claudeTier(CLAUDE_TIMES_PRO.pro),
 	},
 	// Max and Ultra include Fable at half the weekly limit, plus API credit
 	// (claude.com/pricing, 2026-11-09). Fable 5.2 replaced the legacy 5.1.
@@ -214,103 +215,154 @@ export const PLAN_FAMILIES: Record<string, PlanEntry> = {
 		families: [...CLAUDE, "claude-fable-5-2"],
 		includedApiCreditUsd: 100,
 		weeklyShareByFamily: FABLE_HALF,
-		tier: claudeTier(CLAUDE_TIMES_PRO.max),
+		cap: claudeTier(CLAUDE_TIMES_PRO.max),
 	},
 	"claude-max-20x": {
 		...CLAUDE_CODE,
 		families: [...CLAUDE, "claude-fable-5-2"],
 		includedApiCreditUsd: 200,
 		weeklyShareByFamily: FABLE_HALF,
-		tier: claudeTier(CLAUDE_TIMES_PRO.ultra),
+		cap: claudeTier(CLAUDE_TIMES_PRO.ultra),
 	},
-	"chatgpt-plus": CODEX,
-	"chatgpt-pro-100": CODEX,
-	"chatgpt-pro-200": CODEX,
-	"chatgpt-pro-500": CODEX,
-	"opencode-go": { ...GO, shortLabel: "OpenCode Go" },
-	"opencode-go-plus": { ...GO, shortLabel: "OpenCode Go Plus" },
+	"chatgpt-plus": { ...CODEX, cap: reportedMultiple(CODEX_PLUS) },
+	"chatgpt-pro-100": { ...CODEX, cap: reportedMultiple(CODEX_PRO) },
+	"chatgpt-pro-200": { ...CODEX, cap: reportedMultiple(CODEX_PRO) },
+	"chatgpt-pro-500": { ...CODEX, cap: reportedMultiple(CODEX_PRO) },
+	"opencode-go": {
+		...GO,
+		shortLabel: "OpenCode Go",
+		cap: goTier(GO_PRICING, 0),
+	},
+	"opencode-go-plus": {
+		...GO,
+		shortLabel: "OpenCode Go Plus",
+		cap: goTier(GO_PRICING, 1),
+	},
 	"copilot-pro": {
 		...COPILOT,
 		shortLabel: "Copilot Pro",
 		families: COPILOT_PRO,
+		cap: credit(copilot(1000, 500)),
 	},
 	"copilot-pro-plus": {
 		...COPILOT,
 		shortLabel: "Copilot Pro+",
 		families: COPILOT_PREMIUM,
+		cap: credit(copilot(3900, 3100)),
 	},
 	"copilot-max": {
 		...COPILOT,
 		shortLabel: "Copilot Max",
 		families: COPILOT_PREMIUM,
+		cap: credit(copilot(10000, 10000)),
 	},
-	"ollama-pro": { ...OLLAMA, shortLabel: "Ollama Pro" },
-	"ollama-max": { ...OLLAMA, shortLabel: "Ollama Max" },
-	"jetbrains-ai-pro": JETBRAINS,
-	"jetbrains-ai-ultimate": JETBRAINS,
-	"warp-build": WARP,
-	"warp-max": WARP,
-	"mimo-token-lite": { ...MIMO, shortLabel: "MiMo Lite" },
-	"mimo-token-standard": { ...MIMO, shortLabel: "MiMo Standard" },
-	"mimo-token-pro": { ...MIMO, shortLabel: "MiMo Pro" },
-	"mimo-token-max": { ...MIMO, shortLabel: "MiMo Max" },
-	"zai-glm-coding-lite": { ...ZAI, shortLabel: "GLM Coding Lite" },
-	"zai-glm-coding-pro": { ...ZAI, shortLabel: "GLM Coding Pro" },
-	"zai-glm-coding-max": { ...ZAI, shortLabel: "GLM Coding Max" },
-	// Each tier's cap comes from its own reported multiple (build-plans.ts).
-	"google-ai-pro": { ...GOOGLE, families: GOOGLE_PRO },
+	"ollama-pro": {
+		...OLLAMA,
+		shortLabel: "Ollama Pro",
+		cap: credit(ollama(60)),
+	},
+	"ollama-max": {
+		...OLLAMA,
+		shortLabel: "Ollama Max",
+		cap: credit(ollama(300)),
+	},
+	"jetbrains-ai-pro": { ...JETBRAINS, cap: credit(jetbrains(10)) },
+	"jetbrains-ai-ultimate": { ...JETBRAINS, cap: credit(jetbrains(35)) },
+	"warp-build": { ...WARP, cap: credit(warp(20)) },
+	"warp-max": { ...WARP, cap: credit(warp(200)) },
+	"mimo-token-lite": {
+		...MIMO,
+		shortLabel: "MiMo Lite",
+		cap: credit(mimo(4.1)),
+	},
+	"mimo-token-standard": {
+		...MIMO,
+		shortLabel: "MiMo Standard",
+		cap: credit(mimo(11)),
+	},
+	"mimo-token-pro": { ...MIMO, shortLabel: "MiMo Pro", cap: credit(mimo(38)) },
+	"mimo-token-max": { ...MIMO, shortLabel: "MiMo Max", cap: credit(mimo(82)) },
+	"zai-glm-coding-lite": {
+		...ZAI,
+		shortLabel: "GLM Coding Lite",
+		cap: weeklyCredits(zai(10_000)),
+	},
+	"zai-glm-coding-pro": {
+		...ZAI,
+		shortLabel: "GLM Coding Pro",
+		cap: weeklyCredits(zai(60_000)),
+	},
+	"zai-glm-coding-max": {
+		...ZAI,
+		shortLabel: "GLM Coding Max",
+		cap: weeklyCredits(zai(140_000)),
+	},
+	"google-ai-pro": {
+		...GOOGLE,
+		families: GOOGLE_PRO_FAMILIES,
+		cap: reportedMultiple(GOOGLE_PRO),
+	},
 	// The same Pro plan at promotional prices, so the same usage.
-	"google-ai-pro-deal-4-99": { ...GOOGLE, families: GOOGLE_PRO },
-	"google-ai-pro-deal-9-99": { ...GOOGLE, families: GOOGLE_PRO },
-	"google-ai-pro-annual": { ...GOOGLE, families: GOOGLE_PRO },
-	"google-ai-ultra-5x": { ...GOOGLE, families: GOOGLE_ULTRA },
-	"google-ai-ultra-20x": { ...GOOGLE, families: GOOGLE_ULTRA },
+	"google-ai-pro-deal-4-99": GOOGLE_PRO_DEAL_ENTRY,
+	"google-ai-pro-deal-9-99": GOOGLE_PRO_DEAL_ENTRY,
+	"google-ai-pro-annual": GOOGLE_PRO_DEAL_ENTRY,
+	"google-ai-ultra-5x": {
+		...GOOGLE,
+		families: GOOGLE_ULTRA,
+		cap: reportedMultiple(GOOGLE_ULTRA_5X),
+	},
+	"google-ai-ultra-20x": {
+		...GOOGLE,
+		families: GOOGLE_ULTRA,
+		cap: reportedMultiple(GOOGLE_ULTRA_20X),
+	},
 	// Kimi's tier multiples are secondary only, so its plans carry none.
-	"kimi-plus": { ...KIMI, shortLabel: "Kimi Plus", families: KIMI_PLUS },
-	"kimi-pro": KIMI,
-	"kimi-max": KIMI,
-	"kimi-ultra": KIMI,
+	"kimi-plus": {
+		...KIMI,
+		shortLabel: "Kimi Plus",
+		families: KIMI_PLUS,
+		cap: UNMEASURED,
+	},
+	"kimi-pro": { ...KIMI, cap: UNMEASURED },
+	"kimi-max": { ...KIMI, cap: UNMEASURED },
+	"kimi-ultra": { ...KIMI, cap: UNMEASURED },
 	"minimax-m-plan-go": {
 		...MINIMAX,
 		shortLabel: "MiniMax Go",
-		tier: minimaxTier(1),
+		cap: UNMEASURED,
 	},
 	"minimax-m-plan-explore": {
 		...MINIMAX,
 		shortLabel: "MiniMax Explore",
-		tier: minimaxTier(3),
+		cap: UNMEASURED,
 	},
 	"minimax-m-plan-build": {
 		...MINIMAX,
 		shortLabel: "MiniMax Build",
-		tier: minimaxTier(7.5),
+		cap: UNMEASURED,
 	},
 	"muse-code-everyday": {
 		...MUSE,
 		shortLabel: "Muse Everyday",
-		tier: museTier(MUSE_TIMES_EVERYDAY.everyday),
+		cap: museTier(MUSE_TIMES_EVERYDAY.everyday),
 	},
 	"muse-code-high": {
 		...MUSE,
 		shortLabel: "Muse High",
-		tier: museTier(MUSE_TIMES_EVERYDAY.high),
+		cap: museTier(MUSE_TIMES_EVERYDAY.high),
 	},
 	"muse-code-power": {
 		...MUSE,
 		shortLabel: "Muse Power",
-		tier: museTier(MUSE_TIMES_EVERYDAY.power),
+		cap: museTier(MUSE_TIMES_EVERYDAY.power),
 	},
 	"muse-code-maximum": {
 		...MUSE,
 		shortLabel: "Muse Maximum",
-		tier: museTier(MUSE_TIMES_EVERYDAY.maximum),
+		cap: museTier(MUSE_TIMES_EVERYDAY.maximum),
 	},
-	"x-subscription-plus": { ...X, shortLabel: "X Plus", tier: xTier(1) },
-	"x-subscription-premium": {
-		...X,
-		shortLabel: "X Premium",
-		tier: xTier(4),
-	},
-	"x-subscription-super": { ...X, shortLabel: "X Super", tier: xTier(15) },
-	"x-subscription-ultra": { ...X, shortLabel: "X Ultra", tier: xTier(50) },
+	"x-subscription-plus": { ...X, shortLabel: "X Plus", cap: UNMEASURED },
+	"x-subscription-premium": { ...X, shortLabel: "X Premium", cap: UNMEASURED },
+	"x-subscription-super": { ...X, shortLabel: "X Super", cap: UNMEASURED },
+	"x-subscription-ultra": { ...X, shortLabel: "X Ultra", cap: UNMEASURED },
 };

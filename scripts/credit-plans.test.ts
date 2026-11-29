@@ -12,7 +12,6 @@ import {
 	creditAllowance as creditAllowanceEffect,
 	creditPromotions,
 } from "./credit-plans.ts";
-import { CREDIT_PLANS } from "./credit-vendors.ts";
 import type { TokenRates } from "./list-price.ts";
 
 const creditAllowance = (...args: Parameters<typeof creditAllowanceEffect>) =>
@@ -149,11 +148,6 @@ describe("a credit plan in the vendor's own credits", () => {
 });
 
 describe("the shipped credit plans", () => {
-	it("are all credit rows in the research data", () => {
-		for (const id of Object.keys(CREDIT_PLANS))
-			expect(plansJson.find((p) => p.id === id)?.allowanceKind).toBe("credit");
-	});
-
 	it("states the 3:1 uncached blend MiMo's credit conversion assumes", () => {
 		const plan = plansJson.find((p) => p.id === "mimo-token-pro");
 		expect(plan?.publishedAllowance?.basis).toMatch(

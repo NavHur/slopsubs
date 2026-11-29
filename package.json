@@ -19,7 +19,7 @@
     "import-frontiercode": "bun scripts/import-frontiercode.ts",
     "measure": "node scripts/measure.ts",
     "measure-paint": "node scripts/measure-paint.ts",
-    "build-plans": "node scripts/build-plans.ts",
+    "build-plans": "node scripts/run-build-plans.ts",
     "refresh-data": "bun scripts/refresh-data.ts",
     "render-brand-images": "vp build && node scripts/render-brand-images.ts",
     "profile-page": "vp build --minify false && node scripts/profile-page.ts",

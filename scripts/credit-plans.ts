@@ -3,11 +3,13 @@
 
 import { Effect } from "effect";
 import type { Promotion, PublishedAllowance } from "../src/domain/model.ts";
-import { listPriced, type ListRates, type TokenRates } from "./list-price.ts";
-import { PlanDataError } from "./plan-offers.ts";
-
-/** A limited-time discount on one model's rates, counted while it runs. */
-type CreditPromo = { rates: TokenRates; promotion: Promotion };
+import {
+	listPriced,
+	type ListRates,
+	type RatePromo,
+	type TokenRates,
+} from "./list-price.ts";
+import { PlanDataError } from "./plan-data-error.ts";
 
 export type CreditPlan = {
 	/** The monthly credit, in dollars or, for `unit: "credits"`, the vendor's
@@ -20,7 +22,7 @@ export type CreditPlan = {
 	 * credits lists every model, since there is no list price to assume.
 	 */
 	rates: Record<string, TokenRates>;
-	promos: Record<string, CreditPromo>;
+	promos: Record<string, RatePromo>;
 	url: string;
 	/** How the credit is reached and spent at the plan's monthly price,
 	 * shown next to the figure. */
