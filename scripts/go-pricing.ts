@@ -53,9 +53,9 @@ export const GO_PRICING: GoPricing = {
 		"mimo-v2-5-0424": [0.14, 0.28],
 		hy3: [0.14, 0.58],
 	},
+	url: OPENCODE_DOCS,
 	// After endsOn build-plans refuses to run: delete the promo, then recheck token
 	// prices (price) or the Console Go allowance and OPENCODE_GO_USD (allowance).
-	url: OPENCODE_DOCS,
 	promos: {
 		"gemini-4-argon": {
 			kind: "price",
