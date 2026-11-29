@@ -20,7 +20,7 @@ import { TradeoffSection } from "#/components/TradeoffSection";
 import { leaderboards, plans, samples } from "#/data";
 import { BENCHMARK_IDS, type BenchmarkId } from "#/domain/enums";
 import { rankedCost, tasksPerWeek } from "#/domain/ranges";
-import { valuePoints } from "#/domain/value";
+import { valueLines } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { exportChartPng } from "#/lib/chart-export";
 import { nothingToRank } from "#/lib/emptyChart";
@@ -181,7 +181,7 @@ function ValueView() {
 	const checkedPlanIds = new Set(planIds);
 	const plansChecked = planIds.length > 0;
 	const families = selectedFamilies(view);
-	const points = valuePoints({
+	const lines = valueLines({
 		benchmarks: leaderboard.models,
 		families,
 		plans: plans.filter((p) => checkedPlanIds.has(p.id)),
@@ -190,10 +190,10 @@ function ValueView() {
 		hiddenEfforts: hiddenReasoning(view),
 	});
 
-	const series = buildSeries(points);
+	const series = buildSeries(lines);
 	const styles = pricingStyles(series);
-	const planTasks = tasksPerWeek(points);
-	const costRows = rankedCost(points);
+	const planTasks = tasksPerWeek(lines);
+	const costRows = rankedCost(lines);
 
 	const exportValueChart = () =>
 		exportChartPng({
@@ -201,7 +201,7 @@ function ValueView() {
 			// and colour alone cannot tell its models apart.
 			chart: (
 				<ValueChart
-					points={points}
+					series={series}
 					scale={view.scale}
 					showPareto={view.pareto}
 					showLabels
@@ -307,7 +307,7 @@ function ValueView() {
 					<ChartSection
 						id="cost-vs-score"
 						title={benchmark.chartTitle}
-						canExport={points.length > 0}
+						canExport={series.length > 0}
 						onExport={exportValueChart}
 						className="lg:min-h-[540px]"
 						controls={
@@ -332,7 +332,7 @@ function ValueView() {
 						}
 					>
 						<ValueChart
-							points={points}
+							series={series}
 							scale={view.scale}
 							showPareto={view.pareto}
 							showLabels={view.labels}

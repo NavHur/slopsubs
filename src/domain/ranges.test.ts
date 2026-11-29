@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BenchmarkPoint, FamilyId, Plan, PlanId } from "./model";
 import { rankedCost, tasksPerWeek } from "./ranges";
-import { valuePoints } from "./value";
+import { valueLines } from "./value";
 
 const opus = "claude-opus-5-5" as FamilyId;
 const fable = "claude-fable-5-1" as FamilyId;
@@ -78,12 +78,12 @@ const benchmarks = [
 	benchmark(fable, "low", 2.5),
 ];
 
-function pointsOf(
+function linesOf(
 	plans: Plan[],
 	showApi: boolean,
 	chosen: BenchmarkPoint[] = benchmarks,
 ) {
-	return valuePoints({
+	return valueLines({
 		benchmarks: chosen,
 		families: [opus, fable],
 		plans,
@@ -94,7 +94,7 @@ function pointsOf(
 }
 
 function tasksOf(plans: Plan[], showApi = false) {
-	return tasksPerWeek(pointsOf(plans, showApi)).map(({ plan, rows }) => ({
+	return tasksPerWeek(linesOf(plans, showApi)).map(({ plan, rows }) => ({
 		plan: plan.id,
 		rows: rows.map((row) => ({
 			family: row.family,
@@ -149,9 +149,8 @@ describe("rankedCost", () => {
 		showApi: boolean,
 		chosen: BenchmarkPoint[] = benchmarks,
 	) {
-		return rankedCost(pointsOf(plans, showApi, chosen)).map((row) => ({
+		return rankedCost(linesOf(plans, showApi, chosen)).map((row) => ({
 			id: row.lineKey,
-			costs: row.efforts.map((e) => [e.benchmark.effort, e.value]),
 		}));
 	}
 
@@ -167,15 +166,7 @@ describe("rankedCost", () => {
 		]);
 	});
 
-	it("keeps each row's efforts lowest first at their effective cost", () => {
-		const apiOpus = ranked([ultra], true).find((r) => r.id === `${opus}@api`);
-		expect(apiOpus?.costs).toEqual([
-			["low", 2],
-			["max", 4],
-		]);
-	});
-
-	it("breaks ties by series so the order is stable", () => {
+	it("breaks ties by line so the order is stable", () => {
 		const tied = [benchmark(opus, "low", 2), benchmark(fable, "low", 2)];
 		const ids = ranked([ultra], true, tied)
 			.map((r) => r.id)

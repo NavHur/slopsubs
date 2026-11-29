@@ -2,7 +2,7 @@ import type { FamilyId, Plan } from "./model";
 import type {
 	PlottableBenchmark,
 	Pricing,
-	ValuePoint,
+	ValueLine,
 	WeeklyAllowance,
 } from "./value";
 
@@ -27,19 +27,18 @@ export type PlanTasks = { plan: Plan; rows: TaskRow[] };
  * rows are alternatives, not a sum. Bundled API credit is left out: it is a
  * monthly balance that does not refill with the weekly cap.
  */
-export function tasksPerWeek(points: readonly ValuePoint[]): PlanTasks[] {
+export function tasksPerWeek(lines: readonly ValueLine[]): PlanTasks[] {
 	const byPlan = new Map<Plan["id"], PlanTasks>();
-	for (const [lineKey, members] of Map.groupBy(points, (p) => p.lineKey)) {
-		const { pricing, benchmark } = members[0];
+	for (const { key, family, pricing, points } of lines) {
 		if (pricing.kind !== "plan") continue;
 		const { plan, allowance } = pricing;
 		const group = byPlan.get(plan.id) ?? { plan, rows: [] };
 		byPlan.set(plan.id, group);
 		group.rows.push({
-			lineKey,
-			family: benchmark.family,
+			lineKey: key,
+			family,
 			allowance,
-			efforts: members.map((p) => ({
+			efforts: points.map((p) => ({
 				benchmark: p.benchmark,
 				value: allowance.apiUsd / p.benchmark.costPerTaskUsd,
 			})),
@@ -62,18 +61,16 @@ export type CostRow = {
  * rows sort by their cheapest effort, so a row's place says what its
  * thriftiest setting costs.
  */
-export function rankedCost(points: readonly ValuePoint[]): CostRow[] {
-	const rows = [...Map.groupBy(points, (p) => p.lineKey)].map(
-		([lineKey, members]): CostRow => ({
-			lineKey,
-			family: members[0].benchmark.family,
-			pricing: members[0].pricing,
-			efforts: members.map((p) => ({
-				benchmark: p.benchmark,
-				value: p.costPerTaskUsd,
-			})),
-		}),
-	);
+export function rankedCost(lines: readonly ValueLine[]): CostRow[] {
+	const rows = lines.map(({ key, family, pricing, points }): CostRow => ({
+		lineKey: key,
+		family,
+		pricing,
+		efforts: points.map((p) => ({
+			benchmark: p.benchmark,
+			value: p.costPerTaskUsd,
+		})),
+	}));
 	const cheapest = (row: CostRow) =>
 		Math.min(...row.efforts.map((e) => e.value));
 	return rows.sort(

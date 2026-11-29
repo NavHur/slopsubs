@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { OUR_GAUGE_READINGS } from "#/domain/enums";
 import type { BenchmarkPoint, FamilyId, Plan, PlanId } from "#/domain/model";
 import { tasksPerWeek } from "#/domain/ranges";
-import { valuePoints } from "#/domain/value";
+import { valueLines } from "#/domain/value";
 import { familyColor } from "#/lib/families";
 import { TasksChart } from "./TasksChart";
 
@@ -55,7 +55,7 @@ const benchmark: BenchmarkPoint = {
 };
 
 function markup(onPlan = plan, benchmarks = [benchmark]) {
-	const points = valuePoints({
+	const lines = valueLines({
 		benchmarks,
 		families: onPlan.families,
 		plans: [onPlan],
@@ -63,7 +63,7 @@ function markup(onPlan = plan, benchmarks = [benchmark]) {
 		showApi: false,
 		hiddenEfforts: [],
 	});
-	return renderToStaticMarkup(<TasksChart plans={tasksPerWeek(points)} />);
+	return renderToStaticMarkup(<TasksChart plans={tasksPerWeek(lines)} />);
 }
 
 describe("TasksChart", () => {

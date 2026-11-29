@@ -6,7 +6,11 @@ import type {
 	Plan,
 	PlanId,
 } from "./model";
-import { valuePoints } from "./value";
+import { linePoints, valueLines } from "./value";
+
+/** Every plotted point, line by line. */
+const valuePoints = (input: Parameters<typeof valueLines>[0]) =>
+	linePoints(valueLines(input));
 
 const opus = "claude-opus-5-5" as FamilyId;
 const maxPlan = "claude-max-20x" as PlanId;
@@ -68,11 +72,11 @@ function benchmark(
 	};
 }
 
-describe("valuePoints", () => {
+describe("valueLines", () => {
 	const benchmarks = [benchmark("max", 8), benchmark("low", 2)];
 
-	it("divides API cost per task by the plan's value multiple", () => {
-		const points = valuePoints({
+	it("draws the API line, then the plan line at cost over the value multiple", () => {
+		const lines = valueLines({
 			benchmarks,
 			families: [opus],
 			plans: [plan],
@@ -82,12 +86,35 @@ describe("valuePoints", () => {
 		});
 		const multiple = (1200 * 52) / 12 / 200;
 		expect(
-			points.map((p) => [p.lineKey, p.benchmark.effort, p.costPerTaskUsd]),
+			lines.map((line) => ({
+				key: line.key,
+				family: line.family,
+				pricing: line.pricing.kind,
+				points: line.points.map((p) => [
+					p.lineKey,
+					p.benchmark.effort,
+					p.costPerTaskUsd,
+				]),
+			})),
 		).toEqual([
-			[`${opus}@api`, "low", 2],
-			[`${opus}@api`, "max", 8],
-			[`${opus}@${maxPlan}`, "low", 2 / multiple],
-			[`${opus}@${maxPlan}`, "max", 8 / multiple],
+			{
+				key: `${opus}@api`,
+				family: opus,
+				pricing: "api",
+				points: [
+					[`${opus}@api`, "low", 2],
+					[`${opus}@api`, "max", 8],
+				],
+			},
+			{
+				key: `${opus}@${maxPlan}`,
+				family: opus,
+				pricing: "plan",
+				points: [
+					[`${opus}@${maxPlan}`, "low", 2 / multiple],
+					[`${opus}@${maxPlan}`, "max", 8 / multiple],
+				],
+			},
 		]);
 	});
 
@@ -120,7 +147,7 @@ describe("valuePoints", () => {
 	});
 
 	it("omits plans that have not been measured", () => {
-		const points = valuePoints({
+		const lines = valueLines({
 			benchmarks,
 			families: [opus],
 			plans: [plan],
@@ -128,11 +155,11 @@ describe("valuePoints", () => {
 			showApi: false,
 			hiddenEfforts: [],
 		});
-		expect(points).toEqual([]);
+		expect(lines).toEqual([]);
 	});
 
 	it("plots only the efforts a plan serves", () => {
-		const points = valuePoints({
+		const lines = valueLines({
 			benchmarks,
 			families: [opus],
 			plans: [{ ...plan, maxEffortByFamily: { [opus]: "low" } }],
@@ -140,10 +167,14 @@ describe("valuePoints", () => {
 			showApi: true,
 			hiddenEfforts: [],
 		});
-		expect(points.map((p) => [p.lineKey, p.benchmark.effort])).toEqual([
-			[`${opus}@api`, "low"],
-			[`${opus}@api`, "max"],
-			[`${opus}@${maxPlan}`, "low"],
+		expect(
+			lines.map((line) => [
+				line.key,
+				line.points.map((p) => p.benchmark.effort),
+			]),
+		).toEqual([
+			[`${opus}@api`, ["low", "max"]],
+			[`${opus}@${maxPlan}`, ["low"]],
 		]);
 	});
 
@@ -211,7 +242,7 @@ describe("valuePoints", () => {
 	});
 });
 
-describe("valuePoints API lines", () => {
+describe("valueLines API lines", () => {
 	const fable = "claude-fable-5-2" as FamilyId;
 	const otherPlan = "other-plan" as PlanId;
 	const benchmarks = [
@@ -238,9 +269,9 @@ describe("valuePoints API lines", () => {
 		};
 	}
 	function apiFamilies(
-		input: Partial<Parameters<typeof valuePoints>[0]> = {},
+		input: Partial<Parameters<typeof valueLines>[0]> = {},
 	): FamilyId[] {
-		const points = valuePoints({
+		const lines = valueLines({
 			benchmarks,
 			families: [opus, fable],
 			plans: [plan],
@@ -249,10 +280,9 @@ describe("valuePoints API lines", () => {
 			hiddenEfforts: [],
 			...input,
 		});
-		const families = points
-			.filter((p) => p.pricing.kind === "api")
-			.map((p) => p.benchmark.family);
-		return [...new Set(families)];
+		return lines
+			.filter((line) => line.pricing.kind === "api")
+			.map((line) => line.family);
 	}
 
 	it("draws API lines only for the families a checked plan covers", () => {

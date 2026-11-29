@@ -251,13 +251,50 @@ export type PlottableBenchmark = BenchmarkPoint & {
 };
 
 export type ValuePoint = {
-	/** Stable key for one line on the chart: a family under one pricing. */
+	/** The key of the line the point is on. */
 	lineKey: string;
 	benchmark: PlottableBenchmark;
 	score: number;
 	costPerTaskUsd: number;
 	pricing: Pricing;
 };
+
+/** A plan line or an API line: one model family under one pricing. */
+export type ValueLine = {
+	/** Stable across renders: `family@plan-id`, or `family@api`. */
+	key: string;
+	family: FamilyId;
+	pricing: Pricing;
+	/** Lowest effort first. A line with no point is not drawn, so never
+	 * empty. */
+	points: readonly [ValuePoint, ...ValuePoint[]];
+};
+
+function isPlottable(point: BenchmarkPoint): point is PlottableBenchmark {
+	return point.score !== null && point.costPerTaskUsd !== null;
+}
+
+/** The family's line under `pricing`, or none when no point is shown. */
+function lineFor(
+	points: readonly PlottableBenchmark[],
+	family: FamilyId,
+	pricing: Pricing,
+): ValueLine[] {
+	const divisor = pricing.kind === "plan" ? pricing.valueMultiple : 1;
+	const key =
+		pricing.kind === "plan" ? `${family}@${pricing.plan.id}` : `${family}@api`;
+	const [first, ...rest] = points
+		.filter((p) => p.family === family)
+		.sort((a, b) => a.effortOrder - b.effortOrder)
+		.map((benchmark): ValuePoint => ({
+			lineKey: key,
+			benchmark,
+			score: benchmark.score,
+			costPerTaskUsd: benchmark.costPerTaskUsd / divisor,
+			pricing,
+		}));
+	return first ? [{ key, family, pricing, points: [first, ...rest] }] : [];
+}
 
 type PointsOf<Point> = { points: readonly [Point, ...Point[]] };
 
@@ -270,38 +307,15 @@ export function linePoints<Point>(lines: readonly PointsOf<Point>[]): Point[] {
 	return lines.flatMap((line) => line.points);
 }
 
-function isPlottable(point: BenchmarkPoint): point is PlottableBenchmark {
-	return point.score !== null && point.costPerTaskUsd !== null;
-}
-
-function seriesFor(
-	points: readonly PlottableBenchmark[],
-	family: FamilyId,
-	pricing: Pricing,
-): ValuePoint[] {
-	const divisor = pricing.kind === "plan" ? pricing.valueMultiple : 1;
-	const lineKey =
-		pricing.kind === "plan" ? `${family}@${pricing.plan.id}` : `${family}@api`;
-	return points
-		.filter((p) => p.family === family)
-		.sort((a, b) => a.effortOrder - b.effortOrder)
-		.map((benchmark) => ({
-			lineKey,
-			benchmark,
-			score: benchmark.score,
-			costPerTaskUsd: benchmark.costPerTaskUsd / divisor,
-			pricing,
-		}));
-}
-
 /**
- * Every plotted point: each selected family under each selected plan with a
+ * Every plotted line, API lines first, then each checked plan's in the order
+ * the plans come: a plan line for each selected family under each plan with a
  * known cap that covers it, at that plan's effective cost, and, when `showApi`
- * is on, at API prices for each family that some plan line was drawn for. With
+ * is on, an API line for each family that some plan line was drawn for. With
  * no plan line there is no API line to compare it with. Hidden reasoning
  * efforts are left out; a plan's effort cap clips only its own line.
  */
-export function valuePoints({
+export function valueLines({
 	benchmarks,
 	families,
 	plans,
@@ -315,7 +329,7 @@ export function valuePoints({
 	samples: readonly LimitSample[];
 	showApi: boolean;
 	hiddenEfforts: readonly Effort[];
-}): ValuePoint[] {
+}): ValueLine[] {
 	const hidden = new Set(hiddenEfforts);
 	const shownFamilies = new Set(families);
 	const plottable = benchmarks
@@ -327,7 +341,7 @@ export function valuePoints({
 			.filter(([family]) => shownFamilies.has(family))
 			.flatMap(([family, { allowance, valueMultiple }]) => {
 				const served = plottable.filter((p) => value.serves(family, p.effort));
-				return seriesFor(served, family, {
+				return lineFor(served, family, {
 					kind: "plan",
 					plan,
 					allowance,
@@ -335,11 +349,11 @@ export function valuePoints({
 				});
 			});
 	});
-	const covered = new Set(subscribed.map((p) => p.benchmark.family));
+	const covered = new Set(subscribed.map((line) => line.family));
 	const api = showApi
 		? families
 				.filter((f) => covered.has(f))
-				.flatMap((f) => seriesFor(plottable, f, { kind: "api" }))
+				.flatMap((f) => lineFor(plottable, f, { kind: "api" }))
 		: [];
 	return [...api, ...subscribed];
 }

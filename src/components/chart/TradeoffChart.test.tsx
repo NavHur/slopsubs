@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { leaderboards, plans, samples } from "#/data";
 import type { FamilyId } from "#/domain/model";
-import { valuePoints } from "#/domain/value";
+import { valueLines } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
 import { parseViewSearch, selectedFamilies, selectedPlans } from "#/lib/view";
@@ -28,7 +28,7 @@ function pageSeries() {
 	const planIds = selectedPlans(view);
 	const timed = timedSeries(
 		buildSeries(
-			valuePoints({
+			valueLines({
 				benchmarks: leaderboards.intelligence.models,
 				families: selectedFamilies(view),
 				plans: plans.filter((p) => planIds.includes(p.id)),

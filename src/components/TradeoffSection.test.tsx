@@ -14,7 +14,7 @@ import {
 	tradeoffFrontier,
 	timedPoints,
 } from "#/domain/tradeoffs";
-import { linePoints, valuePoints } from "#/domain/value";
+import { linePoints, valueLines } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
 import { formatUsd } from "#/lib/format";
@@ -26,7 +26,7 @@ import { TradeoffSection } from "./TradeoffSection";
 function pageSeries(benchmark: BenchmarkId) {
 	const view = parseViewSearch({ benchmark });
 	const planIds = selectedPlans(view);
-	const points = valuePoints({
+	const lines = valueLines({
 		benchmarks: leaderboards[benchmark].models,
 		families: selectedFamilies(view),
 		plans: plans.filter((p) => planIds.includes(p.id)),
@@ -34,7 +34,7 @@ function pageSeries(benchmark: BenchmarkId) {
 		showApi: true,
 		hiddenEfforts: [],
 	});
-	return buildSeries(points);
+	return buildSeries(lines);
 }
 
 const pagePoints = (benchmark: BenchmarkId) =>
