@@ -16,6 +16,8 @@
 
 **API line**: The cost-against-score line a model family draws at pay-per-token list prices. It is the baseline every value multiple is measured against.
 
+**Page plot**: Everything the page's charts draw for one view of the URL: the checked plans and shown families, their plan lines and API lines, the tasks-per-week and ranked-cost rows, how each pricing is drawn, and why any chart is empty. Every chart and the side panel read the same one.
+
 **Plan value**: What a plan is worth for each model family it lists: that family's weekly allowance and its value multiple, worked out from the plan's measured samples or published figures.
 
 **Value multiple**: The API-priced dollars a plan buys per subscription dollar for one model family, counting any bundled API credit, at the family's full weekly cap. A family held to a share of the cap keeps this multiple; the share limits only how much a week can use. Below 1, paying per token is cheaper.
