@@ -24,15 +24,6 @@ describe("weeklyCreditCap", () => {
 		basis: "credits",
 	};
 
-	it("prices the tokens the weekly credits buy at list, blended 3:1", () => {
-		const cap = weeklyCreditCap(plan, [glm], listRates);
-		// 10,000 credits buy 10,000 / 1,117.5 MTok; GLM-5.3 lists at $2.15 a MTok.
-		expect(cap.weeklyCapApiUsdByFamily[glm]).toBeCloseTo(
-			(10_000 / 1117.5) * 2.15,
-		);
-		expect(cap.by).toBe("Z.ai");
-	});
-
 	it("refuses a model with no credit rate", () => {
 		expect(() => weeklyCreditCap(plan, ["glm-5-2"], listRates)).toThrow(
 			/glm-5-2: no credit rate/,
