@@ -4,10 +4,9 @@ import { samples } from "#/data";
 import type { FamilyId, Plan, PlanId } from "#/domain/model";
 import {
 	type PlanCapacity,
-	planCapacity,
+	type PlanValue,
+	planValue,
 	unsampledNote,
-	valueMultiple,
-	weeklyAllowance,
 } from "#/domain/value";
 import {
 	familyColor,
@@ -35,7 +34,11 @@ import { Chip } from "./Segmented";
 import { UnverifiedPrice } from "./UnverifiedPrice";
 
 type KnownCapacity = Exclude<PlanCapacity, { kind: "unmeasured" }>;
-type ValuedPlan = { plan: Plan; capacity: KnownCapacity };
+type ValuedPlan = PlanValue & { capacity: KnownCapacity };
+
+function isValued(value: PlanValue): value is ValuedPlan {
+	return value.capacity.kind !== "unmeasured";
+}
 
 /** Splits plans by whether their weekly cap is known, working each out once. */
 function byCapacity(plans: readonly Plan[]): {
@@ -45,9 +48,9 @@ function byCapacity(plans: readonly Plan[]): {
 	const valued: ValuedPlan[] = [];
 	const unmeasured: Plan[] = [];
 	for (const plan of plans) {
-		const capacity = planCapacity(plan, samples);
-		if (capacity.kind === "unmeasured") unmeasured.push(plan);
-		else valued.push({ plan, capacity });
+		const value = planValue(plan, samples);
+		if (isValued(value)) valued.push(value);
+		else unmeasured.push(plan);
 	}
 	return { valued, unmeasured };
 }
@@ -57,11 +60,8 @@ function byCapacity(plans: readonly Plan[]): {
 const NO_MULTIPLE = "—";
 
 /** "12×", or "1.5–6×" when the multiple differs by model. */
-function multipleText(plan: Plan, capacity: PlanCapacity): string {
-	const multiples = plan.families
-		.map((family) => weeklyAllowance(plan, capacity, family))
-		.filter((allowance) => allowance !== null)
-		.map((allowance) => valueMultiple({ plan, allowance }));
+function multipleText(value: PlanValue): string {
+	const multiples = [...value.families.values()].map((f) => f.valueMultiple);
 	if (multiples.length === 0) return NO_MULTIPLE;
 	const low = Math.min(...multiples);
 	const high = Math.max(...multiples);
@@ -69,8 +69,9 @@ function multipleText(plan: Plan, capacity: PlanCapacity): string {
 	return `${formatMultiple(low).replace("×", "")}–${formatMultiple(high)}`;
 }
 
-function PlanValue({ plan, capacity }: ValuedPlan) {
-	const text = multipleText(plan, capacity);
+function PlanMultiple({ value }: { value: ValuedPlan }) {
+	const { capacity } = value;
+	const text = multipleText(value);
 	if (capacity.kind === "measured") {
 		return (
 			<span
@@ -231,15 +232,15 @@ export function PlanList({
 				<div key={vendor} className="mb-3">
 					<h3 className="mb-1 text-[12px] font-medium text-subtle">{vendor}</h3>
 					<ul>
-						{group.map(({ plan, capacity }) => (
-							<li key={plan.id}>
+						{group.map((value) => (
+							<li key={value.plan.id}>
 								<PricingRow
-									label={plan.label}
-									checked={checked.has(plan.id)}
-									onChange={() => onToggle(plan.id)}
-									lineStyle={styles.get(plan.id)}
-									detail={<PlanPrice plan={plan} />}
-									value={<PlanValue plan={plan} capacity={capacity} />}
+									label={value.plan.label}
+									checked={checked.has(value.plan.id)}
+									onChange={() => onToggle(value.plan.id)}
+									lineStyle={styles.get(value.plan.id)}
+									detail={<PlanPrice plan={value.plan} />}
+									value={<PlanMultiple value={value} />}
 								/>
 							</li>
 						))}

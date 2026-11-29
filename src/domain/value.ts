@@ -29,7 +29,7 @@ export type PlanCapacity =
  * samples, falls back to the vendor's published allowance, then to a reported
  * figure, published by someone else or read off our own gauge by hand.
  */
-export function planCapacity(
+function planCapacity(
 	plan: Plan,
 	samples: readonly LimitSample[],
 ): PlanCapacity {
@@ -95,7 +95,7 @@ export type FasterFill = { times: number; than: FamilyId };
  * is unknown or doesn't cover the family. A monthly allowance becomes its
  * weekly average: a week may burst higher, but not every week.
  */
-export function weeklyAllowance(
+function weeklyAllowance(
 	plan: Plan,
 	capacity: PlanCapacity,
 	family: FamilyId,
@@ -170,13 +170,7 @@ function wholeWeeklyAllowance(
  * held to part of the cap keeps the multiple its own cap gives; the share
  * limits only how much of it a week can use, so its tasks a week shrink.
  */
-export function valueMultiple({
-	plan,
-	allowance,
-}: {
-	plan: Plan;
-	allowance: WeeklyAllowance;
-}): number {
+function valueMultiple(plan: Plan, allowance: WeeklyAllowance): number {
 	return (
 		(allowance.capApiUsd * WEEKS_PER_MONTH + plan.includedApiCreditUsd) /
 		plan.monthlyPriceUsd
@@ -218,7 +212,7 @@ export function planValue(
 			if (allowance === null) return [];
 			const value = {
 				allowance,
-				valueMultiple: valueMultiple({ plan, allowance }),
+				valueMultiple: valueMultiple(plan, allowance),
 			};
 			return [[family, value] as const];
 		}),

@@ -2,11 +2,7 @@ import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import plansJson from "../src/data/plans.json";
 import type { FamilyId, Plan, PlanId } from "../src/domain/model.ts";
-import {
-	planCapacity,
-	valueMultiple,
-	weeklyAllowance,
-} from "../src/domain/value.ts";
+import { planValue } from "../src/domain/value.ts";
 import {
 	type CreditPlan,
 	creditAllowance as creditAllowanceEffect,
@@ -76,25 +72,20 @@ function shipped(credit: CreditPlan, priceUsd: number): Plan {
 
 describe("a credit plan", () => {
 	const plan = shipped(copilot, 10);
-	const capacity = planCapacity(plan, []);
-	const sonnetAllowance = weeklyAllowance(plan, capacity, sonnet);
+	const { families } = planValue(plan, []);
+	const sonnetValue = families.get(sonnet);
 
 	it("gives a list-priced model the credit over the weeks of a month", () => {
-		expect(sonnetAllowance?.apiUsd).toBeCloseTo(15 / WEEKS_PER_MONTH);
-		expect(sonnetAllowance?.basis).toBe("published");
+		expect(sonnetValue?.allowance.apiUsd).toBeCloseTo(15 / WEEKS_PER_MONTH);
+		expect(sonnetValue?.allowance.basis).toBe("published");
 	});
 
 	it("is worth its credit ratio over the API", () => {
-		if (!sonnetAllowance) throw new Error("no allowance");
-		expect(valueMultiple({ plan, allowance: sonnetAllowance })).toBeCloseTo(
-			1.5,
-		);
+		expect(sonnetValue?.valueMultiple).toBeCloseTo(1.5);
 	});
 
 	it("stretches the credit over a promoted model's discount", () => {
-		const promoted = weeklyAllowance(plan, capacity, argon);
-		if (!promoted) throw new Error("no allowance");
-		expect(valueMultiple({ plan, allowance: promoted })).toBeCloseTo(3);
+		expect(families.get(argon)?.valueMultiple).toBeCloseTo(3);
 		expect(plan.promotionByFamily[argon]?.summary).toBe("half price");
 	});
 
