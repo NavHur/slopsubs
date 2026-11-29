@@ -55,12 +55,9 @@ function seriesThrough(points: readonly ValuePoint[]) {
 	return buildSeries(lines);
 }
 
-function chart(
-	points: ValuePoint[],
-	labels = true,
-	pareto = false,
-	plansChecked = true,
-) {
+const EMPTY_REASON = "Nothing to plot. Pick a model, or measure a plan.";
+
+function chart(points: ValuePoint[], labels = true, pareto = false) {
 	return renderToStaticMarkup(
 		<ValueChart
 			series={seriesThrough(points)}
@@ -68,7 +65,7 @@ function chart(
 			showPareto={pareto}
 			showLabels={labels}
 			benchmark={benchmark}
-			plansChecked={plansChecked}
+			emptyReason={points.length === 0 ? EMPTY_REASON : null}
 		/>,
 	);
 }
@@ -150,17 +147,10 @@ function tagOpacities(html: string, points: readonly ValuePoint[]) {
 }
 
 describe("ValueChart", () => {
-	it("shows the empty-state message without plotting axes", () => {
+	it("shows why it is empty without plotting axes", () => {
 		const html = chart([]);
-		expect(html).toContain("Nothing to plot. Pick a model, or measure a plan.");
+		expect(html).toContain(EMPTY_REASON);
 		expect(html).not.toContain("<svg");
-	});
-	it("tells the visitor to check a plan when none is checked", () => {
-		const html = chart([], true, false, false);
-		expect(html).toContain(
-			"Nothing to plot. Check a plan to compare it with API prices.",
-		);
-		expect(html).not.toContain("Pick a model");
 	});
 	it.each([390, 960])("names the model and benchmark at width %s", (width) => {
 		size.width = width;
@@ -220,7 +210,7 @@ function mountChart(points: ValuePoint[]) {
 			showPareto={false}
 			showLabels
 			benchmark={benchmark}
-			plansChecked
+			emptyReason={null}
 		/>
 	);
 	const view = render(chartOf(points));

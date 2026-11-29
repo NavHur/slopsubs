@@ -3,7 +3,6 @@ import { useCallback, useRef, useState } from "react";
 import type { AxisScale } from "#/components/chart/geometry";
 import { PricingKey } from "#/components/chart/PricingKey";
 import { RankedChart } from "#/components/chart/RankedChart";
-import { buildSeries, pricingStyles } from "#/components/chart/series";
 import { CapBasisKey, TasksChart } from "#/components/chart/TasksChart";
 import { ValueChart } from "#/components/chart/ValueChart";
 import { ChartSection } from "#/components/ChartSection";
@@ -17,13 +16,11 @@ import { Segmented, Toggle } from "#/components/Segmented";
 import { type Coverage, FamilyList, PlanList } from "#/components/Sidebar";
 import { SidePanel } from "#/components/SidePanel";
 import { TradeoffSection } from "#/components/TradeoffSection";
-import { leaderboards, plans, samples } from "#/data";
+import { leaderboards, plans } from "#/data";
 import { BENCHMARK_IDS, type BenchmarkId } from "#/domain/enums";
-import { rankedCost, tasksPerWeek } from "#/domain/ranges";
-import { valueLines } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { exportChartPng } from "#/lib/chart-export";
-import { nothingToRank } from "#/lib/emptyChart";
+import { pagePlot } from "#/lib/pagePlot";
 import { useRenderedView } from "#/lib/sharedLink";
 import { SCROLL_END_ID, useSectionNav } from "#/lib/useSectionNav";
 import {
@@ -33,12 +30,9 @@ import {
 	DEFAULT_MODELS_VIEW,
 	DEFAULT_VIEW,
 	FIT_ONLY_PARAMS,
-	hiddenReasoning,
 	isDefaultModelsView,
 	planToggled,
 	SCROLL_ONLY_PARAMS,
-	selectedFamilies,
-	selectedPlans,
 	type ViewSearch,
 	parseViewSearch,
 } from "#/lib/view";
@@ -176,24 +170,8 @@ function ValueView() {
 	const closePanel = useCallback(() => setPanelOpen(false), []);
 
 	const benchmark = BENCHMARK_VIEWS[view.benchmark];
-	const leaderboard = leaderboards[view.benchmark];
-	const planIds = selectedPlans(view);
-	const checkedPlanIds = new Set(planIds);
-	const plansChecked = planIds.length > 0;
-	const families = selectedFamilies(view);
-	const lines = valueLines({
-		benchmarks: leaderboard.models,
-		families,
-		plans: plans.filter((p) => checkedPlanIds.has(p.id)),
-		samples,
-		showApi: view.api,
-		hiddenEfforts: hiddenReasoning(view),
-	});
-
-	const series = buildSeries(lines);
-	const styles = pricingStyles(series);
-	const planTasks = tasksPerWeek(lines);
-	const costRows = rankedCost(lines);
+	const plot = pagePlot(view);
+	const { series, pricings: styles, planTasks, costRows, empty } = plot;
 
 	const exportValueChart = () =>
 		exportChartPng({
@@ -206,7 +184,7 @@ function ValueView() {
 					showPareto={view.pareto}
 					showLabels
 					benchmark={benchmark}
-					plansChecked={plansChecked}
+					emptyReason={empty["cost-vs-score"]}
 				/>
 			),
 			legend: (
@@ -267,7 +245,7 @@ function ValueView() {
 					>
 						Plans &amp; models
 						<span className="text-[13px] font-normal text-subtle tabular-nums">
-							{planIds.length + families.length}
+							{plot.checkedPlans.length + plot.shownFamilies.length}
 						</span>
 					</button>
 				</div>
@@ -337,7 +315,7 @@ function ValueView() {
 							showPareto={view.pareto}
 							showLabels={view.labels}
 							benchmark={benchmark}
-							plansChecked={plansChecked}
+							emptyReason={empty["cost-vs-score"]}
 						/>
 						{/* From lg the side panel shows each plan's line style; the PNG draws its own key. */}
 						<PricingKey
@@ -348,7 +326,7 @@ function ValueView() {
 					<TradeoffSection
 						series={series}
 						view={benchmark}
-						plansChecked={plansChecked}
+						emptyReason={empty.tradeoffs}
 					/>
 					<ChartSection
 						id="tasks-per-week"
@@ -363,11 +341,11 @@ function ValueView() {
 							not a sum, and bundled API credit is left out.
 						</p>
 						<CapBasisKey className="mb-3" />
-						{planTasks.length > 0 ? (
+						{empty["tasks-per-week"] === null ? (
 							<TasksChart plans={planTasks} />
 						) : (
 							<p className="py-10 text-center text-sm text-muted">
-								No selected plan has a known cap for these models.
+								{empty["tasks-per-week"]}
 							</p>
 						)}
 					</ChartSection>
@@ -391,15 +369,18 @@ function ValueView() {
 							task at all.
 						</p>
 						<CapBasisKey solidLabel={RANKED_KEY} className="mb-3" />
-						{costRows.length > 0 ? (
+						{empty["ranked-cost"] === null ? (
 							<RankedChart rows={costRows} />
 						) : (
 							<p className="py-10 text-center text-sm text-muted">
-								{nothingToRank(plansChecked)}
+								{empty["ranked-cost"]}
 							</p>
 						)}
 					</ChartSection>
-					<PageFooter benchmark={benchmark} fetchedAt={leaderboard.fetchedAt} />
+					<PageFooter
+						benchmark={benchmark}
+						fetchedAt={leaderboards[view.benchmark].fetchedAt}
+					/>
 					{/* Overlaps the footer's last pixel, so it adds no height. */}
 					<div
 						id={SCROLL_END_ID}
@@ -415,17 +396,17 @@ function ValueView() {
 				>
 					<PlanList
 						plans={plans}
-						selected={planIds}
+						selected={plot.checkedPlans}
 						styles={styles}
 						showApi={view.api}
 						onToggle={(id) => update(planToggled(view, id))}
 						onToggleApi={() => update({ api: !view.api })}
 					/>
 					<FamilyList
-						selected={families}
+						selected={plot.shownFamilies}
 						filters={
 							<ReasoningFilter
-								hidden={hiddenReasoning(view)}
+								hidden={plot.hiddenEfforts}
 								onChange={(hideReasoning) => update({ hideReasoning })}
 							/>
 						}

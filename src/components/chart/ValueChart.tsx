@@ -3,7 +3,6 @@ import { useMemo } from "react";
 import { linePoints, type ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { paretoFrontier, spreadLabels } from "#/lib/chart";
-import { nothingToPlot } from "#/lib/emptyChart";
 import { familyColor } from "#/lib/families";
 import { useChartFocus } from "./chartFocus";
 import type { RestingEmphasis } from "./chartFocus";
@@ -85,7 +84,7 @@ export function ValueChart({
 	showPareto,
 	showLabels,
 	benchmark,
-	plansChecked,
+	emptyReason,
 }: {
 	/** Every line, styled as the page draws it. */
 	series: readonly Series[];
@@ -94,8 +93,8 @@ export function ValueChart({
 	showLabels: boolean;
 	/** The benchmark the points score on. */
 	benchmark: BenchmarkView;
-	/** Whether any plan is checked, which the empty chart's message turns on. */
-	plansChecked: boolean;
+	/** Why nothing is drawn, shown in the chart's place; see pagePlot. */
+	emptyReason: string | null;
 }) {
 	const { ref, element, size } = useChartRef();
 	const { width } = size;
@@ -114,7 +113,7 @@ export function ValueChart({
 				className="grid place-items-center text-sm text-muted lg:min-h-0 lg:flex-1"
 				style={{ height }}
 			>
-				{nothingToPlot(plansChecked)}
+				{emptyReason}
 			</div>
 		);
 	}
