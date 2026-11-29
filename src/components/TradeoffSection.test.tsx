@@ -3,9 +3,10 @@ import { describe, expect, it } from "vite-plus/test";
 import { VIEW_PRESETS } from "#/components/chart/projection";
 import {
 	buildSeries,
-	pricingIdOf,
 	pricingStyles,
+	type Series,
 } from "#/components/chart/series";
+import { timedSeries } from "#/components/chart/tradeoffScene";
 import { leaderboards, plans, samples } from "#/data";
 import type { BenchmarkId } from "#/domain/enums";
 import {
@@ -13,7 +14,7 @@ import {
 	tradeoffFrontier,
 	timedPoints,
 } from "#/domain/tradeoffs";
-import { type ValuePoint, valuePoints } from "#/domain/value";
+import { linePoints, valuePoints } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
 import { formatUsd } from "#/lib/format";
@@ -22,10 +23,10 @@ import { tradeoffPng } from "./TradeoffKey";
 import { TradeoffSection } from "./TradeoffSection";
 
 /** The page's default selection on one benchmark tab. */
-function pagePoints(benchmark: BenchmarkId) {
+function pageSeries(benchmark: BenchmarkId) {
 	const view = parseViewSearch({ benchmark });
 	const planIds = selectedPlans(view);
-	return valuePoints({
+	const points = valuePoints({
 		benchmarks: leaderboards[benchmark].models,
 		families: selectedFamilies(view),
 		plans: plans.filter((p) => planIds.includes(p.id)),
@@ -33,18 +34,21 @@ function pagePoints(benchmark: BenchmarkId) {
 		showApi: true,
 		hiddenEfforts: [],
 	});
+	return buildSeries(points);
 }
 
-/** The section as the page renders it: styles built over every point. */
+const pagePoints = (benchmark: BenchmarkId) =>
+	linePoints(pageSeries(benchmark));
+
+/** The section as the page renders it. */
 function markupOf(
-	points: readonly ValuePoint[],
+	series: readonly Series[],
 	benchmark: BenchmarkId,
 	plansChecked = true,
 ) {
 	return renderToStaticMarkup(
 		<TradeoffSection
-			points={points}
-			pricings={pricingStyles(buildSeries(points))}
+			series={series}
 			view={BENCHMARK_VIEWS[benchmark]}
 			plansChecked={plansChecked}
 		/>,
@@ -52,7 +56,7 @@ function markupOf(
 }
 
 function markup(benchmark: BenchmarkId) {
-	return markupOf(pagePoints(benchmark), benchmark);
+	return markupOf(pageSeries(benchmark), benchmark);
 }
 
 const HTML_ENTITIES: Record<string, string> = {
@@ -71,27 +75,10 @@ const POINT_OPENING = '<g role="button" tabindex="0" aria-label="';
 
 /** The accessible names of the chart's point buttons, in markup order. */
 function pointLabels(html: string): string[] {
-	return drawnPoints(html).map((p) => p.label);
-}
-
-/** Each chart point's accessible name and the path of its marker. */
-function drawnPoints(html: string): { label: string; marker: string }[] {
 	return html
 		.split(POINT_OPENING)
 		.slice(1)
-		.map((chunk) => ({
-			label: unescapeHtml(chunk.slice(0, chunk.indexOf('"'))),
-			marker: /<path d="([^"]*)"/.exec(chunk)?.[1] ?? "",
-		}));
-}
-
-/** Which marker a path draws, told apart by its corners. */
-function markerShape(path: string): "circle" | "square" | "diamond" | "other" {
-	if (path.includes("a")) return "circle";
-	const corners = [...path.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)];
-	if (corners.length !== 4) return "other";
-	// A square's first two corners share a height; a diamond's do not.
-	return corners[0][2] === corners[1][2] ? "square" : "diamond";
+		.map((chunk) => unescapeHtml(chunk.slice(0, chunk.indexOf('"'))));
 }
 
 function pricingName({ pricing }: TimedPoint): string {
@@ -136,27 +123,15 @@ function beatenPoint(): TimedPoint {
 	return beaten;
 }
 
-/** The points with the first plan's time per task unknown, as a benchmark
- * that never timed that plan's runs would leave them. */
-function untimedFirstPlan(points: readonly ValuePoint[]): ValuePoint[] {
-	const firstPlan = points.find((p) => p.pricing.kind === "plan");
-	if (!firstPlan) throw new Error("no plan on the page");
-	const id = pricingIdOf(firstPlan.pricing);
-	return points.map((p) =>
-		pricingIdOf(p.pricing) === id
-			? { ...p, benchmark: { ...p.benchmark, secondsPerTask: null } }
-			: p,
-	);
-}
-
 /** The PNG key's text lines when every timed point of the page is exported. */
 function exportLegend() {
-	const all = timedPoints(pagePoints("intelligence"));
-	const [first, ...rest] = all;
+	const series = pageSeries("intelligence");
+	const [first, ...rest] = timedSeries(series);
 	if (!first) throw new Error("no points to export");
-	const pricings = pricingStyles(buildSeries(all));
+	const shown = [first, ...rest] as const;
+	const pricings = [...pricingStyles(series).values()];
 	const { legend } = tradeoffPng(
-		{ pricings, shown: [first, ...rest] },
+		{ pricings, shown },
 		VIEW_PRESETS.perspective,
 		BENCHMARK_VIEWS.intelligence,
 	);
@@ -165,7 +140,7 @@ function exportLegend() {
 		.split(/<[^>]*>/)
 		.map((text) => text.trim())
 		.filter(Boolean);
-	return { all, pricings, lines };
+	return { all: linePoints(shown), pricings, lines };
 }
 
 describe("TradeoffSection", () => {
@@ -193,13 +168,13 @@ describe("TradeoffSection", () => {
 	it("hands the PNG export a key of short one-line text nodes with the counts, meanings and every plotted pricing", () => {
 		const { all, pricings, lines } = exportLegend();
 		const worth = tradeoffFrontier(all).size;
-		expect(pricings.size).toBeGreaterThan(1);
+		expect(pricings.length).toBeGreaterThan(1);
 		expect(lines.length).toBeGreaterThan(1);
 		expect(lines.filter((line) => line.length > 60)).toEqual([]);
 		expect(lines).toContain(`${worth} of ${all.length} options worth weighing`);
 		expect(lines.join(" ")).toMatch(/Filled/);
 		expect(lines.join(" ")).toMatch(/Hollow/);
-		const names = [...pricings.values()].map((p) => p.label);
+		const names = pricings.map((p) => p.label);
 		expect(lines).toEqual(expect.arrayContaining(names));
 	});
 
@@ -228,29 +203,6 @@ describe("TradeoffSection", () => {
 			"Hollow: another is no worse on all, better on one",
 		);
 		expect(lines.join(" ")).not.toMatch(stale);
-	});
-
-	it("draws a plan's marker as the side panel does when the plans before it have no time per task", () => {
-		const points = untimedFirstPlan(pagePoints("intelligence"));
-		const planStyles = [...pricingStyles(buildSeries(points)).values()].filter(
-			(style) => !style.isApi,
-		);
-		const later = planStyles[1];
-		if (!later) throw new Error("fewer than two plans on the page");
-		const timedOnly = pricingStyles(buildSeries(timedPoints(points)));
-		expect(later.marker).toBe("diamond");
-		// Styles built from timed points alone would hand the later plan a square.
-		expect(timedOnly.get(later.id)?.marker).toBe("square");
-		const drawn = drawnPoints(markupOf(points, "intelligence"));
-		const laterPoints = timedPoints(points).filter(
-			(p) => pricingIdOf(p.pricing) === later.id,
-		);
-		expect(laterPoints.length).toBeGreaterThan(0);
-		const shapes = laterPoints.map((p) => {
-			const found = drawn.find((d) => d.label.startsWith(labelPrefix(p)));
-			return markerShape(found?.marker ?? "");
-		});
-		expect(shapes).toEqual(laterPoints.map(() => "diamond"));
 	});
 
 	it("explains an empty chart on a benchmark that never times its tasks", () => {

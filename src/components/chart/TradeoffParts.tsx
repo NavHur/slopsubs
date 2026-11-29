@@ -1,4 +1,3 @@
-import * as Effect from "effect/Effect";
 import type { FamilyId } from "#/domain/model";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { familyColor, familyName } from "#/lib/families";
@@ -6,7 +5,7 @@ import { formatDuration, formatUsd } from "#/lib/format";
 import type { ChartFocus } from "./chartFocus";
 import { markerPath } from "./geometry";
 import type { AxisId } from "./plotSpace";
-import { API_DASH, type PricingId, type PricingStyle, styleOf } from "./series";
+import { API_DASH, type PricingStyle } from "./series";
 import type { EffortStep, ScenePoint, TradeoffScene } from "./tradeoffScene";
 
 /** How an axis's title stands off the axis's end (px). */
@@ -94,37 +93,23 @@ function strongColor(family: FamilyId): string {
  */
 export function EffortLines({
 	steps,
-	pricings,
 	focus,
 }: {
 	steps: readonly EffortStep[];
-	pricings: ReadonlyMap<PricingId, PricingStyle>;
 	focus: ChartFocus;
 }) {
 	return (
 		<g aria-hidden="true" pointerEvents="none">
 			{steps.map((step) => (
-				<EffortLine
-					key={step.key}
-					step={step}
-					pricing={Effect.runSync(styleOf(pricings, step.pricing))}
-					focus={focus}
-				/>
+				<EffortLine key={step.key} step={step} focus={focus} />
 			))}
 		</g>
 	);
 }
 
-function EffortLine({
-	step,
-	pricing: { isApi, lineWidth },
-	focus,
-}: {
-	step: EffortStep;
-	pricing: PricingStyle;
-	focus: ChartFocus;
-}) {
+function EffortLine({ step, focus }: { step: EffortStep; focus: ChartFocus }) {
 	const { family, worthWeighing } = step;
+	const { isApi, lineWidth } = step.pricing;
 	return (
 		<line
 			x1={step.x1}
@@ -166,17 +151,15 @@ const MARKER_RADIUS_PX = { worth: 5, beaten: 4, active: 7 };
  */
 export function TradeoffPoint({
 	scenePoint,
-	pricing,
 	focus,
 	view,
 }: {
 	scenePoint: ScenePoint;
-	pricing: PricingStyle;
 	focus: ChartFocus;
 	/** Names and formats the score for screen readers. */
 	view: BenchmarkView;
 }) {
-	const { point, at, floor, worthWeighing } = scenePoint;
+	const { point, pricing, at, floor, worthWeighing } = scenePoint;
 	const { family } = point.benchmark;
 	const color = worthWeighing ? strongColor(family) : familyColor(family);
 	const restingRadius = MARKER_RADIUS_PX[worthWeighing ? "worth" : "beaten"];

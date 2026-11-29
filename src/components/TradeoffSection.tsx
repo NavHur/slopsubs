@@ -7,9 +7,10 @@ import {
 	VIEW_PRESETS,
 	type ViewPreset,
 } from "#/components/chart/projection";
+import { pricingStyles, type Series } from "#/components/chart/series";
 import { TradeoffChart } from "#/components/chart/TradeoffChart";
-import { type TimedPoint, timedPoints } from "#/domain/tradeoffs";
-import type { ValuePoint } from "#/domain/value";
+import { timedSeries } from "#/components/chart/tradeoffScene";
+import { linePoints } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { exportChartPng } from "#/lib/chart-export";
 import { nothingToPlot } from "#/lib/emptyChart";
@@ -27,11 +28,11 @@ const PRESET_OPTIONS = [
 
 /** Why the chart has nothing to show. */
 function emptyMessage(
-	points: readonly ValuePoint[],
+	series: readonly Series[],
 	view: BenchmarkView,
 	plansChecked: boolean,
 ) {
-	if (points.length === 0) return nothingToPlot(plansChecked);
+	if (series.length === 0) return nothingToPlot(plansChecked);
 	return `No plotted model has a time per task on ${view.tabLabel}. Pick another benchmark to weigh time too.`;
 }
 
@@ -50,7 +51,7 @@ function TradeoffPlot({
 	return (
 		<>
 			<TradeoffKey
-				points={plotted.shown}
+				points={linePoints(plotted.shown)}
 				className="mb-3 max-w-[72ch] leading-5"
 			/>
 			<div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -68,32 +69,26 @@ function TradeoffPlot({
 				</span>
 			</div>
 			<TradeoffChart
-				points={plotted.shown}
-				pricings={plotted.pricings}
+				series={plotted.shown}
 				angles={angles}
 				onAnglesChange={onAnglesChange}
 				view={view}
 			/>
 			{/* From lg the side panel shows each plan's marker; the PNG draws its own key. */}
-			<PricingKey
-				pricings={[...plotted.pricings.values()]}
-				className="mt-3 lg:hidden"
-			/>
+			<PricingKey pricings={plotted.pricings} className="mt-3 lg:hidden" />
 		</>
 	);
 }
 
-/** The points to draw and how each pricing draws, or null when none can be
- * drawn. */
-function plottedFor(
-	pricings: Plotted["pricings"],
-	shown: readonly TimedPoint[],
-): Plotted | null {
-	return isNonEmpty(shown) ? { pricings, shown } : null;
-}
-
-function isNonEmpty<T>(items: readonly T[]): items is readonly [T, ...T[]] {
-	return items.length > 0;
+/** The timed lines to draw and every pricing on the page, or null when no
+ * line has a timed option. */
+function plottedFor(series: readonly Series[]): Plotted | null {
+	const [first, ...rest] = timedSeries(series);
+	if (!first) return null;
+	return {
+		pricings: [...pricingStyles(series).values()],
+		shown: [first, ...rest],
+	};
 }
 
 /**
@@ -101,23 +96,19 @@ function isNonEmpty<T>(items: readonly T[]): items is readonly [T, ...T[]] {
  * every pricing the side panel turns on, told apart by marker and line.
  */
 export function TradeoffSection({
-	points,
-	pricings,
+	series,
 	view,
 	plansChecked,
 }: {
-	points: readonly ValuePoint[];
-	/** The styles the side panel uses, built from every point, not only timed
-	 * ones. */
-	pricings: Plotted["pricings"];
+	/** Every line on the page, styled as the page draws it. */
+	series: readonly Series[];
 	/** The benchmark the points score on. */
 	view: BenchmarkView;
 	/** Whether any plan is checked, which the empty chart's message turns on. */
 	plansChecked: boolean;
 }) {
-	const timed = useMemo(() => timedPoints(points), [points]);
+	const plotted = useMemo(() => plottedFor(series), [series]);
 	const [angles, setAngles] = useState<Angles>(VIEW_PRESETS.perspective);
-	const plotted = plottedFor(pricings, timed);
 
 	const exportChart = () =>
 		plotted ? exportChartPng(tradeoffPng(plotted, angles, view)) : Effect.void;
@@ -138,7 +129,7 @@ export function TradeoffSection({
 				/>
 			) : (
 				<p className="py-10 text-center text-sm text-muted">
-					{emptyMessage(points, view, plansChecked)}
+					{emptyMessage(series, view, plansChecked)}
 				</p>
 			)}
 		</ChartSection>

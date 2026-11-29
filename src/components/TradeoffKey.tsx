@@ -1,16 +1,18 @@
 import { cn } from "cn";
 import { PricingKey } from "#/components/chart/PricingKey";
 import type { Angles } from "#/components/chart/projection";
-import type { PricingId, PricingStyle } from "#/components/chart/series";
+import type { PricingStyle, Series } from "#/components/chart/series";
 import { TradeoffChart } from "#/components/chart/TradeoffChart";
 import { type TimedPoint, tradeoffFrontier } from "#/domain/tradeoffs";
+import { linePoints } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import type { downloadChartPng } from "#/lib/exportPng";
 
-/** The points to draw, and how each pricing among them draws. */
+/** The lines' timed options to draw, and every pricing on the page, which
+ * the key lists. */
 export type Plotted = {
-	pricings: ReadonlyMap<PricingId, PricingStyle>;
-	shown: readonly [TimedPoint, ...(readonly TimedPoint[])];
+	pricings: readonly PricingStyle[];
+	shown: readonly [Series<TimedPoint>, ...Series<TimedPoint>[]];
 };
 
 /** How many options survive, and what the faded ones mean. */
@@ -55,8 +57,7 @@ export function tradeoffPng(
 	return {
 		chart: (
 			<TradeoffChart
-				points={shown}
-				pricings={pricings}
+				series={shown}
 				angles={angles}
 				onAnglesChange={() => {}}
 				view={view}
@@ -64,8 +65,8 @@ export function tradeoffPng(
 		),
 		legend: (
 			<div className="flex flex-col items-end gap-1">
-				<TradeoffExportKey points={shown} />
-				<PricingKey pricings={[...pricings.values()]} className="justify-end" />
+				<TradeoffExportKey points={linePoints(shown)} />
+				<PricingKey pricings={pricings} className="justify-end" />
 			</div>
 		),
 		title: `Cost, time and ${view.tabLabel} score`,

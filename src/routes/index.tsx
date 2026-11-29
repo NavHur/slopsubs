@@ -190,7 +190,8 @@ function ValueView() {
 		hiddenEfforts: hiddenReasoning(view),
 	});
 
-	const styles = pricingStyles(buildSeries(points));
+	const series = buildSeries(points);
+	const styles = pricingStyles(series);
 	const planTasks = tasksPerWeek(points);
 	const costRows = rankedCost(points);
 
@@ -345,8 +346,7 @@ function ValueView() {
 						/>
 					</ChartSection>
 					<TradeoffSection
-						points={points}
-						pricings={styles}
+						series={series}
 						view={benchmark}
 						plansChecked={plansChecked}
 					/>

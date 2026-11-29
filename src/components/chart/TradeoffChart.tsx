@@ -1,19 +1,13 @@
 import { cn } from "cn";
-import * as Effect from "effect/Effect";
 import { useMemo } from "react";
 import type { TimedPoint } from "#/domain/tradeoffs";
+import { linePoints } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { useChartFocus } from "./chartFocus";
 import { ModelLegend } from "./ChartParts";
 import { PointTooltip } from "./PointTooltip";
 import type { Angles } from "./projection";
-import {
-	buildSeries,
-	groupByModel,
-	type PricingId,
-	type PricingStyle,
-	styleOf,
-} from "./series";
+import { groupByModel, type Series } from "./series";
 import { TradeoffModelColumn } from "./TradeoffModelColumn";
 import { EffortLines, SceneFrame, TradeoffPoint } from "./TradeoffParts";
 import {
@@ -31,16 +25,13 @@ import { useChartRef } from "./useChartRef";
  * view presets and the PNG export share them.
  */
 export function TradeoffChart({
-	points,
-	pricings,
+	series,
 	angles,
 	onAnglesChange,
 	view,
 }: {
-	/** Every option, under every pricing on the page. */
-	points: readonly [TimedPoint, ...TimedPoint[]];
-	/** How each pricing draws: its marker, and its line's dash and width. */
-	pricings: ReadonlyMap<PricingId, PricingStyle>;
+	/** Every line's timed options, styled as the page draws the line. */
+	series: readonly [Series<TimedPoint>, ...Series<TimedPoint>[]];
 	angles: Angles;
 	onAnglesChange: (angles: Angles) => void;
 	/** The benchmark the points score on. */
@@ -49,14 +40,15 @@ export function TradeoffChart({
 	const { ref, element, size } = useChartRef();
 	const { width } = size;
 	const viewport = useMemo(() => tradeoffViewport(width), [width]);
+	const points = useMemo(() => linePoints(series), [series]);
 	const scene = useMemo(
-		() => tradeoffScene(points, angles, viewport),
-		[points, angles, viewport],
+		() => tradeoffScene(series, angles, viewport),
+		[series, angles, viewport],
 	);
 	const focus = useChartFocus(element, points);
 	const { details } = focus;
 	const shown = details && scene.points.find((p) => p.point === details.point);
-	const models = useMemo(() => groupByModel(buildSeries(points)), [points]);
+	const models = useMemo(() => groupByModel(series), [series]);
 	const camera = useCameraControls(angles, onAnglesChange);
 	return (
 		<div ref={ref} data-chart-width={width} className="relative">
@@ -77,12 +69,11 @@ export function TradeoffChart({
 				)}
 			>
 				<SceneFrame scene={scene} view={view} />
-				<EffortLines steps={scene.efforts} pricings={pricings} focus={focus} />
+				<EffortLines steps={scene.efforts} focus={focus} />
 				{scene.points.map((p) => (
 					<TradeoffPoint
 						key={`${p.point.lineKey}/${p.point.benchmark.id}`}
 						scenePoint={p}
-						pricing={Effect.runSync(styleOf(pricings, p.point.pricing))}
 						focus={focus}
 						view={view}
 					/>

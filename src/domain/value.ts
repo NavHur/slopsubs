@@ -259,6 +259,17 @@ export type ValuePoint = {
 	pricing: Pricing;
 };
 
+type PointsOf<Point> = { points: readonly [Point, ...Point[]] };
+
+/** Every point on the lines, line by line: the one place lines flatten. */
+export function linePoints<Point>(
+	lines: readonly [PointsOf<Point>, ...PointsOf<Point>[]],
+): [Point, ...Point[]];
+export function linePoints<Point>(lines: readonly PointsOf<Point>[]): Point[];
+export function linePoints<Point>(lines: readonly PointsOf<Point>[]): Point[] {
+	return lines.flatMap((line) => line.points);
+}
+
 function isPlottable(point: BenchmarkPoint): point is PlottableBenchmark {
 	return point.score !== null && point.costPerTaskUsd !== null;
 }
