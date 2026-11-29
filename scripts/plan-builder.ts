@@ -169,9 +169,10 @@ const catalogRates =
 				price.outputPerMTokUsd,
 			]),
 			Effect.mapError(
-				() =>
+				(cause) =>
 					new PlanDataError({
 						message: `${family}: no list price to value its allowance at`,
+						cause,
 					}),
 			),
 		);

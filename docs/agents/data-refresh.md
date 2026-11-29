@@ -64,7 +64,8 @@ instead. A plan ships when `research/plans/` has its row, on sale, and
   one `cap` from `scripts/cap-source.ts`. Use `credit` for a monthly credit the
   vendor publishes (the row's `allowanceKind` must be `credit`), `goTier` for
   an OpenCode Go tier, `reportedMultiple` for a reported multiple of the price,
-  `weeklyCredits` for a weekly credit quota, `tierLadder` to scale a measured
+  `weeklyCredits` for a weekly credit quota (its row's `allowanceKind` must not
+  be `credit`), `tierLadder` to scale a measured
   sibling tier, or `UNMEASURED` when nobody has a figure. A credit or weekly
   credit figure must cite a URL the research row lists. Then run
   `bun run build-plans`.
