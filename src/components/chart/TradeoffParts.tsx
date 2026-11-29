@@ -3,12 +3,9 @@ import type { FamilyId } from "#/domain/model";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { familyColor, familyName } from "#/lib/families";
 import { formatDuration, formatUsd } from "#/lib/format";
-import { onActivationKey, onKeyboardFocus } from "./ChartParts";
+import type { ChartFocus } from "./chartFocus";
 import { markerPath } from "./geometry";
-import type { PreviewSource } from "./highlight";
-import { isFaded, type LitModels } from "./litModels";
 import type { AxisId } from "./plotSpace";
-import type { PointDetailsEvent } from "./pointDetails";
 import { API_DASH, type PricingId, type PricingStyle, styleOf } from "./series";
 import type { EffortStep, ScenePoint, TradeoffScene } from "./tradeoffScene";
 
@@ -85,18 +82,6 @@ export function SceneFrame({
 	);
 }
 
-/** Opacity of an option another is no worse than on every measure and better
- * than on one. */
-const BEATEN_OPACITY = 0.25;
-/** Opacity of a model's points and lines while another is highlighted. */
-const DIMMED_OPACITY = 0.12;
-
-/** Fades a model while others are lit, else a beaten option. */
-function emphasis(family: FamilyId, worthWeighing: boolean, lit: LitModels) {
-	if (isFaded(lit, family)) return DIMMED_OPACITY;
-	return worthWeighing ? 1 : BEATEN_OPACITY;
-}
-
 /** The model's colour pushed toward the text's: darker on a light page,
  * lighter on a dark one, so the options worth weighing stand off the grid. */
 function strongColor(family: FamilyId): string {
@@ -110,12 +95,11 @@ function strongColor(family: FamilyId): string {
 export function EffortLines({
 	steps,
 	pricings,
-	lit,
+	focus,
 }: {
 	steps: readonly EffortStep[];
 	pricings: ReadonlyMap<PricingId, PricingStyle>;
-	/** The models that stay lit: the highlighted ones, or those whose points show. */
-	lit: LitModels;
+	focus: ChartFocus;
 }) {
 	return (
 		<g aria-hidden="true" pointerEvents="none">
@@ -124,7 +108,7 @@ export function EffortLines({
 					key={step.key}
 					step={step}
 					pricing={Effect.runSync(styleOf(pricings, step.pricing))}
-					lit={lit}
+					focus={focus}
 				/>
 			))}
 		</g>
@@ -134,11 +118,11 @@ export function EffortLines({
 function EffortLine({
 	step,
 	pricing: { isApi, lineWidth },
-	lit,
+	focus,
 }: {
 	step: EffortStep;
 	pricing: PricingStyle;
-	lit: LitModels;
+	focus: ChartFocus;
 }) {
 	const { family, worthWeighing } = step;
 	return (
@@ -150,7 +134,7 @@ function EffortLine({
 			stroke={worthWeighing ? strongColor(family) : familyColor(family)}
 			strokeWidth={worthWeighing ? lineWidth + 0.5 : lineWidth}
 			strokeDasharray={isApi ? API_DASH : undefined}
-			opacity={emphasis(family, worthWeighing, lit)}
+			opacity={focus.effortLine(family, worthWeighing)}
 			className="transition-opacity"
 		/>
 	);
@@ -183,18 +167,12 @@ const MARKER_RADIUS_PX = { worth: 5, beaten: 4, active: 7 };
 export function TradeoffPoint({
 	scenePoint,
 	pricing,
-	active,
-	lit,
-	onDetails,
+	focus,
 	view,
 }: {
 	scenePoint: ScenePoint;
 	pricing: PricingStyle;
-	/** Its details show, so it draws larger. */
-	active: boolean;
-	/** The models that stay lit: the highlighted ones, or those whose points show. */
-	lit: LitModels;
-	onDetails: (event: PointDetailsEvent) => void;
+	focus: ChartFocus;
 	/** Names and formats the score for screen readers. */
 	view: BenchmarkView;
 }) {
@@ -202,15 +180,10 @@ export function TradeoffPoint({
 	const { family } = point.benchmark;
 	const color = worthWeighing ? strongColor(family) : familyColor(family);
 	const restingRadius = MARKER_RADIUS_PX[worthWeighing ? "worth" : "beaten"];
-	const radius = active ? MARKER_RADIUS_PX.active : restingRadius;
-	const preview = (source: PreviewSource) => () =>
-		onDetails({ type: "preview", source, point });
-	const endPreview = (source: PreviewSource) => () =>
-		onDetails({ type: "endPreview", source, point });
-	const pin = () => onDetails({ type: "togglePin", point });
+	const radius = focus.isShown(point) ? MARKER_RADIUS_PX.active : restingRadius;
 	return (
 		<g
-			opacity={active ? 1 : emphasis(family, worthWeighing, lit)}
+			opacity={focus.option(point, worthWeighing)}
 			className="transition-opacity"
 		>
 			<line
@@ -228,14 +201,9 @@ export function TradeoffPoint({
 				tabIndex={0}
 				aria-label={pointLabel(scenePoint, pricing, view)}
 				className="group cursor-pointer outline-none"
+				{...focus.pointTarget(point)}
 				// A press on a point picks it rather than starting a turn.
 				onPointerDown={(event) => event.stopPropagation()}
-				onMouseEnter={preview("hover")}
-				onMouseLeave={endPreview("hover")}
-				onClick={pin}
-				onKeyDown={onActivationKey(pin)}
-				onFocus={onKeyboardFocus(preview("focus"))}
-				onBlur={endPreview("focus")}
 			>
 				<circle cx={at.x} cy={at.y} r={HIT_RADIUS_PX} fill="transparent" />
 				<path

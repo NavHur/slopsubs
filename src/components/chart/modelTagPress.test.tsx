@@ -1,33 +1,30 @@
-import type { ReactElement } from "react";
-import { describe, expect, it, vi } from "vite-plus/test";
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { useChartFocus } from "./chartFocus";
 import { ModelTag } from "./ChartParts";
 import type { ModelGroup } from "./series";
 
-// Node has no DOM: call ModelTag as a function, with its effect made inert.
-vi.mock("react", async (importOriginal) => ({
-	...(await importOriginal<typeof import("react")>()),
-	useEffect: () => {},
-}));
+afterEach(cleanup);
+
+const model = { id: "gpt", name: "GPT", color: "red" } as unknown as ModelGroup;
+
+function Tag() {
+	const focus = useChartFocus({ current: null }, []);
+	return <ModelTag model={model} from={[0, 0]} at={[10, 10]} focus={focus} />;
+}
 
 describe("ModelTag press", () => {
 	it("keeps a press on the label from starting a camera turn", () => {
-		const model = {
-			id: "gpt",
-			name: "GPT",
-			color: "red",
-		} as unknown as ModelGroup;
-		const tag = ModelTag({
-			model,
-			from: [0, 0],
-			at: [10, 10],
-			dimmed: false,
-			pinned: false,
-			onHighlight: () => {},
-		}) as ReactElement<{
-			onPointerDown?: (event: { stopPropagation: () => void }) => void;
-		}>;
-		const stopPropagation = vi.fn();
-		tag.props.onPointerDown?.({ stopPropagation });
-		expect(stopPropagation).toHaveBeenCalledOnce();
+		const turn = vi.fn();
+		render(
+			<svg onPointerDown={turn}>
+				<Tag />
+			</svg>,
+		);
+		fireEvent.pointerDown(
+			screen.getByRole("button", { name: "Highlight GPT" }),
+		);
+		expect(turn).not.toHaveBeenCalled();
 	});
 });

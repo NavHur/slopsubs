@@ -1,9 +1,7 @@
-import type { FamilyId } from "#/domain/model";
 import { spreadLabels } from "#/lib/chart";
+import type { ChartFocus } from "./chartFocus";
 import { ModelTag } from "./ChartParts";
 import { LABEL_GAP } from "./geometry";
-import type { HighlightEvent } from "./highlight";
-import { isFaded, type LitModels } from "./litModels";
 import type { Viewport } from "./projection";
 import type { ModelGroup } from "./series";
 import { hasModelColumn, type TradeoffScene } from "./tradeoffScene";
@@ -34,22 +32,15 @@ export function TradeoffModelColumn({
 	scene,
 	viewport,
 	models,
-	lit,
-	pinnedModels,
-	onHighlight,
+	focus,
 }: {
 	scene: TradeoffScene;
 	viewport: Viewport;
 	models: readonly ModelGroup[];
-	/** The models that stay lit; the rest fade. */
-	lit: LitModels;
-	/** Models clicked to stay lit, in the order they were pinned. */
-	pinnedModels: readonly FamilyId[];
-	onHighlight: (event: HighlightEvent) => void;
+	focus: ChartFocus;
 }) {
 	if (!hasModelColumn(viewport.width)) return null;
 	const x = viewport.width - viewport.padding.right + COLUMN_GAP_PX;
-	const pinned = new Set(pinnedModels);
 	return modelLabels(scene, viewport).map(({ id, end, y }) => {
 		const model = models.find((m) => m.id === id);
 		return (
@@ -59,9 +50,7 @@ export function TradeoffModelColumn({
 					model={model}
 					from={[end.x, end.y]}
 					at={[x, y]}
-					dimmed={isFaded(lit, id)}
-					pinned={pinned.has(id)}
-					onHighlight={onHighlight}
+					focus={focus}
 				/>
 			)
 		);

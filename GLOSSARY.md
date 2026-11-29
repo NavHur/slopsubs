@@ -36,3 +36,11 @@ _Avoid_: Per-eval stats, chart values
 
 **Carried-forward figure**: A task figure that Artificial Analysis did not publish on this refresh, so the last value read is kept. It is normal, not stale: stale data comes only from a refresh step that failed.
 _Avoid_: Stale figure
+
+**Pinned model**: A model the visitor has clicked to keep lit on a chart. Several can be pinned at once.
+
+**Pinned point**: The one chart point whose details the visitor has clicked to keep open.
+
+**Preview**: A hover or keyboard focus that singles out a model or point until it ends, without pinning it.
+
+**Faded**: Drawn dimmed because something else is singled out: a pinned or previewed model or point, or, on the value chart while the Pareto frontier is shown, every series line, every point off the frontier, and the tags of models with no point on it. The trade-off chart's gentler fade for options not worth weighing is a different thing.

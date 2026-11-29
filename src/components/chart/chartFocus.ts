@@ -1,0 +1,203 @@
+import {
+	type FocusEvent,
+	type KeyboardEvent as ReactKeyboardEvent,
+	type RefObject,
+	useEffect,
+	useEffectEvent,
+	useReducer,
+	useState,
+} from "react";
+import type { FamilyId } from "#/domain/model";
+import type { ValuePoint } from "#/domain/value";
+import { isTextEntryTarget } from "#/lib/textEntry";
+import {
+	type Emphasis,
+	emphasisOf,
+	NOTHING_RESTING,
+	type RestingEmphasis,
+	type ShownDetails,
+	shownDetails,
+} from "./emphasis";
+import {
+	type FocusChange,
+	type FocusTarget,
+	NO_FOCUS,
+	type PreviewSource,
+	updateFocus,
+} from "./focusState";
+
+/** What a part spreads on a point's or model's button so it can be singled out. */
+type TargetHandlers = {
+	onMouseEnter: () => void;
+	onMouseLeave: () => void;
+	onFocus: (event: FocusEvent) => void;
+	onBlur: () => void;
+	onClick: () => void;
+	onKeyDown: (event: ReactKeyboardEvent) => void;
+};
+
+/** A model's label also ends its previews when it unmounts, since it then
+ * never sends mouseleave or blur. */
+type ModelTargetHandlers = TargetHandlers & {
+	ref: (element: Element | null) => () => void;
+};
+
+/**
+ * A chart's focus: what the visitor singled out, how every part draws for
+ * it, and the handlers that change it. The parts take this one value.
+ */
+export type ChartFocus = Emphasis & {
+	/** The point whose details show, and the pinned one it is weighed against. */
+	details: ShownDetails | null;
+	closeDetails: () => void;
+	toggleModel: (modelId: FamilyId) => void;
+	/** Hover or focus previews the model; click, Enter or Space pins it. */
+	modelTarget: (modelId: FamilyId) => ModelTargetHandlers;
+	/** Hover or keyboard focus previews the point's details; click, Enter or
+	 * Space pins them. */
+	pointTarget: (point: ValuePoint) => TargetHandlers;
+};
+
+export type { RestingEmphasis, ShownDetails };
+
+/**
+ * Pins and previews of the models and points in `points`, forgotten when
+ * they leave it. While details or model pins show, Escape meant for `chart`
+ * closes the details first, then the pins.
+ */
+export function useChartFocus(
+	chart: RefObject<HTMLElement | null>,
+	points: readonly ValuePoint[],
+	resting: RestingEmphasis = NOTHING_RESTING,
+): ChartFocus {
+	const [state, dispatch] = useReducer(updateFocus, NO_FOCUS);
+	const [prunedFor, setPrunedFor] = useState(points);
+	if (prunedFor !== points) {
+		// Forget what left the chart before this render commits.
+		setPrunedFor(points);
+		dispatch({ type: "prune", points });
+	}
+	const details = shownDetails(state, points);
+	const closeDetails = () => dispatch({ type: "closeDetails" });
+	useChartEscape(chart, [
+		{ open: details !== null, close: closeDetails },
+		{
+			open: state.models.pinned.length > 0,
+			close: () => dispatch({ type: "clearModels" }),
+		},
+	]);
+	const modelTarget = useModelTargets(dispatch);
+	return {
+		...emphasisOf(state, details, resting),
+		details,
+		closeDetails,
+		toggleModel: (modelId) =>
+			dispatch({ type: "toggle", target: { kind: "model", modelId } }),
+		modelTarget,
+		pointTarget: (point) => pointHandlers(dispatch, point),
+	};
+}
+
+type Dispatch = (event: FocusChange) => void;
+
+function targetHandlers(dispatch: Dispatch, target: FocusTarget) {
+	const preview = (source: PreviewSource) => () =>
+		dispatch({ type: "preview", source, target });
+	const endPreview = (source: PreviewSource) => () =>
+		dispatch({ type: "endPreview", source, target });
+	const toggle = () => dispatch({ type: "toggle", target });
+	return {
+		preview,
+		endPreview,
+		handlers: {
+			onMouseEnter: preview("hover"),
+			onMouseLeave: endPreview("hover"),
+			onFocus: preview("focus"),
+			onBlur: endPreview("focus"),
+			onClick: toggle,
+			onKeyDown: onActivationKey(toggle),
+		},
+	};
+}
+
+/** A mouse press focuses a point too, so only keyboard focus previews it. */
+function pointHandlers(dispatch: Dispatch, point: ValuePoint): TargetHandlers {
+	const { preview, handlers } = targetHandlers(dispatch, {
+		kind: "point",
+		point,
+	});
+	return { ...handlers, onFocus: onKeyboardFocus(preview("focus")) };
+}
+
+/**
+ * One set of handlers per model, kept across renders so the ref's cleanup
+ * runs only when the label really unmounts.
+ */
+function useModelTargets(dispatch: Dispatch) {
+	const [cache] = useState(() => new Map<FamilyId, ModelTargetHandlers>());
+	return (modelId: FamilyId) => {
+		const cached = cache.get(modelId);
+		if (cached) return cached;
+		const { endPreview, handlers } = targetHandlers(dispatch, {
+			kind: "model",
+			modelId,
+		});
+		const target = {
+			...handlers,
+			ref: () => () => {
+				endPreview("hover")();
+				endPreview("focus")();
+			},
+		};
+		cache.set(modelId, target);
+		return target;
+	};
+}
+
+/** A key handler that runs `action` on Enter or Space, as a button does. */
+function onActivationKey(action: () => void) {
+	return (event: ReactKeyboardEvent) => {
+		if (event.key !== "Enter" && event.key !== " ") return;
+		event.preventDefault();
+		action();
+	};
+}
+
+function onKeyboardFocus(action: () => void) {
+	return (event: FocusEvent) => {
+		if (event.currentTarget.matches(":focus-visible")) action();
+	};
+}
+
+/**
+ * Escape meant for the chart, not for a text field or for the sheet that made
+ * the chart inert.
+ */
+function isChartEscape(event: KeyboardEvent, chart: HTMLElement | null) {
+	return (
+		event.key === "Escape" &&
+		!isTextEntryTarget(event.target) &&
+		!chart?.closest("[inert]")
+	);
+}
+
+/** Something Escape closes while it is `open`. */
+type Dismissable = { open: boolean; close: () => void };
+
+/** While any layer is open, Escape closes the first open one, so the layers
+ * peel off in order. */
+function useChartEscape(
+	chart: RefObject<HTMLElement | null>,
+	layers: readonly Dismissable[],
+) {
+	const closeFirst = useEffectEvent(() => layers.find((l) => l.open)?.close());
+	const enabled = layers.some((l) => l.open);
+	useEffect(() => {
+		if (!enabled) return;
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (isChartEscape(event, chart.current)) closeFirst();
+		};
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, [enabled, chart]);
+}
