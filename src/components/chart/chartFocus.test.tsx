@@ -23,7 +23,7 @@ const gpt = "gpt-5" as FamilyId;
 /** A fresh point object each call, as every chart rebuild makes. */
 function point(family: FamilyId, effort = "low"): ValuePoint {
 	return {
-		seriesId: `${family}@api`,
+		lineKey: `${family}@api`,
 		benchmark: { id: `${family}-${effort}`, family } as PlottableBenchmark,
 		score: 40,
 		costPerTaskUsd: 1,

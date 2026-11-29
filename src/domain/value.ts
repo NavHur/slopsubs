@@ -252,7 +252,7 @@ export type PlottableBenchmark = BenchmarkPoint & {
 
 export type ValuePoint = {
 	/** Stable key for one line on the chart: a family under one pricing. */
-	seriesId: string;
+	lineKey: string;
 	benchmark: PlottableBenchmark;
 	score: number;
 	costPerTaskUsd: number;
@@ -269,13 +269,13 @@ function seriesFor(
 	pricing: Pricing,
 ): ValuePoint[] {
 	const divisor = pricing.kind === "plan" ? pricing.valueMultiple : 1;
-	const seriesId =
+	const lineKey =
 		pricing.kind === "plan" ? `${family}@${pricing.plan.id}` : `${family}@api`;
 	return points
 		.filter((p) => p.family === family)
 		.sort((a, b) => a.effortOrder - b.effortOrder)
 		.map((benchmark) => ({
-			seriesId,
+			lineKey,
 			benchmark,
 			score: benchmark.score,
 			costPerTaskUsd: benchmark.costPerTaskUsd / divisor,

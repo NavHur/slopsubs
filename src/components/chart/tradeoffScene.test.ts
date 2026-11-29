@@ -10,7 +10,7 @@ function point(
 ): TimedPoint {
 	// SAFETY: the scene reads only the series, the effort and the three measures.
 	return {
-		seriesId: series,
+		lineKey: series,
 		benchmark: {
 			id: `${series}-${effortOrder}`,
 			effortOrder,
@@ -79,15 +79,15 @@ describe("tradeoffScene", () => {
 	});
 
 	it("joins each model's efforts in order and fades a step to a beaten one", () => {
-		expect(scene.efforts.map((e) => [e.seriesId, e.worthWeighing])).toEqual(
+		expect(scene.efforts.map((e) => [e.lineKey, e.worthWeighing])).toEqual(
 			expect.arrayContaining([
 				["opus@api", true],
 				["haiku@api", false],
 			]),
 		);
 		expect(scene.efforts).toHaveLength(2);
-		const opus = scene.points.filter((p) => p.point.seriesId === "opus@api");
-		const step = scene.efforts.find((e) => e.seriesId === "opus@api");
+		const opus = scene.points.filter((p) => p.point.lineKey === "opus@api");
+		const step = scene.efforts.find((e) => e.lineKey === "opus@api");
 		const lowAt = opus.find((p) => p.point === low)?.at;
 		expect([step?.x1, step?.y1]).toEqual([lowAt?.x, lowAt?.y]);
 	});

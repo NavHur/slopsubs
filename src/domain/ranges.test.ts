@@ -150,7 +150,7 @@ describe("rankedCost", () => {
 		chosen: BenchmarkPoint[] = benchmarks,
 	) {
 		return rankedCost(pointsOf(plans, showApi, chosen)).map((row) => ({
-			id: row.seriesId,
+			id: row.lineKey,
 			costs: row.efforts.map((e) => [e.benchmark.effort, e.value]),
 		}));
 	}

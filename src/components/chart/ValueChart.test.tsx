@@ -25,7 +25,7 @@ vi.mock("./useChartRef", () => ({
 afterEach(cleanup);
 
 const point: ValuePoint = {
-	seriesId: "example@api",
+	lineKey: "example@api",
 	score: 40,
 	costPerTaskUsd: 1,
 	benchmark: {
@@ -62,7 +62,7 @@ function apiPoint(n: number, score: number, costPerTaskUsd: number) {
 	const model = models.find((m) => m.family === family);
 	if (!model) throw new Error(`fixture needs ${n + 1} families`);
 	return {
-		seriesId: `${family}@api`,
+		lineKey: `${family}@api`,
 		score,
 		costPerTaskUsd,
 		benchmark: { ...model, score, costPerTaskUsd },

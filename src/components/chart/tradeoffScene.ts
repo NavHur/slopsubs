@@ -66,7 +66,7 @@ export type ModelEnd = { family: FamilyId; at: Anchor };
 /** One step between two efforts of a model under one pricing. */
 export type EffortStep = Segment & {
 	key: string;
-	seriesId: string;
+	lineKey: string;
 	family: FamilyId;
 	pricing: Pricing;
 	/** Both ends are worth weighing. */
@@ -227,14 +227,14 @@ function effortSteps(points: readonly ScenePoint[]): EffortStep[] {
 		[...points].sort(
 			(a, b) => a.point.benchmark.effortOrder - b.point.benchmark.effortOrder,
 		),
-		(p) => p.point.seriesId,
+		(p) => p.point.lineKey,
 	);
 	return [...bySeries.values()].flatMap((series) =>
 		series.slice(1).map((end, i) => {
 			const start = series[i];
 			return {
-				key: `${end.point.seriesId}/${end.point.benchmark.id}`,
-				seriesId: end.point.seriesId,
+				key: `${end.point.lineKey}/${end.point.benchmark.id}`,
+				lineKey: end.point.lineKey,
 				family: end.point.benchmark.family,
 				pricing: end.point.pricing,
 				x1: start.at.x,

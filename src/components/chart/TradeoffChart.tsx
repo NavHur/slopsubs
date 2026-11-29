@@ -80,7 +80,7 @@ export function TradeoffChart({
 				<EffortLines steps={scene.efforts} pricings={pricings} focus={focus} />
 				{scene.points.map((p) => (
 					<TradeoffPoint
-						key={`${p.point.seriesId}/${p.point.benchmark.id}`}
+						key={`${p.point.lineKey}/${p.point.benchmark.id}`}
 						scenePoint={p}
 						pricing={Effect.runSync(styleOf(pricings, p.point.pricing))}
 						focus={focus}

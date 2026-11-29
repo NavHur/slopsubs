@@ -10,7 +10,7 @@ function valuePoint(
 ): ValuePoint {
 	// SAFETY: the trade-off code reads only these fields and identity.
 	return {
-		seriesId: id,
+		lineKey: id,
 		score,
 		costPerTaskUsd: cost,
 		benchmark: { secondsPerTask: seconds },
@@ -26,8 +26,7 @@ function timed(
 	return { ...valuePoint(id, cost, seconds, score), secondsPerTask: seconds };
 }
 
-const ids = (points: Iterable<TimedPoint>) =>
-	[...points].map((p) => p.seriesId);
+const ids = (points: Iterable<TimedPoint>) => [...points].map((p) => p.lineKey);
 
 describe("timedPoints", () => {
 	it("keeps the points a benchmark timed, carrying their time", () => {
@@ -36,7 +35,7 @@ describe("timedPoints", () => {
 			valuePoint("untimed", 0.1, null, 40),
 		];
 		expect(
-			timedPoints(points).map((p) => [p.seriesId, p.secondsPerTask]),
+			timedPoints(points).map((p) => [p.lineKey, p.secondsPerTask]),
 		).toEqual([["timed", 120]]);
 	});
 });

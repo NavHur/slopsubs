@@ -82,7 +82,7 @@ describe("valuePoints", () => {
 		});
 		const multiple = (1200 * 52) / 12 / 200;
 		expect(
-			points.map((p) => [p.seriesId, p.benchmark.effort, p.costPerTaskUsd]),
+			points.map((p) => [p.lineKey, p.benchmark.effort, p.costPerTaskUsd]),
 		).toEqual([
 			[`${opus}@api`, "low", 2],
 			[`${opus}@api`, "max", 8],
@@ -140,7 +140,7 @@ describe("valuePoints", () => {
 			showApi: true,
 			hiddenEfforts: [],
 		});
-		expect(points.map((p) => [p.seriesId, p.benchmark.effort])).toEqual([
+		expect(points.map((p) => [p.lineKey, p.benchmark.effort])).toEqual([
 			[`${opus}@api`, "low"],
 			[`${opus}@api`, "max"],
 			[`${opus}@${maxPlan}`, "low"],

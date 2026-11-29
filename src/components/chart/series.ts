@@ -91,7 +91,7 @@ export function buildSeries(points: readonly ValuePoint[]): Series[] {
 			),
 		),
 	];
-	const groups = Map.groupBy(points, (p) => p.seriesId);
+	const groups = Map.groupBy(points, (p) => p.lineKey);
 	return [...groups].map(([id, members]) => {
 		const { benchmark, pricing } = members[0];
 		const style = pricingStyle(pricing, planOrder);

@@ -71,7 +71,7 @@ function line(
 ): ValuePoint[] {
 	const key = pricing.kind === "api" ? "api" : pricing.plan.id;
 	return costs.map((costPerTaskUsd, i) => ({
-		seriesId: `${family}@${key}`,
+		lineKey: `${family}@${key}`,
 		benchmark: benchmark(family, i),
 		score: 40 + i,
 		costPerTaskUsd,

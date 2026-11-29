@@ -11,7 +11,7 @@ export type EffortValue = { benchmark: PlottableBenchmark; value: number };
 
 /** A model's efforts on one plan, as tasks its weekly allowance pays for. */
 export type TaskRow = {
-	seriesId: string;
+	lineKey: string;
 	family: FamilyId;
 	allowance: WeeklyAllowance;
 	/** Lowest effort first; `value` is tasks per week. */
@@ -29,14 +29,14 @@ export type PlanTasks = { plan: Plan; rows: TaskRow[] };
  */
 export function tasksPerWeek(points: readonly ValuePoint[]): PlanTasks[] {
 	const byPlan = new Map<Plan["id"], PlanTasks>();
-	for (const [seriesId, members] of Map.groupBy(points, (p) => p.seriesId)) {
+	for (const [lineKey, members] of Map.groupBy(points, (p) => p.lineKey)) {
 		const { pricing, benchmark } = members[0];
 		if (pricing.kind !== "plan") continue;
 		const { plan, allowance } = pricing;
 		const group = byPlan.get(plan.id) ?? { plan, rows: [] };
 		byPlan.set(plan.id, group);
 		group.rows.push({
-			seriesId,
+			lineKey,
 			family: benchmark.family,
 			allowance,
 			efforts: members.map((p) => ({
@@ -50,7 +50,7 @@ export function tasksPerWeek(points: readonly ValuePoint[]): PlanTasks[] {
 
 /** A model under one pricing, at the effective cost per task of each effort. */
 export type CostRow = {
-	seriesId: string;
+	lineKey: string;
 	family: FamilyId;
 	pricing: Pricing;
 	/** Lowest effort first; `value` is effective USD per task. */
@@ -63,9 +63,9 @@ export type CostRow = {
  * thriftiest setting costs.
  */
 export function rankedCost(points: readonly ValuePoint[]): CostRow[] {
-	const rows = [...Map.groupBy(points, (p) => p.seriesId)].map(
-		([seriesId, members]): CostRow => ({
-			seriesId,
+	const rows = [...Map.groupBy(points, (p) => p.lineKey)].map(
+		([lineKey, members]): CostRow => ({
+			lineKey,
 			family: members[0].benchmark.family,
 			pricing: members[0].pricing,
 			efforts: members.map((p) => ({
@@ -77,6 +77,6 @@ export function rankedCost(points: readonly ValuePoint[]): CostRow[] {
 	const cheapest = (row: CostRow) =>
 		Math.min(...row.efforts.map((e) => e.value));
 	return rows.sort(
-		(a, b) => cheapest(a) - cheapest(b) || a.seriesId.localeCompare(b.seriesId),
+		(a, b) => cheapest(a) - cheapest(b) || a.lineKey.localeCompare(b.lineKey),
 	);
 }
