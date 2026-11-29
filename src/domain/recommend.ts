@@ -1,14 +1,8 @@
 import { Data, Effect } from "effect";
 import { isArrayNonEmpty } from "effect/Array";
-import { EFFORTS } from "./enums";
 import type { BenchmarkPoint, Effort, FamilyId, Plan } from "./model";
 import { type FamilyNeed, planFit, type PlanFitOutcome } from "./planFit";
-import {
-	type PlanCapacity,
-	WEEKS_PER_MONTH,
-	type WeeklyAllowance,
-	weeklyAllowance,
-} from "./value";
+import { type PlanValue, WEEKS_PER_MONTH, type WeeklyAllowance } from "./value";
 
 /** How much the week uses, in one unit or the other, never both. */
 export type Usage =
@@ -32,8 +26,6 @@ export type Workload = {
 	/** Plans priced above it are set aside; null for no budget. */
 	monthlyBudgetUsd: number | null;
 };
-
-export type SizedPlan = { plan: Plan; capacity: PlanCapacity };
 
 /** How the least certain of a plan's caps for the week is known. */
 export type CapBasis = WeeklyAllowance["basis"];
@@ -106,7 +98,7 @@ export const recommendPlans = Effect.fnUntraced(function* ({
 	points,
 	workload,
 }: {
-	plans: readonly SizedPlan[];
+	plans: readonly PlanValue[];
 	points: readonly BenchmarkPoint[];
 	workload: Workload;
 }) {
@@ -117,7 +109,7 @@ export const recommendPlans = Effect.fnUntraced(function* ({
 	const budget = workload.monthlyBudgetUsd ?? Infinity;
 	const inBudget = plans.filter((p) => p.plan.monthlyPriceUsd <= budget);
 	const overBudget = plans.filter((p) => p.plan.monthlyPriceUsd > budget);
-	const verdictsOf = (sized: readonly SizedPlan[]) =>
+	const verdictsOf = (sized: readonly PlanValue[]) =>
 		sized.map((p) => bestVerdict(p, options, effort, 1));
 	const verdicts = verdictsOf(inBudget);
 	const fits = cheapestFirst(verdicts);
@@ -130,7 +122,7 @@ export const recommendPlans = Effect.fnUntraced(function* ({
 	const apiCheaper =
 		cheapestFit !== undefined &&
 		apiUsdPerMonth < cheapestFit.plan.monthlyPriceUsd;
-	const fitsAt = (p: SizedPlan, scale: number) =>
+	const fitsAt = (p: PlanValue, scale: number) =>
 		bestVerdict(p, options, effort, scale).kind === "fits";
 	return {
 		kind: "ranked",
@@ -239,7 +231,7 @@ function apiUsdPerUnit(
 
 /** The plan's verdict on the way of running the week it serves best. */
 function bestVerdict(
-	sized: SizedPlan,
+	sized: PlanValue,
 	options: readonly Demand[],
 	effort: Effort | null,
 	scale: number,
@@ -272,28 +264,22 @@ const BASIS_CERTAINTY: readonly CapBasis[] = [
 ];
 
 function verdictFor(
-	{ plan, capacity }: SizedPlan,
+	value: PlanValue,
 	demand: Demand,
 	effort: Effort | null,
 	scale: number,
 ): Verdict {
-	const gap = demand.map((d) => gapIn(plan, d.family, effort)).find(Boolean);
+	const { plan } = value;
+	const gap = demand.map((d) => gapIn(value, d.family, effort)).find(Boolean);
 	if (gap) return { kind: "gap", ...gap };
-	const [first, ...rest] = demand;
-	const allowance = weeklyAllowance(plan, capacity, first.family);
-	if (allowance === null) return { kind: "unsized", plan };
-	const needs: [FamilyNeed, ...FamilyNeed[]] = [
-		{ ...first, apiUsdPerWeek: first.apiUsdPerWeek * scale, allowance },
-	];
-	for (const { family, apiUsdPerWeek } of rest) {
-		const next = weeklyAllowance(plan, capacity, family);
-		if (next === null) return { kind: "unsized", plan };
-		needs.push({
-			family,
-			apiUsdPerWeek: apiUsdPerWeek * scale,
-			allowance: next,
-		});
-	}
+	const needs = demand.flatMap(({ family, apiUsdPerWeek }) => {
+		const allowance = value.families.get(family)?.allowance;
+		return allowance
+			? [{ family, apiUsdPerWeek: apiUsdPerWeek * scale, allowance }]
+			: [];
+	});
+	if (needs.length < demand.length || !isArrayNonEmpty(needs))
+		return { kind: "unsized", plan };
 	return {
 		plan,
 		families: demand.map((d) => d.family),
@@ -316,16 +302,12 @@ function leastCertainBasis([first, ...rest]: [
 }
 
 function gapIn(
-	plan: Plan,
+	{ plan, serves }: PlanValue,
 	family: FamilyId,
 	effort: Effort | null,
 ): PlanGap | null {
 	if (!plan.families.includes(family)) return { plan, family, gap: "model" };
-	const max = plan.maxEffortByFamily[family];
-	const aboveMax =
-		effort !== null &&
-		max !== undefined &&
-		EFFORTS.indexOf(effort) > EFFORTS.indexOf(max);
+	const aboveMax = effort !== null && !serves(family, effort);
 	return aboveMax ? { plan, family, gap: "effort" } : null;
 }
 
@@ -337,8 +319,8 @@ const TIE_MARGIN = 1e-9;
 
 /** Each plan's range: from its price's worth of API usage to where its cap runs out. */
 function payOffRanges(
-	plans: readonly SizedPlan[],
-	fitsAt: (plan: SizedPlan, scale: number) => boolean,
+	plans: readonly PlanValue[],
+	fitsAt: (plan: PlanValue, scale: number) => boolean,
 	apiUsdPerMonth: number,
 ): PayOffRange[] {
 	return plans.flatMap((p) => {
