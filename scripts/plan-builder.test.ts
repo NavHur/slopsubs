@@ -20,7 +20,6 @@ import {
 } from "./plan-builder.ts";
 import { PlanDataError } from "./plan-data-error.ts";
 import { PLAN_FAMILIES, type PlanEntry } from "./plan-families.ts";
-import { GOOGLE_PRO } from "./reported-multiples.ts";
 
 const WEEKS_PER_MONTH = 52 / 12;
 const SOURCE = "https://example.com/plan";
@@ -51,7 +50,10 @@ function researchRow(over: Partial<ResearchPlan> = {}): ResearchPlan {
 	};
 }
 
-function planEntry(cap: CapSource, over: Partial<PlanEntry> = {}): PlanEntry {
+function planEntry(
+	cap: CapSource,
+	over: Partial<Omit<PlanEntry, "cap">> = {},
+): PlanEntry {
 	return { lab: "lab", vendor: "Vendor", families: ["alpha"], cap, ...over };
 }
 
@@ -161,7 +163,7 @@ describe("a reported multiple of the price", () => {
 	});
 
 	it("gives every Google AI Pro plan, deal or not, Pro's 23x $19.99 cap", () => {
-		const proWeekly = (GOOGLE_PRO.multiple * 19.99) / WEEKS_PER_MONTH;
+		const proWeekly = (23 * 19.99) / (52 / 12);
 		const pro = Schema.decodeUnknownSync(Schema.Array(ResearchPlan))(
 			googleResearch,
 		).filter(
@@ -268,14 +270,14 @@ describe("an unmeasured plan", () => {
 
 describe("a plan's dates", () => {
 	const promoted = (endsOn: string) =>
-		planEntry(credit(creditPlan({ promos: {} })), {
-			families: ["alpha", "beta"],
-			cap: credit(
+		planEntry(
+			credit(
 				creditPlan({
 					promos: { beta: { rates: [2, 10], promotion: promotion(endsOn) } },
 				}),
 			),
-		});
+			{ families: ["alpha", "beta"] },
+		);
 
 	it("refuses a promotion past its end date", () => {
 		expect(() => build(creditRow, promoted("2026-11-19"))).toThrow(
