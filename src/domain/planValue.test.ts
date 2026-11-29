@@ -197,4 +197,12 @@ describe("planValue per family", () => {
 	it("serves no effort of a family the plan doesn't list", () => {
 		expect(planValue(plan, []).serves(sonnet, "low")).toBe(false);
 	});
+
+	it("serves a listed family whose cap is unmeasured", () => {
+		const capped: Plan = { ...plan, maxEffortByFamily: { [opus]: "high" } };
+		const value = planValue(capped, []);
+		expect(value.families.has(opus)).toBe(false);
+		expect(value.serves(opus, "high")).toBe(true);
+		expect(value.serves(opus, "xhigh")).toBe(false);
+	});
 });
