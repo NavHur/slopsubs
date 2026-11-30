@@ -151,6 +151,7 @@ describe("rankedCost", () => {
 	) {
 		return rankedCost(linesOf(plans, showApi, chosen)).map((row) => ({
 			id: row.lineKey,
+			costs: row.efforts.map((e) => [e.benchmark.effort, e.value]),
 		}));
 	}
 
@@ -163,6 +164,14 @@ describe("rankedCost", () => {
 			"claude-fable-5-1@claude-max-20x",
 			"claude-opus-5-5@api",
 			"claude-fable-5-1@api",
+		]);
+	});
+
+	it("keeps each row's efforts lowest first at their effective cost", () => {
+		const apiOpus = ranked([ultra], true).find((r) => r.id === `${opus}@api`);
+		expect(apiOpus?.costs).toEqual([
+			["low", 2],
+			["max", 4],
 		]);
 	});
 

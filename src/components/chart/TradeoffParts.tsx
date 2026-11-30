@@ -5,7 +5,7 @@ import { formatDuration, formatUsd } from "#/lib/format";
 import type { ChartFocus } from "./chartFocus";
 import { markerPath } from "./geometry";
 import type { AxisId } from "./plotSpace";
-import { API_DASH, type PricingStyle } from "./series";
+import { API_DASH } from "./series";
 import type { EffortStep, ScenePoint, TradeoffScene } from "./tradeoffScene";
 
 /** How an axis's title stands off the axis's end (px). */
@@ -129,8 +129,7 @@ function EffortLine({ step, focus }: { step: EffortStep; focus: ChartFocus }) {
 const HIT_RADIUS_PX = 12;
 
 function pointLabel(
-	{ point, worthWeighing }: ScenePoint,
-	pricing: PricingStyle,
+	{ point, pricing, worthWeighing }: ScenePoint,
 	view: BenchmarkView,
 ) {
 	const { benchmark } = point;
@@ -182,7 +181,7 @@ export function TradeoffPoint({
 				// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- SVG has no native button; the point needs focus to expose its tooltip
 				role="button"
 				tabIndex={0}
-				aria-label={pointLabel(scenePoint, pricing, view)}
+				aria-label={pointLabel(scenePoint, view)}
 				className="group cursor-pointer outline-none"
 				{...focus.pointTarget(point)}
 				// A press on a point picks it rather than starting a turn.

@@ -119,26 +119,32 @@ export function tradeoffScene(
 ): TradeoffScene {
 	const points = linePoints(series);
 	const space = plotSpace(points);
+	const placements = series.map((s) =>
+		Arr.map(s.points, (point) => ({
+			point,
+			pricing: s.pricing,
+			position: space.position(point),
+		})),
+	);
 	// The points too: a high one over the far corner rises above the frame.
 	const camera = fitCamera(
 		angles,
-		[...FRAME_ANCHORS, ...points.map((point) => space.position(point))],
+		[...FRAME_ANCHORS, ...placements.flat().map((p) => p.position)],
 		viewport,
 	);
 	const frontier = tradeoffFrontier(points);
-	const place = (point: TimedPoint, pricing: PricingStyle): ScenePoint => {
-		const [x, y, z] = space.position(point);
-		return {
-			point,
-			pricing,
-			at: project([x, y, z], camera),
-			floor: project([x, y, 0], camera),
-			worthWeighing: frontier.has(point),
-		};
-	};
-	const lines = series.map((s) =>
-		Arr.map(s.points, (point) => place(point, s.pricing)),
-	);
+	const place = ({
+		point,
+		pricing,
+		position: [x, y, z],
+	}: (typeof placements)[number][number]): ScenePoint => ({
+		point,
+		pricing,
+		at: project([x, y, z], camera),
+		floor: project([x, y, 0], camera),
+		worthWeighing: frontier.has(point),
+	});
+	const lines = placements.map((line) => Arr.map(line, place));
 	const scenePoints = lines.flat().sort((a, b) => a.at.depth - b.at.depth);
 	const labelled = AXIS_IDS.filter((id) => isLabelled(id, camera));
 	const ticks = axisTicks(space.ticks);

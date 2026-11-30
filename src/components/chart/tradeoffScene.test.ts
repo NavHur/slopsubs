@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { TimedPoint } from "#/domain/tradeoffs";
+import type { ValuePoint } from "#/domain/value";
 import { VIEW_PRESETS } from "./projection";
-import type { Series } from "./series";
-import { tradeoffScene, tradeoffViewport } from "./tradeoffScene";
+import type { PricingStyle, Series } from "./series";
+import { timedSeries, tradeoffScene, tradeoffViewport } from "./tradeoffScene";
 
 function point(
 	series: string,
@@ -15,6 +16,7 @@ function point(
 		benchmark: {
 			id: `${series}-${effortOrder}`,
 			effortOrder,
+			secondsPerTask: seconds,
 			family: series.split("@")[0],
 		},
 		costPerTaskUsd: cost,
@@ -52,6 +54,66 @@ function line(...points: [TimedPoint, ...TimedPoint[]]): Series<TimedPoint> {
 const SERIES = [line(low, high), line(cheap, beaten)] as const;
 
 const VIEWPORT = tradeoffViewport(760);
+
+describe("timedSeries", () => {
+	const style = (
+		marker: PricingStyle["marker"],
+		label: string,
+	): PricingStyle => ({
+		id: "api",
+		label,
+		isApi: false,
+		marker,
+		lineWidth: 2,
+	});
+
+	it("keeps each line's own style when an earlier line has no timed points", () => {
+		const untimedPoint = (series: string, effortOrder: number): ValuePoint => {
+			const timed = point(series, effortOrder, [0.2, 100, 40]);
+			return {
+				...timed,
+				benchmark: { ...timed.benchmark, secondsPerTask: null },
+			};
+		};
+		const untimed: Series = {
+			...line(low, high),
+			id: "sonnet@plan",
+			points: [untimedPoint("sonnet@plan", 1), untimedPoint("sonnet@plan", 2)],
+			pricing: style("cross", "Untimed plan"),
+		};
+		const squares = {
+			...line(low, high),
+			pricing: style("square", "Square plan"),
+		};
+		const diamonds = {
+			...line(cheap, beaten),
+			pricing: style("diamond", "Diamond plan"),
+		};
+
+		const timed = timedSeries([untimed, squares, diamonds]);
+		expect(timed.map((s) => s.id)).toEqual(["opus@api", "haiku@api"]);
+		const [first, ...rest] = timed;
+		const scene = tradeoffScene(
+			[first, ...rest],
+			VIEW_PRESETS.perspective,
+			VIEWPORT,
+		);
+
+		const labelsOf = (family: TimedPoint["benchmark"]["family"]) =>
+			new Set(
+				scene.points
+					.filter((p) => p.point.benchmark.family === family)
+					.map((p) => p.pricing.label),
+			);
+		expect(labelsOf(low.benchmark.family)).toEqual(new Set(["Square plan"]));
+		expect(labelsOf(cheap.benchmark.family)).toEqual(new Set(["Diamond plan"]));
+		const steps = new Map(scene.efforts.map((e) => [e.family, e.pricing]));
+		expect(steps.get(low.benchmark.family)).toMatchObject({ marker: "square" });
+		expect(steps.get(cheap.benchmark.family)).toMatchObject({
+			marker: "diamond",
+		});
+	});
+});
 
 describe("tradeoffViewport", () => {
 	it("keeps the plot between its shortest and tallest height", () => {
