@@ -1,5 +1,5 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { AxisScale } from "#/components/chart/geometry";
 import { PricingKey } from "#/components/chart/PricingKey";
 import { RankedChart } from "#/components/chart/RankedChart";
@@ -170,7 +170,7 @@ function ValueView() {
 	const closePanel = useCallback(() => setPanelOpen(false), []);
 
 	const benchmark = BENCHMARK_VIEWS[view.benchmark];
-	const plot = pagePlot(view);
+	const plot = useMemo(() => pagePlot(view), [view]);
 	const { series, pricings: styles, planTasks, costRows, empty } = plot;
 
 	const exportValueChart = () =>

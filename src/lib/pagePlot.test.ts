@@ -79,6 +79,29 @@ describe("pagePlot on a link with no query string", () => {
 	});
 });
 
+describe("pagePlot on a link that picks one plan and one model", () => {
+	const plot = plotOf({
+		plans: ["claude-pro"],
+		families: ["claude-sonnet-5-5"],
+	});
+	const points = linePoints(plot.series);
+
+	it("draws only that plan's line and that model's API line", () => {
+		expect(plot.checkedPlans).toEqual(["claude-pro"]);
+		expect(plot.shownFamilies).toEqual(["claude-sonnet-5-5"]);
+		expect(new Set(plot.series.map((s) => s.pricing.id))).toEqual(
+			new Set(["claude-pro", "api"]),
+		);
+		expect(new Set(points.map((p) => p.benchmark.family))).toEqual(
+			new Set(["claude-sonnet-5-5"]),
+		);
+		expect([...plot.pricings.keys()].sort()).toEqual(["api", "claude-pro"]);
+		expect(new Set(plot.costRows.map((r) => r.family))).toEqual(
+			new Set(["claude-sonnet-5-5"]),
+		);
+	});
+});
+
 describe("pagePlot with API prices off", () => {
 	it("draws no API line or row", () => {
 		const plot = plotOf({ api: false });

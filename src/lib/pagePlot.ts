@@ -5,7 +5,6 @@ import {
 	pricingStyles,
 	type Series,
 } from "#/components/chart/series";
-import { timedSeries } from "#/components/chart/tradeoffScene";
 import { leaderboards, plans, samples } from "#/data";
 import type { FamilyId, PlanId } from "#/domain/model";
 import {
@@ -14,6 +13,7 @@ import {
 	rankedCost,
 	tasksPerWeek,
 } from "#/domain/ranges";
+import { isTimed } from "#/domain/tradeoffs";
 import { valueLines } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "./benchmarks";
 import {
@@ -77,7 +77,10 @@ function emptyCharts(
 	return {
 		"cost-vs-score": unless(plotted, nothingToPlot(plansChecked)),
 		tradeoffs: plotted
-			? unless(timedSeries(plot.series).length > 0, nothingTimed(view))
+			? unless(
+					plot.series.some((s) => s.points.some(isTimed)),
+					nothingTimed(view),
+				)
 			: nothingToPlot(plansChecked),
 		"tasks-per-week": unless(plot.planTasks.length > 0, NO_KNOWN_CAP),
 		"ranked-cost": unless(
