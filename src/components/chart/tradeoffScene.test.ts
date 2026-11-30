@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import type { PlanId } from "#/domain/model";
 import type { TimedPoint } from "#/domain/tradeoffs";
 import type { ValuePoint } from "#/domain/value";
 import { VIEW_PRESETS } from "./projection";
@@ -60,7 +61,7 @@ describe("timedSeries", () => {
 		marker: PricingStyle["marker"],
 		label: string,
 	): PricingStyle => ({
-		id: "api",
+		id: label as PlanId,
 		label,
 		isApi: false,
 		marker,

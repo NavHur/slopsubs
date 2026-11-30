@@ -298,7 +298,7 @@ function lineFor(
 
 type PointsOf<Point> = { points: readonly [Point, ...Point[]] };
 
-/** Every point on the lines, line by line: the one place lines flatten. */
+/** Every point on the value lines, line by line: the one place value lines flatten. */
 export function linePoints<Point>(
 	lines: readonly [PointsOf<Point>, ...PointsOf<Point>[]],
 ): [Point, ...Point[]];

@@ -119,7 +119,7 @@ describe("buildSeries", () => {
 		expect(new Set(markers).size).toBe(6);
 	});
 
-	it("gives a plan the same marker on every line, whichever lines come first", () => {
+	it("gives a plan the same marker on every one of its lines", () => {
 		const markers = (shown: ValueLine[]) =>
 			buildSeries(shown).map((s) => [s.id, s.pricing.marker]);
 		expect(

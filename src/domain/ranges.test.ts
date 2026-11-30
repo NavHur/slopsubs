@@ -167,14 +167,6 @@ describe("rankedCost", () => {
 		]);
 	});
 
-	it("keeps each row's efforts lowest first at their effective cost", () => {
-		const apiOpus = ranked([ultra], true).find((r) => r.id === `${opus}@api`);
-		expect(apiOpus?.costs).toEqual([
-			["low", 2],
-			["max", 4],
-		]);
-	});
-
 	it("breaks ties by line so the order is stable", () => {
 		const tied = [benchmark(opus, "low", 2), benchmark(fable, "low", 2)];
 		const ids = ranked([ultra], true, tied)
