@@ -5,9 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# A newer PR push replaces the older run. Each main push gets its own group, so
+# no pending main run is dropped and its diff-based guards still run; deploy serializes itself.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # Only PR runs cancel each other; a main run may be mid-deploy.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
