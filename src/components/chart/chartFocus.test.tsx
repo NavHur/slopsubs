@@ -23,7 +23,7 @@ const gpt = "gpt-5" as FamilyId;
 /** A fresh point object each call, as every chart rebuild makes. */
 function point(family: FamilyId, effort = "low"): ValuePoint {
 	return {
-		seriesId: `${family}@api`,
+		lineKey: `${family}@api`,
 		benchmark: { id: `${family}-${effort}`, family } as PlottableBenchmark,
 		score: 40,
 		costPerTaskUsd: 1,
@@ -153,7 +153,15 @@ describe("useChartFocus, model labels", () => {
 });
 
 describe("useChartFocus, points", () => {
-	const series = buildSeries(points);
+	// Each point is its model's only line.
+	const series = buildSeries(
+		points.map((p) => ({
+			key: p.lineKey,
+			family: p.benchmark.family,
+			pricing: p.pricing,
+			points: [p],
+		})),
+	);
 	const seriesOpacities = (focus: ChartFocus) =>
 		series.map((s) => focus.series(s).opacity);
 

@@ -9,7 +9,7 @@ import { PointTooltip } from "./PointTooltip";
 const opus = "claude-opus-5-5" as FamilyId;
 
 const point: ValuePoint = {
-	seriesId: `${opus}@api`,
+	lineKey: `${opus}@api`,
 	benchmark: {
 		id: `${opus}-max`,
 		family: opus,

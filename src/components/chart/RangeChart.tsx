@@ -33,14 +33,14 @@ export type RangeRow = {
 /** A model's row, from its efforts; the caller sets what differs by chart. */
 export function modelRow(
 	{
-		seriesId,
+		lineKey,
 		family,
 		efforts,
-	}: { seriesId: string; family: FamilyId; efforts: EffortValue[] },
+	}: { lineKey: string; family: FamilyId; efforts: EffortValue[] },
 	{ note, hollow }: Pick<RangeRow, "note" | "hollow">,
 ): RangeRow {
 	return {
-		id: seriesId,
+		id: lineKey,
 		label: familyName(family),
 		note,
 		color: familyColor(family),

@@ -1,12 +1,11 @@
-import * as Data from "effect/Data";
-import * as Effect from "effect/Effect";
-import type { FamilyId, PlanId } from "#/domain/model";
-import type { Pricing, ValuePoint } from "#/domain/value";
+import type { FamilyId, Plan, PlanId } from "#/domain/model";
+import type { ValueLine, ValuePoint } from "#/domain/value";
 import { familyColor, familyName } from "#/lib/families";
 
 /**
- * Point shapes for subscription plans, handed out in the order plans first
- * appear. The circle is API's alone, on a dashed line, so no plan shares it.
+ * Point shapes for subscription plans, handed out in the order the checked
+ * plans that draw a line come. The circle is API's alone, on a dashed line,
+ * so no plan shares it.
  * ceiling: plans past the fifth reuse shapes; add more if people often
  * compare that many at once.
  */
@@ -22,10 +21,6 @@ export type PointMarker = "circle" | (typeof PLAN_MARKERS)[number];
 /** A pricing's identity: "api", or the subscription plan's id. */
 export type PricingId = PlanId | "api";
 
-export function pricingIdOf(pricing: Pricing): PricingId {
-	return pricing.kind === "api" ? "api" : pricing.plan.id;
-}
-
 /** How a line is paid for, and how the chart draws that. */
 export type PricingStyle = {
 	id: PricingId;
@@ -37,10 +32,13 @@ export type PricingStyle = {
 	lineWidth: number;
 };
 
-/** One line on the chart: a model under one pricing. */
-export type Series = {
+/** One line on the chart: a model under one pricing, styled as the page
+ * draws it. The trade-off chart draws only a line's timed points. */
+export type Series<Point extends ValuePoint = ValuePoint> = {
+	/** The line's key. */
 	id: string;
-	points: ValuePoint[];
+	/** Lowest effort first. */
+	points: readonly [Point, ...Point[]];
 	/** "Haiku 5.5 · Claude Ultra" */
 	label: string;
 	modelId: FamilyId;
@@ -68,39 +66,35 @@ const API_STYLE: PricingStyle = {
 	lineWidth: 1.25,
 };
 
-function pricingStyle(
-	pricing: Pricing,
-	planOrder: readonly string[],
-): PricingStyle {
-	if (pricing.kind === "api") return API_STYLE;
-	const index = planOrder.indexOf(pricing.plan.id);
-	return {
-		id: pricing.plan.id,
-		label: pricing.plan.label,
-		isApi: false,
-		marker: PLAN_MARKERS[index % PLAN_MARKERS.length],
-		lineWidth: 2,
+/** Hands each plan the next marker the first time it is asked for one, so the
+ * same lines always give the same markers. */
+function planStyles(): (plan: Plan) => PricingStyle {
+	const styles = new Map<PlanId, PricingStyle>();
+	return (plan) => {
+		const known = styles.get(plan.id);
+		if (known) return known;
+		const style: PricingStyle = {
+			id: plan.id,
+			label: plan.label,
+			isApi: false,
+			marker: PLAN_MARKERS[styles.size % PLAN_MARKERS.length],
+			lineWidth: 2,
+		};
+		styles.set(plan.id, style);
+		return style;
 	};
 }
 
-export function buildSeries(points: readonly ValuePoint[]): Series[] {
-	const planOrder = [
-		...new Set(
-			points.flatMap((p) =>
-				p.pricing.kind === "plan" ? p.pricing.plan.id : [],
-			),
-		),
-	];
-	const groups = Map.groupBy(points, (p) => p.seriesId);
-	return [...groups].map(([id, members]) => {
-		const { benchmark, pricing } = members[0];
-		const style = pricingStyle(pricing, planOrder);
+export function buildSeries(lines: readonly ValueLine[]): Series[] {
+	const planStyle = planStyles();
+	return lines.map(({ key, family, pricing, points }) => {
+		const style = pricing.kind === "api" ? API_STYLE : planStyle(pricing.plan);
 		return {
-			id,
-			points: members,
-			label: `${familyName(benchmark.family)} · ${style.label}`,
-			modelId: benchmark.family,
-			color: familyColor(benchmark.family),
+			id: key,
+			points,
+			label: `${familyName(family)} · ${style.label}`,
+			modelId: family,
+			color: familyColor(family),
 			pricing: style,
 		};
 	});
@@ -130,24 +124,6 @@ export function pricingStyles(
 ): Map<PricingId, PricingStyle> {
 	return new Map(series.map((s) => [s.pricing.id, s.pricing]));
 }
-
-export class MissingPricingStyle extends Data.TaggedError(
-	"MissingPricingStyle",
-)<{ message: string }> {}
-
-/** How a point's pricing draws, from a map built over every point. */
-export const styleOf = Effect.fnUntraced(function* (
-	pricings: ReadonlyMap<PricingId, PricingStyle>,
-	pricing: Pricing,
-) {
-	const id = pricingIdOf(pricing);
-	const style = pricings.get(id);
-	if (!style)
-		return yield* new MissingPricingStyle({
-			message: `No style for pricing ${id}`,
-		});
-	return style;
-});
 
 /** The model's line end furthest right, where its label's leader line starts. */
 export function modelEnd(model: ModelGroup): ValuePoint {

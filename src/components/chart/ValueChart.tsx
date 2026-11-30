@@ -1,6 +1,6 @@
 import type { ScaleLinear } from "d3-scale";
 import { useMemo } from "react";
-import type { ValuePoint } from "#/domain/value";
+import { linePoints, type ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { paretoFrontier, spreadLabels } from "#/lib/chart";
 import { nothingToPlot } from "#/lib/emptyChart";
@@ -25,7 +25,7 @@ import {
 	xTicks,
 } from "./geometry";
 import { PointTooltip } from "./PointTooltip";
-import { buildSeries, groupByModel, type ModelGroup, modelEnd } from "./series";
+import { groupByModel, type ModelGroup, modelEnd, type Series } from "./series";
 import { useChartRef } from "./useChartRef";
 
 /**
@@ -80,14 +80,15 @@ function endLabels(
 }
 
 export function ValueChart({
-	points,
+	series,
 	scale,
 	showPareto,
 	showLabels,
 	benchmark,
 	plansChecked,
 }: {
-	points: readonly ValuePoint[];
+	/** Every line, styled as the page draws it. */
+	series: readonly Series[];
 	scale: AxisScale;
 	showPareto: boolean;
 	showLabels: boolean;
@@ -98,7 +99,7 @@ export function ValueChart({
 }) {
 	const { ref, element, size } = useChartRef();
 	const { width } = size;
-	const series = useMemo(() => buildSeries(points), [points]);
+	const points = useMemo(() => linePoints(series), [series]);
 	const models = useMemo(() => groupByModel(series), [series]);
 	const frontier = useFrontier(points, showPareto);
 	const focus = useChartFocus(element, points, frontier);

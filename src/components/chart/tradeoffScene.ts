@@ -1,6 +1,11 @@
+import * as Arr from "effect/Array";
 import type { FamilyId } from "#/domain/model";
-import { type TimedPoint, tradeoffFrontier } from "#/domain/tradeoffs";
-import type { Pricing } from "#/domain/value";
+import {
+	type TimedPoint,
+	timedPoints,
+	tradeoffFrontier,
+} from "#/domain/tradeoffs";
+import { linePoints } from "#/domain/value";
 import { formatUsd } from "#/lib/format";
 import { COMPACT_WIDTH, LABEL_COLUMN_PX } from "./geometry";
 import { AXES, type AxisId, FRAME_ANCHORS, plotSpace } from "./plotSpace";
@@ -14,6 +19,7 @@ import {
 	type Vec3,
 	type Viewport,
 } from "./projection";
+import type { PricingStyle, Series } from "./series";
 
 /** Room around the cube for tick labels and the axis titles (px). */
 const PADDING = { top: 36, right: 48, bottom: 46, left: 56 };
@@ -53,6 +59,8 @@ export type TickLabel = Anchor & {
 
 export type ScenePoint = {
 	point: TimedPoint;
+	/** How its line's pricing draws. */
+	pricing: PricingStyle;
 	at: Projected;
 	/** Where the point's drop line meets the floor. */
 	floor: Anchor;
@@ -66,9 +74,8 @@ export type ModelEnd = { family: FamilyId; at: Anchor };
 /** One step between two efforts of a model under one pricing. */
 export type EffortStep = Segment & {
 	key: string;
-	seriesId: string;
 	family: FamilyId;
-	pricing: Pricing;
+	pricing: PricingStyle;
 	/** Both ends are worth weighing. */
 	worthWeighing: boolean;
 };
@@ -96,27 +103,49 @@ export type TradeoffScene = {
 
 const AXIS_IDS = Object.keys(AXES) as AxisId[];
 
+/** Each series cut to its timed points, keeping its style; a series with
+ * none is left out. */
+export function timedSeries(series: readonly Series[]): Series<TimedPoint>[] {
+	return series.flatMap((s) => {
+		const [first, ...rest] = timedPoints(s.points);
+		return first ? [{ ...s, points: [first, ...rest] }] : [];
+	});
+}
+
 export function tradeoffScene(
-	points: readonly [TimedPoint, ...TimedPoint[]],
+	series: readonly [Series<TimedPoint>, ...Series<TimedPoint>[]],
 	angles: Angles,
 	viewport: Viewport,
 ): TradeoffScene {
+	const points = linePoints(series);
 	const space = plotSpace(points);
-	const positions = points.map((point) => space.position(point));
+	const placements = series.map((s) =>
+		Arr.map(s.points, (point) => ({
+			point,
+			pricing: s.pricing,
+			position: space.position(point),
+		})),
+	);
 	// The points too: a high one over the far corner rises above the frame.
-	const camera = fitCamera(angles, [...FRAME_ANCHORS, ...positions], viewport);
+	const camera = fitCamera(
+		angles,
+		[...FRAME_ANCHORS, ...placements.flat().map((p) => p.position)],
+		viewport,
+	);
 	const frontier = tradeoffFrontier(points);
-	const scenePoints = points
-		.map((point, i) => {
-			const [x, y, z] = positions[i];
-			return {
-				point,
-				at: project([x, y, z], camera),
-				floor: project([x, y, 0], camera),
-				worthWeighing: frontier.has(point),
-			};
-		})
-		.sort((a, b) => a.at.depth - b.at.depth);
+	const place = ({
+		point,
+		pricing,
+		position: [x, y, z],
+	}: (typeof placements)[number][number]): ScenePoint => ({
+		point,
+		pricing,
+		at: project([x, y, z], camera),
+		floor: project([x, y, 0], camera),
+		worthWeighing: frontier.has(point),
+	});
+	const lines = placements.map((line) => Arr.map(line, place));
+	const scenePoints = lines.flat().sort((a, b) => a.at.depth - b.at.depth);
 	const labelled = AXIS_IDS.filter((id) => isLabelled(id, camera));
 	const ticks = axisTicks(space.ticks);
 	return {
@@ -140,7 +169,7 @@ export function tradeoffScene(
 		axisTitles: Object.fromEntries(
 			labelled.map((id) => [id, project(AXES[id][1], camera)]),
 		),
-		efforts: effortSteps(scenePoints),
+		efforts: linesInPaintOrder(lines).flatMap(effortSteps),
 		modelEnds: modelEnds(scenePoints),
 		points: scenePoints,
 	};
@@ -220,31 +249,35 @@ function tickLabels(id: AxisId, ticks: Ticks, camera: Camera): TickLabel[] {
 	});
 }
 
-/** Joins each model's efforts in order, low to high, under one pricing. */
-function effortSteps(points: readonly ScenePoint[]): EffortStep[] {
-	// Points arrive depth-sorted; the series' own order is effort order.
-	const bySeries = Map.groupBy(
-		[...points].sort(
-			(a, b) => a.point.benchmark.effortOrder - b.point.benchmark.effortOrder,
-		),
-		(p) => p.point.seriesId,
+/** Lines whose lowest effort is lower paint first, then those starting
+ * farther back. */
+function linesInPaintOrder(
+	lines: readonly (readonly [ScenePoint, ...ScenePoint[]])[],
+): (readonly ScenePoint[])[] {
+	const start = (line: readonly [ScenePoint, ...ScenePoint[]]) => line[0];
+	return [...lines].sort(
+		(a, b) =>
+			start(a).point.benchmark.effortOrder -
+				start(b).point.benchmark.effortOrder ||
+			start(a).at.depth - start(b).at.depth,
 	);
-	return [...bySeries.values()].flatMap((series) =>
-		series.slice(1).map((end, i) => {
-			const start = series[i];
-			return {
-				key: `${end.point.seriesId}/${end.point.benchmark.id}`,
-				seriesId: end.point.seriesId,
-				family: end.point.benchmark.family,
-				pricing: end.point.pricing,
-				x1: start.at.x,
-				y1: start.at.y,
-				x2: end.at.x,
-				y2: end.at.y,
-				worthWeighing: start.worthWeighing && end.worthWeighing,
-			};
-		}),
-	);
+}
+
+/** Joins one line's efforts in order, low to high. */
+function effortSteps(line: readonly ScenePoint[]): EffortStep[] {
+	return line.slice(1).map((end, i) => {
+		const start = line[i];
+		return {
+			key: `${end.point.lineKey}/${end.point.benchmark.id}`,
+			family: end.point.benchmark.family,
+			pricing: end.pricing,
+			x1: start.at.x,
+			y1: start.at.y,
+			x2: end.at.x,
+			y2: end.at.y,
+			worthWeighing: start.worthWeighing && end.worthWeighing,
+		};
+	});
 }
 
 function modelEnds(points: readonly ScenePoint[]): ModelEnd[] {

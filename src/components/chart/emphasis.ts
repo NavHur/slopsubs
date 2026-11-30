@@ -151,7 +151,7 @@ function seriesEmphasis(
 ): SeriesEmphasis {
 	const litIf = (lit: boolean) => (lit ? WHOLE : FADED_SERIES);
 	if (shown.length > 0)
-		return litIf(shown.some((p) => p.seriesId === series.id));
+		return litIf(shown.some((p) => p.lineKey === series.id));
 	if (highlighted.length > 0)
 		return litIf(highlighted.includes(series.modelId));
 	return resting.size === 0 ? WHOLE : restingPointsOnly(resting);

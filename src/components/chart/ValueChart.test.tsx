@@ -4,7 +4,7 @@ import { scaleLinear } from "d3-scale";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { leaderboards } from "#/data";
-import type { ValuePoint } from "#/domain/value";
+import type { ValueLine, ValuePoint } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
 import { useChartFocus } from "./chartFocus";
@@ -25,7 +25,7 @@ vi.mock("./useChartRef", () => ({
 afterEach(cleanup);
 
 const point: ValuePoint = {
-	seriesId: "example@api",
+	lineKey: "example@api",
 	score: 40,
 	costPerTaskUsd: 1,
 	benchmark: {
@@ -37,6 +37,24 @@ const point: ValuePoint = {
 };
 const benchmark = BENCHMARK_VIEWS.intelligence;
 
+/** The lines through `points`, each point on the line its key names. */
+function seriesThrough(points: readonly ValuePoint[]) {
+	const lines = [...Map.groupBy(points, (p) => p.lineKey).values()].flatMap(
+		([first, ...rest]): ValueLine[] =>
+			first
+				? [
+						{
+							key: first.lineKey,
+							family: first.benchmark.family,
+							pricing: first.pricing,
+							points: [first, ...rest],
+						},
+					]
+				: [],
+	);
+	return buildSeries(lines);
+}
+
 function chart(
 	points: ValuePoint[],
 	labels = true,
@@ -45,7 +63,7 @@ function chart(
 ) {
 	return renderToStaticMarkup(
 		<ValueChart
-			points={points}
+			series={seriesThrough(points)}
 			scale="log"
 			showPareto={pareto}
 			showLabels={labels}
@@ -62,7 +80,7 @@ function apiPoint(n: number, score: number, costPerTaskUsd: number) {
 	const model = models.find((m) => m.family === family);
 	if (!model) throw new Error(`fixture needs ${n + 1} families`);
 	return {
-		seriesId: `${family}@api`,
+		lineKey: `${family}@api`,
 		score,
 		costPerTaskUsd,
 		benchmark: { ...model, score, costPerTaskUsd },
@@ -197,7 +215,7 @@ describe("ValueChart", () => {
 function mountChart(points: ValuePoint[]) {
 	const chartOf = (shown: ValuePoint[]) => (
 		<ValueChart
-			points={shown}
+			series={seriesThrough(shown)}
 			scale="log"
 			showPareto={false}
 			showLabels
@@ -283,7 +301,7 @@ function Line({ series }: { series: ReturnType<typeof buildSeries>[number] }) {
 describe("SeriesLine", () => {
 	it("draws a lit series at full opacity", () => {
 		const html = renderToStaticMarkup(
-			<Line series={buildSeries([point])[0]} />,
+			<Line series={seriesThrough([point])[0]} />,
 		);
 		expect(pointOpacities(html, [point])).toEqual([1]);
 		expect(lineOpacities(html, [point])).toEqual([1]);
@@ -291,7 +309,7 @@ describe("SeriesLine", () => {
 	it.each([true, false])(
 		"keeps marker style and shown size for API=%s",
 		(isApi) => {
-			const built = buildSeries([point])[0];
+			const built = seriesThrough([point])[0];
 			const marker = isApi ? built.pricing.marker : "diamond";
 			const series = {
 				...built,

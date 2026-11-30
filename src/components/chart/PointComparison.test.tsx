@@ -9,7 +9,7 @@ const family = "claude-opus-5-5" as FamilyId;
 
 function pointWith(costPerTaskUsd: number): ValuePoint {
 	return {
-		seriesId: `${family}@api`,
+		lineKey: `${family}@api`,
 		benchmark: {
 			id: `${family}-max`,
 			family,

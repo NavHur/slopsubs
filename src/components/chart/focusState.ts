@@ -45,7 +45,7 @@ const NO_POINTS: FocusState["points"] = {
 export const NO_FOCUS: FocusState = { models: NO_MODELS, points: NO_POINTS };
 
 export const pointKey = (point: ValuePoint) =>
-	`${point.seriesId}/${point.benchmark.id}`;
+	`${point.lineKey}/${point.benchmark.id}`;
 
 export function updateFocus(state: FocusState, event: FocusChange): FocusState {
 	switch (event.type) {

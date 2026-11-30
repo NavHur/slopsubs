@@ -3,14 +3,14 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { leaderboards, plans, samples } from "#/data";
 import type { FamilyId } from "#/domain/model";
-import { timedPoints } from "#/domain/tradeoffs";
-import { valuePoints } from "#/domain/value";
+import { valueLines } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
 import { parseViewSearch, selectedFamilies, selectedPlans } from "#/lib/view";
 import { VIEW_PRESETS } from "./projection";
-import { buildSeries, pricingStyles } from "./series";
+import { buildSeries } from "./series";
 import { TradeoffChart } from "./TradeoffChart";
+import { timedSeries } from "./tradeoffScene";
 
 vi.mock("./useChartRef", () => ({
 	useChartRef: () => ({
@@ -22,33 +22,34 @@ vi.mock("./useChartRef", () => ({
 
 afterEach(cleanup);
 
-/** The page's default timed options on the intelligence tab. */
-function pagePoints() {
+/** The page's default lines on the intelligence tab, cut to timed options. */
+function pageSeries() {
 	const view = parseViewSearch({ benchmark: "intelligence" });
 	const planIds = selectedPlans(view);
-	const timed = timedPoints(
-		valuePoints({
-			benchmarks: leaderboards.intelligence.models,
-			families: selectedFamilies(view),
-			plans: plans.filter((p) => planIds.includes(p.id)),
-			samples,
-			showApi: true,
-			hiddenEfforts: [],
-		}),
+	const timed = timedSeries(
+		buildSeries(
+			valueLines({
+				benchmarks: leaderboards.intelligence.models,
+				families: selectedFamilies(view),
+				plans: plans.filter((p) => planIds.includes(p.id)),
+				samples,
+				showApi: true,
+				hiddenEfforts: [],
+			}),
+		),
 	);
 	const [first, ...rest] = timed;
 	if (!first) throw new Error("the page plots no timed option");
 	return [first, ...rest] as const;
 }
 
-const points = pagePoints();
-const families = [...new Set(points.map((p) => p.benchmark.family))];
+const series = pageSeries();
+const families = [...new Set(series.map((s) => s.modelId))];
 
 function mountChart() {
 	render(
 		<TradeoffChart
-			points={points}
-			pricings={pricingStyles(buildSeries(points))}
+			series={series}
 			angles={VIEW_PRESETS.perspective}
 			onAnglesChange={() => {}}
 			view={BENCHMARK_VIEWS.intelligence}
