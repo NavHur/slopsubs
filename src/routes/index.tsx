@@ -171,7 +171,7 @@ function ValueView() {
 
 	const benchmark = BENCHMARK_VIEWS[view.benchmark];
 	const plot = useMemo(() => pagePlot(view), [view]);
-	const { series, pricings: styles, planTasks, costRows, empty } = plot;
+	const { series, pricings, planTasks, costRows, empty } = plot;
 
 	const exportValueChart = () =>
 		exportChartPng({
@@ -188,7 +188,7 @@ function ValueView() {
 				/>
 			),
 			legend: (
-				<PricingKey pricings={[...styles.values()]} className="justify-end" />
+				<PricingKey pricings={[...pricings.values()]} className="justify-end" />
 			),
 			title: benchmark.chartTitle,
 			fileName: `slopsubs-effective-cost-${benchmark.id}.png`,
@@ -319,7 +319,7 @@ function ValueView() {
 						/>
 						{/* From lg the side panel shows each plan's line style; the PNG draws its own key. */}
 						<PricingKey
-							pricings={[...styles.values()]}
+							pricings={[...pricings.values()]}
 							className="mt-3 lg:hidden"
 						/>
 					</ChartSection>
@@ -397,7 +397,7 @@ function ValueView() {
 					<PlanList
 						plans={plans}
 						selected={plot.checkedPlans}
-						styles={styles}
+						styles={pricings}
 						showApi={view.api}
 						onToggle={(id) => update(planToggled(view, id))}
 						onToggleApi={() => update({ api: !view.api })}

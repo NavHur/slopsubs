@@ -33,15 +33,15 @@ export type EmptyCharts = Record<PlottedChart, string | null>;
 
 /** What the page's charts draw for one view; see the glossary's Page plot. */
 export type PagePlot = {
-	checkedPlans: PlanId[];
-	shownFamilies: FamilyId[];
-	hiddenEfforts: ReasoningLevel[];
+	checkedPlans: readonly PlanId[];
+	shownFamilies: readonly FamilyId[];
+	hiddenEfforts: readonly ReasoningLevel[];
 	/** The plan lines and their API lines, styled as every chart draws them. */
-	series: Series[];
+	series: readonly Series[];
 	/** How each pricing on the page draws, for the side panel and the keys. */
 	pricings: ReadonlyMap<PricingId, PricingStyle>;
-	planTasks: PlanTasks[];
-	costRows: CostRow[];
+	planTasks: readonly PlanTasks[];
+	costRows: readonly CostRow[];
 	empty: EmptyCharts;
 };
 
