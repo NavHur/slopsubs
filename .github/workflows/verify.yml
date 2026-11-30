@@ -5,7 +5,7 @@ on:
     branches: [main]
   pull_request:
 
-# One group for main, so verify and deploy keep commit order. A newer main push can replace a
+# One group for main, so a run's verify and deploy never overlap another's. A newer main push can replace a
 # pending one; its merged PR already ran both guards on its diff.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
