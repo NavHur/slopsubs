@@ -15,32 +15,32 @@ permissions:
 
 jobs:
   verify:
-    name: ${{ matrix.name }}
+    name: Verify
     # GitHub-hosted: free for a public repository, and keeps outside contributors' code off our machines.
+    # One job, not one per check: each job pays the setup cost and takes an org-wide concurrency slot.
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # Lint runs with typeCheck on (tsrs-lint), so this is also the type check.
-          - name: Format, lint & typecheck
-            command: vp check
-          # doctor.config.ts turns off the score API, share URL, and supply-chain
-          # checks; the script's --no-score turns off telemetry. An error fails the job.
-          - name: React Doctor
-            command: vp run doctor
-          - name: Tests
-            command: vp test run
-          - name: Build
-            command: vp run build
 
     steps:
+      # The guards diff against the base, so they need the full history.
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Every check after the first runs even when an earlier one fails, so one push
+      # reports every failure. `!cancelled()` still skips them on a cancelled run.
+      - name: Max 5k tokens per file
+        uses: NavHur/actions/file-size@main
+
+      - name: Complexity check
+        if: ${{ !cancelled() }}
+        uses: NavHur/actions/complexity@main
 
       # Installs vp, Node.js, and the bun pinned in package.json, then runs
       # `vp install` against bun.lock.
       - name: Set up Vite+
+        id: setup
+        if: ${{ !cancelled() }}
         uses: voidzero-dev/setup-vp@v1
         with:
           node-version: 24
@@ -49,8 +49,24 @@ jobs:
             args:
               - --frozen-lockfile
 
-      - name: ${{ matrix.name }}
-        run: ${{ matrix.command }}
+      # Lint runs with typeCheck on (tsrs-lint), so this is also the type check.
+      - name: Format, lint & typecheck
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: vp check
+
+      # doctor.config.ts turns off the score API, share URL, and supply-chain
+      # checks; the script's --no-score turns off telemetry. An error fails the step.
+      - name: React Doctor
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: vp run doctor
+
+      - name: Tests
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: vp test run
+
+      - name: Build
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: vp run build
 
   deploy:
     name: Deploy
