@@ -1,14 +1,12 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { leaderboards, plans, samples } from "#/data";
 import type { FamilyId } from "#/domain/model";
-import { valueLines } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
-import { parseViewSearch, selectedFamilies, selectedPlans } from "#/lib/view";
+import { pagePlot } from "#/lib/pagePlot";
+import { parseViewSearch } from "#/lib/view";
 import { VIEW_PRESETS } from "./projection";
-import { buildSeries } from "./series";
 import { TradeoffChart } from "./TradeoffChart";
 import { timedSeries } from "./tradeoffScene";
 
@@ -22,28 +20,10 @@ vi.mock("./useChartRef", () => ({
 
 afterEach(cleanup);
 
-/** The page's default lines on the intelligence tab, cut to timed options. */
-function pageSeries() {
-	const view = parseViewSearch({ benchmark: "intelligence" });
-	const planIds = selectedPlans(view);
-	const timed = timedSeries(
-		buildSeries(
-			valueLines({
-				benchmarks: leaderboards.intelligence.models,
-				families: selectedFamilies(view),
-				plans: plans.filter((p) => planIds.includes(p.id)),
-				samples,
-				showApi: true,
-				hiddenEfforts: [],
-			}),
-		),
-	);
-	const [first, ...rest] = timed;
-	if (!first) throw new Error("the page plots no timed option");
-	return [first, ...rest] as const;
-}
-
-const series = pageSeries();
+/** The page's default plot on the intelligence tab, cut to timed options. */
+const [first, ...rest] = timedSeries(pagePlot(parseViewSearch({})).series);
+if (!first) throw new Error("the page plots no timed option");
+const series = [first, ...rest] as const;
 const families = [...new Set(series.map((s) => s.modelId))];
 
 function mountChart() {

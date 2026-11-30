@@ -13,7 +13,6 @@ import { timedSeries } from "#/components/chart/tradeoffScene";
 import { linePoints } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { exportChartPng } from "#/lib/chart-export";
-import { nothingToPlot } from "#/lib/emptyChart";
 import { ChartSection } from "./ChartSection";
 import { Segmented } from "./Segmented";
 import { type Plotted, TradeoffKey, tradeoffPng } from "./TradeoffKey";
@@ -25,16 +24,6 @@ const PRESET_OPTIONS = [
 	{ value: "top", label: "Above" },
 	{ value: "under", label: "Below" },
 ] as const satisfies readonly { value: ViewPreset; label: string }[];
-
-/** Why the chart has nothing to show. */
-function emptyMessage(
-	series: readonly Series[],
-	view: BenchmarkView,
-	plansChecked: boolean,
-) {
-	if (series.length === 0) return nothingToPlot(plansChecked);
-	return `No plotted model has a time per task on ${view.tabLabel}. Pick another benchmark to weigh time too.`;
-}
 
 /** The key, camera presets and turnable chart. */
 function TradeoffPlot({
@@ -98,14 +87,14 @@ function plottedFor(series: readonly Series[]): Plotted | null {
 export function TradeoffSection({
 	series,
 	view,
-	plansChecked,
+	emptyReason,
 }: {
 	/** Every line on the page, styled as the page draws it. */
 	series: readonly Series[];
 	/** The benchmark the points score on. */
 	view: BenchmarkView;
-	/** Whether any plan is checked, which the empty chart's message turns on. */
-	plansChecked: boolean;
+	/** Why nothing is drawn, shown in the chart's place; see pagePlot. */
+	emptyReason: string | null;
 }) {
 	const plotted = useMemo(() => plottedFor(series), [series]);
 	const [angles, setAngles] = useState<Angles>(VIEW_PRESETS.perspective);
@@ -128,9 +117,7 @@ export function TradeoffSection({
 					view={view}
 				/>
 			) : (
-				<p className="py-10 text-center text-sm text-muted">
-					{emptyMessage(series, view, plansChecked)}
-				</p>
+				<p className="py-10 text-center text-sm text-muted">{emptyReason}</p>
 			)}
 		</ChartSection>
 	);

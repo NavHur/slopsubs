@@ -1,62 +1,42 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { VIEW_PRESETS } from "#/components/chart/projection";
-import {
-	buildSeries,
-	pricingStyles,
-	type Series,
-} from "#/components/chart/series";
 import { timedSeries } from "#/components/chart/tradeoffScene";
-import { leaderboards, plans, samples } from "#/data";
 import type { BenchmarkId } from "#/domain/enums";
-import {
-	type TimedPoint,
-	tradeoffFrontier,
-	timedPoints,
-} from "#/domain/tradeoffs";
-import { linePoints, valueLines } from "#/domain/value";
+import { type TimedPoint, tradeoffFrontier } from "#/domain/tradeoffs";
+import { linePoints } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
 import { formatUsd } from "#/lib/format";
-import { selectedFamilies, selectedPlans, parseViewSearch } from "#/lib/view";
+import { type PagePlot, pagePlot } from "#/lib/pagePlot";
+import { parseViewSearch, type ViewSearch } from "#/lib/view";
 import { tradeoffPng } from "./TradeoffKey";
 import { TradeoffSection } from "./TradeoffSection";
 
-/** The page's default selection on one benchmark tab. */
-function pageSeries(benchmark: BenchmarkId) {
-	const view = parseViewSearch({ benchmark });
-	const planIds = selectedPlans(view);
-	const lines = valueLines({
-		benchmarks: leaderboards[benchmark].models,
-		families: selectedFamilies(view),
-		plans: plans.filter((p) => planIds.includes(p.id)),
-		samples,
-		showApi: true,
-		hiddenEfforts: [],
-	});
-	return buildSeries(lines);
+/** What the page plots for a link's search, on its benchmark tab. */
+function plotOf(search: Partial<ViewSearch>) {
+	return pagePlot(parseViewSearch(search));
 }
 
-const pagePoints = (benchmark: BenchmarkId) =>
-	linePoints(pageSeries(benchmark));
+/** The plot's points that have a time per task, line by line. */
+const timedOf = (plot: PagePlot) => linePoints(timedSeries(plot.series));
 
-/** The section as the page renders it. */
+/** The section as the page renders it for a plot. */
 function markupOf(
-	series: readonly Series[],
-	benchmark: BenchmarkId,
-	plansChecked = true,
+	{ series, empty }: PagePlot,
+	benchmark: BenchmarkId = "intelligence",
 ) {
 	return renderToStaticMarkup(
 		<TradeoffSection
 			series={series}
 			view={BENCHMARK_VIEWS[benchmark]}
-			plansChecked={plansChecked}
+			emptyReason={empty.tradeoffs}
 		/>,
 	);
 }
 
 function markup(benchmark: BenchmarkId) {
-	return markupOf(pageSeries(benchmark), benchmark);
+	return markupOf(plotOf({ benchmark }), benchmark);
 }
 
 const HTML_ENTITIES: Record<string, string> = {
@@ -116,7 +96,7 @@ function pricedTwoWays(timed: readonly TimedPoint[]): [TimedPoint, TimedPoint] {
 
 /** A point of the default page that another option beats. */
 function beatenPoint(): TimedPoint {
-	const timed = timedPoints(pagePoints("intelligence"));
+	const timed = timedOf(plotOf({}));
 	const worth = tradeoffFrontier(timed);
 	const beaten = timed.find((p) => !worth.has(p));
 	if (!beaten) throw new Error("no beaten point on the page");
@@ -125,11 +105,11 @@ function beatenPoint(): TimedPoint {
 
 /** The PNG key's text lines when every timed point of the page is exported. */
 function exportLegend() {
-	const series = pageSeries("intelligence");
-	const [first, ...rest] = timedSeries(series);
+	const plot = plotOf({});
+	const [first, ...rest] = timedSeries(plot.series);
 	if (!first) throw new Error("no points to export");
 	const shown = [first, ...rest] as const;
-	const pricings = [...pricingStyles(series).values()];
+	const pricings = [...plot.pricings.values()];
 	const { legend } = tradeoffPng(
 		{ pricings, shown },
 		VIEW_PRESETS.perspective,
@@ -145,7 +125,7 @@ function exportLegend() {
 
 describe("TradeoffSection", () => {
 	it("plots each timed option under every pricing, names each model and counts those worth weighing", () => {
-		const timed = timedPoints(pagePoints("intelligence"));
+		const timed = timedOf(plotOf({}));
 		const html = markup("intelligence");
 		// Model labels are buttons too, but pressed or not.
 		const points = html.match(/<g role="button" tabindex="0" aria-label=/g);
@@ -179,7 +159,7 @@ describe("TradeoffSection", () => {
 	});
 
 	it("names each point's pricing in its accessible name", () => {
-		const timed = timedPoints(pagePoints("intelligence"));
+		const timed = timedOf(plotOf({}));
 		const labels = pointLabels(markup("intelligence"));
 		expect(labels).toHaveLength(timed.length);
 		expect(timed.filter((p) => labelOf(labels, p) === undefined)).toEqual([]);
@@ -212,14 +192,14 @@ describe("TradeoffSection", () => {
 	});
 
 	it("tells the visitor to check a plan when nothing is plotted and none is checked", () => {
-		const html = markupOf([], "intelligence", false);
+		const html = markupOf(plotOf({ plans: [] }));
 		expect(html).toContain(
 			"Nothing to plot. Check a plan to compare it with API prices.",
 		);
 	});
 
 	it("keeps the pick-a-model message when plans are checked", () => {
-		const html = markupOf([], "intelligence");
+		const html = markupOf(plotOf({ families: [] }));
 		expect(html).toContain("Nothing to plot. Pick a model, or measure a plan.");
 	});
 });
