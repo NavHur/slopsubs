@@ -134,8 +134,8 @@ const scoresAgree = (a: number, b: number) =>
 type ScoreCheck = { allowScoreDrift: boolean; accepted: number | null };
 
 /** The warning for a score gap the import tolerates, or null when it must
- * stop: AA rounding to the score the shipped data already holds (slopalytics
- * lags AA), or a gap AA says it caused by a regrade. */
+ * stop. Either gap stays within SCORE_DRIFT_LIMIT and is AA rounding to the
+ * shipped score (slopalytics lags AA) or, with drift allowed, an AA regrade. */
 function toleratedGap(
 	id: string,
 	slopaScore: number,
