@@ -42,11 +42,11 @@
       },
       {
         "url": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing",
-        "accessed": "2026-11-15"
+        "accessed": "2026-12-01"
       }
     ],
     "confidence": "primary",
-    "notes": "Usage-based since 2026-06-01: credits are drawn at per-model rates, so this behaves like a ~1.5x prepaid credit, not a rate window. OpenCode is officially supported for paid plans (changelog 2026-01-16). Third-party agents (Claude, Codex) inside Copilot need Pro+ or higher per the features page, though the plans docs table marks them 'Included' for Pro. New signups for Pro/Pro+/Max were paused on 2026-04-20 and reopened gradually from 2026-06-17 ('We're reopening sign-ups for GitHub Copilot Student, Pro, Pro+, and Max plans'); the plans page shows 'Get started' on every plan. Per the April changelog, Opus was removed from Pro. Annual price not shown on current pages. Per-token prices (models-and-pricing, 2026-11-15) match the providers' list prices, except Gemini 4 Argon and Carbon at a promotional $2/$10 per MTok until 2026-12-01."
+    "notes": "Usage-based since 2026-06-01: credits are drawn at per-model rates, so this behaves like a ~1.5x prepaid credit, not a rate window. OpenCode is officially supported for paid plans (changelog 2026-01-16). Third-party agents (Claude, Codex) inside Copilot need Pro+ or higher per the features page, though the plans docs table marks them 'Included' for Pro. New signups for Pro/Pro+/Max were paused on 2026-04-20 and reopened gradually from 2026-06-17 ('We're reopening sign-ups for GitHub Copilot Student, Pro, Pro+, and Max plans'); the plans page shows 'Get started' on every plan. Per the April changelog, Opus was removed from Pro. Annual price not shown on current pages. Per-token prices (models-and-pricing, 2026-12-01) match the providers' list prices; Gemini 4 Argon and Carbon's promotional $2/$10 per MTok ended with November, and they cost $4/$20 from 2026-12-01."
   },
   {
     "vendor": "GitHub",
@@ -88,11 +88,11 @@
       },
       {
         "url": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing",
-        "accessed": "2026-11-15"
+        "accessed": "2026-12-01"
       }
     ],
     "confidence": "primary",
-    "notes": "Credit plan worth ~1.8x its price at list model rates. Signups reopened from 2026-06-17 (see Pro). Per-token prices (models-and-pricing, 2026-11-15) match the providers' list prices, except Gemini 4 Argon and Carbon at a promotional $2/$10 per MTok until 2026-12-01."
+    "notes": "Credit plan worth ~1.8x its price at list model rates. Signups reopened from 2026-06-17 (see Pro). Per-token prices (models-and-pricing, 2026-12-01) match the providers' list prices; Gemini 4 Argon and Carbon's promotional $2/$10 per MTok ended with November, and they cost $4/$20 from 2026-12-01."
   },
   {
     "vendor": "GitHub",
@@ -130,10 +130,10 @@
       },
       {
         "url": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing",
-        "accessed": "2026-11-15"
+        "accessed": "2026-12-01"
       }
     ],
     "confidence": "primary",
-    "notes": "Announced 2026-06-01 as an upgrade for existing subscribers. OpenCode support is stated for 'paid Copilot subscriptions (Pro, Pro+, Business, Enterprise)' as of January, before Max existed, so Max is assumed to be covered. Per-token prices (models-and-pricing, 2026-11-15) match the providers' list prices, except Gemini 4 Argon and Carbon at a promotional $2/$10 per MTok until 2026-12-01."
+    "notes": "Announced 2026-06-01 as an upgrade for existing subscribers. OpenCode support is stated for 'paid Copilot subscriptions (Pro, Pro+, Business, Enterprise)' as of January, before Max existed, so Max is assumed to be covered. Per-token prices (models-and-pricing, 2026-12-01) match the providers' list prices; Gemini 4 Argon and Carbon's promotional $2/$10 per MTok ended with November, and they cost $4/$20 from 2026-12-01."
   }
 ]

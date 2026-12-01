@@ -2,7 +2,6 @@
 // promotions, which go-plans.ts turns into each tier's published allowance.
 
 import type { GoPricing } from "./go-plans.ts";
-import { halfPrice } from "./list-price.ts";
 
 // Monthly usage on Go and Go Plus (opencode.ai/docs/go, 2026-11-06), in dollars
 // at Go's token prices; go-plans.ts converts the off-list ones.
@@ -54,15 +53,8 @@ export const GO_PRICING: GoPricing = {
 		hy3: [0.14, 0.58],
 	},
 	url: OPENCODE_DOCS,
-	// After endsOn build-plans refuses to run: delete the promo, then recheck token
-	// prices (price) or the Console Go allowance and OPENCODE_GO_USD (allowance).
-	promos: {
-		"gemini-4-argon": {
-			kind: "price",
-			...halfPrice("Go", "Gemini 4 Argon", [2, 10], {
-				endsOn: "2026-11-30",
-				url: OPENCODE_DOCS,
-			}),
-		},
-	},
+	// A limited-time promo: after its endsOn build-plans refuses to run. Delete
+	// it, then recheck token prices (price) or the Console Go allowance and
+	// OPENCODE_GO_USD (allowance). Gemini 4 Argon's 50% off ended 2026-11-30.
+	promos: {},
 };

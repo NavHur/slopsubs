@@ -2,39 +2,23 @@
 // 2026-11-15, cited in research/plans/); JetBrains publishes none, so list price.
 
 import type { CreditPlan } from "./credit-plans.ts";
-import { halfPrice, type TokenRates } from "./list-price.ts";
+import type { TokenRates } from "./list-price.ts";
 
 const COPILOT_PLANS = "https://docs.github.com/en/copilot/get-started/plans";
-const COPILOT_RATES =
-	"https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing";
-
-/** Copilot's per-token prices match list price, except promotions. */
-const COPILOT_GEMINI_HALF = { endsOn: "2026-11-30", url: COPILOT_RATES };
-const COPILOT_PROMOS = {
-	"gemini-4-argon": halfPrice(
-		"Copilot",
-		"Gemini 4 Argon",
-		[2, 10],
-		COPILOT_GEMINI_HALF,
-	),
-	"gemini-4-carbon": halfPrice(
-		"Copilot",
-		"Gemini 4 Carbon",
-		[2, 10],
-		COPILOT_GEMINI_HALF,
-	),
-};
 
 const count = (n: number) => n.toLocaleString("en-US");
 
-/** "1 AI credit = $0.01 USD", base plus flex credits a month. */
+/** "1 AI credit = $0.01 USD", base plus flex credits a month. Copilot's
+ * per-token prices (docs.github.com/en/copilot/reference/copilot-billing/
+ * models-and-pricing) match list price; its Gemini 4 Argon and Carbon
+ * promotion ended on 2026-11-30. */
 export function copilot(baseCredits: number, flexCredits: number): CreditPlan {
 	const usd = (baseCredits + flexCredits) / 100;
 	return {
 		monthlyCredit: usd,
 		unit: "usd",
 		rates: {},
-		promos: COPILOT_PROMOS,
+		promos: {},
 		url: COPILOT_PLANS,
 		basis: (priceUsd) =>
 			`$${usd} of usage at list price for $${priceUsd}: ${count(baseCredits)} base and ${count(flexCredits)} flex AI credits of $0.01, and GitHub says flex may change`,
