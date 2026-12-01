@@ -16,7 +16,7 @@ import { BenchmarkDataset, Frontier } from "../src/domain/model.ts";
 import { aaPageSlugs, loadAaPages } from "./aa-page.ts";
 import { parseArgs } from "./benchmark-args.ts";
 import { extract } from "./bundle-literal.ts";
-import { TextFiles } from "./effects/files.ts";
+import { readJsonFile, TextFiles } from "./effects/files.ts";
 import { getText } from "./effects/http.ts";
 import { PLAN_FAMILIES } from "./plan-families.ts";
 
@@ -80,10 +80,13 @@ const main = Effect.gen(function* () {
 			flightFromHtml(page).pipe(Effect.flatMap(readAaSite)),
 		),
 	);
+	// The shipped scores: AA figures a reviewed refresh already accepted.
+	const shipped = yield* readJsonFile(BenchmarkDataset, OUTPUT);
 	const merged = yield* mergeCatalog(aa.models, slopa, {
 		coveredFamilies,
 		siteCosts: aa.costs,
 		allowScoreDrift: args.allowScoreDrift,
+		acceptedScores: new Map(shipped.models.map((m) => [m.id, m.score])),
 	});
 	if (merged.missingCost.length && !args.allowMissingCost)
 		return yield* new CatalogMismatch({
