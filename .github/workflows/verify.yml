@@ -32,11 +32,11 @@ jobs:
       # Every check after the first runs even when an earlier one fails, so one push
       # reports every failure. `!cancelled()` still skips them on a cancelled run.
       - name: Max 5k tokens per file
-        uses: NavHur/actions/file-size@2d0e59c1ba0d73b1a4a7b08d0db5c8e67292ea98 # main
+        uses: NavHur/actions/file-size@2d0e59c1ba0d73b1a4a7b08d0db5c8e67292ea98 # v1.0.0
 
       - name: Complexity check
         if: ${{ !cancelled() }}
-        uses: NavHur/actions/complexity@2d0e59c1ba0d73b1a4a7b08d0db5c8e67292ea98 # main
+        uses: NavHur/actions/complexity@2d0e59c1ba0d73b1a4a7b08d0db5c8e67292ea98 # v1.0.0
 
       # Installs vp, Node.js, and the bun pinned in package.json, then runs
       # `vp install` against bun.lock.
