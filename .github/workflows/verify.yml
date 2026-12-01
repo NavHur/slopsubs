@@ -5,13 +5,6 @@ on:
     branches: [main]
   pull_request:
 
-# One group for main, so a run's verify and deploy never overlap another's. A newer main push can replace a
-# pending one; its merged PR already ran both guards on its diff.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # Only PR runs cancel each other; a main run may be mid-deploy.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 permissions:
   contents: read
 
@@ -21,6 +14,12 @@ jobs:
     # GitHub-hosted: free for a public repository, and keeps outside contributors' code off our machines.
     # One job, not one per check: each job pays the setup cost and takes an org-wide concurrency slot.
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Job-level, so a newer push to the same branch or pull request cancels only this job, main included: only
+    # the latest commit is checked and deployed, and a deploy already in flight is never cut off.
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
 
     steps:
       # The guards diff against the base, so they need the full history.
@@ -43,7 +42,7 @@ jobs:
       - name: Set up Vite+
         id: setup
         if: ${{ !cancelled() }}
-        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
+        uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
         with:
           node-version: 24
           cache: true
@@ -75,10 +74,13 @@ jobs:
     needs: verify
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # Deploys run one at a time; a newer merge waits instead of cutting one off mid-upload.
+    timeout-minutes: 10
+    # Deploys run one at a time, in order: a newer merge waits instead of cutting one off mid-upload or replacing
+    # a pending one.
     concurrency:
       group: deploy-production
       cancel-in-progress: false
+      queue: max
     environment:
       name: production
       url: https://slopsubs.com
@@ -90,7 +92,7 @@ jobs:
       # Installs vp, Node.js, and the bun pinned in package.json, then runs
       # `vp install` against bun.lock.
       - name: Set up Vite+
-        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
+        uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
         with:
           node-version: 24
           cache: true
