@@ -101,7 +101,10 @@ and logged. A score they disagree on stops the import; a price they disagree
 on only warns, since a promo can explain the gap, and AA's list price wins.
 When AA says it regraded a benchmark, `--allow-score-drift` turns a gap of up
 to 1.5 points into a warning so the refresh can proceed before slopalytics
-catches up. AA's time per task is decode time, excluding TTFT and overhead.
+catches up. An AA score equal to the one `benchmarks.json` already ships passes
+with a warning (slopalytics lagging a reviewed regrade); that is separate from
+`--allow-score-drift`, which governs a new regrade. AA's time per task is
+decode time, excluding TTFT and overhead.
 
 The nine Intelligence Index evals (Terminal-Bench 4.1, FrontierCode 2.0 and
 seven others) come from the same AA pages. `import-aa-evals` reads each

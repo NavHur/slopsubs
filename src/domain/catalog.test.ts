@@ -262,6 +262,45 @@ describe("mergeCatalog", () => {
 		).toThrow(/AA index 58.4, slopalytics 59.2/);
 	});
 
+	it("keeps the shipped score when AA's full-precision index rounds to it", () => {
+		const merged = mergeCatalog(
+			[aaModel(CLAUDE.slug, CLAUDE.name, { intelligenceIndex: 64.7712 })],
+			[point({ score: 64.56 })],
+			{
+				coveredFamilies: covered,
+				siteCosts: NO_SITE_COSTS,
+				acceptedScores: new Map([["claude-opus-5-5", 64.77]]),
+			},
+		);
+		expect(merged.models[0].score).toBe(64.77);
+		expect(merged.warnings).toEqual([
+			"claude-opus-5-5: slopalytics still scores 64.56; keeping AA's accepted 64.77",
+		]);
+	});
+
+	it("refuses an AA score a new decimal away from the shipped one", () => {
+		const options = {
+			coveredFamilies: covered,
+			siteCosts: NO_SITE_COSTS,
+			acceptedScores: new Map([["claude-opus-5-5", 64.77]]),
+		};
+		const aa = [
+			aaModel(CLAUDE.slug, CLAUDE.name, { intelligenceIndex: 64.82 }),
+		];
+		expect(() => mergeCatalog(aa, [point({ score: 64.56 })], options)).toThrow(
+			/AA index 64.82, slopalytics 64.56/,
+		);
+
+		const merged = mergeCatalog(aa, [point({ score: 64.56 })], {
+			...options,
+			allowScoreDrift: true,
+		});
+		expect(merged.models[0].score).toBe(64.82);
+		expect(merged.warnings).toEqual([
+			"claude-opus-5-5: AA regraded 64.56 to 64.82; using AA",
+		]);
+	});
+
 	it("leaves out a point AA does not list when no plan covers it", () => {
 		const uncovered = point({ id: "a-x-k2", family: "a-x-k2", name: "A.X-K2" });
 		const merged = mergeCatalog([CLAUDE], [point(), uncovered], {

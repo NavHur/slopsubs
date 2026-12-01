@@ -53,8 +53,7 @@ export const GO_PRICING: GoPricing = {
 		hy3: [0.14, 0.58],
 	},
 	url: OPENCODE_DOCS,
-	// A limited-time promo: after its endsOn build-plans refuses to run. Delete
-	// it, then recheck token prices (price) or the Console Go allowance and
-	// OPENCODE_GO_USD (allowance). Gemini 4 Argon's 50% off ended 2026-11-30.
+	// A promo past its endsOn makes build-plans refuse to run: delete it, then
+	// recheck its price rates or the Go allowance and OPENCODE_GO_USD.
 	promos: {},
 };

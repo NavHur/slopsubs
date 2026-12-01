@@ -11,24 +11,6 @@ export type TokenRates = [input: number, output: number];
 /** A limited-time discount on one model's token rates, counted while it runs. */
 export type RatePromo = { rates: TokenRates; promotion: Promotion };
 
-/** A vendor billing a model at half its list rates, `halfRates`, until
- * `endsOn`: the same dollars buy twice the usage. */
-export function halfPrice(
-	vendor: string,
-	model: string,
-	halfRates: TokenRates,
-	{ endsOn, url }: Omit<Promotion, "summary">,
-): RatePromo {
-	return {
-		rates: halfRates,
-		promotion: {
-			summary: `${vendor} bills ${model} at 50% off, doubling its usage`,
-			endsOn,
-			url,
-		},
-	};
-}
-
 /** Artificial Analysis's blend: three input tokens per output token. */
 export function blendedPrice([input, output]: TokenRates): number {
 	return (3 * input + output) / 4;

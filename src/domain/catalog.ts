@@ -134,7 +134,7 @@ const scoresAgree = (a: number, b: number) =>
 type ScoreCheck = { allowScoreDrift: boolean; accepted: number | null };
 
 /** The warning for a score gap the import tolerates, or null when it must
- * stop: AA matching the score the shipped data already accepted (slopalytics
+ * stop: AA rounding to the score the shipped data already holds (slopalytics
  * lags AA), or a gap AA says it caused by a regrade. */
 function toleratedGap(
 	id: string,
@@ -142,7 +142,7 @@ function toleratedGap(
 	aaScore: number,
 	{ allowScoreDrift, accepted }: ScoreCheck,
 ): string | null {
-	if (accepted !== null && scoresAgree(aaScore, accepted))
+	if (accepted !== null && roundedOrNull(aaScore, 2) === accepted)
 		return `${id}: slopalytics still scores ${slopaScore}; keeping AA's accepted ${accepted}`;
 	if (allowScoreDrift && Math.abs(aaScore - slopaScore) <= SCORE_DRIFT_LIMIT)
 		return `${id}: AA regraded ${slopaScore} to ${aaScore}; using AA`;
@@ -322,7 +322,8 @@ const mergeListed = Effect.fnUntraced(function* (
  * tokens and time per task its website publishes; slopalytics supplies the
  * catalog and fills the points the website doesn't cover. A score
  * disagreement is an error, since it means one side changed its benchmark,
- * unless AA's score is the one the shipped data already accepted. A
+ * unless AA's score rounds to the one the shipped data already holds, or the
+ * caller allows a bounded regrade (`allowScoreDrift`). A
  * price disagreement is only a warning: AA's list price is what we plot, but
  * a promo can explain the gap. A catalog point AA does not list stops the
  * merge when a plan covers its family, and is left out otherwise.
