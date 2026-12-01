@@ -142,9 +142,12 @@ function toleratedGap(
 	aaScore: number,
 	{ allowScoreDrift, accepted }: ScoreCheck,
 ): string | null {
-	if (accepted !== null && roundedOrNull(aaScore, 2) === accepted)
+	const withinDrift = Math.abs(aaScore - slopaScore) <= SCORE_DRIFT_LIMIT;
+	const matchesAccepted =
+		accepted !== null && roundedOrNull(aaScore, 2) === accepted;
+	if (withinDrift && matchesAccepted)
 		return `${id}: slopalytics still scores ${slopaScore}; keeping AA's accepted ${accepted}`;
-	if (allowScoreDrift && Math.abs(aaScore - slopaScore) <= SCORE_DRIFT_LIMIT)
+	if (allowScoreDrift && withinDrift)
 		return `${id}: AA regraded ${slopaScore} to ${aaScore}; using AA`;
 	return null;
 }

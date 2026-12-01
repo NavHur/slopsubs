@@ -262,6 +262,16 @@ describe("mergeCatalog", () => {
 		).toThrow(/AA index 58.4, slopalytics 59.2/);
 	});
 
+	it("refuses an accepted AA score when slopalytics is far from it", () => {
+		expect(() =>
+			mergeCatalog([CLAUDE], [point({ score: 61.2 })], {
+				coveredFamilies: covered,
+				siteCosts: NO_SITE_COSTS,
+				acceptedScores: new Map([["claude-opus-5-5", 58.4]]),
+			}),
+		).toThrow(/AA index 58.4, slopalytics 61.2/);
+	});
+
 	it("keeps the shipped score when AA's full-precision index rounds to it", () => {
 		const merged = mergeCatalog(
 			[aaModel(CLAUDE.slug, CLAUDE.name, { intelligenceIndex: 64.7712 })],
