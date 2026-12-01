@@ -306,7 +306,7 @@ vp fmt
 vp check # format, lint, and type-aware checks together
 ```
 
-`vite.config.ts` points type-aware lint at tsrs-lint and sets `typeCheck`, so
+`vite.config.ts` enables Vite+’s built-in tsrs-lint type check with `typeCheck`, so
 lint also reports TypeScript's compiler errors. There is no separate typecheck
 command. `bun run format` and `bun run lint` run the same two steps.
 
