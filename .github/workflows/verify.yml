@@ -25,25 +25,25 @@ jobs:
     steps:
       # The guards diff against the base, so they need the full history.
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       # Every check after the first runs even when an earlier one fails, so one push
       # reports every failure. `!cancelled()` still skips them on a cancelled run.
       - name: Max 5k tokens per file
-        uses: NavHur/actions/file-size@main
+        uses: NavHur/actions/file-size@2d0e59c1ba0d73b1a4a7b08d0db5c8e67292ea98 # main
 
       - name: Complexity check
         if: ${{ !cancelled() }}
-        uses: NavHur/actions/complexity@main
+        uses: NavHur/actions/complexity@2d0e59c1ba0d73b1a4a7b08d0db5c8e67292ea98 # main
 
       # Installs vp, Node.js, and the bun pinned in package.json, then runs
       # `vp install` against bun.lock.
       - name: Set up Vite+
         id: setup
         if: ${{ !cancelled() }}
-        uses: voidzero-dev/setup-vp@v1
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
         with:
           node-version: 24
           cache: true
@@ -85,12 +85,12 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Installs vp, Node.js, and the bun pinned in package.json, then runs
       # `vp install` against bun.lock.
       - name: Set up Vite+
-        uses: voidzero-dev/setup-vp@v1
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
         with:
           node-version: 24
           cache: true
