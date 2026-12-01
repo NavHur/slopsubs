@@ -108,6 +108,9 @@ type MergeOptions = {
 	siteCosts: ReadonlyMap<string, TaskCost>;
 	/** Accept a score gap a published AA regrade explains, as a warning. */
 	allowScoreDrift?: boolean;
+	/** Scores the shipped dataset already holds, by id: AA figures a reviewed
+	 * refresh accepted, which slopalytics may not have caught up to. */
+	acceptedScores?: ReadonlyMap<string, number | null>;
 };
 
 type MergedCatalog = {
@@ -124,30 +127,48 @@ type MergedCatalog = {
 
 type EffortLabel = { label: string; order: number };
 
+/** Whether two scores agree within rounding. */
+const scoresAgree = (a: number, b: number) =>
+	Math.abs(a - b) <= SCORE_TOLERANCE;
+
+type ScoreCheck = { allowScoreDrift: boolean; accepted: number | null };
+
+/** The warning for a score gap the import tolerates, or null when it must
+ * stop: AA matching the score the shipped data already accepted (slopalytics
+ * lags AA), or a gap AA says it caused by a regrade. */
+function toleratedGap(
+	id: string,
+	slopaScore: number,
+	aaScore: number,
+	{ allowScoreDrift, accepted }: ScoreCheck,
+): string | null {
+	if (accepted !== null && scoresAgree(aaScore, accepted))
+		return `${id}: slopalytics still scores ${slopaScore}; keeping AA's accepted ${accepted}`;
+	if (allowScoreDrift && Math.abs(aaScore - slopaScore) <= SCORE_DRIFT_LIMIT)
+		return `${id}: AA regraded ${slopaScore} to ${aaScore}; using AA`;
+	return null;
+}
+
 /** Fails when the two sources disagree on a point's Intelligence Index,
- * unless the gap is one AA says it caused by a regrade. */
+ * unless the gap is one `toleratedGap` accepts. */
 const checkScore = Effect.fnUntraced(function* (
 	point: SlopaPoint,
 	aaScore: number | null,
 	warnings: string[],
-	allowScoreDrift: boolean,
+	scoreCheck: ScoreCheck,
 ) {
 	if (point.score === null) return;
 	if (aaScore === null)
 		return yield* new CatalogMismatch({
 			message: `${point.id}: slopalytics scores ${point.score}, AA has no index`,
 		});
-	const drift = Math.abs(aaScore - point.score);
-	if (drift <= SCORE_TOLERANCE) return;
-	if (allowScoreDrift && drift <= SCORE_DRIFT_LIMIT) {
-		warnings.push(
-			`${point.id}: AA regraded ${point.score} to ${aaScore}; using AA`,
-		);
-		return;
-	}
-	return yield* new CatalogMismatch({
-		message: `${point.id}: AA index ${aaScore}, slopalytics ${point.score}`,
-	});
+	if (scoresAgree(aaScore, point.score)) return;
+	const warning = toleratedGap(point.id, point.score, aaScore, scoreCheck);
+	if (warning === null)
+		return yield* new CatalogMismatch({
+			message: `${point.id}: AA index ${aaScore}, slopalytics ${point.score}`,
+		});
+	warnings.push(warning);
 });
 
 /** One warning per price AA and slopalytics disagree on. */
@@ -182,10 +203,10 @@ const mergePoint = Effect.fnUntraced(function* (
 	aa: AaModel,
 	siteCosts: ReadonlyMap<string, TaskCost>,
 	warnings: string[],
-	allowScoreDrift: boolean,
+	scoreCheck: ScoreCheck,
 ) {
 	const aaScore = aa.intelligenceIndex;
-	yield* checkScore(point, aaScore, warnings, allowScoreDrift);
+	yield* checkScore(point, aaScore, warnings, scoreCheck);
 	warnings.push(...priceWarnings(point, aa));
 	return {
 		...point,
@@ -267,7 +288,12 @@ const aaOnlyModel = Effect.fnUntraced(function* (
 const mergeListed = Effect.fnUntraced(function* (
 	aaModels: readonly AaModel[],
 	slopaPoints: readonly SlopaPoint[],
-	{ coveredFamilies, siteCosts, allowScoreDrift = false }: MergeOptions,
+	{
+		coveredFamilies,
+		siteCosts,
+		allowScoreDrift = false,
+		acceptedScores = new Map(),
+	}: MergeOptions,
 	warnings: string[],
 ) {
 	const aaById = new Map(aaModels.map((model) => [model.slug, model]));
@@ -277,7 +303,10 @@ const mergeListed = Effect.fnUntraced(function* (
 		const aa = aaById.get(point.id);
 		if (aa)
 			models.push(
-				yield* mergePoint(point, aa, siteCosts, warnings, allowScoreDrift),
+				yield* mergePoint(point, aa, siteCosts, warnings, {
+					allowScoreDrift,
+					accepted: acceptedScores.get(point.id) ?? null,
+				}),
 			);
 		else if (coveredFamilies.has(point.family))
 			return yield* new CatalogMismatch({
@@ -292,7 +321,8 @@ const mergeListed = Effect.fnUntraced(function* (
  * Artificial Analysis wins on scores, prices, release dates, and the cost,
  * tokens and time per task its website publishes; slopalytics supplies the
  * catalog and fills the points the website doesn't cover. A score
- * disagreement is an error, since it means one side changed its benchmark. A
+ * disagreement is an error, since it means one side changed its benchmark,
+ * unless AA's score is the one the shipped data already accepted. A
  * price disagreement is only a warning: AA's list price is what we plot, but
  * a promo can explain the gap. A catalog point AA does not list stops the
  * merge when a plan covers its family, and is left out otherwise.

@@ -240,6 +240,28 @@ describe("mergeCatalog", () => {
 		).toThrow(/AA index 58.4, slopalytics 60.5/);
 	});
 
+	it("keeps a regrade the shipped data accepted while slopalytics lags", () => {
+		const merged = mergeCatalog([CLAUDE], [point({ score: 59.2 })], {
+			coveredFamilies: covered,
+			siteCosts: NO_SITE_COSTS,
+			acceptedScores: new Map([["claude-opus-5-5", 58.4]]),
+		});
+		expect(merged.models[0].score).toBe(58.4);
+		expect(merged.warnings).toEqual([
+			"claude-opus-5-5: slopalytics still scores 59.2; keeping AA's accepted 58.4",
+		]);
+	});
+
+	it("refuses an AA score that moved away from the shipped one", () => {
+		expect(() =>
+			mergeCatalog([CLAUDE], [point({ score: 59.2 })], {
+				coveredFamilies: covered,
+				siteCosts: NO_SITE_COSTS,
+				acceptedScores: new Map([["claude-opus-5-5", 59.2]]),
+			}),
+		).toThrow(/AA index 58.4, slopalytics 59.2/);
+	});
+
 	it("leaves out a point AA does not list when no plan covers it", () => {
 		const uncovered = point({ id: "a-x-k2", family: "a-x-k2", name: "A.X-K2" });
 		const merged = mergeCatalog([CLAUDE], [point(), uncovered], {
