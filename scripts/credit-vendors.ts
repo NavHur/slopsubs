@@ -1,5 +1,5 @@
-// Each credit plan's credit and spend rates, from the vendors' pages (accessed
-// 2026-11-15, cited in research/plans/); JetBrains publishes none, so list price.
+// Credit and spend rates from the vendors' pages (cited in research/plans/;
+// Copilot's re-read 2026-12-01); JetBrains publishes none, so list price.
 
 import type { CreditPlan } from "./credit-plans.ts";
 import type { TokenRates } from "./list-price.ts";
