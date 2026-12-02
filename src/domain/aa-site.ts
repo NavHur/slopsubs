@@ -23,6 +23,11 @@ const SiteModel = Schema.Struct({
 		slug: Schema.NonEmptyString,
 		name: Schema.NonEmptyString,
 	}),
+	release: Schema.Struct({ slug: Schema.NonEmptyString }),
+	effort: Schema.optional(
+		Schema.NullOr(Schema.Struct({ slug: Schema.NonEmptyString })),
+	),
+	isReasoning: Schema.Boolean,
 	intelligenceIndex: Schema.NullOr(Schema.Finite),
 	price1mInputTokens: Schema.NullOr(NonNegative),
 	price1mOutputTokens: Schema.NullOr(NonNegative),
@@ -38,7 +43,10 @@ const SiteModel = Schema.Struct({
 });
 type SiteModel = typeof SiteModel.Type;
 
-/** One model AA lists, as the catalog merge reads it. */
+/** One model AA lists, as the catalog merge reads it. `release` is the
+ * catalog's family, and `effort` the catalog's effort: AA's effort slug,
+ * `none` for a model that does not reason, and `default` for a reasoning
+ * model AA names no effort for. */
 export type AaModel = Pick<
 	SiteModel,
 	| "slug"
@@ -48,7 +56,7 @@ export type AaModel = Pick<
 	| "intelligenceIndex"
 	| "price1mInputTokens"
 	| "price1mOutputTokens"
->;
+> & { release: string; effort: string };
 
 /** What the import reads from AA's site. */
 export type AaSite = {
@@ -70,10 +78,18 @@ function taskCost(model: SiteModel): TaskCost | null {
 	};
 }
 
+/** The catalog's effort for a record; see `AaModel`. */
+function catalogEffort(model: SiteModel): string {
+	if (model.effort) return model.effort.slug;
+	return model.isReasoning ? "default" : "none";
+}
+
 function aaModel(model: SiteModel): AaModel {
 	return {
 		slug: model.slug,
 		name: model.name,
+		release: model.release.slug,
+		effort: catalogEffort(model),
 		releaseDate: model.releaseDate,
 		creator: { slug: model.creator.slug, name: model.creator.name },
 		intelligenceIndex: model.intelligenceIndex,
