@@ -15,6 +15,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 1
     groups:
       bun-minor-and-patch:
         update-types:
