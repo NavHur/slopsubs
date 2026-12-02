@@ -1,9 +1,12 @@
 name: Verify
 
+# Light checks on pull requests ready for review (drafts skip); the full set on each push to main, then deploy.
+# No scheduled runs.
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -11,6 +14,7 @@ permissions:
 jobs:
   verify:
     name: Verify
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     # GitHub-hosted: free for a public repository, and keeps outside contributors' code off our machines.
     # One job, not one per check: each job pays the setup cost and takes an org-wide concurrency slot.
     runs-on: ubuntu-latest
@@ -55,18 +59,20 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: vp check
 
+      # The full set below runs on main pushes only; a pull request stops after the light checks above.
+
       # doctor.config.ts turns off the score API, share URL, and supply-chain
       # checks; the script's --no-score turns off telemetry. An error fails the step.
       - name: React Doctor
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && github.event_name == 'push' }}
         run: vp run doctor
 
       - name: Tests
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && github.event_name == 'push' }}
         run: vp test run
 
       - name: Build
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && github.event_name == 'push' }}
         run: vp run build
 
   deploy:
