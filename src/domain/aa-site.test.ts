@@ -130,10 +130,19 @@ describe("readAaSite", () => {
 		).toThrow(/alpha twice/);
 	});
 
-	it("stops on a page that lists only the default chart selection", () => {
-		expect(() =>
-			readAaSite(flightOf([{ slug: "alpha", cost: 1, selected: true }])),
-		).toThrow(/default chart selection/);
+	it("reads a page whose every model is in AA's default chart selection", () => {
+		// /models/step-5 on 2026-12-01: Step 5, Kimi K3.1 Pro and MiMo-V2.6-Pro
+		// joined the selection, so their pages embed nothing else.
+		const { models } = readAaSite(
+			flightOf([
+				{ slug: "step-5", cost: 2.53, selected: true },
+				{ slug: "kimi-k3-1-pro", cost: 1, selected: true },
+			]),
+		);
+		expect(models.map((model) => model.slug)).toEqual([
+			"step-5",
+			"kimi-k3-1-pro",
+		]);
 	});
 });
 

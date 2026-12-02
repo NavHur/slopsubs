@@ -23,7 +23,6 @@ const SiteModel = Schema.Struct({
 		slug: Schema.NonEmptyString,
 		name: Schema.NonEmptyString,
 	}),
-	chartDefaultSelected: Schema.Boolean,
 	intelligenceIndex: Schema.NullOr(Schema.Finite),
 	price1mInputTokens: Schema.NullOr(NonNegative),
 	price1mOutputTokens: Schema.NullOr(NonNegative),
@@ -85,11 +84,7 @@ function aaModel(model: SiteModel): AaModel {
 
 const decodeSiteModel = Schema.decodeUnknownEffect(SiteModel);
 
-/**
- * Every model record on the page. Fails when the page has no model records,
- * or carries only AA's default chart selection, which a model in it gets
- * instead of every model.
- */
+/** Every model record on the page. Fails when the page has none. */
 const pageRecords = Effect.fnUntraced(function* (flight: string) {
 	const records = yield* Effect.forEach(
 		yield* flightRecords(flight),
@@ -98,11 +93,6 @@ const pageRecords = Effect.fnUntraced(function* (flight: string) {
 	if (!records.length)
 		return yield* new AaImportError({
 			message: "No model records in the page",
-		});
-	if (records.every((model) => model.chartDefaultSelected))
-		return yield* new AaImportError({
-			message:
-				"The page lists only AA's default chart selection; read a model page outside it",
 		});
 	return records;
 });
