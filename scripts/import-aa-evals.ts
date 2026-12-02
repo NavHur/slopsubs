@@ -64,10 +64,7 @@ const main = Effect.gen(function* () {
 	const { html, evalHtml } = yield* parseArgs(process.argv.slice(2));
 	const byFamily = yield* loadCatalogByFamily(ROOT);
 	const covered = Object.values(PLAN_FAMILIES).flatMap((plan) => plan.families);
-	const modelPages = yield* loadAaPages(
-		aaPageSlugs(covered, [...byFamily.values()].flat()),
-		html,
-	);
+	const modelPages = yield* loadAaPages(aaPageSlugs(covered), html);
 	const evalPages = yield* loadAaEvalPages(evalHtml);
 	const prior = yield* readPriorRows;
 	const { rows, skips, carry } = yield* importAaEvals({

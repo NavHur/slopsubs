@@ -71,10 +71,7 @@ const main = Effect.gen(function* () {
 	const coveredFamilies = new Set(
 		Object.values(PLAN_FAMILIES).flatMap((plan) => plan.families),
 	);
-	const pages = yield* loadAaPages(
-		aaPageSlugs(coveredFamilies, slopa),
-		args.html,
-	);
+	const pages = yield* loadAaPages(aaPageSlugs(coveredFamilies), args.html);
 	const aa = yield* joinAaSites(
 		yield* Effect.forEach(pages, (page) =>
 			flightFromHtml(page).pipe(Effect.flatMap(readAaSite)),

@@ -12,22 +12,12 @@ const EVAL_PAGE = "https://artificialanalysis.ai/evaluations/";
 /** Pages fetched at once, to stay a polite client. */
 const PARALLEL_FETCHES = 4;
 
-/** The page slug for each family: its shortest catalog id (AA's bare model
- * slug, which the page URL takes; `gemini-4-neon-high` lives at
- * `/models/gemini-4-neon`), or the family id when the catalog has none yet. */
-export function aaPageSlugs(
-	families: Iterable<string>,
-	catalog: readonly { id: string; family: string }[],
-): string[] {
-	const slugs = new Set<string>();
-	for (const family of families) {
-		const ids = catalog
-			.filter((point) => point.family === family)
-			.map((point) => point.id)
-			.sort((a, b) => a.length - b.length);
-		slugs.add(ids[0] ?? family);
-	}
-	return [...slugs].sort();
+/** The page slug for each family. A family is AA's release slug, which is
+ * also its page: `/models/gemini-4-neon` carries every `gemini-4-neon-*`
+ * effort. A model slug is not: AA can give one to another release (Step 5
+ * took `step-5` from Step 5 Preview) or redirect it to its release's page. */
+export function aaPageSlugs(families: Iterable<string>): string[] {
+	return [...new Set(families)].sort();
 }
 
 const HEADERS = { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64)" };
