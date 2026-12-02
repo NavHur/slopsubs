@@ -105,17 +105,26 @@ type EffortLabel = { label: string; order: number };
 const scoresAgree = (a: number, b: number) =>
 	Math.abs(a - b) <= SCORE_TOLERANCE;
 
-type ScoreCheck = { allowScoreDrift: boolean; accepted: number | null };
+type ScoreCheck = {
+	allowScoreDrift: boolean;
+	accepted: number | null;
+	/** Whether a plan covers the point, so its score reaches the site. */
+	covered: boolean;
+};
 
 /** The warning for a score gap the import tolerates, or null when it must
- * stop. Either gap stays within SCORE_DRIFT_LIMIT and is AA rounding to the
- * shipped score (slopalytics lags AA) or, with drift allowed, an AA regrade. */
+ * stop. A point no plan covers never reaches the site, so any gap is only a
+ * warning. Otherwise the gap stays within SCORE_DRIFT_LIMIT and is AA rounding
+ * to the shipped score (slopalytics lags AA) or, with drift allowed, an AA
+ * regrade. */
 function toleratedGap(
 	id: string,
 	slopaScore: number,
 	aaScore: number,
-	{ allowScoreDrift, accepted }: ScoreCheck,
+	{ allowScoreDrift, accepted, covered }: ScoreCheck,
 ): string | null {
+	if (!covered)
+		return `${id}: AA index ${aaScore}, slopalytics ${slopaScore}; no plan covers it, so using AA`;
 	const withinDrift = Math.abs(aaScore - slopaScore) <= SCORE_DRIFT_LIMIT;
 	const matchesAccepted =
 		accepted !== null && roundedOrNull(aaScore, 2) === accepted;
@@ -283,6 +292,7 @@ const mergeListed = Effect.fnUntraced(function* (
 				yield* mergePoint(point, aa, siteCosts, warnings, {
 					allowScoreDrift,
 					accepted: acceptedScores.get(aa.slug) ?? null,
+					covered: coveredFamilies.has(point.family),
 				}),
 			);
 		} else if (coveredFamilies.has(point.family))

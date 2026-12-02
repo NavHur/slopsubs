@@ -287,6 +287,19 @@ describe("mergeCatalog", () => {
 		]);
 	});
 
+	it("takes AA's score with a warning when no plan covers the point", () => {
+		// Muse Wonder Full joined AA's default chart selection on 2026-12-01 at
+		// 49.93 while slopalytics' 2026-11-18 bundle still scored it 50.08.
+		const merged = mergeCatalog([CLAUDE], [point({ score: 60.5 })], {
+			coveredFamilies: new Set(),
+			siteCosts: NO_SITE_COSTS,
+		});
+		expect(merged.models[0].score).toBe(58.4);
+		expect(merged.warnings).toEqual([
+			"claude-opus-5-5: AA index 58.4, slopalytics 60.5; no plan covers it, so using AA",
+		]);
+	});
+
 	it("leaves out a point AA does not list when no plan covers it", () => {
 		const uncovered = point({ id: "a-x-k2", family: "a-x-k2", name: "A.X-K2" });
 		const merged = mergeCatalog([CLAUDE], [point(), uncovered], {
