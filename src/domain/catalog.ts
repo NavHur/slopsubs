@@ -82,9 +82,9 @@ type MergeOptions = {
 	siteCosts: ReadonlyMap<string, TaskCost>;
 	/** Accept a score gap a published AA regrade explains, as a warning. */
 	allowScoreDrift?: boolean;
-	/** Scores the shipped dataset already holds, by id: AA figures a reviewed
+	/** Points from the shipped dataset: AA scores a reviewed
 	 * refresh accepted, which slopalytics may not have caught up to. */
-	acceptedScores?: ReadonlyMap<string, number | null>;
+	acceptedPoints?: readonly Pick<SlopaPoint, "family" | "effort" | "score">[];
 };
 
 type MergedCatalog = {
@@ -248,22 +248,34 @@ const aaOnlyPoint = Effect.fnUntraced(function* (
 /** Where a model sits in the catalog: its release (our family) and effort. */
 const placeKey = (family: string, effort: string) => `${family}@${effort}`;
 
-type AaByPlace = ReadonlyMap<string, readonly AaModel[]>;
+/** AA's slug can move between releases, so index by release and effort. */
+const aaByPlace = Effect.fnUntraced(function* (aaModels: readonly AaModel[]) {
+	const byPlace = new Map<string, AaModel>();
+	for (const aa of aaModels) {
+		const key = placeKey(aa.release, aa.effort);
+		const previous = byPlace.get(key);
+		if (previous)
+			return yield* new CatalogMismatch({
+				message: `AA lists both ${previous.slug} and ${aa.slug} as ${key}`,
+			});
+		byPlace.set(key, aa);
+	}
+	return byPlace;
+});
 
-/** AA's models by family and effort. A slug alone is no identity: AA can move
- * one to another release, as Step 5 took `step-5` from Step 5 Preview. */
-function aaByPlace(aaModels: readonly AaModel[]): AaByPlace {
-	return Map.groupBy(aaModels, (aa) => placeKey(aa.release, aa.effort));
-}
-
-/** The one AA model at `key`, if any. Fails when AA lists two there. */
-const soleAt = Effect.fnUntraced(function* (byPlace: AaByPlace, key: string) {
-	const [aa, other] = byPlace.get(key) ?? [];
-	if (other)
-		return yield* new CatalogMismatch({
-			message: `AA lists both ${aa.slug} and ${other.slug} as ${key}`,
-		});
-	return aa;
+const checkSlopaPlaces = Effect.fnUntraced(function* (
+	points: readonly SlopaPoint[],
+) {
+	const byPlace = new Map<string, SlopaPoint>();
+	for (const point of points) {
+		const key = placeKey(point.family, point.effort);
+		const previous = byPlace.get(key);
+		if (previous)
+			return yield* new CatalogMismatch({
+				message: `Slopalytics lists both ${previous.id} and ${point.id} as ${key}`,
+			});
+		byPlace.set(key, point);
+	}
 });
 
 /** The catalog points AA lists, merged, and the uncovered ones it does not.
@@ -275,23 +287,30 @@ const mergeListed = Effect.fnUntraced(function* (
 		coveredFamilies,
 		siteCosts,
 		allowScoreDrift = false,
-		acceptedScores = new Map(),
+		acceptedPoints = [],
 	}: MergeOptions,
 	warnings: string[],
 ) {
-	const byPlace = aaByPlace(aaModels);
+	const byPlace = yield* aaByPlace(aaModels);
+	yield* checkSlopaPlaces(slopaPoints);
+	const acceptedScores = new Map(
+		acceptedPoints.map((point) => [
+			placeKey(point.family, point.effort),
+			point.score,
+		]),
+	);
 	const models: SlopaPoint[] = [];
 	const unlisted: string[] = [];
 	const matched = new Set<string>();
 	for (const point of slopaPoints) {
 		const place = placeKey(point.family, point.effort);
-		const aa = yield* soleAt(byPlace, place);
+		const aa = byPlace.get(place);
 		if (aa) {
 			matched.add(aa.slug);
 			models.push(
 				yield* mergePoint(point, aa, siteCosts, warnings, {
 					allowScoreDrift,
-					accepted: acceptedScores.get(aa.slug) ?? null,
+					accepted: acceptedScores.get(place) ?? null,
 					covered: coveredFamilies.has(point.family),
 				}),
 			);
@@ -301,22 +320,11 @@ const mergeListed = Effect.fnUntraced(function* (
 			});
 		else unlisted.push(point.id);
 	}
-	return { models, unlisted, matched, byPlace };
+	return { models, unlisted, matched };
 });
 
-/**
- * Artificial Analysis wins on scores, prices, release dates, and the cost,
- * tokens and time per task its website publishes; slopalytics supplies the
- * catalog and fills the points the website doesn't cover. A score
- * disagreement is an error, since it means one side changed its benchmark,
- * unless AA's score rounds to the one the shipped data already holds, or the
- * caller allows a bounded regrade (`allowScoreDrift`). A catalog point
- * matches the AA model of its family (AA's release) and effort, and takes
- * that model's slug as its id. A
- * price disagreement is only a warning: AA's list price is what we plot, but
- * a promo can explain the gap. A catalog point AA does not list stops the
- * merge when a plan covers its family, and is left out otherwise.
- */
+/** Merge by release and effort, taking AA's slug and published figures.
+ * Uncovered numeric score gaps warn; covered gaps must pass the bounded drift check. */
 export const mergeCatalog = Effect.fnUntraced(function* (
 	aaModels: readonly AaModel[],
 	slopaPoints: readonly SlopaPoint[],
@@ -325,7 +333,7 @@ export const mergeCatalog = Effect.fnUntraced(function* (
 	const warnings: string[] = [];
 	const missingCost: string[] = [];
 	const skipped: string[] = [];
-	const { models, unlisted, matched, byPlace } = yield* mergeListed(
+	const { models, unlisted, matched } = yield* mergeListed(
 		aaModels,
 		slopaPoints,
 		options,
@@ -343,7 +351,6 @@ export const mergeCatalog = Effect.fnUntraced(function* (
 			skipped.push(aa.slug);
 			continue;
 		}
-		yield* soleAt(byPlace, placeKey(aa.release, aa.effort));
 		const added = yield* aaOnlyPoint(
 			aa,
 			effortOf,

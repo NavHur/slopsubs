@@ -83,7 +83,7 @@ const main = Effect.gen(function* () {
 		coveredFamilies,
 		siteCosts: aa.costs,
 		allowScoreDrift: args.allowScoreDrift,
-		acceptedScores: new Map(shipped.models.map((m) => [m.id, m.score])),
+		acceptedPoints: shipped.models,
 	});
 	if (merged.missingCost.length && !args.allowMissingCost)
 		return yield* new CatalogMismatch({

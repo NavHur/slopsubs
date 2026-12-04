@@ -220,7 +220,7 @@ describe("mergeCatalog", () => {
 		const merged = mergeCatalog([CLAUDE], [point({ score: 59.2 })], {
 			coveredFamilies: covered,
 			siteCosts: NO_SITE_COSTS,
-			acceptedScores: new Map([["claude-opus-5-5", 58.4]]),
+			acceptedPoints: [point({ score: 58.4 })],
 		});
 		expect(merged.models[0].score).toBe(58.4);
 		expect(merged.warnings).toEqual([
@@ -233,7 +233,7 @@ describe("mergeCatalog", () => {
 			mergeCatalog([CLAUDE], [point({ score: 59.2 })], {
 				coveredFamilies: covered,
 				siteCosts: NO_SITE_COSTS,
-				acceptedScores: new Map([["claude-opus-5-5", 59.2]]),
+				acceptedPoints: [point({ score: 59.2 })],
 			}),
 		).toThrow(/AA index 58.4, slopalytics 59.2/);
 	});
@@ -243,7 +243,7 @@ describe("mergeCatalog", () => {
 			mergeCatalog([CLAUDE], [point({ score: 61.2 })], {
 				coveredFamilies: covered,
 				siteCosts: NO_SITE_COSTS,
-				acceptedScores: new Map([["claude-opus-5-5", 58.4]]),
+				acceptedPoints: [point({ score: 58.4 })],
 			}),
 		).toThrow(/AA index 58.4, slopalytics 61.2/);
 	});
@@ -255,7 +255,7 @@ describe("mergeCatalog", () => {
 			{
 				coveredFamilies: covered,
 				siteCosts: NO_SITE_COSTS,
-				acceptedScores: new Map([["claude-opus-5-5", 64.77]]),
+				acceptedPoints: [point({ score: 64.77 })],
 			},
 		);
 		expect(merged.models[0].score).toBe(64.77);
@@ -268,7 +268,7 @@ describe("mergeCatalog", () => {
 		const options = {
 			coveredFamilies: covered,
 			siteCosts: NO_SITE_COSTS,
-			acceptedScores: new Map([["claude-opus-5-5", 64.77]]),
+			acceptedPoints: [point({ score: 64.77 })],
 		};
 		const aa = [
 			aaModel(CLAUDE.slug, CLAUDE.name, { intelligenceIndex: 64.82 }),
@@ -484,9 +484,8 @@ describe("mergeCatalog", () => {
 });
 
 describe("mergeCatalog across releases sharing a slug", () => {
-	// AA gave `step-5` to Step 5 (2026-11-30, proprietary) and moved the open
-	// Step 5 Preview to `step-5-preview`; slopalytics still files Preview as
-	// `step-5`.
+	// AA moved Preview to `step-5-preview` and gave `step-5` to the new release;
+	// slopalytics still files Preview as `step-5`.
 	const STEP_5 = aaModel("step-5", "Step 5", {
 		release: "step-5",
 		effort: "default",
@@ -509,6 +508,8 @@ describe("mergeCatalog across releases sharing a slug", () => {
 		name: "Step 5 Preview",
 		effort: "default",
 		score: 28.53,
+		inputPricePerMTokUsd: 1,
+		outputPricePerMTokUsd: 2.7,
 	});
 	const siteCosts = new Map([
 		[
@@ -522,7 +523,7 @@ describe("mergeCatalog across releases sharing a slug", () => {
 		const merged = mergeCatalog([STEP_5, PREVIEW], [previewPoint], {
 			coveredFamilies: new Set(["step-5-preview"]),
 			siteCosts,
-			acceptedScores: new Map([["step-5", 40.4]]),
+			acceptedPoints: [previewPoint],
 		});
 		expect(merged.models).toEqual([
 			expect.objectContaining({
@@ -535,6 +536,66 @@ describe("mergeCatalog across releases sharing a slug", () => {
 			}),
 		]);
 		expect(merged.skipped).toEqual(["step-5"]);
+	});
+
+	it("keeps an accepted score for the renamed Preview release", () => {
+		const merged = mergeCatalog(
+			[STEP_5, PREVIEW],
+			[{ ...previewPoint, score: 29.1 }],
+			{
+				coveredFamilies: new Set(["step-5-preview"]),
+				siteCosts,
+				acceptedPoints: [{ ...previewPoint, score: 28.52 }],
+			},
+		);
+		expect(merged.models[0]).toMatchObject({
+			id: "step-5-preview",
+			score: 28.52,
+		});
+		expect(merged.warnings).toEqual([
+			"step-5: slopalytics still scores 29.1; keeping AA's accepted 28.52",
+		]);
+	});
+
+	it("does not transfer acceptance to the release inheriting a slug", () => {
+		const recycled = { ...STEP_5, intelligenceIndex: 28.5162 };
+		expect(() =>
+			mergeCatalog(
+				[recycled],
+				[{ ...previewPoint, family: "step-5", score: 29.1 }],
+				{
+					coveredFamilies: new Set(["step-5"]),
+					siteCosts,
+					acceptedPoints: [{ ...previewPoint, score: 28.52 }],
+				},
+			),
+		).toThrow(/AA index 28.5162, slopalytics 29.1/);
+	});
+
+	it("refuses two slopalytics aliases for the same AA model", () => {
+		expect(() =>
+			mergeCatalog(
+				[PREVIEW],
+				[previewPoint, { ...previewPoint, id: "step-5-preview" }],
+				{
+					coveredFamilies: new Set(["step-5-preview"]),
+					siteCosts,
+				},
+			),
+		).toThrow(
+			/Slopalytics lists both step-5 and step-5-preview as step-5-preview@default/,
+		);
+	});
+
+	it("refuses an ambiguous AA-only place even if uncovered", () => {
+		expect(() =>
+			mergeCatalog([PREVIEW, { ...PREVIEW, slug: "step-5-preview-2" }], [], {
+				coveredFamilies: new Set(),
+				siteCosts,
+			}),
+		).toThrow(
+			/both step-5-preview and step-5-preview-2 as step-5-preview@default/,
+		);
 	});
 
 	it("refuses Preview when AA lists only the other release's slug", () => {

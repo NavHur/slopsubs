@@ -34,7 +34,8 @@ Field by field:
   decimals), `released` (`releaseDate`), `costPerTaskUsd`
   (`intelligenceIndexCostPerTask.cost.total`, 5 decimals), `tokensPerTask`
   (`intelligenceIndexOutputTokensPerTask.output`, whole) and `secondsPerTask`
-  (`intelligenceIndexTimePerTask`, 1 decimal). slopalytics gives the rest: `id`,
+  (`intelligenceIndexTimePerTask`, 1 decimal) and `id` (AA's `slug`).
+  Slopalytics gives the rest:
   `family`, `name`, `variant`, `lab`, `labName`, `open`, `deprecated`, `effort`,
   `effortLabel`, `effortOrder`, plus tokens and time where AA has none. The
   `frontier` block comes from the slopalytics bundle as is.
