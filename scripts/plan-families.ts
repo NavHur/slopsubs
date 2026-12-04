@@ -305,7 +305,6 @@ export const PLAN_FAMILIES: Record<string, PlanEntry> = {
 	// The same Pro plan at promotional prices, so the same usage.
 	"google-ai-pro-deal-4-99": GOOGLE_PRO_DEAL_ENTRY,
 	"google-ai-pro-deal-9-99": GOOGLE_PRO_DEAL_ENTRY,
-	"google-ai-pro-annual": GOOGLE_PRO_DEAL_ENTRY,
 	"google-ai-ultra-5x": {
 		...GOOGLE,
 		families: GOOGLE_ULTRA,
