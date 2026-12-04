@@ -278,6 +278,22 @@ const checkSlopaPlaces = Effect.fnUntraced(function* (
 	}
 });
 
+/** Conflicting historical scores cannot establish acceptance. */
+function indexAcceptedScores(
+	points: NonNullable<MergeOptions["acceptedPoints"]>,
+) {
+	const scores = new Map<string, number | null>();
+	for (const point of points) {
+		const place = placeKey(point.family, point.effort);
+		const previous = scores.get(place);
+		scores.set(
+			place,
+			previous === undefined || previous === point.score ? point.score : null,
+		);
+	}
+	return scores;
+}
+
 /** The catalog points AA lists, merged, and the uncovered ones it does not.
  * A covered point AA does not list stops the merge. */
 const mergeListed = Effect.fnUntraced(function* (
@@ -293,12 +309,7 @@ const mergeListed = Effect.fnUntraced(function* (
 ) {
 	const byPlace = yield* aaByPlace(aaModels);
 	yield* checkSlopaPlaces(slopaPoints);
-	const acceptedScores = new Map(
-		acceptedPoints.map((point) => [
-			placeKey(point.family, point.effort),
-			point.score,
-		]),
-	);
+	const acceptedScores = indexAcceptedScores(acceptedPoints);
 	const models: SlopaPoint[] = [];
 	const unlisted: string[] = [];
 	const matched = new Set<string>();

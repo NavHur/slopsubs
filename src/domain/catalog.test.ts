@@ -557,6 +557,25 @@ describe("mergeCatalog across releases sharing a slug", () => {
 		]);
 	});
 
+	it.each([
+		[29.1, 28.52],
+		[28.52, 29.1],
+	])(
+		"does not accept conflicting historical scores %s and %s",
+		(first, second) => {
+			expect(() =>
+				mergeCatalog([PREVIEW], [{ ...previewPoint, score: 29.1 }], {
+					coveredFamilies: new Set(["step-5-preview"]),
+					siteCosts,
+					acceptedPoints: [
+						{ ...previewPoint, score: first },
+						{ ...previewPoint, id: "step-5-preview", score: second },
+					],
+				}),
+			).toThrow(/AA index 28.5162, slopalytics 29.1/);
+		},
+	);
+
 	it("does not transfer acceptance to the release inheriting a slug", () => {
 		const recycled = { ...STEP_5, intelligenceIndex: 28.5162 };
 		expect(() =>
