@@ -158,29 +158,75 @@ function bindingCount(binding, hints, types) {
 	return Math.max(destructuredCount(binding), typed);
 }
 
-function collectReactImports(program) {
-	const imports = program.body.filter(
-		(statement) =>
-			statement.type === "ImportDeclaration" &&
-			statement.source.value === "react",
-	);
-	const named = imports
-		.flatMap((statement) => statement.specifiers)
-		.filter((specifier) => specifier.type === "ImportSpecifier");
-	return new Map(
-		named.map((specifier) => [
-			specifier.local.name,
-			specifier.imported.type === "Literal"
-				? specifier.imported.value
-				: lastSegment(specifier.imported),
-		]),
+function wrapperName(callee, sourceCode) {
+	const name = lastSegment(callee);
+	if (callee.type !== "Identifier") return name;
+	const reference = sourceCode
+		.getScope(callee)
+		.references.find((reference) => reference.identifier === callee);
+	const definition = reference?.resolved?.defs[0];
+	if (definition?.type !== "ImportBinding") return name;
+	if (definition.parent?.source.value !== "react") return name;
+	if (definition.node.type !== "ImportSpecifier") return name;
+	const imported = definition.node.imported;
+	return imported?.type === "Literal" ? imported.value : lastSegment(imported);
+}
+
+// Known callable types supply a call signature, not their static members.
+function callSignature(type, types, seen) {
+	switch (type?.type) {
+		case "TSFunctionType":
+			return type;
+		case "TSParenthesizedType":
+			return callSignature(type.typeAnnotation, types, seen);
+		case "TSTypeLiteral":
+			return type.members.find(
+				(member) => member.type === "TSCallSignatureDeclaration",
+			);
+		case "TSIntersectionType":
+			return type.types
+				.map((part) => callSignature(part, types, seen))
+				.find(Boolean);
+		case "TSTypeReference":
+			return type.typeName.type === "Identifier"
+				? namedCallSignature(type.typeName.name, types, seen)
+				: undefined;
+		default:
+			return undefined;
+	}
+}
+
+function namedCallSignature(name, types, seen) {
+	if (seen.has(name)) return undefined;
+	const inner = new Set(seen).add(name);
+	return types
+		.get(name)
+		?.map((declaration) => declarationCallSignature(declaration, types, inner))
+		.find(Boolean);
+}
+
+function declarationCallSignature(declaration, types, seen) {
+	if (declaration.type === "TSTypeAliasDeclaration")
+		return callSignature(declaration.typeAnnotation, types, seen);
+	return (
+		declaration.body.body.find(
+			(member) => member.type === "TSCallSignatureDeclaration",
+		) ??
+		declaration.extends
+			.map((heritage) =>
+				heritage.expression.type === "Identifier"
+					? namedCallSignature(heritage.expression.name, types, seen)
+					: undefined,
+			)
+			.find(Boolean)
 	);
 }
 
-function wrapperName(callee, reactImports) {
-	const name = lastSegment(callee);
-	if (callee.type !== "Identifier") return name;
-	return reactImports.get(name) ?? name;
+// Unknown component-type overloads retain the syntactic props hint.
+function memoPropsHint(type, types) {
+	const signature = callSignature(type, types, new Set());
+	if (signature !== undefined) return annotationOf(signature.params[0]);
+	return type;
 }
 
 function withPropsTypeHint(component, hint) {
@@ -191,28 +237,32 @@ function withPropsTypeHint(component, hint) {
 	};
 }
 
-function wrappedComponent(call, reactImports) {
-	const callee = wrapperName(call.callee, reactImports);
+function wrappedComponent(call, reporter) {
+	const callee = wrapperName(call.callee, reporter.sourceCode);
 	if (callee !== MEMO && callee !== FORWARD_REF) return undefined;
 	const [first] = call.arguments;
 	const inner =
 		first === undefined || first.type === "SpreadElement"
 			? undefined
-			: componentOf(first, reactImports);
-	const propsArgument = callee === FORWARD_REF ? FORWARD_REF_PROPS_ARGUMENT : 0;
-	return withPropsTypeHint(inner, call.typeArguments?.params[propsArgument]);
+			: componentOf(first, reporter);
+	const args = call.typeArguments?.params;
+	const hint =
+		callee === FORWARD_REF
+			? args?.[FORWARD_REF_PROPS_ARGUMENT]
+			: memoPropsHint(args?.[0], reporter.types);
+	return withPropsTypeHint(inner, hint);
 }
 
-function componentOf(expression, reactImports) {
+function componentOf(expression, reporter) {
 	switch (expression?.type) {
 		case "ArrowFunctionExpression":
 		case "FunctionExpression":
 			return { fn: expression, propsTypeHints: [] };
 		case "CallExpression":
-			return wrappedComponent(expression, reactImports);
+			return wrappedComponent(expression, reporter);
 		case "TSSatisfiesExpression":
 			return withPropsTypeHint(
-				componentOf(expression.expression, reactImports),
+				componentOf(expression.expression, reporter),
 				componentTypeArgument(expression.typeAnnotation),
 			);
 		default:
@@ -240,7 +290,7 @@ function checkFunctionDeclaration(reporter, node) {
 function checkComponentDeclarator(reporter, node) {
 	if (node.id.type !== "Identifier" || !COMPONENT_NAME.test(node.id.name))
 		return;
-	const component = componentOf(node.init, reporter.reactImports);
+	const component = componentOf(node.init, reporter);
 	if (component === undefined) return;
 	const hints = [
 		...component.propsTypeHints,
@@ -352,7 +402,7 @@ const maxProps = {
 		const max = configuredMaximum(context);
 		const reporter = {
 			types: new Map(),
-			reactImports: new Map(),
+			sourceCode: context.sourceCode,
 			check(node, name, count) {
 				if (count <= max) return;
 				context.report({
@@ -364,7 +414,6 @@ const maxProps = {
 		return {
 			Program(program) {
 				reporter.types = collectTypes(program);
-				reporter.reactImports = collectReactImports(program);
 			},
 			...visitorFor(context.filename, reporter),
 		};
