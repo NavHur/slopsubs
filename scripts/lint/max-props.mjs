@@ -13,9 +13,9 @@
 // in another block (a Svelte module script) is not seen, and counts as external.
 //
 // A component's count is the larger of its destructured names (a rest element excluded)
-// and the members of its props type as far as this file declares them: type literals,
-// local interfaces and type aliases, intersections (summed), unions (largest part),
-// local `extends`, and Readonly/Partial/Required. Imported and library types such as
+// and its props type members: type literals, module-scope interfaces and aliases,
+// intersections (summed), unions (largest part), local `extends`, and Readonly/Partial/Required.
+// Lookup ignores block-local types and shadowing. Imported and library types such as
 // ComponentProps<'button'> contribute nothing, so forwarded props are not counted.
 
 const DEFAULT_MAXIMUM = 8;
