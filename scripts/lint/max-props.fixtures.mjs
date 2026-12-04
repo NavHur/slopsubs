@@ -18,6 +18,8 @@ export const boundaryForms = {
 		`export function Card(props: { ${members(names(n))} }) {\n  return <div>{props.p1}</div>\n}\n`,
 	"react-function-interface.tsx": (n) =>
 		`interface CardProps { ${members(names(n))} }\nexport default function Card(props: CardProps) {\n  return <div>{props.p1}</div>\n}\n`,
+	"react-default-exported-interface.tsx": (n) =>
+		`export default interface CardProps { ${members(names(n))} }\nexport function Card(props: CardProps) {\n  return <div>{props.p1}</div>\n}\n`,
 	"react-type-alias.tsx": (n) =>
 		`export type CardProps = { ${members(names(n))} }\nexport function Card(props: CardProps) {\n  return <div>{props.p1}</div>\n}\n`,
 	"react-intersection.tsx": (n) => {
@@ -28,6 +30,12 @@ export const boundaryForms = {
 		const [base, own] = split(n);
 		return `${IMPORT_REACT}\ninterface Base { ${members(base)} }\ninterface CardProps extends Base, ComponentProps<'div'> { ${members(own)} }\nexport function Card(props: CardProps) {\n  return <div {...props} />\n}\n`;
 	},
+	"react-interface-extends-readonly.tsx": (n) =>
+		`interface Base { ${members(names(n))} }\ninterface CardProps extends Readonly<Base> {}\nexport const Card = (props: CardProps) => <div>{props.p1}</div>\n`,
+	"react-interface-extends-partial.tsx": (n) =>
+		`interface Base { ${members(names(n))} }\ninterface CardProps extends Partial<Base> {}\nexport const Card = (props: CardProps) => <div>{props.p1}</div>\n`,
+	"react-interface-extends-required.tsx": (n) =>
+		`interface Base { ${members(names(n))} }\ninterface CardProps extends Required<Base> {}\nexport const Card = (props: CardProps) => <div>{props.p1}</div>\n`,
 	"react-declaration-merging.tsx": (n) => {
 		const [base, own] = split(n);
 		return `interface CardProps { ${members(base)} }\ninterface CardProps { ${members(own)} }\nexport function Card(props: CardProps) {\n  return <div>{props.p1}</div>\n}\n`;
@@ -44,12 +52,22 @@ export const boundaryForms = {
 		`export const Card = function ({ ${names(n).join(", ")} }: Record<string, string>) {\n  return <div>{p1}</div>\n}\n`,
 	"react-memo.tsx": (n) =>
 		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\nexport const Card = memo((props: CardProps) => <div>{props.p1}</div>)\n`,
+	"react-memo-type-argument.tsx": (n) =>
+		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\nexport const Card = memo<CardProps>((props) => <div>{props.p1}</div>)\n`,
+	"react-memo-alias.tsx": (n) =>
+		`import { memo as reactMemo } from 'react'\ninterface CardProps { ${members(names(n))} }\nexport const Card = reactMemo((props: CardProps) => <div>{props.p1}</div>)\n`,
+	"react-forward-ref-alias.tsx": (n) =>
+		`import { forwardRef as reactForwardRef } from 'react'\ninterface CardProps { ${members(names(n))} }\nexport const Card = reactForwardRef<HTMLDivElement, CardProps>((props, ref) => <div ref={ref}>{props.p1}</div>)\n`,
 	"react-forward-ref.tsx": (n) =>
 		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\nexport const Card = forwardRef<HTMLDivElement, CardProps>((props, ref) => <div ref={ref}>{props.p1}</div>)\n`,
 	"react-memo-forward-ref.tsx": (n) =>
 		`${IMPORT_REACT}\nexport const Card = React.memo(React.forwardRef(function Card({ ${names(n).join(", ")} }: Record<string, string>, ref: React.Ref<HTMLDivElement>) {\n  return <div ref={ref}>{p1}</div>\n}))\n`,
 	"react-fc.tsx": (n) =>
 		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\nexport const Card: FC<CardProps> = (props) => <div>{props.p1}</div>\n`,
+	"react-satisfies-typed.tsx": (n) =>
+		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\nexport const Card = ((props: CardProps) => <div>{props.p1}</div>) satisfies FC<CardProps>\n`,
+	"react-satisfies-contextual.tsx": (n) =>
+		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\nexport const Card = ((props) => <div>{props.p1}</div>) satisfies FC<CardProps>\n`,
 	"react-rest-forwarded.tsx": (n) =>
 		`${IMPORT_REACT}\ntype CardProps = ComponentProps<'button'> & { ${members(names(n))} }\nexport function Card({ ${names(n).join(", ")}, ...rest }: CardProps) {\n  return <button {...rest}>{p1}</button>\n}\n`,
 	"svelte5-destructured.svelte": (n) =>
@@ -87,6 +105,8 @@ export const boundaryForms = {
 // Shapes the rule must never report, written once each into ok/.
 export const neverReported = {
 	"external-props-only.tsx": `${IMPORT_REACT}\nexport function Button(props: ComponentProps<'button'>) {\n  return <button {...props} />\n}\n`,
+	"external-utility-heritage.tsx": `import type { Base } from './external'\ninterface CardProps extends Readonly<Base> {}\nexport const Card = (props: CardProps) => <div {...props} />\n`,
+	"unrelated-import-alias.tsx": `import { memo as otherMemo } from './helpers'\ninterface CardProps { ${members(names(12))} }\nexport const Card = otherMemo((props: CardProps) => <div>{props.p1}</div>)\n`,
 	"lowercase-function.tsx": `export function helper({ ${names(12).join(", ")} }: Record<string, string>) {\n  return p1\n}\n`,
 	"plain-module.ts": `export function Factory({ ${names(12).join(", ")} }: Record<string, string>) {\n  return p1\n}\n`,
 	"pascal-non-function.tsx": `export const Config = { ${names(12)

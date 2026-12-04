@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Schema } from "effect";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 import config from "../../vite.config.ts";
 import { boundaryForms, neverReported } from "./max-props.fixtures.mjs";
@@ -28,7 +29,13 @@ const repositoryRules = {
 };
 const LIMIT = 8;
 
-type Diagnostic = { filename: string; message: string };
+const LintOutput = Schema.fromJsonString(
+	Schema.Struct({
+		diagnostics: Schema.Array(
+			Schema.Struct({ filename: Schema.String, message: Schema.String }),
+		),
+	}),
+);
 
 function writeFixtures(root: string) {
 	for (const [file, render] of Object.entries(boundaryForms)) {
@@ -60,8 +67,8 @@ function lint(target: string) {
 		{ encoding: "utf8" },
 	);
 	expect(result.error).toBeUndefined();
-	expect(result.status, result.stderr).not.toBeNull();
-	return JSON.parse(result.stdout).diagnostics as Diagnostic[];
+	expect(result.status, result.stderr).toBe(1);
+	return Schema.decodeUnknownSync(LintOutput)(result.stdout).diagnostics;
 }
 
 function messagesByFile(root: string) {
