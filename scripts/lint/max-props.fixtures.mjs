@@ -32,6 +32,8 @@ export const boundaryForms = {
 	},
 	"react-interface-extends-readonly.tsx": (n) =>
 		`interface Base { ${members(names(n))} }\ninterface CardProps extends Readonly<Base> {}\nexport const Card = (props: CardProps) => <div>{props.p1}</div>\n`,
+	"react-interface-extends-local-readonly.tsx": (n) =>
+		`interface Readonly { ${members(names(n))} }\ninterface CardProps extends Readonly {}\nexport const Card = (props: CardProps) => <div>{props.p1}</div>\n`,
 	"react-interface-extends-partial.tsx": (n) =>
 		`interface Base { ${members(names(n))} }\ninterface CardProps extends Partial<Base> {}\nexport const Card = (props: CardProps) => <div>{props.p1}</div>\n`,
 	"react-interface-extends-required.tsx": (n) =>
@@ -54,6 +56,21 @@ export const boundaryForms = {
 		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\nexport const Card = memo((props: CardProps) => <div>{props.p1}</div>)\n`,
 	"react-memo-type-argument.tsx": (n) =>
 		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\nexport const Card = memo<CardProps>((props) => <div>{props.p1}</div>)\n`,
+	"react-memo-larger-binding.tsx": (n) =>
+		`${IMPORT_REACT}\ninterface Small { p1: string }\ninterface Big extends Small { ${members(names(n).slice(1))} }\nexport const Card: FC<Big> = memo<Small>(props => <div>{props.p1}</div>)\n`,
+	"react-memo-larger-wrapper.tsx": (n) =>
+		`${IMPORT_REACT}\ninterface Small { p1: string }\ninterface Big extends Small { ${names(
+			n,
+		)
+			.slice(1)
+			.map((name) => `${name}?: string`)
+			.join(
+				"; ",
+			)} }\nexport const Card: FC<Small> = memo<Big>(props => <div>{props.p1}</div>)\n`,
+	"react-memo-larger-satisfies.tsx": (n) =>
+		`${IMPORT_REACT}\ninterface Small { p1: string }\ninterface Big extends Small { ${members(names(n).slice(1))} }\nexport const Card = memo<Small>(props => <div>{props.p1}</div>) satisfies FC<Big>\n`,
+	"react-memo-quoted-alias.tsx": (n) =>
+		`import { "memo" as reactMemo } from 'react'\ninterface CardProps { ${members(names(n))} }\nexport const Card = reactMemo((props: CardProps) => <div>{props.p1}</div>)\n`,
 	"react-memo-alias.tsx": (n) =>
 		`import { memo as reactMemo } from 'react'\ninterface CardProps { ${members(names(n))} }\nexport const Card = reactMemo((props: CardProps) => <div>{props.p1}</div>)\n`,
 	"react-forward-ref-alias.tsx": (n) =>
@@ -106,6 +123,7 @@ export const boundaryForms = {
 export const neverReported = {
 	"external-props-only.tsx": `${IMPORT_REACT}\nexport function Button(props: ComponentProps<'button'>) {\n  return <button {...props} />\n}\n`,
 	"external-utility-heritage.tsx": `import type { Base } from './external'\ninterface CardProps extends Readonly<Base> {}\nexport const Card = (props: CardProps) => <div {...props} />\n`,
+	"imported-readonly-heritage.tsx": `import type { Readonly } from './external'\ninterface Base { ${members(names(12))} }\ninterface CardProps extends Readonly<Base> {}\nexport const Card = (props: CardProps) => <div {...props} />\n`,
 	"unrelated-import-alias.tsx": `import { memo as otherMemo } from './helpers'\ninterface CardProps { ${members(names(12))} }\nexport const Card = otherMemo((props: CardProps) => <div>{props.p1}</div>)\n`,
 	"lowercase-function.tsx": `export function helper({ ${names(12).join(", ")} }: Record<string, string>) {\n  return p1\n}\n`,
 	"plain-module.ts": `export function Factory({ ${names(12).join(", ")} }: Record<string, string>) {\n  return p1\n}\n`,

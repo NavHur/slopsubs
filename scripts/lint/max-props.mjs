@@ -52,8 +52,18 @@ function lastSegment(node) {
 	return "";
 }
 
-function collectTypes(program) {
+function importedTypes(program) {
 	const types = new Map();
+	for (const statement of program.body) {
+		if (statement.type !== "ImportDeclaration") continue;
+		for (const specifier of statement.specifiers)
+			types.set(specifier.local.name, []);
+	}
+	return types;
+}
+
+function collectTypes(program) {
+	const types = importedTypes(program);
 	for (const statement of program.body) {
 		const declaration = EXPORT_DECLARATIONS.has(statement.type)
 			? statement.declaration
@@ -96,7 +106,7 @@ function countType(type, types, seen) {
 function countReference(typeName, typeArguments, types, seen) {
 	if (typeName.type !== "Identifier") return 0;
 	const name = typeName.name;
-	if (PASS_THROUGH_UTILITIES.has(name))
+	if (!types.has(name) && PASS_THROUGH_UTILITIES.has(name))
 		return countType(typeArguments?.params[0], types, seen);
 	return countNamed(name, types, seen);
 }
@@ -140,10 +150,10 @@ function annotationOf(param) {
 	return binding.typeAnnotation?.typeAnnotation;
 }
 
-function bindingCount(binding, hint, types) {
+function bindingCount(binding, hints, types) {
 	const typed = Math.max(
 		countType(annotationOf(binding), types, new Set()),
-		countType(hint, types, new Set()),
+		...hints.map((hint) => countType(hint, types, new Set())),
 	);
 	return Math.max(destructuredCount(binding), typed);
 }
@@ -160,7 +170,9 @@ function collectReactImports(program) {
 	return new Map(
 		named.map((specifier) => [
 			specifier.local.name,
-			lastSegment(specifier.imported),
+			specifier.imported.type === "Literal"
+				? specifier.imported.value
+				: lastSegment(specifier.imported),
 		]),
 	);
 }
@@ -173,7 +185,10 @@ function wrapperName(callee, reactImports) {
 
 function withPropsTypeHint(component, hint) {
 	if (component === undefined) return undefined;
-	return { fn: component.fn, propsTypeHint: component.propsTypeHint ?? hint };
+	return {
+		fn: component.fn,
+		propsTypeHints: [...component.propsTypeHints, hint],
+	};
 }
 
 function wrappedComponent(call, reactImports) {
@@ -192,7 +207,7 @@ function componentOf(expression, reactImports) {
 	switch (expression?.type) {
 		case "ArrowFunctionExpression":
 		case "FunctionExpression":
-			return { fn: expression, propsTypeHint: undefined };
+			return { fn: expression, propsTypeHints: [] };
 		case "CallExpression":
 			return wrappedComponent(expression, reactImports);
 		case "TSSatisfiesExpression":
@@ -218,7 +233,7 @@ function checkFunctionDeclaration(reporter, node) {
 	reporter.check(
 		node.id,
 		node.id.name,
-		bindingCount(node.params[0], undefined, reporter.types),
+		bindingCount(node.params[0], [], reporter.types),
 	);
 }
 
@@ -227,12 +242,14 @@ function checkComponentDeclarator(reporter, node) {
 		return;
 	const component = componentOf(node.init, reporter.reactImports);
 	if (component === undefined) return;
-	const hint =
-		component.propsTypeHint ?? componentTypeArgument(annotationOf(node.id));
+	const hints = [
+		...component.propsTypeHints,
+		componentTypeArgument(annotationOf(node.id)),
+	];
 	reporter.check(
 		node.id,
 		node.id.name,
-		bindingCount(component.fn.params[0], hint, reporter.types),
+		bindingCount(component.fn.params[0], hints, reporter.types),
 	);
 }
 
@@ -270,11 +287,7 @@ function svelteVisitor(reporter, name) {
 		},
 		VariableDeclarator(node) {
 			if (isRunesProps(node))
-				reporter.check(
-					node,
-					name,
-					bindingCount(node.id, undefined, reporter.types),
-				);
+				reporter.check(node, name, bindingCount(node.id, [], reporter.types));
 		},
 	};
 }
