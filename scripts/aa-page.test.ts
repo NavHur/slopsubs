@@ -1,7 +1,7 @@
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { loadAaEvalPages } from "./aa-page.ts";
+import { aaPageSlugs, loadAaEvalPages } from "./aa-page.ts";
 import { TextFiles } from "./effects/files.ts";
 
 function fetchEvalPages(status: number) {
@@ -36,5 +36,19 @@ describe("eval page loader", () => {
 			expect.any(URL),
 			expect.objectContaining({ redirect: "manual" }),
 		);
+	});
+});
+
+describe("model page slugs", () => {
+	it("reads each family from its own release's page, once", () => {
+		// A catalog id can name another release (`step-5`) or redirect
+		// (`nvidia-nemotron-3-ultra-550b-a55b`); the family is the page.
+		expect(
+			aaPageSlugs([
+				"step-5-preview",
+				"nemotron-3-ultra-550b-a55b",
+				"step-5-preview",
+			]),
+		).toEqual(["nemotron-3-ultra-550b-a55b", "step-5-preview"]);
 	});
 });

@@ -3,7 +3,6 @@ import { Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import type { AaModel, TaskCost } from "./aa-site";
 import {
-	deriveModel,
 	mergeCatalog as mergeCatalogEffect,
 	type SlopaPoint,
 	slopaPoint,
@@ -14,6 +13,8 @@ const mergeCatalog = (...args: Parameters<typeof mergeCatalogEffect>) =>
 	Effect.runSync(mergeCatalogEffect(...args));
 
 const AA = {
+	release: "claude-opus-5-5",
+	effort: "max",
 	releaseDate: "2026-09-22",
 	creator: { slug: "anthropic", name: "Anthropic" },
 	intelligenceIndex: 58.4,
@@ -68,6 +69,7 @@ const SITE_COST: TaskCost = {
 
 const DEEPSEEK_AA = [
 	aaModel("deepseek-v4-1-flash-1017", "DeepSeek V4.1 Flash 1017 (Max)", {
+		release: "deepseek-v4-1-flash-1017",
 		intelligenceIndex: 32.5,
 		price1mInputTokens: 0.3,
 		price1mOutputTokens: 1.2,
@@ -76,6 +78,8 @@ const DEEPSEEK_AA = [
 		"deepseek-v4-1-flash-1017-non-reasoning",
 		"DeepSeek V4.1 Flash 1017 (Non-reasoning)",
 		{
+			release: "deepseek-v4-1-flash-1017",
+			effort: "none",
 			intelligenceIndex: 18.5,
 			price1mInputTokens: 0.3,
 			price1mOutputTokens: 1.2,
@@ -85,6 +89,8 @@ const DEEPSEEK_AA = [
 		"deepseek-v4-1-flash-non-reasoning",
 		"DeepSeek V4.1 Flash (Non-reasoning)",
 		{
+			release: "deepseek-v4-1-flash",
+			effort: "none",
 			intelligenceIndex: null,
 			price1mInputTokens: 0.3,
 			price1mOutputTokens: 1.2,
@@ -115,39 +121,6 @@ const DEEPSEEK_SLOPA = [
 	}),
 ];
 
-describe("deriveModel", () => {
-	it("reads the effort AA states in the name", () => {
-		expect(deriveModel(CLAUDE)).toEqual({
-			family: "claude-opus-5-5",
-			effort: "max",
-		});
-		expect(
-			deriveModel(
-				aaModel("mistral-large-4-medium", "Mistral Large 4 (Medium)"),
-			),
-		).toEqual({ family: "mistral-large-4", effort: "medium" });
-	});
-
-	it("treats a non-reasoning variant as its own effort", () => {
-		expect(
-			deriveModel(
-				aaModel(
-					"deepseek-v4-1-flash-1017-non-reasoning",
-					"DeepSeek V4.1 Flash 1017 (Non-reasoning)",
-				),
-			),
-		).toEqual({ family: "deepseek-v4-1-flash-1017", effort: "none" });
-	});
-
-	it("leaves a model without an effort in its name alone", () => {
-		expect(
-			deriveModel(
-				aaModel("mistral-large-4-preview", "Mistral Large 4 Preview"),
-			),
-		).toBeNull();
-	});
-});
-
 describe("mergeCatalog", () => {
 	const covered = new Set(["claude-opus-5-5", "deepseek-v4-1-flash-1017"]);
 
@@ -171,6 +144,8 @@ describe("mergeCatalog", () => {
 		const merged = mergeCatalog(
 			[
 				aaModel("gemini-4-argon", "Gemini 4 Argon (High)", {
+					release: "gemini-4-argon",
+					effort: "high",
 					intelligenceIndex: 50.4,
 					price1mInputTokens: 4,
 					price1mOutputTokens: 20,
@@ -180,6 +155,7 @@ describe("mergeCatalog", () => {
 				point({
 					id: "gemini-4-argon",
 					family: "gemini-4-argon",
+					effort: "high",
 					score: 50.41,
 					inputPricePerMTokUsd: 2,
 					outputPricePerMTokUsd: 10,
@@ -244,7 +220,7 @@ describe("mergeCatalog", () => {
 		const merged = mergeCatalog([CLAUDE], [point({ score: 59.2 })], {
 			coveredFamilies: covered,
 			siteCosts: NO_SITE_COSTS,
-			acceptedScores: new Map([["claude-opus-5-5", 58.4]]),
+			acceptedPoints: [point({ score: 58.4 })],
 		});
 		expect(merged.models[0].score).toBe(58.4);
 		expect(merged.warnings).toEqual([
@@ -257,7 +233,7 @@ describe("mergeCatalog", () => {
 			mergeCatalog([CLAUDE], [point({ score: 59.2 })], {
 				coveredFamilies: covered,
 				siteCosts: NO_SITE_COSTS,
-				acceptedScores: new Map([["claude-opus-5-5", 59.2]]),
+				acceptedPoints: [point({ score: 59.2 })],
 			}),
 		).toThrow(/AA index 58.4, slopalytics 59.2/);
 	});
@@ -267,7 +243,7 @@ describe("mergeCatalog", () => {
 			mergeCatalog([CLAUDE], [point({ score: 61.2 })], {
 				coveredFamilies: covered,
 				siteCosts: NO_SITE_COSTS,
-				acceptedScores: new Map([["claude-opus-5-5", 58.4]]),
+				acceptedPoints: [point({ score: 58.4 })],
 			}),
 		).toThrow(/AA index 58.4, slopalytics 61.2/);
 	});
@@ -279,7 +255,7 @@ describe("mergeCatalog", () => {
 			{
 				coveredFamilies: covered,
 				siteCosts: NO_SITE_COSTS,
-				acceptedScores: new Map([["claude-opus-5-5", 64.77]]),
+				acceptedPoints: [point({ score: 64.77 })],
 			},
 		);
 		expect(merged.models[0].score).toBe(64.77);
@@ -292,7 +268,7 @@ describe("mergeCatalog", () => {
 		const options = {
 			coveredFamilies: covered,
 			siteCosts: NO_SITE_COSTS,
-			acceptedScores: new Map([["claude-opus-5-5", 64.77]]),
+			acceptedPoints: [point({ score: 64.77 })],
 		};
 		const aa = [
 			aaModel(CLAUDE.slug, CLAUDE.name, { intelligenceIndex: 64.82 }),
@@ -308,6 +284,19 @@ describe("mergeCatalog", () => {
 		expect(merged.models[0].score).toBe(64.82);
 		expect(merged.warnings).toEqual([
 			"claude-opus-5-5: AA regraded 64.56 to 64.82; using AA",
+		]);
+	});
+
+	it("takes AA's score with a warning when no plan covers the point", () => {
+		// Muse Wonder Full joined AA's default chart selection on 2026-12-01 at
+		// 49.93 while slopalytics' 2026-11-18 bundle still scored it 50.08.
+		const merged = mergeCatalog([CLAUDE], [point({ score: 60.5 })], {
+			coveredFamilies: new Set(),
+			siteCosts: NO_SITE_COSTS,
+		});
+		expect(merged.models[0].score).toBe(58.4);
+		expect(merged.warnings).toEqual([
+			"claude-opus-5-5: AA index 58.4, slopalytics 60.5; no plan covers it, so using AA",
 		]);
 	});
 
@@ -417,7 +406,13 @@ describe("mergeCatalog", () => {
 
 	it("leaves out an AA-only model no plan covers", () => {
 		const merged = mergeCatalog(
-			[CLAUDE, aaModel("gemini-4-carbon", "Gemini 4 Carbon (High)")],
+			[
+				CLAUDE,
+				aaModel("gemini-4-carbon", "Gemini 4 Carbon (High)", {
+					release: "gemini-4-carbon",
+					effort: "high",
+				}),
+			],
 			[point()],
 			{ coveredFamilies: covered, siteCosts: NO_SITE_COSTS },
 		);
@@ -425,26 +420,36 @@ describe("mergeCatalog", () => {
 		expect(merged.skipped).toEqual(["gemini-4-carbon"]);
 	});
 
-	it("refuses a covered family's model whose effort it cannot read", () => {
-		for (const slug of ["claude-opus-5-5-preview", "claude-opus-5-5"]) {
-			expect(() =>
-				mergeCatalog([aaModel(slug, "Claude Opus 5.5 Preview")], [], {
+	it("refuses a covered AA-only model at an effort the catalog lacks", () => {
+		expect(() =>
+			mergeCatalog(
+				[
+					aaModel("claude-opus-5-5-turbo", "Claude Opus 5.5 (Turbo)", {
+						effort: "turbo",
+					}),
+				],
+				[],
+				{
 					coveredFamilies: covered,
 					siteCosts: NO_SITE_COSTS,
-				}),
-			).toThrow(new RegExp(`${slug} .*cannot read an effort`));
-		}
+				},
+			),
+		).toThrow(/No effort label for claude-opus-5-5-turbo's turbo/);
 	});
 
 	it("pairs a bare slug and its preview with their own AA records", () => {
 		const merged = mergeCatalog(
 			[
 				aaModel("mistral-large-4", "Mistral Large 4 (High)", {
+					release: "mistral-large-4",
+					effort: "high",
 					intelligenceIndex: 26.1,
 					price1mInputTokens: 0.5,
 					price1mOutputTokens: 1.5,
 				}),
 				aaModel("mistral-large-4-preview", "Mistral Large 4 Preview", {
+					release: "mistral-large-4-preview",
+					effort: "default",
 					intelligenceIndex: 25.3,
 					price1mInputTokens: 0.7,
 					price1mOutputTokens: 2.1,
@@ -460,6 +465,7 @@ describe("mergeCatalog", () => {
 				point({
 					id: "mistral-large-4-preview",
 					family: "mistral-large-4-preview",
+					effort: "default",
 					score: 25.29,
 				}),
 			],
@@ -474,6 +480,185 @@ describe("mergeCatalog", () => {
 		expect(byId.get("mistral-large-4-preview")?.score).toBe(25.3);
 		expect(byId.get("mistral-large-4-preview")?.inputPricePerMTokUsd).toBe(0.7);
 		expect(merged.skipped).toEqual([]);
+	});
+});
+
+describe("mergeCatalog across releases sharing a slug", () => {
+	// AA moved Preview to `step-5-preview` and gave `step-5` to the new release;
+	// slopalytics still files Preview as `step-5`.
+	const STEP_5 = aaModel("step-5", "Step 5", {
+		release: "step-5",
+		effort: "default",
+		releaseDate: "2026-11-30",
+		intelligenceIndex: 40.3986,
+		price1mInputTokens: 2,
+		price1mOutputTokens: 8,
+	});
+	const PREVIEW = aaModel("step-5-preview", "Step 5 Preview", {
+		release: "step-5-preview",
+		effort: "default",
+		releaseDate: "2026-09-18",
+		intelligenceIndex: 28.5162,
+		price1mInputTokens: 1,
+		price1mOutputTokens: 2.7,
+	});
+	const previewPoint = point({
+		id: "step-5",
+		family: "step-5-preview",
+		name: "Step 5 Preview",
+		effort: "default",
+		score: 28.53,
+		inputPricePerMTokUsd: 1,
+		outputPricePerMTokUsd: 2.7,
+	});
+	const siteCosts = new Map([
+		[
+			"step-5",
+			{ costPerTaskUsd: 2.53307, tokensPerTask: 53184, secondsPerTask: null },
+		],
+		["step-5-preview", SITE_COST],
+	]);
+
+	it("gives Preview its own release's figures and AA's slug", () => {
+		const merged = mergeCatalog([STEP_5, PREVIEW], [previewPoint], {
+			coveredFamilies: new Set(["step-5-preview"]),
+			siteCosts,
+			acceptedPoints: [previewPoint],
+		});
+		expect(merged.models).toEqual([
+			expect.objectContaining({
+				id: "step-5-preview",
+				family: "step-5-preview",
+				released: "2026-09-18",
+				score: 28.52,
+				inputPricePerMTokUsd: 1,
+				...SITE_COST,
+			}),
+		]);
+		expect(merged.skipped).toEqual(["step-5"]);
+	});
+
+	it("keeps an accepted score for the renamed Preview release", () => {
+		const merged = mergeCatalog(
+			[STEP_5, PREVIEW],
+			[{ ...previewPoint, score: 29.1 }],
+			{
+				coveredFamilies: new Set(["step-5-preview"]),
+				siteCosts,
+				acceptedPoints: [{ ...previewPoint, score: 28.52 }],
+			},
+		);
+		expect(merged.models[0]).toMatchObject({
+			id: "step-5-preview",
+			score: 28.52,
+		});
+		expect(merged.warnings).toEqual([
+			"step-5-preview (slopalytics step-5): slopalytics still scores 29.1; keeping AA's accepted 28.52",
+		]);
+	});
+
+	it.each([
+		[29.1, 28.52],
+		[28.52, 29.1],
+	])(
+		"does not accept conflicting historical scores %s and %s",
+		(first, second) => {
+			expect(() =>
+				mergeCatalog([PREVIEW], [{ ...previewPoint, score: 29.1 }], {
+					coveredFamilies: new Set(["step-5-preview"]),
+					siteCosts,
+					acceptedPoints: [
+						{ ...previewPoint, score: first },
+						{ ...previewPoint, id: "step-5-preview", score: second },
+					],
+				}),
+			).toThrow(/AA index 28.5162, slopalytics 29.1/);
+		},
+	);
+
+	it("does not transfer acceptance to the release inheriting a slug", () => {
+		const recycled = { ...STEP_5, intelligenceIndex: 28.5162 };
+		expect(() =>
+			mergeCatalog(
+				[recycled],
+				[{ ...previewPoint, family: "step-5", score: 29.1 }],
+				{
+					coveredFamilies: new Set(["step-5"]),
+					siteCosts,
+					acceptedPoints: [{ ...previewPoint, score: 28.52 }],
+				},
+			),
+		).toThrow(/AA index 28.5162, slopalytics 29.1/);
+	});
+
+	it("refuses two slopalytics aliases for the same AA model", () => {
+		expect(() =>
+			mergeCatalog(
+				[PREVIEW],
+				[previewPoint, { ...previewPoint, id: "step-5-preview" }],
+				{
+					coveredFamilies: new Set(["step-5-preview"]),
+					siteCosts,
+				},
+			),
+		).toThrow(
+			/Slopalytics lists both step-5 and step-5-preview as step-5-preview@default/,
+		);
+	});
+
+	it("refuses an ambiguous AA-only place even if uncovered", () => {
+		expect(() =>
+			mergeCatalog([PREVIEW, { ...PREVIEW, slug: "step-5-preview-2" }], [], {
+				coveredFamilies: new Set(),
+				siteCosts,
+			}),
+		).toThrow(
+			/both step-5-preview and step-5-preview-2 as step-5-preview@default/,
+		);
+	});
+
+	it("refuses Preview when AA lists only the other release's slug", () => {
+		expect(() =>
+			mergeCatalog([STEP_5], [previewPoint], {
+				coveredFamilies: new Set(["step-5-preview"]),
+				siteCosts,
+			}),
+		).toThrow(/AA has no model for step-5 .*nothing at step-5-preview@default/);
+	});
+
+	it("adds a covered release without taking in a release its slug prefixes", () => {
+		const claude = {
+			effort: "default" as const,
+			effortLabel: "Default",
+			effortOrder: 35,
+		};
+		const merged = mergeCatalog(
+			[aaModel(CLAUDE.slug, CLAUDE.name, claude), STEP_5, PREVIEW],
+			[point(claude)],
+			{ coveredFamilies: new Set(["step-5", "claude-opus-5-5"]), siteCosts },
+		);
+		expect(merged.models.slice(1)).toEqual([
+			expect.objectContaining({
+				id: "step-5",
+				family: "step-5",
+				effort: "default",
+				score: 40.4,
+				costPerTaskUsd: 2.53307,
+			}),
+		]);
+		expect(merged.skipped).toEqual(["step-5-preview"]);
+	});
+
+	it("refuses a place AA lists two models at", () => {
+		const twin = { ...PREVIEW, slug: "step-5-preview-2" };
+		expect(() =>
+			mergeCatalog([PREVIEW, twin], [previewPoint], {
+				coveredFamilies: new Set(["step-5-preview"]),
+				siteCosts,
+			}),
+		).toThrow(
+			/both step-5-preview and step-5-preview-2 as step-5-preview@default/,
+		);
 	});
 });
 

@@ -7,7 +7,7 @@ import {
 } from "./enums.ts";
 import { IsoDate, UtcTimestamp, UrlString } from "./wire-schemas.ts";
 
-const Effort = Schema.Literals(EFFORTS);
+export const Effort = Schema.Literals(EFFORTS);
 export type Effort = typeof Effort.Type;
 
 const FamilyId = Schema.NonEmptyString.pipe(Schema.brand("FamilyId"));

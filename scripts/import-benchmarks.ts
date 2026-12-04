@@ -71,10 +71,7 @@ const main = Effect.gen(function* () {
 	const coveredFamilies = new Set(
 		Object.values(PLAN_FAMILIES).flatMap((plan) => plan.families),
 	);
-	const pages = yield* loadAaPages(
-		aaPageSlugs(coveredFamilies, slopa),
-		args.html,
-	);
+	const pages = yield* loadAaPages(aaPageSlugs(coveredFamilies), args.html);
 	const aa = yield* joinAaSites(
 		yield* Effect.forEach(pages, (page) =>
 			flightFromHtml(page).pipe(Effect.flatMap(readAaSite)),
@@ -86,7 +83,7 @@ const main = Effect.gen(function* () {
 		coveredFamilies,
 		siteCosts: aa.costs,
 		allowScoreDrift: args.allowScoreDrift,
-		acceptedScores: new Map(shipped.models.map((m) => [m.id, m.score])),
+		acceptedPoints: shipped.models,
 	});
 	if (merged.missingCost.length && !args.allowMissingCost)
 		return yield* new CatalogMismatch({

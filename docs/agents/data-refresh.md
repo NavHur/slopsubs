@@ -34,7 +34,8 @@ Field by field:
   decimals), `released` (`releaseDate`), `costPerTaskUsd`
   (`intelligenceIndexCostPerTask.cost.total`, 5 decimals), `tokensPerTask`
   (`intelligenceIndexOutputTokensPerTask.output`, whole) and `secondsPerTask`
-  (`intelligenceIndexTimePerTask`, 1 decimal). slopalytics gives the rest: `id`,
+  (`intelligenceIndexTimePerTask`, 1 decimal) and `id` (AA's `slug`).
+  Slopalytics gives the rest:
   `family`, `name`, `variant`, `lab`, `labName`, `open`, `deprecated`, `effort`,
   `effortLabel`, `effortOrder`, plus tokens and time where AA has none. The
   `frontier` block comes from the slopalytics bundle as is.
@@ -130,11 +131,16 @@ you move on.
 
 ### AA model page
 
-`https://artificialanalysis.ai/models/<slug>`, where the slug is the family's
-shortest catalog `id` (`gemini-4-neon-high` lives at `/models/gemini-4-neon`).
-The page embeds full records only for its own release's variants, AA's nine
-default chart models and about twenty related ones, which is why every covered
-family needs its own page. Records sit in the Next.js flight payload
+`https://artificialanalysis.ai/models/<family>`: a family is AA's release
+slug, which is also its page's slug (`gemini-4-neon-high` lives at
+`/models/gemini-4-neon`).
+Never open a model's `id` instead: AA can hand a slug to another release
+(`/models/step-5` is Step 5 since 2026-11-30; Step 5 Preview moved to
+`/models/step-5-preview`) or redirect it. The page embeds full records only
+for its own release's variants and AA's default chart models, about thirty in
+all, which is why every covered family needs its own page. A model in the
+default selection gets a page of default models only, which is normal.
+Records sit in the Next.js flight payload
 (`self.__next_f`), not in the DOM:
 
 ```js
@@ -177,10 +183,16 @@ family needs its own page. Records sit in the Next.js flight payload
 
 Match a record to our rows:
 
-- `slug` is our `benchmarks.json` `id`, and `release` is our `family`.
+- `release` is our `family`, and with the effort below it picks the record;
+  the record's `slug` becomes our `benchmarks.json` `id`. A record of another
+  release never fills a row, even when its slug equals the row's `id`.
 - `effort` is `effort.slug` (`low` … `max`); `none` means the model does not
   reason. A null effort is a reasoning model with no named effort, which our
   rows file under `default` when that is the family's only reasoning row.
+  The benchmark import (`aa-site.ts`) files a null-effort reasoning record
+  under `default` only, while `import-aa-evals` also accepts the family's
+  sole reasoning row, so a family whose only reasoning row is another effort
+  needs a hand check on the benchmark side.
 - AA's display name carries the effort: "GLM-5.3 (Max)",
   "Claude Opus 5.5 (Max, Default Fallback)". The slug ends in `-<effort>`,
   except at the family's default effort, where it is bare.
@@ -250,9 +262,10 @@ Run these before committing, patched or not:
 | `import-aa-evals`: `weighted costs for <slug>`, `unknown eval` | The set of evals in AA's index changed. | Add or remove the eval in `aa-eval-index.ts`, `AA_EVAL_IDS` and the schema; that is a code change, so open an issue. |
 | `import-aa-evals`: `output speed for <slug> is not usable` | AA's index output tokens or time for that model are out of range. | Keep `aa-evals.json` as `main` has it and open an issue with the model's `intelligenceIndexOutputTokensPerTask` and `intelligenceIndexTimePerTask`. |
 | `import-aa-evals`: `no fresh cost`, `no fresh tokens` | AA moved the cost or token counts off its pages again (the #83 failure). | Open an issue with the page URL; keep `aa-evals.json` as `main` has it and list it as stale. |
-| `AA has no model for <id>` | A covered point is on no fetched AA page: AA renamed the slug, retired the model, or stopped embedding it. Until 2026-11-17 uncovered models raised this too (`a-x-k2`, #83); those are now skipped and logged. | Look for it on its family page; hand-patch `benchmarks.json` and list it as stale. |
+| `AA has no model for <id>` … `nothing at <family>@<effort>` | No fetched AA page has a record of that release at that effort: AA renamed the release, retired the model, or stopped embedding it. A record that only shares the `id` belongs to another release and is not used. Until 2026-11-17 uncovered models raised this too (`a-x-k2`, #83); those are now skipped and logged. | Look for it on its family page; hand-patch `benchmarks.json` and list it as stale. |
 | `AA's pages disagree on <slug>` | Two pages, model or eval, carry different records for one model, usually mid-deploy. | Rerun once; if it repeats, hand-patch from the family's own page (for `import-aa-evals`, keep `aa-evals.json` as `main` has it). |
-| `AA index X, slopalytics Y` | The two sources score a point differently. | With an AA regrade note, rerun with `--allow-score-drift`; otherwise hand-patch, keep the old score, list it as stale. |
+| `AA lists both <slug> and <slug> as <family>@<effort>` or `Slopalytics lists both <id> and <id> as <family>@<effort>` | Two records in the named source claim one catalog place. | Hand-patch `benchmarks.json` from the family's own AA page where unambiguous, list stale rows, and open an issue with the conflicting identifiers. |
+| `AA index X, slopalytics Y` | The two sources score a covered point differently. For a point no plan covers, the import only warns and takes AA's score. | With an AA regrade note, rerun with `--allow-score-drift`; otherwise hand-patch, keep the old score, list it as stale. |
 | `lists … with no cost data` | A newly covered AA model has no cost on either source. | Rerun with `--allow-missing-cost`; the cost chart leaves it out until a source costs it. |
 | `No model records in the page`, `No flight chunks found in page`, `not valid JSON`, Schema errors | AA changed its page layout, on a model page or an eval page. | From `import-benchmarks`: hand-patch `benchmarks.json` from the browser. From `import-aa-evals`: keep `aa-evals.json` as `main` has it (the run writes nothing). Either way, open an issue (`docs/agents/issue-tracker.md`) with the error and the command you ran. |
 | `HTTP 404` from `/models/<slug>`, or a 404 or redirect (3xx) from `/evaluations/<page>` | A family's or eval's page slug changed. | Find the page from AA's search; for an eval page, fix the eval page slug in `AA_EVAL_INDEX` (`page` in `aa-eval-index.ts`). Otherwise hand-patch, and open an issue naming the old and new slug. |

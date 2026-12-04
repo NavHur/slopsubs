@@ -22,7 +22,15 @@ type Fixture = {
 	unlisted?: boolean;
 	selected?: boolean;
 	outputPrice?: number;
+	/** AA's release, the catalog's family; the slug when omitted. */
+	release?: string;
+	/** AA's effort slug; null for a reasoning model AA names none for. */
+	effort?: string | null;
+	isReasoning?: boolean;
 };
+
+/** AA's effort field: null for a model AA names no effort for. */
+const effortField = (slug: string | null) => (slug === null ? null : { slug });
 
 /** One model record as the flight payload lays it out, creator nested. */
 function modelRecord(
@@ -32,6 +40,9 @@ function modelRecord(
 		unlisted = false,
 		selected = false,
 		outputPrice = 0.362,
+		release = slug,
+		effort = "high",
+		isReasoning = true,
 	}: Fixture,
 	index: number,
 ) {
@@ -41,6 +52,9 @@ function modelRecord(
 		name: `${slug} (High)`,
 		releaseDate: "2026-10-23",
 		chartDefaultSelected: selected,
+		release: { id: uuidOf(500 + index), slug: release },
+		effort: effortField(effort),
+		isReasoning,
 		creator: {
 			id: uuidOf(900 + index),
 			slug: "lab",
@@ -68,6 +82,8 @@ describe("readAaSite", () => {
 			{
 				slug: "mimo-v2-5",
 				name: "mimo-v2-5 (High)",
+				release: "mimo-v2-5",
+				effort: "high",
 				releaseDate: "2026-10-23",
 				creator: { slug: "lab", name: 'Lab "{x}' },
 				intelligenceIndex: 30,
@@ -130,10 +146,43 @@ describe("readAaSite", () => {
 		).toThrow(/alpha twice/);
 	});
 
-	it("stops on a page that lists only the default chart selection", () => {
-		expect(() =>
-			readAaSite(flightOf([{ slug: "alpha", cost: 1, selected: true }])),
-		).toThrow(/default chart selection/);
+	it("reads a page whose every model is in AA's default chart selection", () => {
+		// /models/step-5 on 2026-12-01: Step 5, Kimi K3.1 Pro and MiMo-V2.6-Pro
+		// joined the selection, so their pages embed nothing else.
+		const { models } = readAaSite(
+			flightOf([
+				{ slug: "step-5", cost: 2.53, selected: true },
+				{ slug: "kimi-k3-1-pro", cost: 1, selected: true },
+			]),
+		);
+		expect(models.map((model) => model.slug)).toEqual([
+			"step-5",
+			"kimi-k3-1-pro",
+		]);
+	});
+
+	it("files a model under its release and the catalog's effort", () => {
+		const { models } = readAaSite(
+			flightOf([
+				{ slug: "step-5", effort: null },
+				{ slug: "step-5-preview", release: "step-5-preview", effort: null },
+				{ slug: "gpt-oss-120b-low", release: "gpt-oss-120b", effort: "low" },
+				{
+					slug: "hy3-non-reasoning",
+					release: "hy3",
+					effort: null,
+					isReasoning: false,
+				},
+			]),
+		);
+		expect(
+			models.map(({ slug, release, effort }) => [slug, release, effort]),
+		).toEqual([
+			["step-5", "step-5", "default"],
+			["step-5-preview", "step-5-preview", "default"],
+			["gpt-oss-120b-low", "gpt-oss-120b", "low"],
+			["hy3-non-reasoning", "hy3", "none"],
+		]);
 	});
 });
 
