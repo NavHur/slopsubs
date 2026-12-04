@@ -132,13 +132,15 @@ you move on.
 ### AA model page
 
 `https://artificialanalysis.ai/models/<family>`: a family is AA's release
-slug, and its page (`gemini-4-neon-high` lives at `/models/gemini-4-neon`).
+slug, which is also its page's slug (`gemini-4-neon-high` lives at
+`/models/gemini-4-neon`).
 Never open a model's `id` instead: AA can hand a slug to another release
 (`/models/step-5` is Step 5 since 2026-11-30; Step 5 Preview moved to
 `/models/step-5-preview`) or redirect it. The page embeds full records only
 for its own release's variants and AA's default chart models, about thirty in
 all, which is why every covered family needs its own page. A model in the
-default selection gets a page of default models only, which is normal. Records sit in the Next.js flight payload
+default selection gets a page of default models only, which is normal.
+Records sit in the Next.js flight payload
 (`self.__next_f`), not in the DOM:
 
 ```js
@@ -187,6 +189,10 @@ Match a record to our rows:
 - `effort` is `effort.slug` (`low` … `max`); `none` means the model does not
   reason. A null effort is a reasoning model with no named effort, which our
   rows file under `default` when that is the family's only reasoning row.
+  The benchmark import (`aa-site.ts`) files a null-effort reasoning record
+  under `default` only, while `import-aa-evals` also accepts the family's
+  sole reasoning row, so a family whose only reasoning row is another effort
+  needs a hand check on the benchmark side.
 - AA's display name carries the effort: "GLM-5.3 (Max)",
   "Claude Opus 5.5 (Max, Default Fallback)". The slug ends in `-<effort>`,
   except at the family's default effort, where it is bare.

@@ -1,7 +1,7 @@
 import { Data, Effect, Schema } from "effect";
 import type { AaModel, TaskCost } from "./aa-site";
 import { EFFORTS } from "./enums";
-import type { Effort } from "./model";
+import { Effort as EffortSchema, type Effort } from "./model";
 import { roundedOrNull } from "./rounding";
 import { NonNegative } from "./wire-schemas";
 
@@ -138,6 +138,7 @@ function toleratedGap(
 /** Fails when the two sources disagree on a point's Intelligence Index,
  * unless the gap is one `toleratedGap` accepts. */
 const checkScore = Effect.fnUntraced(function* (
+	label: string,
 	point: SlopaPoint,
 	aaScore: number | null,
 	warnings: string[],
@@ -146,19 +147,23 @@ const checkScore = Effect.fnUntraced(function* (
 	if (point.score === null) return;
 	if (aaScore === null)
 		return yield* new CatalogMismatch({
-			message: `${point.id}: slopalytics scores ${point.score}, AA has no index`,
+			message: `${label}: slopalytics scores ${point.score}, AA has no index`,
 		});
 	if (scoresAgree(aaScore, point.score)) return;
-	const warning = toleratedGap(point.id, point.score, aaScore, scoreCheck);
+	const warning = toleratedGap(label, point.score, aaScore, scoreCheck);
 	if (warning === null)
 		return yield* new CatalogMismatch({
-			message: `${point.id}: AA index ${aaScore}, slopalytics ${point.score}`,
+			message: `${label}: AA index ${aaScore}, slopalytics ${point.score}`,
 		});
 	warnings.push(warning);
 });
 
 /** One warning per price AA and slopalytics disagree on. */
-function priceWarnings(point: SlopaPoint, aa: AaModel): string[] {
+function priceWarnings(
+	label: string,
+	point: SlopaPoint,
+	aa: AaModel,
+): string[] {
 	const prices: [string, number | null, number | null][] = [
 		["input", point.inputPricePerMTokUsd, aa.price1mInputTokens],
 		["output", point.outputPricePerMTokUsd, aa.price1mOutputTokens],
@@ -166,8 +171,8 @@ function priceWarnings(point: SlopaPoint, aa: AaModel): string[] {
 	return prices
 		.filter(([, ours, theirs]) => priceDiffers(ours, theirs))
 		.map(
-			([label, ours, theirs]) =>
-				`${point.id}: ${label} $${ours}/MTok on slopalytics, $${theirs} on AA; using AA`,
+			([field, ours, theirs]) =>
+				`${label}: ${field} $${ours}/MTok on slopalytics, $${theirs} on AA; using AA`,
 		);
 }
 
@@ -182,6 +187,10 @@ function siteCostFill(point: SlopaPoint, siteCost: TaskCost | undefined) {
 	};
 }
 
+/** The id the merge writes, plus slopalytics' when it differs. */
+const pointLabel = (point: SlopaPoint, aa: AaModel) =>
+	point.id === aa.slug ? aa.slug : `${aa.slug} (slopalytics ${point.id})`;
+
 /** A slopalytics point carrying AA's slug as its id, AA's score, prices and
  * release date, and AA's own cost, tokens and time when its site has them. */
 const mergePoint = Effect.fnUntraced(function* (
@@ -192,8 +201,9 @@ const mergePoint = Effect.fnUntraced(function* (
 	scoreCheck: ScoreCheck,
 ) {
 	const aaScore = aa.intelligenceIndex;
-	yield* checkScore(point, aaScore, warnings, scoreCheck);
-	warnings.push(...priceWarnings(point, aa));
+	const label = pointLabel(point, aa);
+	yield* checkScore(label, point, aaScore, warnings, scoreCheck);
+	warnings.push(...priceWarnings(label, point, aa));
 	return {
 		...point,
 		...siteCostFill(point, siteCosts.get(aa.slug)),
@@ -206,8 +216,7 @@ const mergePoint = Effect.fnUntraced(function* (
 });
 
 /** Whether `effort` is one the catalog knows. */
-const isEffort = (effort: string): effort is Effort =>
-	(EFFORTS as readonly string[]).includes(effort);
+const isEffort = Schema.is(EffortSchema);
 
 /** An AA-only model as a point, with AA's own cost when it has one. */
 const aaOnlyPoint = Effect.fnUntraced(function* (

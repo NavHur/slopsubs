@@ -553,7 +553,7 @@ describe("mergeCatalog across releases sharing a slug", () => {
 			score: 28.52,
 		});
 		expect(merged.warnings).toEqual([
-			"step-5: slopalytics still scores 29.1; keeping AA's accepted 28.52",
+			"step-5-preview (slopalytics step-5): slopalytics still scores 29.1; keeping AA's accepted 28.52",
 		]);
 	});
 
