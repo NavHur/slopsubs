@@ -34,10 +34,13 @@ const config = defineConfig({
 		jsPlugins: [
 			{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
 			{ name: "pbp", specifier: "./scripts/lint/cognitive-complexity.mjs" },
+			{ name: "props", specifier: "./scripts/lint/max-props.mjs" },
 		],
 		rules: {
 			complexity: ["error", { max: 18 }],
 			"pbp/cognitive-complexity": ["error", { max: 6 }],
+			"props/max-props": ["error", { max: 8 }],
+			"eslint/no-nested-ternary": "error",
 			"vite-plus/prefer-vite-plus-imports": "error",
 			eqeqeq: "error",
 			"no-var": "error",
