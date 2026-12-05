@@ -6,6 +6,7 @@
     "#/*": "./src/*"
   },
   "scripts": {
+		"prepare": "vp config --no-agent",
     "dev": "vp dev --port 3000",
     "generate-routes": "tsr generate",
     "preview": "vp preview",

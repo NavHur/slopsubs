@@ -1,0 +1,7 @@
+# `vp check` formats, lints, and type-checks the whole repository (lint runs with
+# typeCheck on). Vitest runs only the tests the branch's changes can affect.
+checks='vp check && vp run doctor && vp test run --changed --passWithNoTests'
+if [ "${HOST_CHECK_ACTIVE:-}" != 1 ] && command -v host-check >/dev/null 2>&1; then
+  exec host-check sh -c "$checks"
+fi
+sh -c "$checks"

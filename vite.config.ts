@@ -1,9 +1,12 @@
-import tailwindcss from "@tailwindcss/vite";
-import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-import viteReact from "@vitejs/plugin-react";
 import { defineConfig, lazyPlugins } from "vite-plus";
 
+// The pre-commit hook sets VP_FAST_LINT=1 so lint skips type information and
+// finishes in a second or two; pre-push and CI run the type-aware lint.
+const fastLint = process.env.VP_FAST_LINT === "1";
+
 const config = defineConfig({
+	// The pre-commit hook formats and lint-fixes the staged files.
+	staged: { "*": "vp check --fix" },
 	fmt: {
 		useTabs: true,
 		printWidth: 80,
@@ -98,8 +101,8 @@ const config = defineConfig({
 		],
 		ignorePatterns: ["src/routeTree.gen.ts", "src/data/*.json"],
 		// typeCheck makes lint report TypeScript's compiler errors, so it is the
-		// repository's only type check.
-		options: { typeAware: true, typeCheck: true },
+		// repository's only type check (skipped under VP_FAST_LINT=1).
+		options: { typeAware: !fastLint, typeCheck: !fastLint },
 	},
 	run: {
 		// Cached: a hit replays dist/. dist/ is left out of the inputs because Vite
@@ -112,19 +115,32 @@ const config = defineConfig({
 		},
 	},
 	resolve: { tsconfigPaths: true },
-	plugins: lazyPlugins(() => [
-		tailwindcss(),
-		// Every page is prerendered as static assets; query strings are view
-		// state on one page, so the crawler skips them (they would loop).
-		tanstackStart({
-			prerender: {
-				enabled: true,
-				crawlLinks: true,
-				filter: ({ path }) => !path.includes("?"),
-			},
-		}),
-		viteReact(),
-	]),
+	// Imported only when a command needs plugins, so lint, fmt, and staged skip
+	// loading them.
+	plugins: lazyPlugins(async () => {
+		const [
+			{ default: tailwindcss },
+			{ tanstackStart },
+			{ default: viteReact },
+		] = await Promise.all([
+			import("@tailwindcss/vite"),
+			import("@tanstack/react-start/plugin/vite"),
+			import("@vitejs/plugin-react"),
+		]);
+		return [
+			tailwindcss(),
+			// Every page is prerendered as static assets; query strings are view
+			// state on one page, so the crawler skips them (they would loop).
+			tanstackStart({
+				prerender: {
+					enabled: true,
+					crawlLinks: true,
+					filter: ({ path }) => !path.includes("?"),
+				},
+			}),
+			viteReact(),
+		];
+	}),
 });
 
 export default config;
