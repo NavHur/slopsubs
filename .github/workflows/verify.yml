@@ -1,13 +1,13 @@
 name: Verify
 
 # Light checks and the unit tests on pull requests ready for review (drafts skip); the full set on each
-# push to main, then deploy. Documentation-only pull requests skip CI. No scheduled runs.
+# push to main, then deploy. Documentation-only pull requests still run the file-size guard but skip
+# setup and the tests. No scheduled runs.
 on:
   push:
     branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore: ["docs/**", "**/*.md"]
 
 permissions:
   contents: read
@@ -37,12 +37,27 @@ jobs:
       - name: File size and complexity
         uses: NavHur/actions/checks@975dffebf48c2090d56663956f499ac950bfe04c # v1.0.4
 
+      # Documentation-only pull requests need only the guards above, not the toolchain.
+      - name: Detect code changes
+        id: changes
+        if: ${{ !cancelled() }}
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          code=true
+          if [ "$EVENT" = pull_request ] && ! git diff --name-only "$BASE...$HEAD" | grep -qvE '^docs/|\.md$'; then
+            code=false
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
       # Installs vp, Node.js, and the bun pinned in package.json, then runs
       # `vp install --frozen-lockfile`. GitHub-hosted runners keep no local cache, so
       # dependencies and the toolchain come from the Actions cache.
       - name: Set up Vite+ and install dependencies
         id: setup
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.changes.outputs.code == 'true' }}
         uses: NavHur/actions/setup-vp-ci@975dffebf48c2090d56663956f499ac950bfe04c # v1.0.4
         with:
           node-version: 24
