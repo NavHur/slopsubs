@@ -76,6 +76,20 @@ export const boundaryForms = {
 		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\ntype Renderer = React.FC<CardProps>\nexport const Card: Renderer = props => <div>{props.p1}</div>`,
 	"react-contextual-qualified-fc-inheritance.tsx": (n) =>
 		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\ninterface Renderer extends React.FC<CardProps> {}\nexport const Card: Renderer = props => <div>{props.p1}</div>`,
+	"react-memo-intersection-fc-first.tsx": (n) =>
+		`${IMPORT_REACT}\ntype Small = { p1: string }\ntype Big = { ${members(names(n))} }\ntype Renderer = FC<Small> & ((props: Big) => React.ReactNode)\nexport const Card = memo<Renderer>(() => null)`,
+	"react-binding-intersection-fc-first.tsx": (n) =>
+		`${IMPORT_REACT}\ntype Small = { p1: string }\ntype Big = { ${members(names(n))} }\ntype Renderer = FC<Small> & ((props: Big) => React.ReactNode)\nexport const Card: Renderer = () => null`,
+	"react-memo-intersection-signature-first.tsx": (n) =>
+		`${IMPORT_REACT}\ntype Small = { p1: string }\ntype Big = { ${members(names(n))} }\ntype Renderer = ((props: Big) => React.ReactNode) & FC<Small>\nexport const Card = memo<Renderer>(() => null)`,
+	"react-binding-intersection-signature-first.tsx": (n) =>
+		`${IMPORT_REACT}\ntype Small = { p1: string }\ntype Big = { ${members(names(n))} }\ntype Renderer = ((props: Big) => React.ReactNode) & FC<Small>\nexport const Card: Renderer = () => null`,
+	"react-memo-inherited-overload.tsx": (n) =>
+		`${IMPORT_REACT}\ninterface Renderer extends FC<{ ${members(names(n))} }> { (props: { p1: string }): React.ReactNode }\nexport const Card = memo<Renderer>(() => null)`,
+	"react-memo-imported-fc-alias.tsx": (n) =>
+		`import { memo, type FC as Render } from "react"\ntype Renderer = Render<{ ${members(names(n))} }>\nexport const Card = memo<Renderer>(() => null)`,
+	"react-namespace-fc-inheritance.tsx": (n) =>
+		`import type * as R from "react"\ninterface Renderer extends R.FC<{ ${members(names(n))} }> {}\nexport const Card: Renderer = () => null`,
 	"react-memo-callable-type.tsx": (n) =>
 		`${IMPORT_REACT}\ntype Renderer = { (props: { ${members(names(n))} }): React.ReactNode; label?: string }\nexport const Card = memo<Renderer>(props => <div>{props.p1}</div>)\n`,
 	"react-memo-function-type.tsx": (n) =>
@@ -157,6 +171,10 @@ export const boundaryForms = {
 
 // Shapes the rule must never report, written once each into ok/.
 export const neverReported = {
+	"model.ts": "export interface FC<T> { value: T }",
+	"unrelated-namespace-fc.tsx": `import { memo } from 'react'\nimport type * as Models from './model'\ntype Data = { ${members(names(9))} }\ninterface Props extends Models.FC<Data> {}\nexport const Card = memo<Props>(props => <div>{props.value.p1}</div>)`,
+	"unrelated-named-fc.tsx": `import { memo } from 'react'\nimport type { FC } from './model'\ntype Data = { ${members(names(9))} }\ninterface Props extends FC<Data> {}\nexport const Card = memo<Props>(props => <div>{props.value.p1}</div>)`,
+	"react-memo-no-props-callable.tsx": `${IMPORT_REACT}\ntype Renderer = (() => React.ReactNode) & Partial<{ ${members(names(9))} }>\nexport const Card = memo<Renderer>(() => null)`,
 	"external-props-only.tsx": `${IMPORT_REACT}\nexport function Button(props: ComponentProps<'button'>) {\n  return <button {...props} />\n}\n`,
 	"external-utility-heritage.tsx": `import type { Base } from './external'\ninterface CardProps extends Readonly<Base> {}\nexport const Card = (props: CardProps) => <div {...props} />\n`,
 	"aliased-readonly-heritage.tsx": `import type { Readonly as ExternalReadonly } from './external'\ninterface Base { ${members(names(12))} }\ninterface CardProps extends ExternalReadonly<Base> {}\nexport const Card = (props: CardProps) => <div {...props} />\n`,

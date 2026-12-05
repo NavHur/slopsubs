@@ -53,11 +53,14 @@ function lastSegment(node) {
 }
 
 function importedTypes(program) {
-	const imports = new Set();
+	const imports = new Map();
 	for (const statement of program.body) {
 		if (statement.type !== "ImportDeclaration") continue;
 		for (const specifier of statement.specifiers)
-			imports.add(specifier.local.name);
+			imports.set(specifier.local.name, {
+				source: statement.source.value,
+				specifier,
+			});
 	}
 	return imports;
 }
@@ -180,85 +183,110 @@ function wrapperName(callee, sourceCode) {
 	return imported?.type === "Literal" ? imported.value : lastSegment(imported);
 }
 
-// Distinguish a callable without props from a type that is not callable.
-function signaturePropsHint(signature) {
-	if (signature === undefined) return undefined;
-	return { props: annotationOf(signature.params[0]) };
+// A callable without props contributes an undefined hint; noncallable types contribute none.
+function signaturePropsHints(members) {
+	return members
+		.filter((member) => member.type === "TSCallSignatureDeclaration")
+		.map((signature) => annotationOf(signature.params[0]));
 }
 
-function componentPropsHint(type, types, seen = new Set()) {
+function componentPropsHints(type, reporter, seen = new Set()) {
 	switch (type?.type) {
 		case "TSFunctionType":
-			return signaturePropsHint(type);
+			return [annotationOf(type.params[0])];
 		case "TSParenthesizedType":
-			return componentPropsHint(type.typeAnnotation, types, seen);
+			return componentPropsHints(type.typeAnnotation, reporter, seen);
 		case "TSTypeLiteral":
-			return signaturePropsHint(
-				type.members.find(
-					(member) => member.type === "TSCallSignatureDeclaration",
-				),
-			);
+			return signaturePropsHints(type.members);
 		case "TSIntersectionType":
-			return type.types
-				.map((part) => componentPropsHint(part, types, seen))
-				.find(Boolean);
+			return type.types.flatMap((part) =>
+				componentPropsHints(part, reporter, seen),
+			);
 		case "TSTypeReference":
-			return referencePropsHint(type.typeName, type.typeArguments, types, seen);
+			return referencePropsHints(
+				type.typeName,
+				type.typeArguments,
+				reporter,
+				seen,
+			);
 		default:
-			return undefined;
+			return [];
 	}
 }
 
-function referencePropsHint(name, argumentsNode, types, seen) {
-	if (name.type === "Identifier" && types.has(name.name))
-		return namedPropsHint(name.name, types, seen);
-	if (COMPONENT_TYPE_NAMES.has(lastSegment(name)))
-		return { props: argumentsNode?.params[0] };
+function reactImport(name, reporter) {
+	if (name.type !== "Identifier") return undefined;
+	const imported = reporter.imports.get(name.name);
+	return imported?.source === "react" ? imported.specifier : undefined;
+}
+
+function qualifierOf(name) {
+	if (name.type === "TSQualifiedName") return name.left;
+	if (name.type === "MemberExpression" && !name.computed) return name.object;
 	return undefined;
 }
 
-function namedPropsHint(name, types, seen) {
-	if (seen.has(name)) return undefined;
-	const inner = new Set(seen).add(name);
-	return types
-		.get(name)
-		?.map((declaration) => declarationPropsHint(declaration, types, inner))
-		.find(Boolean);
-}
-
-function declarationPropsHint(declaration, types, seen) {
-	if (declaration.type === "TSTypeAliasDeclaration")
-		return componentPropsHint(declaration.typeAnnotation, types, seen);
-	return (
-		signaturePropsHint(
-			declaration.body.body.find(
-				(member) => member.type === "TSCallSignatureDeclaration",
-			),
-		) ??
-		declaration.extends
-			.map((heritage) =>
-				referencePropsHint(
-					heritage.expression,
-					heritage.typeArguments,
-					types,
-					seen,
-				),
-			)
-			.find(Boolean)
+function isReactComponentType(name, reporter) {
+	const qualifier = qualifierOf(name);
+	if (qualifier !== undefined) {
+		const namespace = reactImport(qualifier, reporter);
+		return (
+			(namespace?.type === "ImportNamespaceSpecifier" ||
+				namespace?.type === "ImportDefaultSpecifier") &&
+			COMPONENT_TYPE_NAMES.has(lastSegment(name))
+		);
+	}
+	const specifier = reactImport(name, reporter);
+	if (specifier?.type !== "ImportSpecifier") return false;
+	return COMPONENT_TYPE_NAMES.has(
+		specifier.imported.name ?? specifier.imported.value,
 	);
 }
 
-// Unknown component-type overloads retain the syntactic props hint.
-function memoPropsHint(type, types) {
-	const component = componentPropsHint(type, types);
-	return component === undefined ? type : component.props;
+function referencePropsHints(name, argumentsNode, reporter, seen) {
+	if (name.type === "Identifier" && reporter.types.has(name.name))
+		return namedPropsHints(name.name, reporter, seen);
+	if (isReactComponentType(name, reporter)) return [argumentsNode?.params[0]];
+	return [];
 }
 
-function withPropsTypeHint(component, hint) {
+function namedPropsHints(name, reporter, seen) {
+	if (seen.has(name)) return [];
+	const inner = new Set(seen).add(name);
+	return reporter.types
+		.get(name)
+		.flatMap((declaration) =>
+			declarationPropsHints(declaration, reporter, inner),
+		);
+}
+
+function declarationPropsHints(declaration, reporter, seen) {
+	if (declaration.type === "TSTypeAliasDeclaration")
+		return componentPropsHints(declaration.typeAnnotation, reporter, seen);
+	return [
+		...signaturePropsHints(declaration.body.body),
+		...declaration.extends.flatMap((heritage) =>
+			referencePropsHints(
+				heritage.expression,
+				heritage.typeArguments,
+				reporter,
+				seen,
+			),
+		),
+	];
+}
+
+// Unknown component-type overloads retain the syntactic props hint.
+function memoPropsHints(type, reporter) {
+	const hints = componentPropsHints(type, reporter);
+	return hints.length === 0 ? [type] : hints;
+}
+
+function withPropsTypeHints(component, hints) {
 	if (component === undefined) return undefined;
 	return {
 		fn: component.fn,
-		propsTypeHints: [...component.propsTypeHints, hint],
+		propsTypeHints: [...component.propsTypeHints, ...hints],
 	};
 }
 
@@ -271,11 +299,11 @@ function wrappedComponent(call, reporter) {
 			? undefined
 			: componentOf(first, reporter);
 	const args = call.typeArguments?.params;
-	const hint =
+	const hints =
 		callee === FORWARD_REF
-			? args?.[FORWARD_REF_PROPS_ARGUMENT]
-			: memoPropsHint(args?.[0], reporter.types);
-	return withPropsTypeHint(inner, hint);
+			? [args?.[FORWARD_REF_PROPS_ARGUMENT]]
+			: memoPropsHints(args?.[0], reporter);
+	return withPropsTypeHints(inner, hints);
 }
 
 function componentOf(expression, reporter) {
@@ -286,9 +314,9 @@ function componentOf(expression, reporter) {
 		case "CallExpression":
 			return wrappedComponent(expression, reporter);
 		case "TSSatisfiesExpression":
-			return withPropsTypeHint(
+			return withPropsTypeHints(
 				componentOf(expression.expression, reporter),
-				componentPropsHint(expression.typeAnnotation, reporter.types)?.props,
+				componentPropsHints(expression.typeAnnotation, reporter),
 			);
 		default:
 			return undefined;
@@ -311,7 +339,7 @@ function checkComponentDeclarator(reporter, node) {
 	if (component === undefined) return;
 	const hints = [
 		...component.propsTypeHints,
-		componentPropsHint(annotationOf(node.id), reporter.types)?.props,
+		...componentPropsHints(annotationOf(node.id), reporter),
 	];
 	reporter.check(
 		node.id,
@@ -416,7 +444,7 @@ const maxProps = {
 		const reportedUtilities = new WeakSet();
 		const reporter = {
 			types: new Map(),
-			imports: new Set(),
+			imports: new Map(),
 			reportAmbiguousUtility(node) {
 				if (reportedUtilities.has(node)) return;
 				reportedUtilities.add(node);
