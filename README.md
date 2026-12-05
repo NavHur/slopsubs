@@ -21,8 +21,13 @@ vp run build
 `vp run build` caches the build: a repeat with unchanged sources replays
 `dist/` instead of rebuilding. `vp build` always rebuilds.
 
-`vp test` runs the tests. The site deploys to Cloudflare Workers (static
-assets, configured in `wrangler.jsonc`) from CI on every push to `main`.
+`vp test` runs tests. `vp install` enables `.vite-hooks/`: pre-commit fixes
+staged formatting and lint without type info (`VP_FAST_LINT=1`); pre-push
+checks formatting, lint and types, React Doctor, and affected tests. CI runs
+`vp check` and tests on ready PRs (docs-only PRs: size and complexity only); `main` adds React Doctor
+and the build. Successful main verification triggers deployment of static
+assets to Cloudflare Workers (`wrangler.jsonc`).
+Only the latest pending verified deploy is retained; active deploys finish.
 
 ## Benchmark Data
 
@@ -325,7 +330,8 @@ bun run doctor
 `doctor.config.ts` turns off the score API, share URL, and Socket.dev checks
 and makes an error fail the run, test and story files included; the script's
 `--no-score` turns off telemetry, so run the script, never bare `react-doctor`.
-CI runs it as the "React Doctor" step of the Verify job in `verify.yml`.
+The pre-push hook runs it, and CI runs it in the Verify job of `verify.yml` on
+every push to `main`.
 Warnings are fixed at the cause. A false positive or a deliberate design call
 gets the narrowest suppression, with its reason beside it.
 

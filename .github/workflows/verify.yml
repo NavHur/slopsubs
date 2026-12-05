@@ -1,7 +1,8 @@
 name: Verify
 
-# Light checks on pull requests ready for review (drafts skip); the full set on each push to main, then deploy.
-# No scheduled runs.
+# Light checks and the unit tests on pull requests ready for review (drafts skip); the full set on each
+# push to main, then deploy. Documentation-only pull requests still run the file-size guard but skip
+# setup and the tests. No scheduled runs.
 on:
   push:
     branches: [main]
@@ -20,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Job-level, so a newer push to the same branch or pull request cancels only this job, main included: only
-    # the latest commit is checked and deployed, and a deploy already in flight is never cut off.
+    # the latest verification remains active. An in-flight deploy is never cut off.
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}
       cancel-in-progress: true
@@ -32,48 +33,62 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Every check after the first runs even when an earlier one fails, so one push
-      # reports every failure. `!cancelled()` still skips them on a cancelled run.
-      - name: Max 5k tokens per file
-        uses: NavHur/actions/file-size@2d0e59c1ba0d73b1a4a7b08d0db5c8e67292ea98 # v1.0.0
+      # File size and complexity compare against the base commit; both run even when one fails.
+      - name: File size and complexity
+        uses: NavHur/actions/checks@975dffebf48c2090d56663956f499ac950bfe04c # v1.0.4
 
-      - name: Complexity check
+      # Documentation-only pull requests need only the guards above, not the toolchain.
+      - name: Detect code changes
+        id: changes
         if: ${{ !cancelled() }}
-        uses: NavHur/actions/complexity@2d0e59c1ba0d73b1a4a7b08d0db5c8e67292ea98 # v1.0.0
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          code=true
+          if [ "$EVENT" = pull_request ]; then
+            # A separate line so a failing git diff stops the step instead of reading as "no code".
+            files=$(git diff --name-only "$BASE...$HEAD")
+            if ! printf '%s\n' "$files" | grep -qvE '^docs/|\.md$'; then
+              code=false
+            fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
 
       # Installs vp, Node.js, and the bun pinned in package.json, then runs
-      # `vp install` against bun.lock.
-      - name: Set up Vite+
+      # `vp install --frozen-lockfile`. GitHub-hosted runners keep no local cache, so
+      # dependencies and the toolchain come from the Actions cache.
+      - name: Set up Vite+ and install dependencies
         id: setup
-        if: ${{ !cancelled() }}
-        uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        if: ${{ !cancelled() && steps.changes.outputs.code == 'true' }}
+        uses: NavHur/actions/setup-vp-ci@975dffebf48c2090d56663956f499ac950bfe04c # v1.0.4
         with:
           node-version: 24
-          cache: true
-          run-install: |
-            args:
-              - --frozen-lockfile
+          cache: "true"
+          cache-toolchain: "true"
 
-      # Lint runs with typeCheck on (tsrs-lint), so this is also the type check.
-      - name: Format, lint & typecheck
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: vp check
+      # Lint runs with typeCheck on (tsrs-lint), so `vp check` is also the type check.
+      # Every command runs even when another fails, so one push reports every failure.
+      - name: Format, lint, typecheck & tests
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && github.event_name == 'pull_request' }}
+        uses: NavHur/actions/run-parallel@975dffebf48c2090d56663956f499ac950bfe04c # v1.0.4
+        with:
+          commands: |
+            check=vp check
+            test=vp test run
 
-      # The full set below runs on main pushes only; a pull request stops after the light checks above.
-
-      # doctor.config.ts turns off the score API, share URL, and supply-chain
-      # checks; the script's --no-score turns off telemetry. An error fails the step.
-      - name: React Doctor
+      # The full set on main adds React Doctor and the build. doctor.config.ts turns off the score
+      # API, share URL, and supply-chain checks; the script's --no-score turns off telemetry.
+      - name: Format, lint, typecheck, React Doctor, tests & build
         if: ${{ !cancelled() && steps.setup.outcome == 'success' && github.event_name == 'push' }}
-        run: vp run doctor
-
-      - name: Tests
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' && github.event_name == 'push' }}
-        run: vp test run
-
-      - name: Build
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' && github.event_name == 'push' }}
-        run: vp run build
+        uses: NavHur/actions/run-parallel@975dffebf48c2090d56663956f499ac950bfe04c # v1.0.4
+        with:
+          commands: |
+            check=vp check
+            doctor=vp run doctor
+            test=vp test run
+            build=vp run build
 
   deploy:
     name: Deploy
@@ -81,12 +96,11 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Deploys run one at a time, in order: a newer merge waits instead of cutting one off mid-upload or replacing
-    # a pending one.
+    # Deploys run one at a time. A newly verified deploy replaces the pending deploy;
+    # an in-flight deploy finishes.
     concurrency:
       group: deploy-production
       cancel-in-progress: false
-      queue: max
     environment:
       name: production
       url: https://slopsubs.com
@@ -95,16 +109,12 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Installs vp, Node.js, and the bun pinned in package.json, then runs
-      # `vp install` against bun.lock.
-      - name: Set up Vite+
-        uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+      - name: Set up Vite+ and install dependencies
+        uses: NavHur/actions/setup-vp-ci@975dffebf48c2090d56663956f499ac950bfe04c # v1.0.4
         with:
           node-version: 24
-          cache: true
-          run-install: |
-            args:
-              - --frozen-lockfile
+          cache: "true"
+          cache-toolchain: "true"
 
       - name: Build
         run: vp run build

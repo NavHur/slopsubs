@@ -1,0 +1,10 @@
+# `vp check` checks formatting, lint, and types across the repository.
+# Compare committed branch changes with main, or run all tests without a merge base.
+checks='vp check && vp run doctor && vp test run'
+if base=$(git merge-base HEAD refs/remotes/origin/main 2>/dev/null); then
+  checks="$checks --changed $base --passWithNoTests"
+fi
+if [ "${HOST_CHECK_ACTIVE:-}" != 1 ] && command -v host-check >/dev/null 2>&1; then
+  exec host-check sh -c "$checks"
+fi
+sh -c "$checks"
