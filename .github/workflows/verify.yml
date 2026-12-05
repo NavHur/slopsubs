@@ -47,8 +47,12 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           code=true
-          if [ "$EVENT" = pull_request ] && ! git diff --name-only "$BASE...$HEAD" | grep -qvE '^docs/|\.md$'; then
-            code=false
+          if [ "$EVENT" = pull_request ]; then
+            # A separate line so a failing git diff stops the step instead of reading as "no code".
+            files=$(git diff --name-only "$BASE...$HEAD")
+            if ! printf '%s\n' "$files" | grep -qvE '^docs/|\.md$'; then
+              code=false
+            fi
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
 
