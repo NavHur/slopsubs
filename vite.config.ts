@@ -41,6 +41,7 @@ const config = defineConfig({
 			"pbp/cognitive-complexity": ["error", { max: 6 }],
 			"props/max-props": ["error", { max: 8 }],
 			"eslint/no-nested-ternary": "error",
+			"pbp/no-ternary-in-test": "error",
 			"vite-plus/prefer-vite-plus-imports": "error",
 			eqeqeq: "error",
 			"no-var": "error",

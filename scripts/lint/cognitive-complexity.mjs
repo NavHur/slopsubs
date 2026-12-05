@@ -270,7 +270,31 @@ const cognitiveComplexity = {
 	},
 };
 
+const noTernaryInTest = {
+	meta: {
+		type: "suggestion",
+		docs: {
+			description: "Disallow a ternary in the condition of another ternary.",
+		},
+		schema: [],
+	},
+	create(context) {
+		return {
+			ConditionalExpression(node) {
+				if (node.test.type !== "ConditionalExpression") return;
+				context.report({
+					node: node.test,
+					message: "Do not nest ternary expressions.",
+				});
+			},
+		};
+	},
+};
+
 export default {
 	meta: { name: "pbp" },
-	rules: { "cognitive-complexity": cognitiveComplexity },
+	rules: {
+		"cognitive-complexity": cognitiveComplexity,
+		"no-ternary-in-test": noTernaryInTest,
+	},
 };

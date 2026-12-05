@@ -1,5 +1,5 @@
 // Fixture table for max-props: each form renders a component with `n` application-defined
-// props. test.mjs writes every form at the limit (ok/) and one above it (bad/).
+// props. max-props.test.ts writes every form at the limit (ok/) and one above it (bad/).
 
 const names = (n, prefix = "p") =>
 	Array.from({ length: n }, (_, index) => `${prefix}${index + 1}`);
@@ -10,7 +10,7 @@ const svelte = (script) =>
 const astro = (frontmatter) => `---\n${frontmatter}\n---\n\n<p>component</p>\n`;
 const IMPORT_REACT = `import React, { forwardRef, memo, type ComponentProps, type FC } from 'react'`;
 
-// Forms whose count must reach the limit; test.mjs expects 0 reports at n=8, 1 at n=9.
+// Forms whose count must reach the limit; max-props.test.ts expects 0 reports at n=8, 1 at n=9.
 export const boundaryForms = {
 	"react-function-destructured.tsx": (n) =>
 		`export function Card({ ${names(n).join(", ")} }: Record<string, string>) {\n  return <div>{p1}</div>\n}\n`,
@@ -56,6 +56,10 @@ export const boundaryForms = {
 		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\nexport const Card = memo((props: CardProps) => <div>{props.p1}</div>)\n`,
 	"react-memo-type-argument.tsx": (n) =>
 		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\nexport const Card = memo<CardProps>((props) => <div>{props.p1}</div>)\n`,
+	"react-memo-fc.tsx": (n) =>
+		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\nexport const Card = memo<FC<CardProps>>(() => <div />)\n`,
+	"react-memo-qualified-fc.tsx": (n) =>
+		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\nexport const Card = memo<React.FC<CardProps>>(() => <div />)\n`,
 	"react-memo-callable-type.tsx": (n) =>
 		`${IMPORT_REACT}\ntype Renderer = { (props: { ${members(names(n))} }): React.ReactNode; label?: string }\nexport const Card = memo<Renderer>(props => <div>{props.p1}</div>)\n`,
 	"react-memo-function-type.tsx": (n) =>
@@ -91,6 +95,12 @@ export const boundaryForms = {
 		`${IMPORT_REACT}\nexport const Card = React.memo(React.forwardRef(function Card({ ${names(n).join(", ")} }: Record<string, string>, ref: React.Ref<HTMLDivElement>) {\n  return <div ref={ref}>{p1}</div>\n}))\n`,
 	"react-fc.tsx": (n) =>
 		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\nexport const Card: FC<CardProps> = (props) => <div>{props.p1}</div>\n`,
+	"react-function-annotation.tsx": (n) =>
+		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\nexport const Card: (props: CardProps) => React.ReactNode = (props) => <div>{props.p1}</div>\n`,
+	"react-callable-annotation.tsx": (n) =>
+		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\ntype Renderer = (props: CardProps) => React.ReactNode\nexport const Card: Renderer = (props) => <div>{props.p1}</div>\n`,
+	"react-satisfies-function-type.tsx": (n) =>
+		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\nexport const Card = ((props) => <div>{props.p1}</div>) satisfies ((props: CardProps) => React.ReactNode)\n`,
 	"react-satisfies-typed.tsx": (n) =>
 		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\nexport const Card = ((props: CardProps) => <div>{props.p1}</div>) satisfies FC<CardProps>\n`,
 	"react-satisfies-contextual.tsx": (n) =>
@@ -133,7 +143,11 @@ export const boundaryForms = {
 export const neverReported = {
 	"external-props-only.tsx": `${IMPORT_REACT}\nexport function Button(props: ComponentProps<'button'>) {\n  return <button {...props} />\n}\n`,
 	"external-utility-heritage.tsx": `import type { Base } from './external'\ninterface CardProps extends Readonly<Base> {}\nexport const Card = (props: CardProps) => <div {...props} />\n`,
-	"imported-readonly-heritage.tsx": `import type { Readonly } from './external'\ninterface Base { ${members(names(12))} }\ninterface CardProps extends Readonly<Base> {}\nexport const Card = (props: CardProps) => <div {...props} />\n`,
+	"aliased-readonly-heritage.tsx": `import type { Readonly as ExternalReadonly } from './external'\ninterface Base { ${members(names(12))} }\ninterface CardProps extends ExternalReadonly<Base> {}\nexport const Card = (props: CardProps) => <div {...props} />\n`,
+	"unused-utility-import.tsx": `import type { Required } from './external'\ntype Other = Required<{ p1: string }>\nexport const Card = (props: { p1: string }) => <div>{props.p1}</div>\n`,
+	"shadowed-canonical-memo.tsx": `import { forwardRef as memo } from 'react'\ninterface CardProps { ${members(names(9))} }\nexport function build(memo: (callback: (props: CardProps) => string) => string) { const Card = memo((props: CardProps) => props.p1); return Card; }\n`,
+	"shadowed-canonical-forward-ref.tsx": `import { memo as forwardRef } from 'react'\ninterface CardProps { ${members(names(9))} }\nexport function build(forwardRef: (callback: (props: CardProps) => string) => string) { const Card = forwardRef((props: CardProps) => props.p1); return Card; }\n`,
+	"unrelated-canonical-import.tsx": `import { memo } from './helpers'\ninterface CardProps { ${members(names(9))} }\nexport const Card = memo((props: CardProps) => props.p1)\n`,
 	"shadowed-react-alias.tsx": `import { memo as reactMemo } from 'react'\ninterface CardProps { ${members(names(9))} }\nexport function build(reactMemo: (callback: (props: CardProps) => string) => string) { const Card = reactMemo((props: CardProps) => props.p1); return Card; }\n`,
 	"react-memo-component-statics.tsx": `${IMPORT_REACT}\ntype Renderer = { (props: { p1: string }): React.ReactNode; ${names(
 		9,
@@ -157,4 +171,11 @@ export const neverReported = {
 	"astro-no-props.astro": astro(
 		`type Other = { ${members(names(12))} }\nconst value: Other | undefined = undefined`,
 	),
+};
+
+// Imported names that must be disambiguated where a component uses them.
+export const aliasRequired = {
+	"imported-readonly-heritage.tsx": `import type { Readonly } from './external'\ninterface Base { ${members(names(12))} }\ninterface CardProps extends Readonly<Base> {}\nexport const Card = (props: CardProps) => <div {...props} />\n`,
+	"imported-partial.tsx": `import type { Partial } from './external'\ninterface Base { ${members(names(8))} }\nexport const Card = (props: Partial<Base>) => <div {...props} />\n`,
+	"imported-required-heritage.tsx": `import type { Required } from './external'\ninterface CardProps extends Required {}\nexport const Card = (props: CardProps) => <div {...props} />\n`,
 };

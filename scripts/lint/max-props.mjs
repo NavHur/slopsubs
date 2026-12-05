@@ -53,17 +53,17 @@ function lastSegment(node) {
 }
 
 function importedTypes(program) {
-	const types = new Map();
+	const imports = new Set();
 	for (const statement of program.body) {
 		if (statement.type !== "ImportDeclaration") continue;
 		for (const specifier of statement.specifiers)
-			types.set(specifier.local.name, []);
+			imports.add(specifier.local.name);
 	}
-	return types;
+	return imports;
 }
 
 function collectTypes(program) {
-	const types = importedTypes(program);
+	const types = new Map();
 	for (const statement of program.body) {
 		const declaration = EXPORT_DECLARATIONS.has(statement.type)
 			? statement.declaration
@@ -83,50 +83,54 @@ function countMembers(members) {
 	return members.filter((member) => MEMBER_TYPES.has(member.type)).length;
 }
 
-function countType(type, types, seen) {
+function countType(type, reporter, seen) {
 	switch (type?.type) {
 		case "TSTypeLiteral":
 			return countMembers(type.members);
 		case "TSIntersectionType":
-			return sum(type.types.map((part) => countType(part, types, seen)));
+			return sum(type.types.map((part) => countType(part, reporter, seen)));
 		case "TSUnionType":
 			return Math.max(
 				0,
-				...type.types.map((part) => countType(part, types, seen)),
+				...type.types.map((part) => countType(part, reporter, seen)),
 			);
 		case "TSParenthesizedType":
-			return countType(type.typeAnnotation, types, seen);
+			return countType(type.typeAnnotation, reporter, seen);
 		case "TSTypeReference":
-			return countReference(type.typeName, type.typeArguments, types, seen);
+			return countReference(type.typeName, type.typeArguments, reporter, seen);
 		default:
 			return 0;
 	}
 }
 
-function countReference(typeName, typeArguments, types, seen) {
+function countReference(typeName, typeArguments, reporter, seen) {
 	if (typeName.type !== "Identifier") return 0;
 	const name = typeName.name;
-	if (!types.has(name) && PASS_THROUGH_UTILITIES.has(name))
-		return countType(typeArguments?.params[0], types, seen);
-	return countNamed(name, types, seen);
+	if (!PASS_THROUGH_UTILITIES.has(name) || reporter.types.has(name))
+		return countNamed(name, reporter, seen);
+	if (reporter.imports.has(name)) {
+		reporter.reportAmbiguousUtility(typeName);
+		return 0;
+	}
+	return countType(typeArguments?.params[0], reporter, seen);
 }
 
-function countNamed(name, types, seen) {
-	const declarations = types.get(name);
+function countNamed(name, reporter, seen) {
+	const declarations = reporter.types.get(name);
 	if (declarations === undefined || seen.has(name)) return 0;
 	const inner = new Set(seen).add(name);
 	return sum(
 		declarations.map((declaration) =>
-			countDeclaration(declaration, types, inner),
+			countDeclaration(declaration, reporter, inner),
 		),
 	);
 }
 
-function countDeclaration(declaration, types, seen) {
+function countDeclaration(declaration, reporter, seen) {
 	if (declaration.type === "TSTypeAliasDeclaration")
-		return countType(declaration.typeAnnotation, types, seen);
+		return countType(declaration.typeAnnotation, reporter, seen);
 	const inherited = declaration.extends.map((heritage) =>
-		countReference(heritage.expression, heritage.typeArguments, types, seen),
+		countReference(heritage.expression, heritage.typeArguments, reporter, seen),
 	);
 	return countMembers(declaration.body.body) + sum(inherited);
 }
@@ -150,10 +154,10 @@ function annotationOf(param) {
 	return binding.typeAnnotation?.typeAnnotation;
 }
 
-function bindingCount(binding, hints, types) {
+function bindingCount(binding, hints, reporter) {
 	const typed = Math.max(
-		countType(annotationOf(binding), types, new Set()),
-		...hints.map((hint) => countType(hint, types, new Set())),
+		countType(annotationOf(binding), reporter, new Set()),
+		...hints.map((hint) => countType(hint, reporter, new Set())),
 	);
 	return Math.max(destructuredCount(binding), typed);
 }
@@ -165,9 +169,13 @@ function wrapperName(callee, sourceCode) {
 		.getScope(callee)
 		.references.find((reference) => reference.identifier === callee);
 	const definition = reference?.resolved?.defs[0];
-	if (definition?.type !== "ImportBinding") return name;
-	if (definition.parent?.source.value !== "react") return name;
-	if (definition.node.type !== "ImportSpecifier") return name;
+	if (definition === undefined) return name;
+	if (
+		definition.type !== "ImportBinding" ||
+		definition.parent?.source.value !== "react" ||
+		definition.node.type !== "ImportSpecifier"
+	)
+		return "";
 	const imported = definition.node.imported;
 	return imported?.type === "Literal" ? imported.value : lastSegment(imported);
 }
@@ -224,9 +232,8 @@ function declarationCallSignature(declaration, types, seen) {
 
 // Unknown component-type overloads retain the syntactic props hint.
 function memoPropsHint(type, types) {
-	const signature = callSignature(type, types, new Set());
-	if (signature !== undefined) return annotationOf(signature.params[0]);
-	return type;
+	const component = componentPropsHint(type, types);
+	return component === undefined ? type : component.props;
 }
 
 function withPropsTypeHint(component, hint) {
@@ -263,19 +270,23 @@ function componentOf(expression, reporter) {
 		case "TSSatisfiesExpression":
 			return withPropsTypeHint(
 				componentOf(expression.expression, reporter),
-				componentTypeArgument(expression.typeAnnotation),
+				componentPropsHint(expression.typeAnnotation, reporter.types)?.props,
 			);
 		default:
 			return undefined;
 	}
 }
 
-// Extract props from a component type such as FC<Props>.
-function componentTypeArgument(annotation) {
-	if (annotation?.type !== "TSTypeReference") return undefined;
-	if (!COMPONENT_TYPE_NAMES.has(lastSegment(annotation.typeName)))
-		return undefined;
-	return annotation.typeArguments?.params[0];
+// Distinguish a callable without props from a type that is not callable.
+function componentPropsHint(annotation, types) {
+	if (
+		annotation?.type === "TSTypeReference" &&
+		COMPONENT_TYPE_NAMES.has(lastSegment(annotation.typeName))
+	)
+		return { props: annotation.typeArguments?.params[0] };
+	const signature = callSignature(annotation, types, new Set());
+	if (signature === undefined) return undefined;
+	return { props: annotationOf(signature.params[0]) };
 }
 
 function checkFunctionDeclaration(reporter, node) {
@@ -283,7 +294,7 @@ function checkFunctionDeclaration(reporter, node) {
 	reporter.check(
 		node.id,
 		node.id.name,
-		bindingCount(node.params[0], [], reporter.types),
+		bindingCount(node.params[0], [], reporter),
 	);
 }
 
@@ -294,12 +305,12 @@ function checkComponentDeclarator(reporter, node) {
 	if (component === undefined) return;
 	const hints = [
 		...component.propsTypeHints,
-		componentTypeArgument(annotationOf(node.id)),
+		componentPropsHint(annotationOf(node.id), reporter.types)?.props,
 	];
 	reporter.check(
 		node.id,
 		node.id.name,
-		bindingCount(component.fn.params[0], hints, reporter.types),
+		bindingCount(component.fn.params[0], hints, reporter),
 	);
 }
 
@@ -337,7 +348,7 @@ function svelteVisitor(reporter, name) {
 		},
 		VariableDeclarator(node) {
 			if (isRunesProps(node))
-				reporter.check(node, name, bindingCount(node.id, [], reporter.types));
+				reporter.check(node, name, bindingCount(node.id, [], reporter));
 		},
 	};
 }
@@ -363,11 +374,7 @@ function astroVisitor(reporter, name) {
 			const frontmatter = readsProps;
 			readsProps = false;
 			if (first === undefined || !frontmatter) return;
-			reporter.check(
-				first,
-				name,
-				countNamed("Props", reporter.types, new Set()),
-			);
+			reporter.check(first, name, countNamed("Props", reporter, new Set()));
 		},
 	};
 }
@@ -400,8 +407,18 @@ const maxProps = {
 	},
 	create(context) {
 		const max = configuredMaximum(context);
+		const reportedUtilities = new WeakSet();
 		const reporter = {
 			types: new Map(),
+			imports: new Set(),
+			reportAmbiguousUtility(node) {
+				if (reportedUtilities.has(node)) return;
+				reportedUtilities.add(node);
+				context.report({
+					node,
+					message: `Alias the import of \`${node.name}\` to distinguish it from the built-in utility type.`,
+				});
+			},
 			sourceCode: context.sourceCode,
 			check(node, name, count) {
 				if (count <= max) return;
@@ -414,6 +431,7 @@ const maxProps = {
 		return {
 			Program(program) {
 				reporter.types = collectTypes(program);
+				reporter.imports = importedTypes(program);
 			},
 			...visitorFor(context.filename, reporter),
 		};
