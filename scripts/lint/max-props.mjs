@@ -52,10 +52,17 @@ function lastSegment(node) {
 	return "";
 }
 
+function moduleDeclaration(statement) {
+	return EXPORT_DECLARATIONS.has(statement.type)
+		? statement.declaration
+		: statement;
+}
+
 function importedTypes(program) {
 	const imports = new Map();
-	for (const statement of program.body) {
-		switch (statement.type) {
+	for (const node of program.body) {
+		const statement = moduleDeclaration(node);
+		switch (statement?.type) {
 			case "TSImportEqualsDeclaration":
 				imports.set(statement.id.name, {
 					source: statement.moduleReference.expression?.value,
@@ -77,9 +84,7 @@ function importedTypes(program) {
 function collectTypes(program) {
 	const types = new Map();
 	for (const statement of program.body) {
-		const declaration = EXPORT_DECLARATIONS.has(statement.type)
-			? statement.declaration
-			: statement;
+		const declaration = moduleDeclaration(statement);
 		if (
 			declaration?.type !== "TSInterfaceDeclaration" &&
 			declaration?.type !== "TSTypeAliasDeclaration"
@@ -252,11 +257,17 @@ function isReactNamespace(qualifier, reporter) {
 	}
 }
 
-function hasAmbientReact(program, sourceCode) {
-	const global = sourceCode.getScope(program);
-	const module = global.childScopes.find((scope) => scope.type === "module");
-	return !(module ?? global).variables.some(
-		(variable) => variable.name === "React" && variable.defs.length > 0,
+function hasAmbientReact(program, imports) {
+	return (
+		!imports.has("React") &&
+		!program.body.some((statement) => {
+			const declaration = moduleDeclaration(statement);
+			return (
+				declaration?.type === "TSModuleDeclaration" &&
+				declaration.id.type === "Identifier" &&
+				declaration.id.name === "React"
+			);
+		})
 	);
 }
 
@@ -498,7 +509,7 @@ const maxProps = {
 			Program(program) {
 				reporter.types = collectTypes(program);
 				reporter.imports = importedTypes(program);
-				reporter.hasAmbientReact = hasAmbientReact(program, context.sourceCode);
+				reporter.hasAmbientReact = hasAmbientReact(program, reporter.imports);
 			},
 			...visitorFor(context.filename, reporter),
 		};
