@@ -1,9 +1,13 @@
 // Fixture table for max-props: each form renders a component with `n` application-defined
 // props. max-props.test.ts writes every form at the limit (ok/) and one above it (bad/).
 
-const names = (n, prefix = "p") =>
-	Array.from({ length: n }, (_, index) => `${prefix}${index + 1}`);
-const members = (list) => list.map((name) => `${name}: string`).join("; ");
+import {
+	names,
+	members,
+	reactNamespaceBoundaryForms,
+	reactNamespaceNeverReported,
+} from "./max-props.react-namespace.fixtures.mjs";
+
 const split = (n) => [names(4, "base"), names(n - 4)];
 const svelte = (script) =>
 	`<script lang="ts">\n${script}\n</script>\n\n<p>component</p>\n`;
@@ -12,6 +16,7 @@ const IMPORT_REACT = `import React, { forwardRef, memo, type ComponentProps, typ
 
 // Forms whose count must reach the limit; max-props.test.ts expects 0 reports at n=8, 1 at n=9.
 export const boundaryForms = {
+	...reactNamespaceBoundaryForms,
 	"react-function-destructured.tsx": (n) =>
 		`export function Card({ ${names(n).join(", ")} }: Record<string, string>) {\n  return <div>{p1}</div>\n}\n`,
 	"react-function-type-literal.tsx": (n) =>
@@ -88,8 +93,6 @@ export const boundaryForms = {
 		`${IMPORT_REACT}\ninterface Renderer extends FC<{ ${members(names(n))} }> { (props: { p1: string }): React.ReactNode }\nexport const Card = memo<Renderer>(() => null)`,
 	"react-memo-imported-fc-alias.tsx": (n) =>
 		`import { memo, type FC as Render } from "react"\ntype Renderer = Render<{ ${members(names(n))} }>\nexport const Card = memo<Renderer>(() => null)`,
-	"react-namespace-fc-inheritance.tsx": (n) =>
-		`import type * as R from "react"\ninterface Renderer extends R.FC<{ ${members(names(n))} }> {}\nexport const Card: Renderer = () => null`,
 	"react-memo-callable-type.tsx": (n) =>
 		`${IMPORT_REACT}\ntype Renderer = { (props: { ${members(names(n))} }): React.ReactNode; label?: string }\nexport const Card = memo<Renderer>(props => <div>{props.p1}</div>)\n`,
 	"react-memo-function-type.tsx": (n) =>
@@ -171,9 +174,7 @@ export const boundaryForms = {
 
 // Shapes the rule must never report, written once each into ok/.
 export const neverReported = {
-	"model.ts": "export interface FC<T> { value: T }",
-	"unrelated-namespace-fc.tsx": `import { memo } from 'react'\nimport type * as Models from './model'\ntype Data = { ${members(names(9))} }\ninterface Props extends Models.FC<Data> {}\nexport const Card = memo<Props>(props => <div>{props.value.p1}</div>)`,
-	"unrelated-named-fc.tsx": `import { memo } from 'react'\nimport type { FC } from './model'\ntype Data = { ${members(names(9))} }\ninterface Props extends FC<Data> {}\nexport const Card = memo<Props>(props => <div>{props.value.p1}</div>)`,
+	...reactNamespaceNeverReported,
 	"react-memo-no-props-callable.tsx": `${IMPORT_REACT}\ntype Renderer = (() => React.ReactNode) & Partial<{ ${members(names(9))} }>\nexport const Card = memo<Renderer>(() => null)`,
 	"external-props-only.tsx": `${IMPORT_REACT}\nexport function Button(props: ComponentProps<'button'>) {\n  return <button {...props} />\n}\n`,
 	"external-utility-heritage.tsx": `import type { Base } from './external'\ninterface CardProps extends Readonly<Base> {}\nexport const Card = (props: CardProps) => <div {...props} />\n`,

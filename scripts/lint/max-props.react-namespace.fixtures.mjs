@@ -1,0 +1,31 @@
+export const names = (n, prefix = "p") =>
+	Array.from({ length: n }, (_, index) => `${prefix}${index + 1}`);
+export const members = (list) =>
+	list.map((name) => `${name}: string`).join("; ");
+
+export const reactNamespaceBoundaryForms = {
+	"react-binding-named-default-fc.tsx": (n) =>
+		`import type { default as R } from 'react'\ninterface CardProps { ${members(names(n))} }\nexport const Card: R.FC<CardProps> = props => <div>{props.p1}</div>`,
+	"react-memo-named-default-fc.tsx": (n) =>
+		`import type { default as R } from 'react'\nimport { memo } from 'react'\ninterface CardProps { ${members(names(n))} }\nexport const Card = memo<R.FC<CardProps>>(() => <div />)`,
+	"react-binding-import-equals-fc.tsx": (n) =>
+		`import type R = require('react')\ninterface CardProps { ${members(names(n))} }\nexport const Card: R.FC<CardProps> = props => <div>{props.p1}</div>`,
+	"react-memo-import-equals-fc.tsx": (n) =>
+		`import type R = require('react')\nimport { memo } from 'react'\ninterface CardProps { ${members(names(n))} }\nexport const Card = memo<R.FC<CardProps>>(() => <div />)`,
+	"react-binding-ambient-fc.tsx": (n) =>
+		`interface CardProps { ${members(names(n))} }\nexport const Card: React.FC<CardProps> = props => <div>{props.p1}</div>`,
+	"react-memo-ambient-fc.tsx": (n) =>
+		`import { memo } from 'react'\ninterface CardProps { ${members(names(n))} }\nexport const Card = memo<React.FC<CardProps>>(() => <div />)`,
+	"react-namespace-fc-inheritance.tsx": (n) =>
+		`import type * as R from "react"\ninterface Renderer extends R.FC<{ ${members(names(n))} }> {}\nexport const Card: Renderer = () => null`,
+};
+
+export const reactNamespaceNeverReported = {
+	"foreign-component.ts": "export type FC<T> = (props: { value: T }) => null",
+	"foreign-react.tsx": `import { memo } from "react"\nimport type * as React from './foreign-component'\ntype Data = { ${members(names(9))} }\nexport const Card: React.FC<Data> = () => null\nexport const Tile = memo<React.FC<Data>>(() => null)`,
+	"local-react.tsx": `import { memo } from "react"\nnamespace React { export type FC<T> = (props: { value: T }) => null }\ntype Data = { ${members(names(9))} }\nexport const Card: React.FC<Data> = () => null\nexport const Tile = memo<React.FC<Data>>(() => null)`,
+	"foreign-react-equals.tsx": `import { memo } from "react"\nimport type React = require('./foreign-component')\ntype Data = { ${members(names(9))} }\nexport const Card: React.FC<Data> = () => null\nexport const Tile = memo<React.FC<Data>>(() => null)`,
+	"model.ts": "export interface FC<T> { value: T }",
+	"unrelated-namespace-fc.tsx": `import { memo } from 'react'\nimport type * as Models from './model'\ntype Data = { ${members(names(9))} }\ninterface Props extends Models.FC<Data> {}\nexport const Card = memo<Props>(props => <div>{props.value.p1}</div>)`,
+	"unrelated-named-fc.tsx": `import { memo } from 'react'\nimport type { FC } from './model'\ntype Data = { ${members(names(9))} }\ninterface Props extends FC<Data> {}\nexport const Card = memo<Props>(props => <div>{props.value.p1}</div>)`,
+};

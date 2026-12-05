@@ -55,12 +55,21 @@ function lastSegment(node) {
 function importedTypes(program) {
 	const imports = new Map();
 	for (const statement of program.body) {
-		if (statement.type !== "ImportDeclaration") continue;
-		for (const specifier of statement.specifiers)
-			imports.set(specifier.local.name, {
-				source: statement.source.value,
-				specifier,
-			});
+		switch (statement.type) {
+			case "TSImportEqualsDeclaration":
+				imports.set(statement.id.name, {
+					source: statement.moduleReference.expression?.value,
+					specifier: statement,
+				});
+				break;
+			case "ImportDeclaration":
+				for (const specifier of statement.specifiers)
+					imports.set(specifier.local.name, {
+						source: statement.source.value,
+						specifier,
+					});
+				break;
+		}
 	}
 	return imports;
 }
@@ -226,13 +235,36 @@ function qualifierOf(name) {
 	return undefined;
 }
 
+function isReactNamespace(qualifier, reporter) {
+	if (qualifier.type !== "Identifier") return false;
+	const namespace = reactImport(qualifier, reporter);
+	switch (namespace?.type) {
+		case "ImportNamespaceSpecifier":
+		case "ImportDefaultSpecifier":
+		case "TSImportEqualsDeclaration":
+			return true;
+		case "ImportSpecifier":
+			return (
+				(namespace.imported.name ?? namespace.imported.value) === "default"
+			);
+		default:
+			return qualifier.name === "React" && reporter.hasAmbientReact;
+	}
+}
+
+function hasAmbientReact(program, sourceCode) {
+	const global = sourceCode.getScope(program);
+	const module = global.childScopes.find((scope) => scope.type === "module");
+	return !(module ?? global).variables.some(
+		(variable) => variable.name === "React" && variable.defs.length > 0,
+	);
+}
+
 function isReactComponentType(name, reporter) {
 	const qualifier = qualifierOf(name);
 	if (qualifier !== undefined) {
-		const namespace = reactImport(qualifier, reporter);
 		return (
-			(namespace?.type === "ImportNamespaceSpecifier" ||
-				namespace?.type === "ImportDefaultSpecifier") &&
+			isReactNamespace(qualifier, reporter) &&
 			COMPONENT_TYPE_NAMES.has(lastSegment(name))
 		);
 	}
@@ -466,6 +498,7 @@ const maxProps = {
 			Program(program) {
 				reporter.types = collectTypes(program);
 				reporter.imports = importedTypes(program);
+				reporter.hasAmbientReact = hasAmbientReact(program, context.sourceCode);
 			},
 			...visitorFor(context.filename, reporter),
 		};
