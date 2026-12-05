@@ -1,24 +1,14 @@
-import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 import config from "../../vite.config.ts";
+import { runOxlint } from "./run-oxlint.ts";
 
 const directory = mkdtempSync(join(tmpdir(), "slopsubs-complexity-"));
 const plugin = fileURLToPath(
 	new URL("./cognitive-complexity.mjs", import.meta.url),
-);
-// oxlint is vite-plus's dependency; resolve it from there so the path holds
-// whether or not the installer hoists it to the project root.
-const fromVitePlus = createRequire(
-	createRequire(import.meta.url).resolve("vite-plus/package.json"),
-);
-const oxlint = join(
-	dirname(fromVitePlus.resolve("oxlint/package.json")),
-	"bin/oxlint",
 );
 afterAll(() => rmSync(directory, { recursive: true, force: true }));
 
@@ -29,25 +19,14 @@ const repositoryRules = {
 };
 
 function lintWith(source: string, rules: object) {
-	const configFile = join(directory, "config.json");
 	const file = join(directory, "fixture.ts");
-	writeFileSync(
-		configFile,
-		JSON.stringify({
-			categories: { correctness: "off" },
-			jsPlugins: [{ name: "pbp", specifier: plugin }],
-			rules,
-		}),
-	);
 	writeFileSync(file, source);
-	const result = spawnSync(
-		process.execPath,
-		[oxlint, "--config", configFile, "--format=json", "--threads=1", file],
-		{ encoding: "utf8" },
+	return runOxlint(
+		directory,
+		[{ name: "pbp", specifier: plugin }],
+		rules,
+		file,
 	);
-	expect(result.error).toBeUndefined();
-	expect(result.status, result.stderr).not.toBeNull();
-	return result;
 }
 
 const lintRepository = (source: string) => lintWith(source, repositoryRules);

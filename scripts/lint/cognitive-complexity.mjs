@@ -272,5 +272,7 @@ const cognitiveComplexity = {
 
 export default {
 	meta: { name: "pbp" },
-	rules: { "cognitive-complexity": cognitiveComplexity },
+	rules: {
+		"cognitive-complexity": cognitiveComplexity,
+	},
 };
