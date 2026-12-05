@@ -249,17 +249,28 @@ function isReactNamespace(qualifier, reporter) {
 		case "TSImportEqualsDeclaration":
 			return true;
 		case "ImportSpecifier":
-			return (
-				(namespace.imported.name ?? namespace.imported.value) === "default"
-			);
-		default:
-			return qualifier.name === "React" && reporter.hasAmbientReact;
+			if ((namespace.imported.name ?? namespace.imported.value) === "default")
+				return true;
+			break;
 	}
+	return qualifier.name === "React" && reporter.hasAmbientReact;
+}
+
+function shadowsAmbientReact(imported) {
+	if (imported === undefined) return false;
+	if (
+		imported.source !== "react" ||
+		imported.specifier.type !== "ImportSpecifier"
+	)
+		return true;
+	const name =
+		imported.specifier.imported.name ?? imported.specifier.imported.value;
+	return name === "default" || name === "JSX";
 }
 
 function hasAmbientReact(program, imports) {
 	return (
-		!imports.has("React") &&
+		!shadowsAmbientReact(imports.get("React")) &&
 		!program.body.some((statement) => {
 			const declaration = moduleDeclaration(statement);
 			return (

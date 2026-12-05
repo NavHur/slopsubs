@@ -4,6 +4,26 @@ export const members = (list) =>
 	list.map((name) => `${name}: string`).join("; ");
 
 export const reactNamespaceBoundaryForms = {
+	"react-binding-ambient-named-type.tsx": (n) =>
+		`import type { ReactNode as React } from "react"
+export type Renderable = React
+interface CardProps { ${members(names(n))} }
+export const Card: React.FC<CardProps> = () => null`,
+	"react-memo-ambient-named-type.tsx": (n) =>
+		`import { memo, type ReactNode as React } from "react"
+export type Renderable = React
+interface CardProps { ${members(names(n))} }
+export const Card = memo<React.FC<CardProps>>(() => null)`,
+	"react-binding-ambient-named-value.tsx": (n) =>
+		`import { useState as React } from "react"
+export const useCounter = React
+interface CardProps { ${members(names(n))} }
+export const Card: React.FC<CardProps> = () => null`,
+	"react-memo-ambient-named-value.tsx": (n) =>
+		`import { memo, useState as React } from "react"
+export const useCounter = React
+interface CardProps { ${members(names(n))} }
+export const Card = memo<React.FC<CardProps>>(() => null)`,
 	"react-binding-ambient-value.tsx": (n) =>
 		`export const React = 1\ninterface CardProps { ${members(names(n))} }\nexport const Card: React.FC<CardProps> = () => null`,
 	"react-memo-ambient-value.tsx": (n) =>
