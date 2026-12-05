@@ -1,8 +1,6 @@
-import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Schema } from "effect";
 import { afterAll, describe, expect, it } from "vite-plus/test";
@@ -12,28 +10,15 @@ import {
 	boundaryForms,
 	neverReported,
 } from "./max-props.fixtures.mjs";
+import { runOxlint } from "./run-oxlint.ts";
 
 const directory = mkdtempSync(join(tmpdir(), "slopsubs-max-props-"));
 const plugin = fileURLToPath(new URL("./max-props.mjs", import.meta.url));
-const pbpPlugin = fileURLToPath(
-	new URL("./cognitive-complexity.mjs", import.meta.url),
-);
-// oxlint is vite-plus's dependency; resolve it from there so the path holds
-// whether or not the installer hoists it to the project root.
-const fromVitePlus = createRequire(
-	createRequire(import.meta.url).resolve("vite-plus/package.json"),
-);
-const oxlint = join(
-	dirname(fromVitePlus.resolve("oxlint/package.json")),
-	"bin/oxlint",
-);
 afterAll(() => rmSync(directory, { recursive: true, force: true }));
 
 // The rules the repository enforces, read from its own lint config.
 const repositoryRules = {
 	"props/max-props": config.lint?.rules?.["props/max-props"],
-	"eslint/no-nested-ternary": config.lint?.rules?.["eslint/no-nested-ternary"],
-	"pbp/no-ternary-in-test": config.lint?.rules?.["pbp/no-ternary-in-test"],
 };
 const LIMIT = 8;
 
@@ -62,24 +47,12 @@ function writeFixtures(root: string) {
 }
 
 function lint(target: string) {
-	const configFile = join(directory, "config.json");
-	writeFileSync(
-		configFile,
-		JSON.stringify({
-			categories: { correctness: "off" },
-			jsPlugins: [
-				{ name: "props", specifier: plugin },
-				{ name: "pbp", specifier: pbpPlugin },
-			],
-			rules: repositoryRules,
-		}),
+	const result = runOxlint(
+		directory,
+		[{ name: "props", specifier: plugin }],
+		repositoryRules,
+		target,
 	);
-	const result = spawnSync(
-		process.execPath,
-		[oxlint, "--config", configFile, "--format=json", "--threads=1", target],
-		{ encoding: "utf8" },
-	);
-	expect(result.error).toBeUndefined();
 	expect(result.status, result.stderr).toBe(1);
 	return Schema.decodeUnknownSync(LintOutput)(result.stdout).diagnostics;
 }
@@ -123,25 +96,5 @@ describe("max-props", () => {
 	);
 	it.each(Object.keys(neverReported))("never reports %s", (file) => {
 		expect(byFile.get(`ok/${file}`)).toBeUndefined();
-	});
-});
-
-describe("no-nested-ternary", () => {
-	it.each([
-		"a ? (b ? 1 : 2) : 3",
-		"a ? 1 : (b ? 2 : 3)",
-		"(a ? b : c) ? 1 : 2",
-		"(a ? b : c) === true ? 1 : 2",
-		"((a ? b : c) as boolean) ? 1 : 2",
-		"a ? Number(b ? 1 : 2) : 3",
-		"a ? 1 : Number(b ? 2 : 3)",
-	])("rejects %s", (expression) => {
-		const file = join(directory, "ternary.ts");
-		writeFileSync(
-			file,
-			`export const f = (a, b, c) => (${expression});\nexport const g = (a, b) => (a ? 1 : 2) + (b ? 3 : 4);\n`,
-		);
-		const messages = lint(file).map(({ message }) => message);
-		expect(messages).toEqual([expect.stringMatching(/nest ternary/i)]);
 	});
 });

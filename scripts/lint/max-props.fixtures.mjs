@@ -19,6 +19,12 @@ export const boundaryForms = {
 	...reactNamespaceBoundaryForms,
 	"react-function-destructured.tsx": (n) =>
 		`export function Card({ ${names(n).join(", ")} }: Record<string, string>) {\n  return <div>{p1}</div>\n}\n`,
+	"react-default-anonymous-function.tsx": (n) =>
+		`export default function ({ ${names(n).join(", ")} }: Record<string, string>) {\n  return <div>{p1}</div>\n}\n`,
+	"react-default-anonymous-arrow.tsx": (n) =>
+		`export default ({ ${names(n).join(", ")} }: Record<string, string>) => <div>{p1}</div>\n`,
+	"react-default-anonymous-memo.tsx": (n) =>
+		`import { memo } from 'react'\nexport default memo(({ ${names(n).join(", ")} }: Record<string, string>) => <div>{p1}</div>)\n`,
 	"react-function-type-literal.tsx": (n) =>
 		`export function Card(props: { ${members(names(n))} }) {\n  return <div>{props.p1}</div>\n}\n`,
 	"react-function-interface.tsx": (n) =>
