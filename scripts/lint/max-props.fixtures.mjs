@@ -60,6 +60,22 @@ export const boundaryForms = {
 		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\nexport const Card = memo<FC<CardProps>>(() => <div />)\n`,
 	"react-memo-qualified-fc.tsx": (n) =>
 		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\nexport const Card = memo<React.FC<CardProps>>(() => <div />)\n`,
+	"react-memo-local-fc.tsx": (n) =>
+		`import { memo } from 'react'\ntype FC = { ${members(names(n))} }\nexport const Card = memo<FC>(props => <div>{props.p1}</div>)`,
+	"react-memo-local-callable-fc.tsx": (n) =>
+		`import { memo } from 'react'\ntype FC<T> = (props: { ${members(names(n))} }) => T\nexport const Card = memo<FC<string>>(props => <div>{props.p1}</div>)`,
+	"react-memo-fc-alias.tsx": (n) =>
+		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\ntype Renderer = FC<CardProps>\nexport const Card = memo<Renderer>(props => <div>{props.p1}</div>)`,
+	"react-memo-fc-inheritance.tsx": (n) =>
+		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\ninterface Renderer extends FC<CardProps> {}\nexport const Card = memo<Renderer>(props => <div>{props.p1}</div>)`,
+	"react-memo-qualified-fc-alias.tsx": (n) =>
+		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\ntype Renderer = React.FC<CardProps>\nexport const Card = memo<Renderer>(props => <div>{props.p1}</div>)`,
+	"react-contextual-fc-alias.tsx": (n) =>
+		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\ntype Renderer = FC<CardProps>\nexport const Card: Renderer = props => <div>{props.p1}</div>`,
+	"react-contextual-qualified-fc-alias.tsx": (n) =>
+		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\ntype Renderer = React.FC<CardProps>\nexport const Card: Renderer = props => <div>{props.p1}</div>`,
+	"react-contextual-qualified-fc-inheritance.tsx": (n) =>
+		`${IMPORT_REACT}\ninterface CardProps { ${members(names(n))} }\ninterface Renderer extends React.FC<CardProps> {}\nexport const Card: Renderer = props => <div>{props.p1}</div>`,
 	"react-memo-callable-type.tsx": (n) =>
 		`${IMPORT_REACT}\ntype Renderer = { (props: { ${members(names(n))} }): React.ReactNode; label?: string }\nexport const Card = memo<Renderer>(props => <div>{props.p1}</div>)\n`,
 	"react-memo-function-type.tsx": (n) =>

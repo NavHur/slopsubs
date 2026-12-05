@@ -131,6 +131,10 @@ describe("no-nested-ternary", () => {
 		"a ? (b ? 1 : 2) : 3",
 		"a ? 1 : (b ? 2 : 3)",
 		"(a ? b : c) ? 1 : 2",
+		"(a ? b : c) === true ? 1 : 2",
+		"((a ? b : c) as boolean) ? 1 : 2",
+		"a ? Number(b ? 1 : 2) : 3",
+		"a ? 1 : Number(b ? 2 : 3)",
 	])("rejects %s", (expression) => {
 		const file = join(directory, "ternary.ts");
 		writeFileSync(

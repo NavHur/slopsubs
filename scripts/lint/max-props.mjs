@@ -180,51 +180,69 @@ function wrapperName(callee, sourceCode) {
 	return imported?.type === "Literal" ? imported.value : lastSegment(imported);
 }
 
-// Known callable types supply a call signature, not their static members.
-function callSignature(type, types, seen) {
+// Distinguish a callable without props from a type that is not callable.
+function signaturePropsHint(signature) {
+	if (signature === undefined) return undefined;
+	return { props: annotationOf(signature.params[0]) };
+}
+
+function componentPropsHint(type, types, seen = new Set()) {
 	switch (type?.type) {
 		case "TSFunctionType":
-			return type;
+			return signaturePropsHint(type);
 		case "TSParenthesizedType":
-			return callSignature(type.typeAnnotation, types, seen);
+			return componentPropsHint(type.typeAnnotation, types, seen);
 		case "TSTypeLiteral":
-			return type.members.find(
-				(member) => member.type === "TSCallSignatureDeclaration",
+			return signaturePropsHint(
+				type.members.find(
+					(member) => member.type === "TSCallSignatureDeclaration",
+				),
 			);
 		case "TSIntersectionType":
 			return type.types
-				.map((part) => callSignature(part, types, seen))
+				.map((part) => componentPropsHint(part, types, seen))
 				.find(Boolean);
 		case "TSTypeReference":
-			return type.typeName.type === "Identifier"
-				? namedCallSignature(type.typeName.name, types, seen)
-				: undefined;
+			return referencePropsHint(type.typeName, type.typeArguments, types, seen);
 		default:
 			return undefined;
 	}
 }
 
-function namedCallSignature(name, types, seen) {
+function referencePropsHint(name, argumentsNode, types, seen) {
+	if (name.type === "Identifier" && types.has(name.name))
+		return namedPropsHint(name.name, types, seen);
+	if (COMPONENT_TYPE_NAMES.has(lastSegment(name)))
+		return { props: argumentsNode?.params[0] };
+	return undefined;
+}
+
+function namedPropsHint(name, types, seen) {
 	if (seen.has(name)) return undefined;
 	const inner = new Set(seen).add(name);
 	return types
 		.get(name)
-		?.map((declaration) => declarationCallSignature(declaration, types, inner))
+		?.map((declaration) => declarationPropsHint(declaration, types, inner))
 		.find(Boolean);
 }
 
-function declarationCallSignature(declaration, types, seen) {
+function declarationPropsHint(declaration, types, seen) {
 	if (declaration.type === "TSTypeAliasDeclaration")
-		return callSignature(declaration.typeAnnotation, types, seen);
+		return componentPropsHint(declaration.typeAnnotation, types, seen);
 	return (
-		declaration.body.body.find(
-			(member) => member.type === "TSCallSignatureDeclaration",
+		signaturePropsHint(
+			declaration.body.body.find(
+				(member) => member.type === "TSCallSignatureDeclaration",
+			),
 		) ??
 		declaration.extends
 			.map((heritage) =>
-				heritage.expression.type === "Identifier"
-					? namedCallSignature(heritage.expression.name, types, seen)
-					: undefined,
+				referencePropsHint(
+					heritage.expression,
+					heritage.typeArguments,
+					types,
+					seen,
+				),
 			)
 			.find(Boolean)
 	);
@@ -275,18 +293,6 @@ function componentOf(expression, reporter) {
 		default:
 			return undefined;
 	}
-}
-
-// Distinguish a callable without props from a type that is not callable.
-function componentPropsHint(annotation, types) {
-	if (
-		annotation?.type === "TSTypeReference" &&
-		COMPONENT_TYPE_NAMES.has(lastSegment(annotation.typeName))
-	)
-		return { props: annotation.typeArguments?.params[0] };
-	const signature = callSignature(annotation, types, new Set());
-	if (signature === undefined) return undefined;
-	return { props: annotationOf(signature.params[0]) };
 }
 
 function checkFunctionDeclaration(reporter, node) {

@@ -270,20 +270,30 @@ const cognitiveComplexity = {
 	},
 };
 
+function hasUnreportedTernaryAncestor(node) {
+	for (let parent = node.parent; parent; parent = parent.parent) {
+		if (parent.type !== "ConditionalExpression") continue;
+		// Direct branches are already covered by eslint/no-nested-ternary.
+		return parent.consequent !== node && parent.alternate !== node;
+	}
+	return false;
+}
+
 const noTernaryInTest = {
 	meta: {
 		type: "suggestion",
 		docs: {
-			description: "Disallow a ternary in the condition of another ternary.",
+			description:
+				"Disallow nested ternaries not covered by the built-in branch rule.",
 		},
 		schema: [],
 	},
 	create(context) {
 		return {
 			ConditionalExpression(node) {
-				if (node.test.type !== "ConditionalExpression") return;
+				if (!hasUnreportedTernaryAncestor(node)) return;
 				context.report({
-					node: node.test,
+					node,
 					message: "Do not nest ternary expressions.",
 				});
 			},
