@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Job-level, so a newer push to the same branch or pull request cancels only this job, main included: only
-    # the latest commit is checked and deployed, and a deploy already in flight is never cut off.
+    # the latest verification remains active. An in-flight deploy is never cut off.
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}
       cancel-in-progress: true
@@ -77,8 +77,8 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Deploys run one at a time and never cut one off mid-upload; a newer merge replaces a pending one, so the
-    # latest main deploys and stale commits never do.
+    # Deploys run one at a time. A newly verified deploy replaces the pending deploy;
+    # an in-flight deploy finishes.
     concurrency:
       group: deploy-production
       cancel-in-progress: false

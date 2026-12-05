@@ -21,13 +21,13 @@ vp run build
 `vp run build` caches the build: a repeat with unchanged sources replays
 `dist/` instead of rebuilding. `vp build` always rebuilds.
 
-`vp test` runs the tests. `vp install` sets up the hooks in `.vite-hooks/`:
-pre-commit formats and lint-fixes the staged files without type information
-(`VP_FAST_LINT=1`); pre-push runs `vp check` (format, type-aware lint, and the
-type check), React Doctor, and the tests the branch's changes can affect. A
-ready pull request runs `vp check` and the tests in CI; `main` adds React
-Doctor and the build. The site deploys to Cloudflare Workers (static
-assets, configured in `wrangler.jsonc`) from CI on every push to `main`.
+`vp test` runs tests. `vp install` enables `.vite-hooks/`: pre-commit fixes
+staged formatting and lint without type info (`VP_FAST_LINT=1`); pre-push
+checks formatting, lint and types, React Doctor, and affected tests. CI runs
+`vp check` and tests on ready PRs except docs-only; `main` adds React Doctor
+and the build. Successful main verification triggers deployment of static
+assets to Cloudflare Workers (`wrangler.jsonc`).
+Only the latest pending verified deploy is retained; active deploys finish.
 
 ## Benchmark Data
 
