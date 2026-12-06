@@ -1,15 +1,17 @@
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { aaPageSlugs, loadAaEvalPages } from "./aa-page.ts";
+import { loadAaEvalPages, loadAaPages } from "./aa-page.ts";
 import { TextFiles } from "./effects/files.ts";
 
-function fetchEvalPages(status: number) {
+type Loaded = ReturnType<typeof loadAaEvalPages>;
+
+function fetchPages(status: number, load: Loaded = loadAaEvalPages([])) {
 	const fetch = vi.fn<typeof globalThis.fetch>(
 		async () => new Response("<html></html>", { status }),
 	);
 	const pages = Effect.runPromise(
-		loadAaEvalPages([]).pipe(
+		load.pipe(
 			Effect.provide(Layer.mergeAll(TextFiles.layer, FetchHttpClient.layer)),
 			Effect.provideService(FetchHttpClient.Fetch, fetch),
 		),
@@ -19,18 +21,18 @@ function fetchEvalPages(status: number) {
 
 describe("eval page loader", () => {
 	it("returns each page's HTML on 200", async () => {
-		const pages = await fetchEvalPages(200).pages;
+		const pages = await fetchPages(200).pages;
 		expect(pages.length).toBeGreaterThan(0);
 		expect(pages.every((page) => page === "<html></html>")).toBe(true);
 	});
 	it("throws naming the URL on a non-200 status", async () => {
-		await expect(fetchEvalPages(404).pages).rejects.toThrow(
+		await expect(fetchPages(404).pages).rejects.toThrow(
 			/^https:\/\/artificialanalysis\.ai\/evaluations\/.+: HTTP 404$/,
 		);
 	});
 	it("throws on any other 2xx and on a redirect instead of following it", async () => {
-		await expect(fetchEvalPages(203).pages).rejects.toThrow("HTTP 203");
-		const { pages, fetch } = fetchEvalPages(301);
+		await expect(fetchPages(203).pages).rejects.toThrow("HTTP 203");
+		const { pages, fetch } = fetchPages(301);
 		await expect(pages).rejects.toThrow("HTTP 301");
 		expect(fetch).toHaveBeenCalledWith(
 			expect.any(URL),
@@ -39,16 +41,23 @@ describe("eval page loader", () => {
 	});
 });
 
-describe("model page slugs", () => {
-	it("reads each family from its own release's page, once", () => {
+describe("model page loader", () => {
+	it("reads each family from its own release's page, once", async () => {
 		// A catalog id can name another release (`step-5`) or redirect
 		// (`nvidia-nemotron-3-ultra-550b-a55b`); the family is the page.
+		const { pages, fetch } = fetchPages(
+			200,
+			loadAaPages(
+				["step-5-preview", "nemotron-3-ultra-550b-a55b", "step-5-preview"],
+				[],
+			),
+		);
+		await pages;
 		expect(
-			aaPageSlugs([
-				"step-5-preview",
-				"nemotron-3-ultra-550b-a55b",
-				"step-5-preview",
-			]),
-		).toEqual(["nemotron-3-ultra-550b-a55b", "step-5-preview"]);
+			fetch.mock.calls.map(([url]) => (url instanceof URL ? url.href : url)),
+		).toEqual([
+			"https://artificialanalysis.ai/models/nemotron-3-ultra-550b-a55b",
+			"https://artificialanalysis.ai/models/step-5-preview",
+		]);
 	});
 });

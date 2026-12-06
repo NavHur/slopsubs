@@ -4,21 +4,13 @@
 
 import { Clock, Data, Effect, Layer, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
-import { readAaModelPages } from "../src/domain/aa-model-pages.ts";
-import { aaSite } from "../src/domain/aa-site.ts";
-import { extract } from "../src/domain/bundle-literal.ts";
-import {
-	CatalogMismatch,
-	mergeCatalog,
-	slopaPoint,
-	SlopalyticsDataset,
-} from "../src/domain/catalog.ts";
-import { BenchmarkDataset, Frontier } from "../src/domain/model.ts";
-import { aaPageSlugs, loadAaPages } from "./aa-page.ts";
+import { importBenchmarks } from "../src/domain/benchmark-import.ts";
+import { BenchmarkDataset } from "../src/domain/model.ts";
+import { loadAaPages } from "./aa-page.ts";
 import { parseArgs } from "./benchmark-args.ts";
 import { readJsonFile, TextFiles } from "./effects/files.ts";
 import { getText } from "./effects/http.ts";
-import { PLAN_FAMILIES } from "./plan-families.ts";
+import { COVERED_FAMILIES } from "./plan-families.ts";
 
 const SITE = "https://slopalytics.com";
 const OUTPUT = new URL("../src/data/benchmarks.json", import.meta.url);
@@ -41,7 +33,7 @@ function loadBundle(path: string | undefined) {
 }
 
 function logCatalogNotes(
-	merged: Effect.Success<ReturnType<typeof mergeCatalog>>,
+	merged: Effect.Success<ReturnType<typeof importBenchmarks>>,
 ) {
 	if (merged.unlisted.length)
 		console.log(
@@ -60,46 +52,28 @@ const main = Effect.gen(function* () {
 	const files = yield* TextFiles;
 	const args = yield* parseArgs(process.argv.slice(2));
 	const bundle = yield* loadBundle(args.bundle);
-	const dataset = yield* Schema.decodeUnknownEffect(SlopalyticsDataset)(
-		yield* extract(bundle, /=\{fetchedAt:/),
-	);
-	// The frontier is the first family-keyed literal of tiers, whichever model leads it.
-	const frontier = yield* Schema.decodeUnknownEffect(Frontier)(
-		yield* extract(bundle, /=\{"[\w.-]+":\{tier:/),
-	);
-	const slopa = dataset.models.map(slopaPoint);
-	const coveredFamilies = new Set(
-		Object.values(PLAN_FAMILIES).flatMap((plan) => plan.families),
-	);
-	const pages = yield* loadAaPages(aaPageSlugs(coveredFamilies), args.html);
-	const aa = aaSite(yield* readAaModelPages(pages, slopa));
-	// The shipped scores: AA figures a reviewed refresh already accepted.
+	const pages = yield* loadAaPages(COVERED_FAMILIES, args.html);
 	const shipped = yield* readJsonFile(BenchmarkDataset, OUTPUT);
-	const merged = yield* mergeCatalog(aa.models, slopa, {
-		coveredFamilies,
-		siteCosts: aa.costs,
+	const merged = yield* importBenchmarks({
+		bundle,
+		modelPages: pages,
+		shipped: shipped.models,
+		coveredFamilies: COVERED_FAMILIES,
 		allowScoreDrift: args.allowScoreDrift,
-		acceptedPoints: shipped.models,
+		allowMissingCost: args.allowMissingCost,
 	});
-	if (merged.missingCost.length && !args.allowMissingCost)
-		return yield* new CatalogMismatch({
-			message:
-				`AA lists ${merged.missingCost.join(", ")} with no cost data from slopalytics or AA's site. ` +
-				"Update the bundle, or pass --allow-missing-cost to publish them as " +
-				'"No cost data".',
-		});
 	const output = {
 		fetchedAt: new Date(yield* Clock.currentTimeMillis).toISOString(),
 		source:
 			"Artificial Analysis website (scores, prices, releases, cost, tokens and time per task); Slopalytics (catalog, and figures AA's site lacks)",
-		frontier,
+		frontier: merged.frontier,
 		models: merged.models,
 	};
 	// Validate, but write `output`: the schema omits released, variant and open.
 	yield* Schema.decodeUnknownEffect(BenchmarkDataset)(output);
 	yield* files.write(OUTPUT, `${JSON.stringify(output, null, 2)}\n`);
 	console.log(
-		`Wrote ${merged.models.length} benchmark points, ${Object.keys(frontier).length} frontier families, from ${pages.length} AA model pages`,
+		`Wrote ${merged.models.length} benchmark points, ${Object.keys(merged.frontier).length} frontier families, from ${pages.length} AA model pages`,
 	);
 	logCatalogNotes(merged);
 });

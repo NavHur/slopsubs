@@ -365,3 +365,8 @@ export const PLAN_FAMILIES: Record<string, PlanEntry> = {
 	"x-subscription-super": { ...X, shortLabel: "X Super", cap: UNMEASURED },
 	"x-subscription-ultra": { ...X, shortLabel: "X Ultra", cap: UNMEASURED },
 };
+
+/** Every family some plan covers: the families the importers must find. */
+export const COVERED_FAMILIES: ReadonlySet<string> = new Set(
+	Object.values(PLAN_FAMILIES).flatMap((plan) => plan.families),
+);
