@@ -84,11 +84,16 @@ describe("pagePlot on a link with no query string", () => {
 
 	it("draws each plotted line's timed points on the trade-off chart", () => {
 		const timed = drawnOf(plot.charts.tradeoffs);
-		const ids = new Set(linesOf(plot).map((s) => s.id));
-		expect(timed.length).toBeGreaterThan(0);
-		expect(timed.filter((s) => !ids.has(s.id))).toEqual([]);
-		const times = linePoints(timed).map((p) => p.benchmark.secondsPerTask);
-		expect(times.filter((t) => t === null)).toEqual([]);
+		const expected = linesOf(plot)
+			.map((s) => ({
+				...s,
+				points: s.points
+					.filter((p) => p.benchmark.secondsPerTask !== null)
+					.map((p) => ({ ...p, secondsPerTask: p.benchmark.secondsPerTask })),
+			}))
+			.filter((s) => s.points.length > 0);
+		expect(expected.length).toBeGreaterThan(0);
+		expect(timed).toEqual(expected);
 	});
 });
 

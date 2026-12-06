@@ -24,7 +24,14 @@ function timedLines({ charts: { tradeoffs } }: PagePlot) {
 }
 
 /** The plot's points that have a time per task, line by line. */
-const timedOf = (plot: PagePlot) => linePoints(timedLines(plot));
+function timedOf({ charts }: PagePlot): TimedPoint[] {
+	const cost = charts["cost-vs-score"];
+	if (cost.kind === "empty") throw new Error(cost.reason);
+	return linePoints(cost.drawn).flatMap((p) => {
+		const secondsPerTask = p.benchmark.secondsPerTask;
+		return secondsPerTask === null ? [] : [{ ...p, secondsPerTask }];
+	});
+}
 
 /** The section as the page renders it for a plot. */
 function markupOf(

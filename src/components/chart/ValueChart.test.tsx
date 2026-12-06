@@ -223,6 +223,7 @@ function mountChart(points: ValuePoint[]) {
 	const view = render(chartOf(points));
 	return {
 		html: () => view.container.innerHTML,
+		root: () => view.container.firstElementChild,
 		replot: (shown: ValuePoint[]) => view.rerender(chartOf(shown)),
 	};
 }
@@ -274,6 +275,31 @@ describe("ValueChart, singling out", () => {
 		chart.replot([point, other]);
 		chart.replot(points);
 		expect(tagOpacities(chart.html(), points)).toEqual([1, 1, 1]);
+	});
+
+	it("clears focus while empty and restores interactive points on replot", () => {
+		size.width = 960;
+		const chart = mountChart(points);
+		const root = chart.root();
+		fireEvent.click(tag(third));
+		expect(tag(third).getAttribute("aria-pressed")).toBe("true");
+		fireEvent.click(pointButton(point));
+		expect(screen.getByRole("button", { name: "Close details" })).toBeTruthy();
+
+		chart.replot([]);
+		expect(screen.getByText(EMPTY_REASON)).toBeTruthy();
+		expect(screen.queryAllByRole("button")).toEqual([]);
+		expect(chart.root()).toBe(root);
+		expect(root?.hasAttribute("data-chart-width")).toBe(false);
+
+		chart.replot(points);
+		expect(chart.root()).toBe(root);
+		expect(screen.queryByText(EMPTY_REASON)).toBeNull();
+		expect(tag(third).getAttribute("aria-pressed")).toBe("false");
+		expect(pointOpacities(chart.html(), points)).toEqual([1, 1, 1]);
+		expect(screen.queryByRole("button", { name: "Close details" })).toBeNull();
+		fireEvent.click(pointButton(other));
+		expect(screen.getByRole("button", { name: "Close details" })).toBeTruthy();
 	});
 });
 

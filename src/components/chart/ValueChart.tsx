@@ -104,28 +104,32 @@ export function ValueChart({
 	const { ref, element, size } = useChartRef();
 	const layout = chartLayout(size, { labels: showLabels });
 
-	if (plot.kind === "empty") {
-		return (
-			<div
-				ref={ref}
-				className="grid place-items-center text-sm text-muted lg:min-h-0 lg:flex-1"
-				style={{ height: layout.height }}
-			>
-				{plot.reason}
-			</div>
-		);
-	}
+	const empty = plot.kind === "empty";
 	return (
-		<ValuePlot
-			series={plot.drawn}
-			chartRef={ref}
-			element={element}
-			size={size}
-			layout={layout}
-			scale={scale}
-			showPareto={showPareto}
-			benchmark={benchmark}
-		/>
+		<div
+			ref={ref}
+			className={
+				empty
+					? "grid place-items-center text-sm text-muted lg:min-h-0 lg:flex-1"
+					: "relative lg:min-h-0 lg:flex-1"
+			}
+			style={empty ? { height: layout.height } : undefined}
+			data-chart-width={empty ? undefined : size.width}
+		>
+			{empty ? (
+				plot.reason
+			) : (
+				<ValuePlot
+					series={plot.drawn}
+					element={element}
+					width={size.width}
+					layout={layout}
+					scale={scale}
+					showPareto={showPareto}
+					benchmark={benchmark}
+				/>
+			)}
+		</div>
 	);
 }
 
@@ -134,25 +138,21 @@ type ChartRef = ReturnType<typeof useChartRef>;
 /** The plot itself, once there is a line to draw. */
 function ValuePlot({
 	series,
-	chartRef: ref,
 	element,
-	size,
+	width,
 	layout,
 	scale,
 	showPareto,
 	benchmark,
 }: {
 	series: NonEmptyReadonlyArray<Series>;
-	/** ValueChart's measuring ref, its element and size: see useChartRef. */
-	chartRef: ChartRef["ref"];
 	element: ChartRef["element"];
-	size: ChartRef["size"];
+	width: number;
 	layout: ChartLayout;
 	scale: AxisScale;
 	showPareto: boolean;
 	benchmark: BenchmarkView;
 }) {
-	const { width } = size;
 	const points = useMemo(() => linePoints(series), [series]);
 	const models = useMemo(() => groupByModel(series), [series]);
 	const frontier = useFrontier(points, showPareto);
@@ -171,11 +171,7 @@ function ValuePlot({
 	const tooltipAnchor = crosshairs.at(-1)?.readouts.at;
 
 	return (
-		<div
-			ref={ref}
-			data-chart-width={width}
-			className="relative lg:min-h-0 lg:flex-1"
-		>
+		<>
 			<svg
 				width={width}
 				height={height}
@@ -234,6 +230,6 @@ function ValuePlot({
 				/>
 			)}
 			{layout.compact && <ModelLegend models={models} focus={focus} />}
-		</div>
+		</>
 	);
 }
