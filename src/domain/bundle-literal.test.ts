@@ -1,6 +1,6 @@
 import { Effect, Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
-import { extract } from "./bundle-literal.ts";
+import { extract } from "./bundle-literal";
 
 const read = (source: string, anchor: RegExp) =>
 	Effect.runSync(extract(source, anchor));

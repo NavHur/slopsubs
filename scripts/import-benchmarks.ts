@@ -6,6 +6,7 @@ import { Clock, Data, Effect, Layer, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { readAaModelPages } from "../src/domain/aa-model-pages.ts";
 import { aaSite } from "../src/domain/aa-site.ts";
+import { extract } from "../src/domain/bundle-literal.ts";
 import {
 	CatalogMismatch,
 	mergeCatalog,
@@ -15,7 +16,6 @@ import {
 import { BenchmarkDataset, Frontier } from "../src/domain/model.ts";
 import { aaPageSlugs, loadAaPages } from "./aa-page.ts";
 import { parseArgs } from "./benchmark-args.ts";
-import { extract } from "./bundle-literal.ts";
 import { readJsonFile, TextFiles } from "./effects/files.ts";
 import { getText } from "./effects/http.ts";
 import { PLAN_FAMILIES } from "./plan-families.ts";
