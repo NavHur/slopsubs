@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import type { ModelGroup } from "#/lib/series";
 import { useChartFocus } from "./chartFocus";
 import { ModelTag } from "./ChartParts";
-import type { ModelGroup } from "./series";
 
 afterEach(cleanup);
 

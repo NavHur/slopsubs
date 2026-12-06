@@ -1,7 +1,7 @@
 import type { FamilyId } from "#/domain/model";
 import type { ValuePoint } from "#/domain/value";
+import type { Series } from "#/lib/series";
 import { type FocusState, pointKey } from "./focusState";
-import type { Series } from "./series";
 
 /**
  * How far a faded line or point draws on each chart. The 3D chart fades

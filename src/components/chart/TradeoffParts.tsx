@@ -2,10 +2,10 @@ import type { FamilyId } from "#/domain/model";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { familyColor, familyName } from "#/lib/families";
 import { formatDuration, formatUsd } from "#/lib/format";
+import { API_DASH } from "#/lib/series";
 import type { ChartFocus } from "./chartFocus";
 import { markerPath } from "./geometry";
 import type { AxisId } from "./plotSpace";
-import { API_DASH } from "./series";
 import type { EffortStep, ScenePoint, TradeoffScene } from "./tradeoffScene";
 
 /** How an axis's title stands off the axis's end (px). */

@@ -1,10 +1,3 @@
-import {
-	buildSeries,
-	type PricingId,
-	type PricingStyle,
-	pricingStyles,
-	type Series,
-} from "#/components/chart/series";
 import { leaderboards, plans, samples } from "#/data";
 import type { FamilyId, PlanId } from "#/domain/model";
 import {
@@ -16,6 +9,13 @@ import {
 import { isTimed } from "#/domain/tradeoffs";
 import { valueLines } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "./benchmarks";
+import {
+	buildSeries,
+	type PricingId,
+	type PricingStyle,
+	pricingStyles,
+	type Series,
+} from "./series";
 import {
 	type ChartSectionId,
 	type ChartView,

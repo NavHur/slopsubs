@@ -1,12 +1,12 @@
 import { cn } from "cn";
 import { PricingKey } from "#/components/chart/PricingKey";
 import type { Angles } from "#/components/chart/projection";
-import type { PricingStyle, Series } from "#/components/chart/series";
 import { TradeoffChart } from "#/components/chart/TradeoffChart";
 import { type TimedPoint, tradeoffFrontier } from "#/domain/tradeoffs";
 import { linePoints } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import type { downloadChartPng } from "#/lib/exportPng";
+import type { PricingStyle, Series } from "#/lib/series";
 
 /** The lines' timed options to draw, and every pricing on the page, which
  * the key lists. */

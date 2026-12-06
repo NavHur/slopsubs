@@ -4,6 +4,12 @@ import { linePoints, type ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { paretoFrontier, spreadLabels } from "#/lib/chart";
 import { familyColor } from "#/lib/families";
+import {
+	groupByModel,
+	type ModelGroup,
+	modelEnd,
+	type Series,
+} from "#/lib/series";
 import { useChartFocus } from "./chartFocus";
 import type { RestingEmphasis } from "./chartFocus";
 import {
@@ -24,7 +30,6 @@ import {
 	xTicks,
 } from "./geometry";
 import { PointTooltip } from "./PointTooltip";
-import { groupByModel, type ModelGroup, modelEnd, type Series } from "./series";
 import { useChartRef } from "./useChartRef";
 
 /**

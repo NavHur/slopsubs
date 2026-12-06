@@ -4,6 +4,7 @@ import type { BenchmarkView } from "#/lib/benchmarks";
 import type { LineLabel } from "#/lib/chart";
 import { familyLabId } from "#/lib/families";
 import { formatUsd } from "#/lib/format";
+import { API_DASH, type ModelGroup, modelEnd, type Series } from "#/lib/series";
 import { ProviderLogo } from "../ProviderLogo";
 import type { ChartFocus } from "./chartFocus";
 import { ColorDot } from "./ColorDot";
@@ -22,7 +23,6 @@ import {
 	Y_TICK_LABEL_GAP_PX,
 	yTickLabelBox,
 } from "./geometry";
-import { API_DASH, type ModelGroup, modelEnd, type Series } from "./series";
 
 export function Axes({
 	x,

@@ -7,10 +7,10 @@ import { leaderboards } from "#/data";
 import type { ValueLine, ValuePoint } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
+import { buildSeries } from "#/lib/series";
 import { useChartFocus } from "./chartFocus";
 import { SeriesLine } from "./ChartParts";
 import { markerPath } from "./geometry";
-import { buildSeries } from "./series";
 import { ValueChart } from "./ValueChart";
 
 const size = vi.hoisted(() => ({ width: 960, height: 620 }));

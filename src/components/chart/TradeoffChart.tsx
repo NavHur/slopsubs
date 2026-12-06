@@ -3,11 +3,11 @@ import { useMemo } from "react";
 import type { TimedPoint } from "#/domain/tradeoffs";
 import { linePoints } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
+import { groupByModel, type Series } from "#/lib/series";
 import { useChartFocus } from "./chartFocus";
 import { ModelLegend } from "./ChartParts";
 import { PointTooltip } from "./PointTooltip";
 import type { Angles } from "./projection";
-import { groupByModel, type Series } from "./series";
 import { TradeoffModelColumn } from "./TradeoffModelColumn";
 import { EffortLines, SceneFrame, TradeoffPoint } from "./TradeoffParts";
 import {

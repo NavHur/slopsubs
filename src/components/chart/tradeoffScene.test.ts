@@ -2,8 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 import type { PlanId } from "#/domain/model";
 import type { TimedPoint } from "#/domain/tradeoffs";
 import type { ValuePoint } from "#/domain/value";
+import type { PricingStyle, Series } from "#/lib/series";
 import { VIEW_PRESETS } from "./projection";
-import type { PricingStyle, Series } from "./series";
 import { timedSeries, tradeoffScene, tradeoffViewport } from "./tradeoffScene";
 
 function point(

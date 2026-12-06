@@ -16,6 +16,7 @@ import {
 	familyName,
 } from "#/lib/families";
 import { formatMultiple } from "#/lib/format";
+import type { PricingId, PricingStyle } from "#/lib/series";
 import { isTextEntryTarget } from "#/lib/textEntry";
 import {
 	allSelected,
@@ -28,7 +29,6 @@ import {
 	toggledGroup,
 } from "#/lib/view";
 import { PricingSwatch, SwatchSpace } from "./chart/PricingKey";
-import type { PricingId, PricingStyle } from "./chart/series";
 import { ProviderLogo } from "./ProviderLogo";
 import { Chip } from "./Segmented";
 import { UnverifiedPrice } from "./UnverifiedPrice";
