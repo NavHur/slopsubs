@@ -61,6 +61,9 @@ const CLAUDE = aaModel(
 
 const NO_SITE_COSTS = new Map<string, TaskCost>();
 
+/** No shipped dataset: every score gap is checked afresh. */
+const NONE_ACCEPTED: SlopaPoint[] = [];
+
 const SITE_COST: TaskCost = {
 	costPerTaskUsd: 0.58331,
 	tokensPerTask: 134205,
@@ -128,6 +131,7 @@ describe("mergeCatalog", () => {
 		const merged = mergeCatalog([CLAUDE], [point()], {
 			coveredFamilies: covered,
 			siteCosts: NO_SITE_COSTS,
+			acceptedPoints: NONE_ACCEPTED,
 		});
 		expect(merged.models[0]).toMatchObject({
 			score: 58.4,
@@ -164,6 +168,7 @@ describe("mergeCatalog", () => {
 			{
 				coveredFamilies: new Set(["gemini-4-argon"]),
 				siteCosts: NO_SITE_COSTS,
+				acceptedPoints: NONE_ACCEPTED,
 			},
 		);
 		expect(merged.models[0].inputPricePerMTokUsd).toBe(4);
@@ -180,7 +185,11 @@ describe("mergeCatalog", () => {
 				}),
 			],
 			[point()],
-			{ coveredFamilies: covered, siteCosts: NO_SITE_COSTS },
+			{
+				coveredFamilies: covered,
+				siteCosts: NO_SITE_COSTS,
+				acceptedPoints: NONE_ACCEPTED,
+			},
 		);
 		expect(merged.warnings).toEqual([]);
 	});
@@ -190,6 +199,7 @@ describe("mergeCatalog", () => {
 			mergeCatalog([CLAUDE], [point({ score: 59.2 })], {
 				coveredFamilies: covered,
 				siteCosts: NO_SITE_COSTS,
+				acceptedPoints: NONE_ACCEPTED,
 			}),
 		).toThrow(/AA index 58.4, slopalytics 59.2/);
 	});
@@ -198,6 +208,7 @@ describe("mergeCatalog", () => {
 		const merged = mergeCatalog([CLAUDE], [point({ score: 59.2 })], {
 			coveredFamilies: covered,
 			siteCosts: NO_SITE_COSTS,
+			acceptedPoints: NONE_ACCEPTED,
 			allowScoreDrift: true,
 		});
 		expect(merged.models[0].score).toBe(58.4);
@@ -211,6 +222,7 @@ describe("mergeCatalog", () => {
 			mergeCatalog([CLAUDE], [point({ score: 60.5 })], {
 				coveredFamilies: covered,
 				siteCosts: NO_SITE_COSTS,
+				acceptedPoints: NONE_ACCEPTED,
 				allowScoreDrift: true,
 			}),
 		).toThrow(/AA index 58.4, slopalytics 60.5/);
@@ -293,6 +305,7 @@ describe("mergeCatalog", () => {
 		const merged = mergeCatalog([CLAUDE], [point({ score: 60.5 })], {
 			coveredFamilies: new Set(),
 			siteCosts: NO_SITE_COSTS,
+			acceptedPoints: NONE_ACCEPTED,
 		});
 		expect(merged.models[0].score).toBe(58.4);
 		expect(merged.warnings).toEqual([
@@ -305,6 +318,7 @@ describe("mergeCatalog", () => {
 		const merged = mergeCatalog([CLAUDE], [point(), uncovered], {
 			coveredFamilies: covered,
 			siteCosts: NO_SITE_COSTS,
+			acceptedPoints: NONE_ACCEPTED,
 		});
 		expect(merged.models.map((model) => model.id)).toEqual(["claude-opus-5-5"]);
 		expect(merged.unlisted).toEqual(["a-x-k2"]);
@@ -315,6 +329,7 @@ describe("mergeCatalog", () => {
 			mergeCatalog([], [point()], {
 				coveredFamilies: covered,
 				siteCosts: NO_SITE_COSTS,
+				acceptedPoints: NONE_ACCEPTED,
 			}),
 		).toThrow(/AA has no model for claude-opus-5-5/);
 	});
@@ -323,6 +338,7 @@ describe("mergeCatalog", () => {
 		const merged = mergeCatalog(DEEPSEEK_AA, DEEPSEEK_SLOPA, {
 			coveredFamilies: covered,
 			siteCosts: NO_SITE_COSTS,
+			acceptedPoints: NONE_ACCEPTED,
 		});
 		const added = merged.models.at(-1);
 		expect(added).toMatchObject({
@@ -348,6 +364,7 @@ describe("mergeCatalog", () => {
 		const merged = mergeCatalog([CLAUDE], [uncosted], {
 			coveredFamilies: covered,
 			siteCosts: new Map([["claude-opus-5-5", SITE_COST]]),
+			acceptedPoints: NONE_ACCEPTED,
 		});
 		expect(merged.models[0]).toMatchObject(SITE_COST);
 	});
@@ -363,6 +380,7 @@ describe("mergeCatalog", () => {
 			siteCosts: new Map([
 				["claude-opus-5-5", { ...SITE_COST, tokensPerTask: null }],
 			]),
+			acceptedPoints: NONE_ACCEPTED,
 		});
 		expect(merged.models[0]).toMatchObject({
 			costPerTaskUsd: SITE_COST.costPerTaskUsd,
@@ -375,6 +393,7 @@ describe("mergeCatalog", () => {
 		const merged = mergeCatalog([CLAUDE], [point()], {
 			coveredFamilies: covered,
 			siteCosts: new Map([["claude-opus-5-5", SITE_COST]]),
+			acceptedPoints: NONE_ACCEPTED,
 		});
 		expect(merged.models[0]).toMatchObject(SITE_COST);
 	});
@@ -385,6 +404,7 @@ describe("mergeCatalog", () => {
 			siteCosts: new Map([
 				["claude-opus-5-5", { ...SITE_COST, secondsPerTask: null }],
 			]),
+			acceptedPoints: NONE_ACCEPTED,
 		});
 		expect(merged.models[0]).toMatchObject({
 			costPerTaskUsd: SITE_COST.costPerTaskUsd,
@@ -399,6 +419,7 @@ describe("mergeCatalog", () => {
 			siteCosts: new Map([
 				["deepseek-v4-1-flash-1017-non-reasoning", SITE_COST],
 			]),
+			acceptedPoints: NONE_ACCEPTED,
 		});
 		expect(merged.models.at(-1)).toMatchObject(SITE_COST);
 		expect(merged.missingCost).toEqual([]);
@@ -414,7 +435,11 @@ describe("mergeCatalog", () => {
 				}),
 			],
 			[point()],
-			{ coveredFamilies: covered, siteCosts: NO_SITE_COSTS },
+			{
+				coveredFamilies: covered,
+				siteCosts: NO_SITE_COSTS,
+				acceptedPoints: NONE_ACCEPTED,
+			},
 		);
 		expect(merged.models).toHaveLength(1);
 		expect(merged.skipped).toEqual(["gemini-4-carbon"]);
@@ -432,6 +457,7 @@ describe("mergeCatalog", () => {
 				{
 					coveredFamilies: covered,
 					siteCosts: NO_SITE_COSTS,
+					acceptedPoints: NONE_ACCEPTED,
 				},
 			),
 		).toThrow(/No effort label for claude-opus-5-5-turbo's turbo/);
@@ -472,6 +498,7 @@ describe("mergeCatalog", () => {
 			{
 				coveredFamilies: new Set(["mistral-large-4"]),
 				siteCosts: NO_SITE_COSTS,
+				acceptedPoints: NONE_ACCEPTED,
 			},
 		);
 		const byId = new Map(merged.models.map((m) => [m.id, m]));
@@ -599,6 +626,7 @@ describe("mergeCatalog across releases sharing a slug", () => {
 				{
 					coveredFamilies: new Set(["step-5-preview"]),
 					siteCosts,
+					acceptedPoints: NONE_ACCEPTED,
 				},
 			),
 		).toThrow(
@@ -611,6 +639,7 @@ describe("mergeCatalog across releases sharing a slug", () => {
 			mergeCatalog([PREVIEW, { ...PREVIEW, slug: "step-5-preview-2" }], [], {
 				coveredFamilies: new Set(),
 				siteCosts,
+				acceptedPoints: NONE_ACCEPTED,
 			}),
 		).toThrow(
 			/both step-5-preview and step-5-preview-2 as step-5-preview@default/,
@@ -622,6 +651,7 @@ describe("mergeCatalog across releases sharing a slug", () => {
 			mergeCatalog([STEP_5], [previewPoint], {
 				coveredFamilies: new Set(["step-5-preview"]),
 				siteCosts,
+				acceptedPoints: NONE_ACCEPTED,
 			}),
 		).toThrow(/AA has no model for step-5 .*nothing at step-5-preview@default/);
 	});
@@ -635,7 +665,11 @@ describe("mergeCatalog across releases sharing a slug", () => {
 		const merged = mergeCatalog(
 			[aaModel(CLAUDE.slug, CLAUDE.name, claude), STEP_5, PREVIEW],
 			[point(claude)],
-			{ coveredFamilies: new Set(["step-5", "claude-opus-5-5"]), siteCosts },
+			{
+				coveredFamilies: new Set(["step-5", "claude-opus-5-5"]),
+				siteCosts,
+				acceptedPoints: NONE_ACCEPTED,
+			},
 		);
 		expect(merged.models.slice(1)).toEqual([
 			expect.objectContaining({
@@ -655,6 +689,7 @@ describe("mergeCatalog across releases sharing a slug", () => {
 			mergeCatalog([PREVIEW, twin], [previewPoint], {
 				coveredFamilies: new Set(["step-5-preview"]),
 				siteCosts,
+				acceptedPoints: NONE_ACCEPTED,
 			}),
 		).toThrow(
 			/both step-5-preview and step-5-preview-2 as step-5-preview@default/,
