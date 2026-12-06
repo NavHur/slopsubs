@@ -1,19 +1,17 @@
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import {
-	pickModel as pickModelEffect,
 	readModels as readModelsEffect,
 	resolveRows as resolveRowsEffect,
 } from "./aa-evals";
 import { AaImportError } from "./aa-import-error";
+import { readAaModelPages } from "./aa-model-pages";
 import { pageOf, scoredRecord, type Fixture } from "./aa-test-pages";
 import { flightFromHtml as flightFromHtmlEffect } from "./flight";
 import type { BenchmarkPoint } from "./model";
 
 const flightFromHtml = (...args: Parameters<typeof flightFromHtmlEffect>) =>
 	Effect.runSync(flightFromHtmlEffect(...args));
-const pickModel = (...args: Parameters<typeof pickModelEffect>) =>
-	Effect.runSync(pickModelEffect(...args));
 const readModels = (...args: Parameters<typeof readModelsEffect>) =>
 	Effect.runSync(readModelsEffect(...args));
 const resolveRows = (...args: Parameters<typeof resolveRowsEffect>) =>
@@ -21,18 +19,23 @@ const resolveRows = (...args: Parameters<typeof resolveRowsEffect>) =>
 
 const rowsOf = (...pages: Fixture[][]) =>
 	readModels(
-		pages.map((records) => flightFromHtml(pageOf(records.map(scoredRecord)))),
+		Effect.runSync(
+			readAaModelPages(
+				pages.map((records) => pageOf(records.map(scoredRecord))),
+				[],
+			),
+		),
 	).flatMap((model) => model.rows);
 
 describe("readModels", () => {
-	it("keeps an effortless model's effort null instead of the previous model's", () => {
+	it("files an effortless reasoning model under default, not the previous model's effort", () => {
 		const rows = rowsOf([
 			{ release: "alpha", effort: "high", score: 0.5 },
 			{ release: "beta", score: 0.4 },
 		]);
 		expect(rows.map((r) => [r.family, r.effort])).toEqual([
 			["alpha", "high"],
-			["beta", null],
+			["beta", "default"],
 		]);
 	});
 
@@ -74,7 +77,7 @@ function catalogModel(family: string, effort: string): BenchmarkPoint {
 	return { family, effort } as BenchmarkPoint;
 }
 
-const row = (family: string, effort: string | null) => ({
+const row = (family: string, effort: string) => ({
 	family,
 	effort,
 	eval: "omniscience" as const,
@@ -82,36 +85,6 @@ const row = (family: string, effort: string | null) => ({
 	costPerTaskUsd: null,
 	tokensPerTask: null,
 	secondsPerTask: null,
-});
-
-describe("pickModel", () => {
-	it("files an effortless row under the family's only model", () => {
-		const only = catalogModel("beta", "default");
-		expect(pickModel([only], null, "beta")).toBe(only);
-	});
-
-	it("skips a named effort a multi-variant family lacks", () => {
-		const models = [catalogModel("beta", "low"), catalogModel("beta", "high")];
-		expect(pickModel(models, "max", "beta")).toBeNull();
-	});
-
-	it("skips a reasoning model whose family has only a non-reasoning model", () => {
-		expect(pickModel([catalogModel("beta", "none")], null, "beta")).toBeNull();
-	});
-
-	it("throws for a null effort against a none and one reasoning variant", () => {
-		const models = [catalogModel("beta", "none"), catalogModel("beta", "high")];
-		expect(() => pickModel(models, null, "beta")).toThrow(
-			/Ambiguous null effort for beta/,
-		);
-	});
-
-	it("throws when a null effort fits several models and no fallback", () => {
-		const models = [catalogModel("beta", "low"), catalogModel("beta", "high")];
-		expect(() => pickModel(models, null, "beta")).toThrow(
-			/Ambiguous null effort for beta/,
-		);
-	});
 });
 
 describe("resolveRows", () => {
@@ -163,16 +136,26 @@ describe("resolveRows", () => {
 		]);
 	});
 
-	it("logs an effortless reasoning model skipped for a sole none family", () => {
+	it("logs a reasoning model skipped for a sole none family", () => {
 		const onlyNone = new Map([["beta", [catalogModel("beta", "none")]]]);
-		const { rows, skips } = resolveRows([row("beta", null)], onlyNone);
+		const { rows, skips } = resolveRows([row("beta", "default")], onlyNone);
 		expect(rows).toEqual([]);
-		expect([...skips.efforts]).toEqual(["beta (reasoning)"]);
+		expect([...skips.efforts]).toEqual(["beta (default)"]);
+	});
+
+	it("skips a named effort a multi-variant family lacks", () => {
+		const models = [catalogModel("beta", "low"), catalogModel("beta", "high")];
+		const { rows, skips } = resolveRows(
+			[row("beta", "max"), row("beta", "low")],
+			new Map([["beta", models]]),
+		);
+		expect(rows.map((r) => r.effort)).toEqual(["low"]);
+		expect([...skips.efforts]).toEqual(["beta (max)"]);
 	});
 
 	it("throws on two rows for one family, effort and eval", () => {
 		expect(() =>
-			resolveRows([row("beta", null), row("beta", "default")], byFamily),
+			resolveRows([row("beta", "default"), row("beta", "default")], byFamily),
 		).toThrow(/Two rows for beta@default@omniscience/);
 	});
 });

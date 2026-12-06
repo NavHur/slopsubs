@@ -17,6 +17,7 @@ import {
 	type Skips,
 } from "./aa-evals";
 import { AaImportError } from "./aa-import-error";
+import { readAaModelPages } from "./aa-model-pages";
 import { flightFromHtml } from "./flight";
 import type { BenchmarkPoint } from "./model";
 import { roundedOrNull } from "./rounding";
@@ -130,8 +131,9 @@ export const importAaEvals = Effect.fnUntraced(function* (input: ImportInput) {
 	const tokens = yield* tokensByRecord(
 		yield* Effect.forEach(input.evalPages, flightFromHtml),
 	);
+	const catalog = [...input.byFamily.values()].flat();
 	const models = yield* readModels(
-		yield* Effect.forEach(input.modelPages, flightFromHtml),
+		yield* readAaModelPages(input.modelPages, catalog),
 	);
 	for (const model of models) {
 		const counted = tokens.get(model.id);

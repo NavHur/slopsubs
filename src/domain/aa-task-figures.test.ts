@@ -330,6 +330,6 @@ describe("importAaEvals guards", () => {
 
 describe("importAaEvals empty pages", () => {
 	it("stops when the model pages carry no records", () => {
-		expect(() => run({ models: [] })).toThrow(/No eval rows extracted/);
+		expect(() => run({ models: [] })).toThrow(/No model records in the page/);
 	});
 });
