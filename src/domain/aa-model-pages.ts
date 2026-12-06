@@ -78,6 +78,21 @@ const pageRecords = Effect.fnUntraced(function* (html: string) {
 	return yield* Effect.forEach(records, (record) => decodeAaRecord(record));
 });
 
+/** Compare weighted cost entries without regard to their order. */
+function recordReading(record: AaRecord): string {
+	const cost = record.intelligenceIndexCostPerTask;
+	if (!cost) return JSON.stringify(record);
+	return JSON.stringify({
+		...record,
+		intelligenceIndexCostPerTask: {
+			...cost,
+			evaluations: cost.evaluations
+				.map((entry) => JSON.stringify(entry))
+				.sort(),
+		},
+	});
+}
+
 /** Each model once, in page order. A model several pages embed must read the
  * same on all of them. */
 const joinPages = Effect.fnUntraced(function* (
@@ -86,7 +101,7 @@ const joinPages = Effect.fnUntraced(function* (
 	const seen = new Map<string, string>();
 	const joined: AaRecord[] = [];
 	for (const record of pages.flat()) {
-		if (yield* firstReading(seen, record.slug, JSON.stringify(record)))
+		if (yield* firstReading(seen, record.slug, recordReading(record)))
 			joined.push(record);
 	}
 	return joined;
@@ -95,7 +110,7 @@ const joinPages = Effect.fnUntraced(function* (
 /** The effort that marks a model that does not reason. */
 const NO_REASONING = "none";
 
-/** The catalog's effort for a reasoning model AA names no effort for. */
+/** Fallback when an unnamed reasoning record cannot fill a sole reasoning place. */
 const DEFAULT_EFFORT = "default";
 
 /** Each family's reasoning efforts in the catalog. */

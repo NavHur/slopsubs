@@ -64,7 +64,17 @@ function run({
 
 describe("importBenchmarks", () => {
 	it("writes slopalytics' point with AA's slug, score, prices, release and cost", () => {
-		const { models, frontier } = run();
+		const { models, frontier, warnings } = run({
+			points: [
+				wirePoint({
+					id: "sonnet-slopa",
+					released: "2026-10-24",
+					intelligence: 30.02,
+					inputPrice: 4,
+					outputPrice: 16,
+				}),
+			],
+		});
 		expect(models).toEqual([
 			expect.objectContaining({
 				id: FAMILY,
@@ -80,6 +90,10 @@ describe("importBenchmarks", () => {
 		expect(frontier).toEqual({
 			[FAMILY]: { tier: "Large", color: "#d97757" },
 		});
+		expect(warnings).toEqual([
+			`${FAMILY} (slopalytics sonnet-slopa): input $4/MTok on slopalytics, $3 on AA; using AA`,
+			`${FAMILY} (slopalytics sonnet-slopa): output $16/MTok on slopalytics, $15 on AA; using AA`,
+		]);
 	});
 
 	it("keeps an AA score the shipped dataset accepted while slopalytics lags", () => {

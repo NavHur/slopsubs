@@ -20,8 +20,8 @@ type BenchmarkImportInput = {
 	bundle: string;
 	/** The HTML of AA's model pages. */
 	modelPages: readonly string[];
-	/** The points benchmarks.json ships now. Their AA scores passed a reviewed
-	 * refresh, so a slopalytics score that lags them does not stop the import. */
+	/** Shipped points: when AA matches their accepted scores, slopalytics may
+	 * lag within the permitted score drift bound. */
 	shipped: readonly Pick<SlopaPoint, "family" | "effort" | "score">[];
 	/** Families a plan covers: their points must be on AA's pages. */
 	coveredFamilies: ReadonlySet<string>;

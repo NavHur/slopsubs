@@ -4,7 +4,12 @@ import {
 	type CatalogPlace,
 	readAaModelPages as readAaModelPagesEffect,
 } from "./aa-model-pages";
-import { pageOf, scoredRecord, type Fixture } from "./aa-test-pages";
+import {
+	modelRecord,
+	pageOf,
+	scoredRecord,
+	type Fixture,
+} from "./aa-test-pages";
 
 const readAaModelPages = (...args: Parameters<typeof readAaModelPagesEffect>) =>
 	Effect.runSync(readAaModelPagesEffect(...args));
@@ -93,6 +98,66 @@ describe("readAaModelPages pages", () => {
 				page({ release: "alpha", score: 0.6 }),
 			]),
 		).toThrow(/disagree on alpha/);
+	});
+
+	it("reads identical model records on the same page once", () => {
+		const alpha = scoredRecord({ release: "alpha", score: 1 }, 0);
+		expect(placesOf([pageOf([alpha, alpha])])).toEqual([
+			"alpha → alpha@default",
+		]);
+	});
+
+	it("stops when records on the same page read one model differently", () => {
+		const alpha = scoredRecord({ release: "alpha", score: 1 }, 0);
+		expect(() =>
+			placesOf([pageOf([alpha, { ...alpha, omniscience: 0.5 }])]),
+		).toThrow(/disagree on alpha/);
+	});
+
+	it("reads a model once regardless of weighted cost entry order", () => {
+		const record = modelRecord();
+		const cost = record.intelligenceIndexCostPerTask;
+		const evaluations = [
+			...cost.evaluations,
+			{ slug: "omniscience", weightedCostPerTask: 2 },
+			...cost.evaluations,
+		];
+		const first = {
+			...record,
+			intelligenceIndexCostPerTask: { ...cost, evaluations },
+		};
+		const reordered = {
+			...record,
+			intelligenceIndexCostPerTask: {
+				...cost,
+				evaluations: evaluations.toReversed(),
+			},
+		};
+		expect(placesOf([pageOf([first]), pageOf([reordered])])).toEqual([
+			"claude-sonnet-5-5 → claude-sonnet-5-5@max",
+		]);
+	});
+
+	it("stops when weighted cost entries differ in weight or multiplicity", () => {
+		const record = modelRecord();
+		expect(() =>
+			placesOf([
+				pageOf([record]),
+				pageOf([modelRecord({ weightedCosts: [1, 2, 3, 4, 5, 6, 7, 8, 9] })]),
+			]),
+		).toThrow(/disagree on claude-sonnet-5-5/);
+
+		const cost = record.intelligenceIndexCostPerTask;
+		const duplicated = {
+			...record,
+			intelligenceIndexCostPerTask: {
+				...cost,
+				evaluations: [...cost.evaluations, ...cost.evaluations],
+			},
+		};
+		expect(() => placesOf([pageOf([record]), pageOf([duplicated])])).toThrow(
+			/disagree on claude-sonnet-5-5/,
+		);
 	});
 
 	it("stops on a page with no model records", () => {

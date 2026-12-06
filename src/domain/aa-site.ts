@@ -1,6 +1,5 @@
-// What the benchmark import takes from AA's model pages: each model's score,
-// prices and release date, and the cost, tokens and time per task of those AA
-// has run.
+// Extracts benchmark scores, prices, release dates and per-task figures
+// from AA's model records.
 
 import type { AaRecord, PlacedRecord } from "./aa-model-pages";
 import { roundedOrNull } from "./rounding";
