@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { VIEW_PRESETS } from "#/components/chart/projection";
-import { timedSeries } from "#/components/chart/tradeoffScene";
 import type { BenchmarkId } from "#/domain/enums";
 import { type TimedPoint, tradeoffFrontier } from "#/domain/tradeoffs";
 import { linePoints } from "#/domain/value";
@@ -9,6 +8,7 @@ import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
 import { formatUsd } from "#/lib/format";
 import { type PagePlot, pagePlot } from "#/lib/pagePlot";
+import { timedSeries } from "#/lib/series";
 import { parseViewSearch, type ViewSearch } from "#/lib/view";
 import { tradeoffPng } from "./TradeoffKey";
 import { TradeoffSection } from "./TradeoffSection";

@@ -1,10 +1,6 @@
 import * as Arr from "effect/Array";
 import type { FamilyId } from "#/domain/model";
-import {
-	type TimedPoint,
-	timedPoints,
-	tradeoffFrontier,
-} from "#/domain/tradeoffs";
+import { type TimedPoint, tradeoffFrontier } from "#/domain/tradeoffs";
 import { linePoints } from "#/domain/value";
 import { formatUsd } from "#/lib/format";
 import type { PricingStyle, Series } from "#/lib/series";
@@ -102,15 +98,6 @@ export type TradeoffScene = {
 };
 
 const AXIS_IDS = Object.keys(AXES) as AxisId[];
-
-/** Each series cut to its timed points, keeping its style; a series with
- * none is left out. */
-export function timedSeries(series: readonly Series[]): Series<TimedPoint>[] {
-	return series.flatMap((s) => {
-		const [first, ...rest] = timedPoints(s.points);
-		return first ? [{ ...s, points: [first, ...rest] }] : [];
-	});
-}
 
 export function tradeoffScene(
 	series: readonly [Series<TimedPoint>, ...Series<TimedPoint>[]],

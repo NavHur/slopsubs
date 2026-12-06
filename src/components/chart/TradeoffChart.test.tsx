@@ -5,10 +5,10 @@ import type { FamilyId } from "#/domain/model";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
 import { pagePlot } from "#/lib/pagePlot";
+import { timedSeries } from "#/lib/series";
 import { parseViewSearch } from "#/lib/view";
 import { VIEW_PRESETS } from "./projection";
 import { TradeoffChart } from "./TradeoffChart";
-import { timedSeries } from "./tradeoffScene";
 
 vi.mock("./useChartRef", () => ({
 	useChartRef: () => ({

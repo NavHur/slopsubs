@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vite-plus/test";
-import { timedSeries } from "#/components/chart/tradeoffScene";
 import type { FamilyId } from "#/domain/model";
 import { linePoints, type ValuePoint } from "#/domain/value";
-import { pagePlot } from "./pagePlot";
+import { type ChartPlot, type PagePlot, pagePlot } from "./pagePlot";
 import { parseViewSearch, type ViewSearch } from "./view";
 
 /** What the page plots for a link with this search. */
 const plotOf = (search: Partial<ViewSearch>) =>
 	pagePlot(parseViewSearch(search));
+
+/** What a chart draws; nothing when it is empty. */
+const drawnOf = <Item>(chart: ChartPlot<Item>): readonly Item[] =>
+	chart.kind === "draws" ? chart.drawn : [];
+
+/** The plot's lines, as the cost and score chart draws them. */
+const linesOf = (plot: PagePlot) => drawnOf(plot.charts["cost-vs-score"]);
 
 const isApi = (p: { pricing: ValuePoint["pricing"] }) =>
 	p.pricing.kind === "api";
@@ -22,7 +28,7 @@ function familiesWhere(
 
 describe("pagePlot on a link with no query string", () => {
 	const plot = plotOf({});
-	const points = linePoints(plot.series);
+	const points = linePoints(linesOf(plot));
 
 	it("draws plan lines for the checked plans and API lines for their families only", () => {
 		const planIds = new Set(
@@ -45,37 +51,44 @@ describe("pagePlot on a link with no query string", () => {
 	it("hides the non-reasoning variants, as the Models panel does by default", () => {
 		expect(plot.hiddenEfforts).toEqual(["none"]);
 		expect(points.filter((p) => p.benchmark.effort === "none")).toEqual([]);
-		const shown = linePoints(plotOf({ hideReasoning: [] }).series);
+		const shown = linePoints(linesOf(plotOf({ hideReasoning: [] })));
 		expect(shown.some((p) => p.benchmark.effort === "none")).toBe(true);
 	});
 
 	it("draws each pricing in one style on every line, as the side panel shows it", () => {
 		expect(plot.pricings.size).toBeGreaterThan(1);
-		for (const s of plot.series) {
+		for (const s of linesOf(plot)) {
 			expect(plot.pricings.get(s.pricing.id)).toEqual(s.pricing);
 		}
 	});
 
 	it("ranks API rows only for the models a checked plan draws", () => {
 		const planFamilies = familiesWhere(points, (p) => !isApi(p));
-		const apiRows = plot.costRows.filter(isApi);
+		const apiRows = drawnOf(plot.charts["ranked-cost"]).filter(isApi);
 		expect(apiRows.length).toBeGreaterThan(0);
 		expect(apiRows.filter((r) => !planFamilies.has(r.family))).toEqual([]);
 	});
 
 	it("counts tasks per week for plans only", () => {
-		const tasksPlans = plot.planTasks.map((t) => t.plan.id);
+		const tasksPlans = drawnOf(plot.charts["tasks-per-week"]).map(
+			(t) => t.plan.id,
+		);
 		expect(tasksPlans.length).toBeGreaterThan(0);
 		expect(tasksPlans.every((id) => plot.checkedPlans.includes(id))).toBe(true);
 	});
 
 	it("leaves no chart empty", () => {
-		expect(plot.empty).toEqual({
-			"cost-vs-score": null,
-			tradeoffs: null,
-			"tasks-per-week": null,
-			"ranked-cost": null,
-		});
+		const kinds = Object.values(plot.charts).map((chart) => chart.kind);
+		expect(kinds).toEqual(["draws", "draws", "draws", "draws"]);
+	});
+
+	it("draws each plotted line's timed points on the trade-off chart", () => {
+		const timed = drawnOf(plot.charts.tradeoffs);
+		const ids = new Set(linesOf(plot).map((s) => s.id));
+		expect(timed.length).toBeGreaterThan(0);
+		expect(timed.filter((s) => !ids.has(s.id))).toEqual([]);
+		const times = linePoints(timed).map((p) => p.benchmark.secondsPerTask);
+		expect(times.filter((t) => t === null)).toEqual([]);
 	});
 });
 
@@ -84,53 +97,57 @@ describe("pagePlot on a link that picks one plan and one model", () => {
 		plans: ["claude-pro"],
 		families: ["claude-sonnet-5-5"],
 	});
-	const points = linePoints(plot.series);
+	const points = linePoints(linesOf(plot));
 
 	it("draws only that plan's line and that model's API line", () => {
 		expect(plot.checkedPlans).toEqual(["claude-pro"]);
 		expect(plot.shownFamilies).toEqual(["claude-sonnet-5-5"]);
-		expect(new Set(plot.series.map((s) => s.pricing.id))).toEqual(
+		expect(new Set(linesOf(plot).map((s) => s.pricing.id))).toEqual(
 			new Set(["claude-pro", "api"]),
 		);
 		expect(new Set(points.map((p) => p.benchmark.family))).toEqual(
 			new Set(["claude-sonnet-5-5"]),
 		);
 		expect([...plot.pricings.keys()].sort()).toEqual(["api", "claude-pro"]);
-		expect(new Set(plot.costRows.map((r) => r.family))).toEqual(
-			new Set(["claude-sonnet-5-5"]),
-		);
+		expect(
+			new Set(drawnOf(plot.charts["ranked-cost"]).map((r) => r.family)),
+		).toEqual(new Set(["claude-sonnet-5-5"]));
 	});
 });
 
 describe("pagePlot with API prices off", () => {
 	it("draws no API line or row", () => {
 		const plot = plotOf({ api: false });
-		const points = linePoints(plot.series);
+		const points = linePoints(linesOf(plot));
 		expect(points.filter(isApi)).toEqual([]);
-		expect(plot.costRows.filter(isApi)).toEqual([]);
+		expect(drawnOf(plot.charts["ranked-cost"]).filter(isApi)).toEqual([]);
 		expect(points.length).toBeGreaterThan(0);
 	});
 });
 
 describe("pagePlot with no plan checked", () => {
 	const plot = plotOf({ plans: [], api: true });
+	const { charts } = plot;
 
 	it("draws no API line, since none has a plan line to compare with", () => {
-		expect(plot.series).toEqual([]);
-		expect(plot.costRows).toEqual([]);
+		expect(linesOf(plot)).toEqual([]);
+		expect(drawnOf(charts["ranked-cost"])).toEqual([]);
 	});
 
 	it("asks for a plan on the plotted charts", () => {
-		const checkAPlan =
-			"Nothing to plot. Check a plan to compare it with API prices.";
-		expect(plot.empty["cost-vs-score"]).toBe(checkAPlan);
-		expect(plot.empty.tradeoffs).toBe(checkAPlan);
+		const checkAPlan = {
+			kind: "empty",
+			reason: "Nothing to plot. Check a plan to compare it with API prices.",
+		};
+		expect(charts["cost-vs-score"]).toEqual(checkAPlan);
+		expect(charts.tradeoffs).toEqual(checkAPlan);
 	});
 
 	it("asks only for a plan to fill the ranking, not for API prices", () => {
-		const reason = plot.empty["ranked-cost"];
-		expect(reason).toMatch(/check a plan/i);
-		expect(reason).not.toMatch(/API/i);
+		expect(charts["ranked-cost"]).toEqual({
+			kind: "empty",
+			reason: "Check a plan to rank its costs.",
+		});
 	});
 });
 
@@ -138,18 +155,21 @@ describe("pagePlot with plans checked and no model picked", () => {
 	const plot = plotOf({ families: [] });
 
 	it("tells the visitor to pick a model, not to check a plan", () => {
+		const { charts } = plot;
 		expect(plot.checkedPlans.length).toBeGreaterThan(0);
-		for (const chart of [
-			"cost-vs-score",
-			"tradeoffs",
-			"ranked-cost",
-		] as const) {
-			expect(plot.empty[chart]).toContain("Pick a model");
-			expect(plot.empty[chart]).not.toMatch(/check a plan/i);
-		}
-		expect(plot.empty["tasks-per-week"]).toBe(
-			"No selected plan has a known cap for these models.",
-		);
+		expect(charts["cost-vs-score"]).toEqual({
+			kind: "empty",
+			reason: "Nothing to plot. Pick a model, or measure a plan.",
+		});
+		expect(charts.tradeoffs).toEqual(charts["cost-vs-score"]);
+		expect(charts["ranked-cost"]).toEqual({
+			kind: "empty",
+			reason: "Nothing to rank. Pick a model, or measure a plan.",
+		});
+		expect(charts["tasks-per-week"]).toEqual({
+			kind: "empty",
+			reason: "No selected plan has a known cap for these models.",
+		});
 	});
 });
 
@@ -157,12 +177,13 @@ describe("pagePlot on a benchmark that never times its tasks", () => {
 	const plot = plotOf({ benchmark: "frontiercode" });
 
 	it("plots cost and score but explains the empty trade-off chart", () => {
-		expect(plot.series.length).toBeGreaterThan(0);
-		expect(timedSeries(plot.series)).toEqual([]);
+		expect(plot.charts["cost-vs-score"].kind).toBe("draws");
+		expect(linePoints(linesOf(plot)).length).toBeGreaterThan(0);
 		expect(plot.pricings.size).toBeGreaterThan(0);
-		expect(plot.empty["cost-vs-score"]).toBeNull();
-		expect(plot.empty.tradeoffs).toBe(
-			"No plotted model has a time per task on FrontierCode 2.0. Pick another benchmark to weigh time too.",
-		);
+		expect(plot.charts.tradeoffs).toEqual({
+			kind: "empty",
+			reason:
+				"No plotted model has a time per task on FrontierCode 2.0. Pick another benchmark to weigh time too.",
+		});
 	});
 });

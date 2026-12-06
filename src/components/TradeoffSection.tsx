@@ -8,10 +8,10 @@ import {
 	type ViewPreset,
 } from "#/components/chart/projection";
 import { TradeoffChart } from "#/components/chart/TradeoffChart";
-import { timedSeries } from "#/components/chart/tradeoffScene";
 import { linePoints } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { exportChartPng } from "#/lib/chart-export";
+import { timedSeries } from "#/lib/series";
 import { pricingStyles, type Series } from "#/lib/series";
 import { ChartSection } from "./ChartSection";
 import { Segmented } from "./Segmented";

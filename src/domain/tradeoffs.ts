@@ -4,10 +4,6 @@ import type { ValuePoint } from "./value";
  * measures the trade-off chart weighs: score, cost and time. */
 export type TimedPoint = ValuePoint & { secondsPerTask: number };
 
-/** Whether the point's benchmark timed the task. */
-export const isTimed = (point: ValuePoint): boolean =>
-	point.benchmark.secondsPerTask !== null;
-
 /** Keeps the points whose benchmark timed the task. */
 export function timedPoints(points: readonly ValuePoint[]): TimedPoint[] {
 	return points.flatMap((point) => {
