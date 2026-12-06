@@ -1,8 +1,14 @@
-// Scanning primitives shared by the readers of an AA model page's Next.js
-// flight payload, and by the importer reading slopalytics' JS bundle.
+// Scanning primitives shared by the readers of an AA page's Next.js flight
+// payload, and by the importer reading slopalytics' JS bundle.
 
 import { Effect, Schema } from "effect";
 import { AaImportError } from "./aa-import-error";
+
+const CHUNK_MARKER = "__next_f.push([1,";
+
+const decodeChunkText = Schema.decodeUnknownEffect(
+	Schema.fromJsonString(Schema.String),
+);
 
 const BRACE_DELTA: Record<string, number> = { "{": 1, "}": -1 };
 
@@ -77,4 +83,40 @@ export const flightRecords = Effect.fnUntraced(function* (flight: string) {
 		(found) => objectAt(flight, found.index),
 	);
 	return records.filter((record) => Object.hasOwn(record, "intelligenceIndex"));
+});
+
+/** The string literal of the push chunk starting at `marker`, decoded. */
+const decodeChunk = Effect.fnUntraced(function* (html: string, marker: number) {
+	const open = marker + CHUNK_MARKER.length;
+	if (html[open] !== '"')
+		return yield* new AaImportError({
+			message: `Flight chunk at offset ${marker} has no string literal`,
+		});
+	const close = stringLiteralEnd(html, open);
+	const text = yield* decodeChunkText(html.slice(open, close + 1)).pipe(
+		Effect.mapError(
+			(cause) =>
+				new AaImportError({
+					message: `Flight chunk at offset ${marker} is not a JSON string`,
+					cause,
+				}),
+		),
+	);
+	return { text, next: close + 1 };
+});
+
+/** Reconstructs the React Flight string from Next.js push chunks. */
+export const flightFromHtml = Effect.fnUntraced(function* (html: string) {
+	const chunks: string[] = [];
+	let marker = html.indexOf(CHUNK_MARKER);
+	while (marker >= 0) {
+		const chunk = yield* decodeChunk(html, marker);
+		chunks.push(chunk.text);
+		marker = html.indexOf(CHUNK_MARKER, chunk.next);
+	}
+	if (!chunks.length)
+		return yield* new AaImportError({
+			message: "No flight chunks found in page",
+		});
+	return chunks.join("");
 });

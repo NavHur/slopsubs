@@ -1,13 +1,13 @@
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import {
-	flightFromHtml as flightFromHtmlEffect,
 	pickModel as pickModelEffect,
 	readModels as readModelsEffect,
 	resolveRows as resolveRowsEffect,
 } from "./aa-evals";
 import { AaImportError } from "./aa-import-error";
 import { pageOf, scoredRecord, type Fixture } from "./aa-test-pages";
+import { flightFromHtml as flightFromHtmlEffect } from "./flight";
 import type { BenchmarkPoint } from "./model";
 
 const flightFromHtml = (...args: Parameters<typeof flightFromHtmlEffect>) =>

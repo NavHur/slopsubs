@@ -6,14 +6,12 @@ import { AA_EVAL_INDEX, isAaEvalId } from "./aa-eval-index";
 import { AaImportError } from "./aa-import-error";
 import { AA_EVAL_IDS } from "./enums";
 import type { AaEvalId } from "./eval-units";
-import { firstReading, flightRecords, stringLiteralEnd } from "./flight";
+import { firstReading, flightRecords } from "./flight";
 import type { BenchmarkPoint, Effort } from "./model";
 import { roundedOrNull } from "./rounding";
 import { NonNegative } from "./wire-schemas";
 
 const COST_DECIMALS = 5;
-
-const CHUNK_MARKER = "__next_f.push([1,";
 
 const Score = Schema.optional(Schema.NullOr(Schema.Finite));
 
@@ -59,9 +57,6 @@ const EvalRecord = Schema.Struct({
 	terminalBenchScience: Score,
 });
 const decodeEvalRecord = Schema.decodeUnknownEffect(EvalRecord);
-const decodeChunkText = Schema.decodeUnknownEffect(
-	Schema.fromJsonString(Schema.String),
-);
 export type EvalRecord = typeof EvalRecord.Type;
 
 /** A website row. `effort` is the website's slug, `none` for an effortless model
@@ -79,42 +74,6 @@ export type EvalRow = {
 
 /** A website row filed under the catalog's family and effort. */
 export type ResolvedRow = EvalRow & { effort: Effort };
-
-/** The string literal of the push chunk starting at `marker`, decoded. */
-const decodeChunk = Effect.fnUntraced(function* (html: string, marker: number) {
-	const open = marker + CHUNK_MARKER.length;
-	if (html[open] !== '"')
-		return yield* new AaImportError({
-			message: `Flight chunk at offset ${marker} has no string literal`,
-		});
-	const close = stringLiteralEnd(html, open);
-	const text = yield* decodeChunkText(html.slice(open, close + 1)).pipe(
-		Effect.mapError(
-			(cause) =>
-				new AaImportError({
-					message: `Flight chunk at offset ${marker} is not a JSON string`,
-					cause,
-				}),
-		),
-	);
-	return { text, next: close + 1 };
-});
-
-/** Reconstructs the React Flight string from Next.js push chunks. */
-export const flightFromHtml = Effect.fnUntraced(function* (html: string) {
-	const chunks: string[] = [];
-	let marker = html.indexOf(CHUNK_MARKER);
-	while (marker >= 0) {
-		const chunk = yield* decodeChunk(html, marker);
-		chunks.push(chunk.text);
-		marker = html.indexOf(CHUNK_MARKER, chunk.next);
-	}
-	if (!chunks.length)
-		return yield* new AaImportError({
-			message: "No flight chunks found in page",
-		});
-	return chunks.join("");
-});
 
 /** A record's own effort slug: `none` for an effortless model that does not
  * reason; null for one that does, filed under its default or only reasoning variant. */

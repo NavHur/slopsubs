@@ -4,7 +4,6 @@
 
 import { Clock, Data, Effect, Layer, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
-import { flightFromHtml } from "../src/domain/aa-evals.ts";
 import { joinAaSites, readAaSite } from "../src/domain/aa-site.ts";
 import {
 	CatalogMismatch,
@@ -12,6 +11,7 @@ import {
 	slopaPoint,
 	SlopalyticsDataset,
 } from "../src/domain/catalog.ts";
+import { flightFromHtml } from "../src/domain/flight.ts";
 import { BenchmarkDataset, Frontier } from "../src/domain/model.ts";
 import { aaPageSlugs, loadAaPages } from "./aa-page.ts";
 import { parseArgs } from "./benchmark-args.ts";

@@ -8,7 +8,6 @@ import {
 	type EvalTokens,
 } from "./aa-eval-tokens";
 import {
-	flightFromHtml,
 	readModels,
 	resolveRows,
 	rowKey,
@@ -18,6 +17,7 @@ import {
 	type Skips,
 } from "./aa-evals";
 import { AaImportError } from "./aa-import-error";
+import { flightFromHtml } from "./flight";
 import type { BenchmarkPoint } from "./model";
 import { roundedOrNull } from "./rounding";
 
