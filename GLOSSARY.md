@@ -39,6 +39,9 @@ _Avoid_: Per-eval stats, chart values
 **Carried-forward figure**: A task figure that Artificial Analysis did not publish on this refresh, so the last value read is kept. It is normal, not stale: stale data comes only from a refresh step that failed.
 _Avoid_: Stale figure
 
+**Catalog place**: A model family at one reasoning effort, such as `glm-5-3@max`: the slot one row of the benchmark data fills. Each Artificial Analysis record fills one place, by its release and its named effort. A reasoning record with no named effort fills the family's only reasoning place when the family has exactly one such record and the catalog has exactly one such place, and `default` otherwise.
+_Avoid_: Slug (Artificial Analysis moves slugs between releases)
+
 **Pinned model**: A model the visitor has clicked to keep lit on a chart. Several can be pinned at once.
 
 **Pinned point**: The one chart point whose details the visitor has clicked to keep open.
