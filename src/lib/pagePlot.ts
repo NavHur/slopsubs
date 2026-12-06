@@ -50,22 +50,17 @@ type DrawnItem = {
 /** Each plotted chart's plot. */
 export type ChartPlots = { [C in PlottedChart]: ChartPlot<DrawnItem[C]> };
 
-/** Why each chart draws nothing, or null for a chart that draws. */
-export type EmptyCharts = Record<PlottedChart, string | null>;
-
 /** What the page's charts draw for one view; see the glossary's Page plot. */
 export type PagePlot = {
 	checkedPlans: readonly PlanId[];
 	shownFamilies: readonly FamilyId[];
 	hiddenEfforts: readonly ReasoningLevel[];
-	/** The plan lines and their API lines, styled as every chart draws them. */
-	series: readonly Series[];
 	/** How each pricing on the page draws, for the side panel and the keys. */
 	pricings: ReadonlyMap<PricingId, PricingStyle>;
+	/** Each chart's entry: what it draws (the plan lines and their API
+	 * lines, styled as every chart draws them, or the rows it ranks), or
+	 * why it draws nothing. */
 	charts: ChartPlots;
-	planTasks: readonly PlanTasks[];
-	costRows: readonly CostRow[];
-	empty: EmptyCharts;
 };
 
 /** With no plan checked there is no plan line, and so no API line either:
@@ -123,9 +118,6 @@ function chartPlots({
 	};
 }
 
-const reasonOf = (plot: ChartPlot<unknown>) =>
-	plot.kind === "empty" ? plot.reason : null;
-
 /**
  * Everything the page's charts draw for a view: the checked plans' plan
  * lines for the shown families, their API lines when pay per token is on,
@@ -145,26 +137,16 @@ export function pagePlot(view: ChartView): PagePlot {
 		hiddenEfforts,
 	});
 	const series = buildSeries(lines);
-	const charts = chartPlots({
-		view,
-		plansChecked: checkedPlans.length > 0,
-		lines,
-		series,
-	});
 	return {
 		checkedPlans,
 		shownFamilies,
 		hiddenEfforts,
-		series,
 		pricings: pricingStyles(series),
-		charts,
-		planTasks: tasksPerWeek(lines),
-		costRows: rankedCost(lines),
-		empty: {
-			"cost-vs-score": reasonOf(charts["cost-vs-score"]),
-			tradeoffs: reasonOf(charts.tradeoffs),
-			"tasks-per-week": reasonOf(charts["tasks-per-week"]),
-			"ranked-cost": reasonOf(charts["ranked-cost"]),
-		},
+		charts: chartPlots({
+			view,
+			plansChecked: checkedPlans.length > 0,
+			lines,
+			series,
+		}),
 	};
 }

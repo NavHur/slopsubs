@@ -1,5 +1,5 @@
 import * as Effect from "effect/Effect";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { PricingKey } from "#/components/chart/PricingKey";
 import {
 	type Angles,
@@ -8,11 +8,12 @@ import {
 	type ViewPreset,
 } from "#/components/chart/projection";
 import { TradeoffChart } from "#/components/chart/TradeoffChart";
+import type { TimedPoint } from "#/domain/tradeoffs";
 import { linePoints } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { exportChartPng } from "#/lib/chart-export";
-import { timedSeries } from "#/lib/series";
-import { pricingStyles, type Series } from "#/lib/series";
+import type { ChartPlot } from "#/lib/pagePlot";
+import type { PricingStyle, Series } from "#/lib/series";
 import { ChartSection } from "./ChartSection";
 import { Segmented } from "./Segmented";
 import { type Plotted, TradeoffKey, tradeoffPng } from "./TradeoffKey";
@@ -69,55 +70,47 @@ function TradeoffPlot({
 	);
 }
 
-/** The timed lines to draw and every pricing on the page, or null when no
- * line has a timed option. */
-function plottedFor(series: readonly Series[]): Plotted | null {
-	const [first, ...rest] = timedSeries(series);
-	if (!first) return null;
-	return {
-		pricings: [...pricingStyles(series).values()],
-		shown: [first, ...rest],
-	};
-}
-
 /**
  * The trade-off chart's section: each option's cost, time and score, under
  * every pricing the side panel turns on, told apart by marker and line.
  */
 export function TradeoffSection({
-	series,
+	plot,
+	pricings,
 	view,
-	emptyReason,
 }: {
-	/** Every line on the page, styled as the page draws it. */
-	series: readonly Series[];
+	/** The lines' timed options to draw, or why there are none; see pagePlot. */
+	plot: ChartPlot<Series<TimedPoint>>;
+	/** Every pricing on the page, which the key lists. */
+	pricings: readonly PricingStyle[];
 	/** The benchmark the points score on. */
 	view: BenchmarkView;
-	/** Why nothing is drawn, shown in the chart's place; see pagePlot. */
-	emptyReason: string | null;
 }) {
-	const plotted = useMemo(() => plottedFor(series), [series]);
 	const [angles, setAngles] = useState<Angles>(VIEW_PRESETS.perspective);
 
 	const exportChart = () =>
-		plotted ? exportChartPng(tradeoffPng(plotted, angles, view)) : Effect.void;
+		plot.kind === "draws"
+			? exportChartPng(
+					tradeoffPng({ pricings, shown: plot.drawn }, angles, view),
+				)
+			: Effect.void;
 
 	return (
 		<ChartSection
 			id="tradeoffs"
 			title="Cost, time and score"
-			canExport={plotted !== null}
+			canExport={plot.kind === "draws"}
 			onExport={exportChart}
 		>
-			{plotted ? (
+			{plot.kind === "draws" ? (
 				<TradeoffPlot
-					plotted={plotted}
+					plotted={{ pricings, shown: plot.drawn }}
 					angles={angles}
 					onAnglesChange={setAngles}
 					view={view}
 				/>
 			) : (
-				<p className="py-10 text-center text-sm text-muted">{emptyReason}</p>
+				<p className="py-10 text-center text-sm text-muted">{plot.reason}</p>
 			)}
 		</ChartSection>
 	);

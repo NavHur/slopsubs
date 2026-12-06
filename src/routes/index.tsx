@@ -1,4 +1,5 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import * as Effect from "effect/Effect";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { AxisScale } from "#/components/chart/geometry";
 import { PricingKey } from "#/components/chart/PricingKey";
@@ -171,7 +172,9 @@ function ValueView() {
 
 	const benchmark = BENCHMARK_VIEWS[view.benchmark];
 	const plot = useMemo(() => pagePlot(view), [view]);
-	const { series, pricings, planTasks, costRows, empty } = plot;
+	const { pricings, charts } = plot;
+	const tasks = charts["tasks-per-week"];
+	const ranked = charts["ranked-cost"];
 
 	const exportValueChart = () =>
 		exportChartPng({
@@ -179,12 +182,11 @@ function ValueView() {
 			// and colour alone cannot tell its models apart.
 			chart: (
 				<ValueChart
-					series={series}
+					plot={charts["cost-vs-score"]}
 					scale={view.scale}
 					showPareto={view.pareto}
 					showLabels
 					benchmark={benchmark}
-					emptyReason={empty["cost-vs-score"]}
 				/>
 			),
 			legend: (
@@ -195,22 +197,28 @@ function ValueView() {
 		});
 
 	const exportTasksChart = () =>
-		exportChartPng({
-			chart: <TasksChart plans={planTasks} />,
-			legend: <CapBasisKey className="justify-end" />,
-			title: `${benchmark.tabLabel} tasks per week on each plan`,
-			fileName: `slopsubs-tasks-per-week-${benchmark.id}.png`,
-			height: "content",
-		});
+		tasks.kind === "draws"
+			? exportChartPng({
+					chart: <TasksChart plans={tasks.drawn} />,
+					legend: <CapBasisKey className="justify-end" />,
+					title: `${benchmark.tabLabel} tasks per week on each plan`,
+					fileName: `slopsubs-tasks-per-week-${benchmark.id}.png`,
+					height: "content",
+				})
+			: Effect.void;
 
 	const exportRankedChart = () =>
-		exportChartPng({
-			chart: <RankedChart rows={costRows} />,
-			legend: <CapBasisKey solidLabel={RANKED_KEY} className="justify-end" />,
-			title: `Effective cost per ${benchmark.tabLabel} task, cheapest first`,
-			fileName: `slopsubs-ranked-cost-${benchmark.id}.png`,
-			height: "content",
-		});
+		ranked.kind === "draws"
+			? exportChartPng({
+					chart: <RankedChart rows={ranked.drawn} />,
+					legend: (
+						<CapBasisKey solidLabel={RANKED_KEY} className="justify-end" />
+					),
+					title: `Effective cost per ${benchmark.tabLabel} task, cheapest first`,
+					fileName: `slopsubs-ranked-cost-${benchmark.id}.png`,
+					height: "content",
+				})
+			: Effect.void;
 
 	return (
 		<div className="flex min-h-dvh flex-col bg-bg text-fg lg:h-dvh">
@@ -285,7 +293,7 @@ function ValueView() {
 					<ChartSection
 						id="cost-vs-score"
 						title={benchmark.chartTitle}
-						canExport={series.length > 0}
+						canExport={charts["cost-vs-score"].kind === "draws"}
 						onExport={exportValueChart}
 						className="lg:min-h-[540px]"
 						controls={
@@ -310,12 +318,11 @@ function ValueView() {
 						}
 					>
 						<ValueChart
-							series={series}
+							plot={charts["cost-vs-score"]}
 							scale={view.scale}
 							showPareto={view.pareto}
 							showLabels={view.labels}
 							benchmark={benchmark}
-							emptyReason={empty["cost-vs-score"]}
 						/>
 						{/* From lg the side panel shows each plan's line style; the PNG draws its own key. */}
 						<PricingKey
@@ -324,14 +331,14 @@ function ValueView() {
 						/>
 					</ChartSection>
 					<TradeoffSection
-						series={series}
+						plot={charts.tradeoffs}
+						pricings={[...pricings.values()]}
 						view={benchmark}
-						emptyReason={empty.tradeoffs}
 					/>
 					<ChartSection
 						id="tasks-per-week"
 						title="Tasks per week on each plan"
-						canExport={planTasks.length > 0}
+						canExport={tasks.kind === "draws"}
 						onExport={exportTasksChart}
 					>
 						<p className="mb-3 max-w-[72ch] text-[13px] leading-5 text-muted">
@@ -341,18 +348,18 @@ function ValueView() {
 							not a sum, and bundled API credit is left out.
 						</p>
 						<CapBasisKey className="mb-3" />
-						{empty["tasks-per-week"] === null ? (
-							<TasksChart plans={planTasks} />
+						{tasks.kind === "draws" ? (
+							<TasksChart plans={tasks.drawn} />
 						) : (
 							<p className="py-10 text-center text-sm text-muted">
-								{empty["tasks-per-week"]}
+								{tasks.reason}
 							</p>
 						)}
 					</ChartSection>
 					<ChartSection
 						id="ranked-cost"
 						title="Effective cost per task, cheapest first"
-						canExport={costRows.length > 0}
+						canExport={ranked.kind === "draws"}
 						onExport={exportRankedChart}
 						controls={
 							<Toggle
@@ -369,11 +376,11 @@ function ValueView() {
 							task at all.
 						</p>
 						<CapBasisKey solidLabel={RANKED_KEY} className="mb-3" />
-						{empty["ranked-cost"] === null ? (
-							<RankedChart rows={costRows} />
+						{ranked.kind === "draws" ? (
+							<RankedChart rows={ranked.drawn} />
 						) : (
 							<p className="py-10 text-center text-sm text-muted">
-								{empty["ranked-cost"]}
+								{ranked.reason}
 							</p>
 						)}
 					</ChartSection>

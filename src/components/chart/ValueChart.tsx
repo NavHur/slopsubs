@@ -1,9 +1,11 @@
 import type { ScaleLinear } from "d3-scale";
+import type { NonEmptyReadonlyArray } from "effect/Array";
 import { useMemo } from "react";
 import { linePoints, type ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { paretoFrontier, spreadLabels } from "#/lib/chart";
 import { familyColor } from "#/lib/families";
+import type { ChartPlot } from "#/lib/pagePlot";
 import {
 	groupByModel,
 	type ModelGroup,
@@ -84,44 +86,79 @@ function endLabels(
 }
 
 export function ValueChart({
-	series,
+	plot,
 	scale,
 	showPareto,
 	showLabels,
 	benchmark,
-	emptyReason,
 }: {
-	/** Every line, styled as the page draws it. */
-	series: readonly Series[];
+	/** The lines to draw, styled as the page draws them, or why there are
+	 * none; see pagePlot. */
+	plot: ChartPlot<Series>;
 	scale: AxisScale;
 	showPareto: boolean;
 	showLabels: boolean;
 	/** The benchmark the points score on. */
 	benchmark: BenchmarkView;
-	/** Why nothing is drawn, shown in the chart's place; see pagePlot. */
-	emptyReason: string | null;
 }) {
 	const { ref, element, size } = useChartRef();
+	const layout = chartLayout(size, { labels: showLabels });
+
+	if (plot.kind === "empty") {
+		return (
+			<div
+				ref={ref}
+				className="grid place-items-center text-sm text-muted lg:min-h-0 lg:flex-1"
+				style={{ height: layout.height }}
+			>
+				{plot.reason}
+			</div>
+		);
+	}
+	return (
+		<ValuePlot
+			series={plot.drawn}
+			chartRef={ref}
+			element={element}
+			size={size}
+			layout={layout}
+			scale={scale}
+			showPareto={showPareto}
+			benchmark={benchmark}
+		/>
+	);
+}
+
+type ChartRef = ReturnType<typeof useChartRef>;
+
+/** The plot itself, once there is a line to draw. */
+function ValuePlot({
+	series,
+	chartRef: ref,
+	element,
+	size,
+	layout,
+	scale,
+	showPareto,
+	benchmark,
+}: {
+	series: NonEmptyReadonlyArray<Series>;
+	/** ValueChart's measuring ref, its element and size: see useChartRef. */
+	chartRef: ChartRef["ref"];
+	element: ChartRef["element"];
+	size: ChartRef["size"];
+	layout: ChartLayout;
+	scale: AxisScale;
+	showPareto: boolean;
+	benchmark: BenchmarkView;
+}) {
 	const { width } = size;
 	const points = useMemo(() => linePoints(series), [series]);
 	const models = useMemo(() => groupByModel(series), [series]);
 	const frontier = useFrontier(points, showPareto);
 	const focus = useChartFocus(element, points, frontier);
 	const { details } = focus;
-	const layout = chartLayout(size, { labels: showLabels });
 	const { height } = layout;
-
-	if (points.length === 0) {
-		return (
-			<div
-				ref={ref}
-				className="grid place-items-center text-sm text-muted lg:min-h-0 lg:flex-1"
-				style={{ height }}
-			>
-				{emptyReason}
-			</div>
-		);
-	}
 
 	const { x, y, right } = makeScales(points, scale, width, layout);
 	const labels = endLabels(models, y, layout);
