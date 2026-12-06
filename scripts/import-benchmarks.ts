@@ -4,14 +4,14 @@
 
 import { Clock, Data, Effect, Layer, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
-import { joinAaSites, readAaSite } from "../src/domain/aa-site.ts";
+import { readAaModelPages } from "../src/domain/aa-model-pages.ts";
+import { aaSite } from "../src/domain/aa-site.ts";
 import {
 	CatalogMismatch,
 	mergeCatalog,
 	slopaPoint,
 	SlopalyticsDataset,
 } from "../src/domain/catalog.ts";
-import { flightFromHtml } from "../src/domain/flight.ts";
 import { BenchmarkDataset, Frontier } from "../src/domain/model.ts";
 import { aaPageSlugs, loadAaPages } from "./aa-page.ts";
 import { parseArgs } from "./benchmark-args.ts";
@@ -72,11 +72,7 @@ const main = Effect.gen(function* () {
 		Object.values(PLAN_FAMILIES).flatMap((plan) => plan.families),
 	);
 	const pages = yield* loadAaPages(aaPageSlugs(coveredFamilies), args.html);
-	const aa = yield* joinAaSites(
-		yield* Effect.forEach(pages, (page) =>
-			flightFromHtml(page).pipe(Effect.flatMap(readAaSite)),
-		),
-	);
+	const aa = aaSite(yield* readAaModelPages(pages, slopa));
 	// The shipped scores: AA figures a reviewed refresh already accepted.
 	const shipped = yield* readJsonFile(BenchmarkDataset, OUTPUT);
 	const merged = yield* mergeCatalog(aa.models, slopa, {
