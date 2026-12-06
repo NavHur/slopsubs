@@ -18,12 +18,12 @@ export type AaModel = Pick<
 	AaRecord,
 	| "slug"
 	| "name"
+	| "creator"
 	| "releaseDate"
 	| "intelligenceIndex"
 	| "price1mInputTokens"
 	| "price1mOutputTokens"
 > & {
-	creator: AaRecord["creator"];
 	release: string;
 	effort: string;
 };

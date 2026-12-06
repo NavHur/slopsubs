@@ -78,7 +78,8 @@ const pageRecords = Effect.fnUntraced(function* (html: string) {
 	return yield* Effect.forEach(records, (record) => decodeAaRecord(record));
 });
 
-/** Compare weighted cost entries without regard to their order. */
+/** The record as `joinPages` compares it across pages: the whole record, with
+ * its weighted cost entries in a fixed order. */
 function recordReading(record: AaRecord): string {
 	const cost = record.intelligenceIndexCostPerTask;
 	if (!cost) return JSON.stringify(record);
