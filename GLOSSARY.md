@@ -16,7 +16,7 @@
 
 **API line**: The cost-against-score line a model family draws at pay-per-token list prices. It is the baseline every value multiple is measured against.
 
-**Page plot**: Everything the page's charts draw for one view of the URL: the checked plans and shown families, their plan lines and API lines, the tasks-per-week and ranked-cost rows, how each pricing is drawn, and why any chart is empty. Every chart and the side panel read the same one.
+**Page plot**: Everything the page's charts draw for one view of the URL: the checked plans and shown families, their plan lines and API lines, the tasks-per-week and ranked-cost rows, and how each pricing is drawn. Each chart's entry either holds what it draws or says why it is empty, never both. Every chart and the side panel read the same one.
 
 **Plan value**: What a plan is worth for each model family it lists: that family's weekly allowance and its value multiple, worked out from the plan's measured samples or published figures.
 

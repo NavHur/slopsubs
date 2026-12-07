@@ -1,12 +1,9 @@
 import * as Arr from "effect/Array";
 import type { FamilyId } from "#/domain/model";
-import {
-	type TimedPoint,
-	timedPoints,
-	tradeoffFrontier,
-} from "#/domain/tradeoffs";
+import { type TimedPoint, tradeoffFrontier } from "#/domain/tradeoffs";
 import { linePoints } from "#/domain/value";
 import { formatUsd } from "#/lib/format";
+import type { PricingStyle, Series } from "#/lib/series";
 import { COMPACT_WIDTH, LABEL_COLUMN_PX } from "./geometry";
 import { AXES, type AxisId, FRAME_ANCHORS, plotSpace } from "./plotSpace";
 import {
@@ -19,7 +16,6 @@ import {
 	type Vec3,
 	type Viewport,
 } from "./projection";
-import type { PricingStyle, Series } from "./series";
 
 /** Room around the cube for tick labels and the axis titles (px). */
 const PADDING = { top: 36, right: 48, bottom: 46, left: 56 };
@@ -102,15 +98,6 @@ export type TradeoffScene = {
 };
 
 const AXIS_IDS = Object.keys(AXES) as AxisId[];
-
-/** Each series cut to its timed points, keeping its style; a series with
- * none is left out. */
-export function timedSeries(series: readonly Series[]): Series<TimedPoint>[] {
-	return series.flatMap((s) => {
-		const [first, ...rest] = timedPoints(s.points);
-		return first ? [{ ...s, points: [first, ...rest] }] : [];
-	});
-}
 
 export function tradeoffScene(
 	series: readonly [Series<TimedPoint>, ...Series<TimedPoint>[]],

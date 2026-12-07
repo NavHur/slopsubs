@@ -1,4 +1,5 @@
 import type { FamilyId, Plan, PlanId } from "#/domain/model";
+import { type TimedPoint, timedPoints } from "#/domain/tradeoffs";
 import type { ValueLine, ValuePoint } from "#/domain/value";
 import { familyColor, familyName } from "#/lib/families";
 
@@ -116,6 +117,15 @@ export function groupByModel(series: readonly Series[]): ModelGroup[] {
 		});
 	}
 	return [...groups.values()];
+}
+
+/** Each series cut to its timed points, keeping its style; a series with
+ * none is left out. */
+export function timedSeries(series: readonly Series[]): Series<TimedPoint>[] {
+	return series.flatMap((s) => {
+		const [first, ...rest] = timedPoints(s.points);
+		return first ? [{ ...s, points: [first, ...rest] }] : [];
+	});
 }
 
 /** How each pricing on the chart is drawn, in the order its lines appear. */

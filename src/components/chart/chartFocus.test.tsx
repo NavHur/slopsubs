@@ -10,9 +10,9 @@ import type { FocusEvent, KeyboardEvent } from "react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import type { FamilyId } from "#/domain/model";
 import type { PlottableBenchmark, ValuePoint } from "#/domain/value";
+import { buildSeries } from "#/lib/series";
 import { type ChartFocus, useChartFocus } from "./chartFocus";
 import type { RestingEmphasis } from "./chartFocus";
-import { buildSeries } from "./series";
 
 afterEach(cleanup);
 

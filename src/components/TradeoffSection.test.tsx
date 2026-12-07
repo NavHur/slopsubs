@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { VIEW_PRESETS } from "#/components/chart/projection";
-import { timedSeries } from "#/components/chart/tradeoffScene";
 import type { BenchmarkId } from "#/domain/enums";
 import { type TimedPoint, tradeoffFrontier } from "#/domain/tradeoffs";
 import { linePoints } from "#/domain/value";
@@ -18,19 +17,32 @@ function plotOf(search: Partial<ViewSearch>) {
 	return pagePlot(parseViewSearch(search));
 }
 
+/** The timed lines the plot's trade-off chart draws. */
+function timedLines({ charts: { tradeoffs } }: PagePlot) {
+	if (tradeoffs.kind === "empty") throw new Error(tradeoffs.reason);
+	return tradeoffs.drawn;
+}
+
 /** The plot's points that have a time per task, line by line. */
-const timedOf = (plot: PagePlot) => linePoints(timedSeries(plot.series));
+function timedOf({ charts }: PagePlot): TimedPoint[] {
+	const cost = charts["cost-vs-score"];
+	if (cost.kind === "empty") throw new Error(cost.reason);
+	return linePoints(cost.drawn).flatMap((p) => {
+		const secondsPerTask = p.benchmark.secondsPerTask;
+		return secondsPerTask === null ? [] : [{ ...p, secondsPerTask }];
+	});
+}
 
 /** The section as the page renders it for a plot. */
 function markupOf(
-	{ series, empty }: PagePlot,
+	{ charts, pricings }: PagePlot,
 	benchmark: BenchmarkId = "intelligence",
 ) {
 	return renderToStaticMarkup(
 		<TradeoffSection
-			series={series}
+			plot={charts.tradeoffs}
+			pricings={[...pricings.values()]}
 			view={BENCHMARK_VIEWS[benchmark]}
-			emptyReason={empty.tradeoffs}
 		/>,
 	);
 }
@@ -106,9 +118,7 @@ function beatenPoint(): TimedPoint {
 /** The PNG key's text lines when every timed point of the page is exported. */
 function exportLegend() {
 	const plot = plotOf({});
-	const [first, ...rest] = timedSeries(plot.series);
-	if (!first) throw new Error("no points to export");
-	const shown = [first, ...rest] as const;
+	const shown = timedLines(plot);
 	const pricings = [...plot.pricings.values()];
 	const { legend } = tradeoffPng(
 		{ pricings, shown },
@@ -189,17 +199,5 @@ describe("TradeoffSection", () => {
 		const html = markup("frontiercode");
 		expect(html).not.toContain('aria-roledescription="3D chart"');
 		expect(html).toContain("No plotted model has a time per task");
-	});
-
-	it("tells the visitor to check a plan when nothing is plotted and none is checked", () => {
-		const html = markupOf(plotOf({ plans: [] }));
-		expect(html).toContain(
-			"Nothing to plot. Check a plan to compare it with API prices.",
-		);
-	});
-
-	it("keeps the pick-a-model message when plans are checked", () => {
-		const html = markupOf(plotOf({ families: [] }));
-		expect(html).toContain("Nothing to plot. Pick a model, or measure a plan.");
 	});
 });

@@ -1,10 +1,7 @@
 import {
-	buildSeries,
-	type PricingId,
-	type PricingStyle,
-	pricingStyles,
-	type Series,
-} from "#/components/chart/series";
+	isReadonlyArrayNonEmpty,
+	type NonEmptyReadonlyArray,
+} from "effect/Array";
 import { leaderboards, plans, samples } from "#/data";
 import type { FamilyId, PlanId } from "#/domain/model";
 import {
@@ -13,9 +10,17 @@ import {
 	rankedCost,
 	tasksPerWeek,
 } from "#/domain/ranges";
-import { isTimed } from "#/domain/tradeoffs";
-import { valueLines } from "#/domain/value";
+import type { TimedPoint } from "#/domain/tradeoffs";
+import { type ValueLine, valueLines } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "./benchmarks";
+import {
+	buildSeries,
+	type PricingId,
+	type PricingStyle,
+	pricingStyles,
+	type Series,
+	timedSeries,
+} from "./series";
 import {
 	type ChartSectionId,
 	type ChartView,
@@ -28,21 +33,34 @@ import {
 /** The sections that plot the view's points; "Which plan fits" does not. */
 export type PlottedChart = Exclude<ChartSectionId, "plan-fit">;
 
-/** Why each chart draws nothing, or null for a chart that draws. */
-export type EmptyCharts = Record<PlottedChart, string | null>;
+/** A chart that draws its items, never none, or draws nothing and says why. */
+export type ChartPlot<Item> =
+	| { kind: "draws"; drawn: NonEmptyReadonlyArray<Item> }
+	| { kind: "empty"; reason: string };
+
+/** What each plotted chart draws one of. */
+type DrawnItem = {
+	"cost-vs-score": Series;
+	/** A line cut to its timed points. */
+	tradeoffs: Series<TimedPoint>;
+	"tasks-per-week": PlanTasks;
+	"ranked-cost": CostRow;
+};
+
+/** Each plotted chart's plot. */
+export type ChartPlots = { [C in PlottedChart]: ChartPlot<DrawnItem[C]> };
 
 /** What the page's charts draw for one view; see the glossary's Page plot. */
 export type PagePlot = {
 	checkedPlans: readonly PlanId[];
 	shownFamilies: readonly FamilyId[];
 	hiddenEfforts: readonly ReasoningLevel[];
-	/** The plan lines and their API lines, styled as every chart draws them. */
-	series: readonly Series[];
 	/** How each pricing on the page draws, for the side panel and the keys. */
 	pricings: ReadonlyMap<PricingId, PricingStyle>;
-	planTasks: readonly PlanTasks[];
-	costRows: readonly CostRow[];
-	empty: EmptyCharts;
+	/** Each chart's entry: what it draws (the plan lines and their API
+	 * lines, styled as every chart draws them, or the rows it ranks), or
+	 * why it draws nothing. */
+	charts: ChartPlots;
 };
 
 /** With no plan checked there is no plan line, and so no API line either:
@@ -67,26 +85,36 @@ function nothingTimed(view: ChartView): string {
 
 const NO_KNOWN_CAP = "No selected plan has a known cap for these models.";
 
-function emptyCharts(
-	view: ChartView,
-	plot: Omit<PagePlot, "empty">,
-): EmptyCharts {
-	const plansChecked = plot.checkedPlans.length > 0;
-	const plotted = plot.series.length > 0;
-	const unless = (draws: boolean, reason: string) => (draws ? null : reason);
+/** A chart that draws `items`, or, with none, says `reason` instead. */
+function chartPlot<Item>(
+	items: readonly Item[],
+	reason: string,
+): ChartPlot<Item> {
+	return isReadonlyArrayNonEmpty(items)
+		? { kind: "draws", drawn: items }
+		: { kind: "empty", reason };
+}
+
+function chartPlots({
+	view,
+	plansChecked,
+	lines,
+	series,
+}: {
+	view: ChartView;
+	plansChecked: boolean;
+	lines: readonly ValueLine[];
+	series: readonly Series[];
+}): ChartPlots {
+	const nothing = nothingToPlot(plansChecked);
 	return {
-		"cost-vs-score": unless(plotted, nothingToPlot(plansChecked)),
-		tradeoffs: plotted
-			? unless(
-					plot.series.some((s) => s.points.some(isTimed)),
-					nothingTimed(view),
-				)
-			: nothingToPlot(plansChecked),
-		"tasks-per-week": unless(plot.planTasks.length > 0, NO_KNOWN_CAP),
-		"ranked-cost": unless(
-			plot.costRows.length > 0,
-			nothingToRank(plansChecked),
+		"cost-vs-score": chartPlot(series, nothing),
+		tradeoffs: chartPlot(
+			timedSeries(series),
+			series.length > 0 ? nothingTimed(view) : nothing,
 		),
+		"tasks-per-week": chartPlot(tasksPerWeek(lines), NO_KNOWN_CAP),
+		"ranked-cost": chartPlot(rankedCost(lines), nothingToRank(plansChecked)),
 	};
 }
 
@@ -109,14 +137,16 @@ export function pagePlot(view: ChartView): PagePlot {
 		hiddenEfforts,
 	});
 	const series = buildSeries(lines);
-	const plot = {
+	return {
 		checkedPlans,
 		shownFamilies,
 		hiddenEfforts,
-		series,
 		pricings: pricingStyles(series),
-		planTasks: tasksPerWeek(lines),
-		costRows: rankedCost(lines),
+		charts: chartPlots({
+			view,
+			plansChecked: checkedPlans.length > 0,
+			lines,
+			series,
+		}),
 	};
-	return { ...plot, empty: emptyCharts(view, plot) };
 }

@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { PlanId } from "#/domain/model";
 import type { TimedPoint } from "#/domain/tradeoffs";
-import type { ValuePoint } from "#/domain/value";
+import type { PricingStyle, Series } from "#/lib/series";
 import { VIEW_PRESETS } from "./projection";
-import type { PricingStyle, Series } from "./series";
-import { timedSeries, tradeoffScene, tradeoffViewport } from "./tradeoffScene";
+import { tradeoffScene, tradeoffViewport } from "./tradeoffScene";
 
 function point(
 	series: string,
@@ -56,32 +55,18 @@ const SERIES = [line(low, high), line(cheap, beaten)] as const;
 
 const VIEWPORT = tradeoffViewport(760);
 
-describe("timedSeries", () => {
-	const style = (
-		marker: PricingStyle["marker"],
-		label: string,
-	): PricingStyle => ({
-		id: label as PlanId,
-		label,
-		isApi: false,
-		marker,
-		lineWidth: 2,
-	});
-
-	it("keeps each line's own style when an earlier line has no timed points", () => {
-		const untimedPoint = (series: string, effortOrder: number): ValuePoint => {
-			const timed = point(series, effortOrder, [0.2, 100, 40]);
-			return {
-				...timed,
-				benchmark: { ...timed.benchmark, secondsPerTask: null },
-			};
-		};
-		const untimed: Series = {
-			...line(low, high),
-			id: "sonnet@plan",
-			points: [untimedPoint("sonnet@plan", 1), untimedPoint("sonnet@plan", 2)],
-			pricing: style("cross", "Untimed plan"),
-		};
+describe("tradeoffScene pricing", () => {
+	it("draws each point and effort step in its own line's style", () => {
+		const style = (
+			marker: PricingStyle["marker"],
+			label: string,
+		): PricingStyle => ({
+			id: label as PlanId,
+			label,
+			isApi: false,
+			marker,
+			lineWidth: 2,
+		});
 		const squares = {
 			...line(low, high),
 			pricing: style("square", "Square plan"),
@@ -90,12 +75,8 @@ describe("timedSeries", () => {
 			...line(cheap, beaten),
 			pricing: style("diamond", "Diamond plan"),
 		};
-
-		const timed = timedSeries([untimed, squares, diamonds]);
-		expect(timed.map((s) => s.id)).toEqual(["opus@api", "haiku@api"]);
-		const [first, ...rest] = timed;
 		const scene = tradeoffScene(
-			[first, ...rest],
+			[squares, diamonds],
 			VIEW_PRESETS.perspective,
 			VIEWPORT,
 		);

@@ -1,9 +1,17 @@
 import type { ScaleLinear } from "d3-scale";
+import type { NonEmptyReadonlyArray } from "effect/Array";
 import { useMemo } from "react";
 import { linePoints, type ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { paretoFrontier, spreadLabels } from "#/lib/chart";
 import { familyColor } from "#/lib/families";
+import type { ChartPlot } from "#/lib/pagePlot";
+import {
+	groupByModel,
+	type ModelGroup,
+	modelEnd,
+	type Series,
+} from "#/lib/series";
 import { useChartFocus } from "./chartFocus";
 import type { RestingEmphasis } from "./chartFocus";
 import {
@@ -24,7 +32,6 @@ import {
 	xTicks,
 } from "./geometry";
 import { PointTooltip } from "./PointTooltip";
-import { groupByModel, type ModelGroup, modelEnd, type Series } from "./series";
 import { useChartRef } from "./useChartRef";
 
 /**
@@ -79,44 +86,79 @@ function endLabels(
 }
 
 export function ValueChart({
-	series,
+	plot,
 	scale,
 	showPareto,
 	showLabels,
 	benchmark,
-	emptyReason,
 }: {
-	/** Every line, styled as the page draws it. */
-	series: readonly Series[];
+	/** The lines to draw, styled as the page draws them, or why there are
+	 * none; see pagePlot. */
+	plot: ChartPlot<Series>;
 	scale: AxisScale;
 	showPareto: boolean;
 	showLabels: boolean;
 	/** The benchmark the points score on. */
 	benchmark: BenchmarkView;
-	/** Why nothing is drawn, shown in the chart's place; see pagePlot. */
-	emptyReason: string | null;
 }) {
 	const { ref, element, size } = useChartRef();
-	const { width } = size;
+	const layout = chartLayout(size, { labels: showLabels });
+
+	const empty = plot.kind === "empty";
+	return (
+		<div
+			ref={ref}
+			className={
+				empty
+					? "grid place-items-center text-sm text-muted lg:min-h-0 lg:flex-1"
+					: "relative lg:min-h-0 lg:flex-1"
+			}
+			style={empty ? { height: layout.height } : undefined}
+			data-chart-width={empty ? undefined : size.width}
+		>
+			{empty ? (
+				plot.reason
+			) : (
+				<ValuePlot
+					series={plot.drawn}
+					element={element}
+					width={size.width}
+					layout={layout}
+					scale={scale}
+					showPareto={showPareto}
+					benchmark={benchmark}
+				/>
+			)}
+		</div>
+	);
+}
+
+type ChartRef = ReturnType<typeof useChartRef>;
+
+/** The plot itself, once there is a line to draw. */
+function ValuePlot({
+	series,
+	element,
+	width,
+	layout,
+	scale,
+	showPareto,
+	benchmark,
+}: {
+	series: NonEmptyReadonlyArray<Series>;
+	element: ChartRef["element"];
+	width: number;
+	layout: ChartLayout;
+	scale: AxisScale;
+	showPareto: boolean;
+	benchmark: BenchmarkView;
+}) {
 	const points = useMemo(() => linePoints(series), [series]);
 	const models = useMemo(() => groupByModel(series), [series]);
 	const frontier = useFrontier(points, showPareto);
 	const focus = useChartFocus(element, points, frontier);
 	const { details } = focus;
-	const layout = chartLayout(size, { labels: showLabels });
 	const { height } = layout;
-
-	if (points.length === 0) {
-		return (
-			<div
-				ref={ref}
-				className="grid place-items-center text-sm text-muted lg:min-h-0 lg:flex-1"
-				style={{ height }}
-			>
-				{emptyReason}
-			</div>
-		);
-	}
 
 	const { x, y, right } = makeScales(points, scale, width, layout);
 	const labels = endLabels(models, y, layout);
@@ -129,11 +171,7 @@ export function ValueChart({
 	const tooltipAnchor = crosshairs.at(-1)?.readouts.at;
 
 	return (
-		<div
-			ref={ref}
-			data-chart-width={width}
-			className="relative lg:min-h-0 lg:flex-1"
-		>
+		<>
 			<svg
 				width={width}
 				height={height}
@@ -192,6 +230,6 @@ export function ValueChart({
 				/>
 			)}
 			{layout.compact && <ModelLegend models={models} focus={focus} />}
-		</div>
+		</>
 	);
 }

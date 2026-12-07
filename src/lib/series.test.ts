@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { FamilyId, Plan, PlanId } from "#/domain/model";
-import type { PlottableBenchmark, Pricing, ValueLine } from "#/domain/value";
-import { buildSeries, groupByModel, modelEnd, pricingStyles } from "./series";
+import type {
+	PlottableBenchmark,
+	Pricing,
+	ValueLine,
+	ValuePoint,
+} from "#/domain/value";
+import {
+	buildSeries,
+	groupByModel,
+	modelEnd,
+	pricingStyles,
+	timedSeries,
+} from "./series";
+import type { Series } from "./series";
 
 const haiku = "claude-haiku-5-5" as FamilyId;
 const opus = "claude-opus-5-5" as FamilyId;
@@ -167,5 +179,23 @@ describe("groupByModel", () => {
 	it("starts a model's label at its rightmost line end", () => {
 		const [first] = groupByModel(buildSeries(lines));
 		expect(modelEnd(first).costPerTaskUsd).toBe(0.2);
+	});
+});
+
+describe("timedSeries", () => {
+	it("leaves out a line with no timed points and keeps the others' styles", () => {
+		const [untimed, ...rest] = buildSeries(lines);
+		const untime = (p: ValuePoint): ValuePoint => ({
+			...p,
+			benchmark: { ...p.benchmark, secondsPerTask: null },
+		});
+		const [first, ...others] = untimed.points;
+		const noTime: Series = {
+			...untimed,
+			points: [untime(first), ...others.map(untime)],
+		};
+		const timed = timedSeries([noTime, ...rest]);
+		expect(timed.map((s) => s.id)).toEqual(rest.map((s) => s.id));
+		expect(timed.map((s) => s.pricing)).toEqual(rest.map((s) => s.pricing));
 	});
 });

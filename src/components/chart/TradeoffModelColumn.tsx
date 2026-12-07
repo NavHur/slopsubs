@@ -1,9 +1,9 @@
 import { spreadLabels } from "#/lib/chart";
+import type { ModelGroup } from "#/lib/series";
 import type { ChartFocus } from "./chartFocus";
 import { ModelTag } from "./ChartParts";
 import { LABEL_GAP } from "./geometry";
 import type { Viewport } from "./projection";
-import type { ModelGroup } from "./series";
 import { hasModelColumn, type TradeoffScene } from "./tradeoffScene";
 
 /** Gap between the plot's right edge and the model names (px). */

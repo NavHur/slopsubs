@@ -1,6 +1,6 @@
 import { cn } from "cn";
+import { API_DASH, type PricingStyle } from "#/lib/series";
 import { markerPath } from "./geometry";
-import { API_DASH, type PricingStyle } from "./series";
 
 const SWATCH_WIDTH_PX = 22;
 const SWATCH_HEIGHT_PX = 12;

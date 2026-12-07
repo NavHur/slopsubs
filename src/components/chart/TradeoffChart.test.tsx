@@ -8,7 +8,6 @@ import { pagePlot } from "#/lib/pagePlot";
 import { parseViewSearch } from "#/lib/view";
 import { VIEW_PRESETS } from "./projection";
 import { TradeoffChart } from "./TradeoffChart";
-import { timedSeries } from "./tradeoffScene";
 
 vi.mock("./useChartRef", () => ({
 	useChartRef: () => ({
@@ -21,9 +20,9 @@ vi.mock("./useChartRef", () => ({
 afterEach(cleanup);
 
 /** The page's default plot on the intelligence tab, cut to timed options. */
-const [first, ...rest] = timedSeries(pagePlot(parseViewSearch({})).series);
-if (!first) throw new Error("the page plots no timed option");
-const series = [first, ...rest] as const;
+const tradeoffs = pagePlot(parseViewSearch({})).charts.tradeoffs;
+if (tradeoffs.kind === "empty") throw new Error(tradeoffs.reason);
+const series = tradeoffs.drawn;
 const families = [...new Set(series.map((s) => s.modelId))];
 
 function mountChart() {

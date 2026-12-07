@@ -6,8 +6,8 @@ import {
 } from "d3-scale";
 import type { ValuePoint } from "#/domain/value";
 import { formatUsd } from "#/lib/format";
+import type { PointMarker } from "#/lib/series";
 import type { Size } from "#/lib/useElementSize";
-import type { PointMarker } from "./series";
 
 export const LABEL_GAP = 22;
 /** Below this width series labels leave the plot for a legend underneath. */

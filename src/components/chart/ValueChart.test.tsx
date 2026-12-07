@@ -7,10 +7,11 @@ import { leaderboards } from "#/data";
 import type { ValueLine, ValuePoint } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
+import type { ChartPlot } from "#/lib/pagePlot";
+import { buildSeries, type Series } from "#/lib/series";
 import { useChartFocus } from "./chartFocus";
 import { SeriesLine } from "./ChartParts";
 import { markerPath } from "./geometry";
-import { buildSeries } from "./series";
 import { ValueChart } from "./ValueChart";
 
 const size = vi.hoisted(() => ({ width: 960, height: 620 }));
@@ -57,15 +58,22 @@ function seriesThrough(points: readonly ValuePoint[]) {
 
 const EMPTY_REASON = "Nothing to plot. Pick a model, or measure a plan.";
 
+/** The chart's plot of `points`, or EMPTY_REASON when there are none. */
+function plotThrough(points: readonly ValuePoint[]): ChartPlot<Series> {
+	const [first, ...rest] = seriesThrough(points);
+	return first
+		? { kind: "draws", drawn: [first, ...rest] }
+		: { kind: "empty", reason: EMPTY_REASON };
+}
+
 function chart(points: ValuePoint[], labels = true, pareto = false) {
 	return renderToStaticMarkup(
 		<ValueChart
-			series={seriesThrough(points)}
+			plot={plotThrough(points)}
 			scale="log"
 			showPareto={pareto}
 			showLabels={labels}
 			benchmark={benchmark}
-			emptyReason={points.length === 0 ? EMPTY_REASON : null}
 		/>,
 	);
 }
@@ -205,17 +213,17 @@ describe("ValueChart", () => {
 function mountChart(points: ValuePoint[]) {
 	const chartOf = (shown: ValuePoint[]) => (
 		<ValueChart
-			series={seriesThrough(shown)}
+			plot={plotThrough(shown)}
 			scale="log"
 			showPareto={false}
 			showLabels
 			benchmark={benchmark}
-			emptyReason={null}
 		/>
 	);
 	const view = render(chartOf(points));
 	return {
 		html: () => view.container.innerHTML,
+		root: () => view.container.firstElementChild,
 		replot: (shown: ValuePoint[]) => view.rerender(chartOf(shown)),
 	};
 }
@@ -267,6 +275,31 @@ describe("ValueChart, singling out", () => {
 		chart.replot([point, other]);
 		chart.replot(points);
 		expect(tagOpacities(chart.html(), points)).toEqual([1, 1, 1]);
+	});
+
+	it("clears focus while empty and restores interactive points on replot", () => {
+		size.width = 960;
+		const chart = mountChart(points);
+		const root = chart.root();
+		fireEvent.click(tag(third));
+		expect(tag(third).getAttribute("aria-pressed")).toBe("true");
+		fireEvent.click(pointButton(point));
+		expect(screen.getByRole("button", { name: "Close details" })).toBeTruthy();
+
+		chart.replot([]);
+		expect(screen.getByText(EMPTY_REASON)).toBeTruthy();
+		expect(screen.queryAllByRole("button")).toEqual([]);
+		expect(chart.root()).toBe(root);
+		expect(root?.hasAttribute("data-chart-width")).toBe(false);
+
+		chart.replot(points);
+		expect(chart.root()).toBe(root);
+		expect(screen.queryByText(EMPTY_REASON)).toBeNull();
+		expect(tag(third).getAttribute("aria-pressed")).toBe("false");
+		expect(pointOpacities(chart.html(), points)).toEqual([1, 1, 1]);
+		expect(screen.queryByRole("button", { name: "Close details" })).toBeNull();
+		fireEvent.click(pointButton(other));
+		expect(screen.getByRole("button", { name: "Close details" })).toBeTruthy();
 	});
 });
 
