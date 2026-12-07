@@ -98,7 +98,7 @@
       "family": "claude-fable-5-2",
       "effort": "xhigh",
       "eval": "aa-briefcase",
-      "score": 1737.29,
+      "score": 1734.2,
       "costPerTaskUsd": 28.56332,
       "tokensPerTask": 286607,
       "secondsPerTask": 2789
@@ -3257,7 +3257,7 @@
       "family": "deepseek-v4-1-flash-1017",
       "effort": "high",
       "eval": "aa-briefcase",
-      "score": 1415.41,
+      "score": 1412.24,
       "costPerTaskUsd": 0.37181,
       "tokensPerTask": 128579,
       "secondsPerTask": 874
