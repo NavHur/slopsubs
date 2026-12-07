@@ -49,6 +49,15 @@ const figuresOf = (rows: ReturnType<typeof run>["rows"]) =>
 const rowOf = (rows: ReturnType<typeof run>["rows"], evalId: string) =>
 	rows.find((r) => r.eval === evalId);
 
+describe("importAaEvals placement", () => {
+	it("files a family's one reasoning record that names no effort under the catalog's row", () => {
+		const unnamed = { ...modelRecord(), effort: null };
+		const { rows } = run({ models: [unnamed] });
+		expect(rows.length).toBeGreaterThan(0);
+		expect(new Set(rows.map((r) => r.effort))).toEqual(new Set(["max"]));
+	});
+});
+
 describe("importAaEvals cost", () => {
 	it("reads each eval's cost per task as AA's weighted cost over the eval's weight", () => {
 		expect(figuresOf(run().rows)).toEqual({
@@ -330,6 +339,6 @@ describe("importAaEvals guards", () => {
 
 describe("importAaEvals empty pages", () => {
 	it("stops when the model pages carry no records", () => {
-		expect(() => run({ models: [] })).toThrow(/No eval rows extracted/);
+		expect(() => run({ models: [] })).toThrow(/No model records in the page/);
 	});
 });

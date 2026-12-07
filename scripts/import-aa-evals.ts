@@ -11,10 +11,10 @@ import {
 import { AA_EVAL_IDS } from "../src/domain/enums.ts";
 import { AaEvalsDataset } from "../src/domain/model.ts";
 import { parseArgs, summaryLine } from "./aa-eval-cli.ts";
-import { aaPageSlugs, loadAaEvalPages, loadAaPages } from "./aa-page.ts";
+import { loadAaEvalPages, loadAaPages } from "./aa-page.ts";
 import { loadCatalogByFamily } from "./catalog-by-family.ts";
 import { readJsonFile, TextFiles } from "./effects/files.ts";
-import { PLAN_FAMILIES } from "./plan-families.ts";
+import { COVERED_FAMILIES } from "./plan-families.ts";
 
 const ROOT = new URL("..", import.meta.url);
 const OUTPUT = new URL("src/data/aa-evals.json", ROOT);
@@ -63,8 +63,7 @@ const main = Effect.gen(function* () {
 	const files = yield* TextFiles;
 	const { html, evalHtml } = yield* parseArgs(process.argv.slice(2));
 	const byFamily = yield* loadCatalogByFamily(ROOT);
-	const covered = Object.values(PLAN_FAMILIES).flatMap((plan) => plan.families);
-	const modelPages = yield* loadAaPages(aaPageSlugs(covered), html);
+	const modelPages = yield* loadAaPages(COVERED_FAMILIES, html);
 	const evalPages = yield* loadAaEvalPages(evalHtml);
 	const prior = yield* readPriorRows;
 	const { rows, skips, carry } = yield* importAaEvals({

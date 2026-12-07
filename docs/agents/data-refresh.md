@@ -187,12 +187,11 @@ Match a record to our rows:
   the record's `slug` becomes our `benchmarks.json` `id`. A record of another
   release never fills a row, even when its slug equals the row's `id`.
 - `effort` is `effort.slug` (`low` … `max`); `none` means the model does not
-  reason. A null effort is a reasoning model with no named effort, which our
-  rows file under `default` when that is the family's only reasoning row.
-  The benchmark import (`aa-site.ts`) files a null-effort reasoning record
-  under `default` only, while `import-aa-evals` also accepts the family's
-  sole reasoning row, so a family whose only reasoning row is another effort
-  needs a hand check on the benchmark side.
+  reason. A null effort is a reasoning model with no named effort. It fills
+  the family's one reasoning row when it is the family's only reasoning
+  record and our rows have exactly one reasoning row for the family, whatever
+  that row's effort; otherwise it fills `default`. Both importers apply this
+  rule through `aa-model-pages.ts`, so hand-patch by it too.
 - AA's display name carries the effort: "GLM-5.3 (Max)",
   "Claude Opus 5.5 (Max, Default Fallback)". The slug ends in `-<effort>`,
   except at the family's default effort, where it is bare.

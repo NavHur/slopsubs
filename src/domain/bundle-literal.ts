@@ -1,7 +1,7 @@
 // Reads data literals out of slopalytics' minified JS bundle.
 
 import { Data, Effect, Option, Schema } from "effect";
-import { stringLiteralEnd } from "../src/domain/flight.ts";
+import { stringLiteralEnd } from "./flight";
 
 export class BundleLayoutError extends Data.TaggedError("BundleLayoutError")<{
 	message: string;

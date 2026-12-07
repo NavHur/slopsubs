@@ -53,9 +53,19 @@ export type ModelOverrides = Partial<{
 	tokenCounts: Partial<Sonnet["tokenCounts"]>;
 }>;
 
+/** The fields every model record carries besides its identity and scores. */
+const LISTING = {
+	releaseDate: "2026-10-23",
+	price1mInputTokens: 3,
+	price1mOutputTokens: 15,
+};
+
 const identity = (who: Who = SONNET) => ({
 	id: who.id,
 	slug: who.slug,
+	name: who.slug,
+	creator: { slug: "lab", name: "Lab" },
+	...LISTING,
 	release: { slug: who.slug },
 	effort: { slug: "max" },
 	isReasoning: true,
@@ -115,10 +125,13 @@ export function scoredRecord(
 	{ release, effort, reasons = true, score, slug }: Fixture,
 	index: number,
 ) {
+	const ownSlug = slug ?? [release, effort].filter(Boolean).join("-");
 	return {
 		id: uuidOf(index),
-		slug: slug ?? [release, effort].filter(Boolean).join("-"),
-		creator: { id: uuidOf(900 + index), slug: "lab" },
+		slug: ownSlug,
+		name: ownSlug,
+		creator: { id: uuidOf(900 + index), slug: "lab", name: "Lab" },
+		...LISTING,
 		isReasoning: reasons,
 		...(effort ? { effort: { slug: effort } } : {}),
 		release: { slug: release },

@@ -1,75 +1,23 @@
-// Reads per-model Intelligence Index scores and cost out of AA model pages' Next.js
-// flight payloads and files them under the catalog's families and efforts.
+// Turns AA's placed model records into eval rows: each eval's score and cost
+// per task, filed under the catalog's families and efforts.
 
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { AA_EVAL_INDEX, isAaEvalId } from "./aa-eval-index";
 import { AaImportError } from "./aa-import-error";
+import type { AaRecord, PlacedRecord } from "./aa-model-pages";
 import { AA_EVAL_IDS } from "./enums";
 import type { AaEvalId } from "./eval-units";
-import { firstReading, flightRecords, stringLiteralEnd } from "./flight";
 import type { BenchmarkPoint, Effort } from "./model";
 import { roundedOrNull } from "./rounding";
-import { NonNegative } from "./wire-schemas";
 
 const COST_DECIMALS = 5;
 
-const CHUNK_MARKER = "__next_f.push([1,";
-
-const Score = Schema.optional(Schema.NullOr(Schema.Finite));
-
-/** The fields read from one model record: who it is, its eval scores, and the
- * index's cost, output tokens and time per task. */
-const EvalRecord = Schema.Struct({
-	id: Schema.NonEmptyString,
-	slug: Schema.NonEmptyString,
-	intelligenceIndexCostPerTask: Schema.optional(
-		Schema.NullOr(
-			Schema.Struct({
-				cost: Schema.Struct({ total: NonNegative }),
-				evaluations: Schema.Array(
-					Schema.Struct({
-						slug: Schema.String,
-						weightedCostPerTask: NonNegative,
-					}),
-				),
-			}),
-		),
-	),
-	intelligenceIndexOutputTokensPerTask: Schema.optional(
-		Schema.NullOr(Schema.Struct({ output: NonNegative })),
-	),
-	intelligenceIndexTimePerTask: Schema.optional(Schema.NullOr(NonNegative)),
-	release: Schema.Struct({ slug: Schema.NonEmptyString }),
-	effort: Schema.optional(
-		Schema.NullOr(Schema.Struct({ slug: Schema.NonEmptyString })),
-	),
-	isReasoning: Schema.Boolean,
-	briefcaseBreakdown: Schema.optional(
-		Schema.NullOr(
-			Schema.Struct({ overall: Schema.Struct({ elo: Schema.Finite }) }),
-		),
-	),
-	automationBenchPartialScore: Score,
-	terminalBench41: Score,
-	frontierCode20: Score,
-	omniscience: Score,
-	gdpPdfAllPass: Score,
-	hleDiamond: Score,
-	critptAgenticHard: Score,
-	terminalBenchScience: Score,
-});
-const decodeEvalRecord = Schema.decodeUnknownEffect(EvalRecord);
-const decodeChunkText = Schema.decodeUnknownEffect(
-	Schema.fromJsonString(Schema.String),
-);
-export type EvalRecord = typeof EvalRecord.Type;
-
-/** A website row. `effort` is the website's slug, `none` for an effortless model
- * that does not reason, and null for one that does. The model pages carry the
- * cost per task but no tokens or time, so those start null. */
+/** A website row, under the catalog place its record fills; see
+ * `readAaModelPages`. The model pages carry the cost per task but no tokens or
+ * time, so those start null. */
 export type EvalRow = {
 	family: string;
-	effort: string | null;
+	effort: string;
 	eval: AaEvalId;
 	score: number;
 	costPerTaskUsd: number | null;
@@ -77,51 +25,8 @@ export type EvalRow = {
 	secondsPerTask: number | null;
 };
 
-/** A website row filed under the catalog's family and effort. */
+/** A website row filed under a model the catalog lists. */
 export type ResolvedRow = EvalRow & { effort: Effort };
-
-/** The string literal of the push chunk starting at `marker`, decoded. */
-const decodeChunk = Effect.fnUntraced(function* (html: string, marker: number) {
-	const open = marker + CHUNK_MARKER.length;
-	if (html[open] !== '"')
-		return yield* new AaImportError({
-			message: `Flight chunk at offset ${marker} has no string literal`,
-		});
-	const close = stringLiteralEnd(html, open);
-	const text = yield* decodeChunkText(html.slice(open, close + 1)).pipe(
-		Effect.mapError(
-			(cause) =>
-				new AaImportError({
-					message: `Flight chunk at offset ${marker} is not a JSON string`,
-					cause,
-				}),
-		),
-	);
-	return { text, next: close + 1 };
-});
-
-/** Reconstructs the React Flight string from Next.js push chunks. */
-export const flightFromHtml = Effect.fnUntraced(function* (html: string) {
-	const chunks: string[] = [];
-	let marker = html.indexOf(CHUNK_MARKER);
-	while (marker >= 0) {
-		const chunk = yield* decodeChunk(html, marker);
-		chunks.push(chunk.text);
-		marker = html.indexOf(CHUNK_MARKER, chunk.next);
-	}
-	if (!chunks.length)
-		return yield* new AaImportError({
-			message: "No flight chunks found in page",
-		});
-	return chunks.join("");
-});
-
-/** A record's own effort slug: `none` for an effortless model that does not
- * reason; null for one that does, filed under its default or only reasoning variant. */
-function recordEffort(record: EvalRecord): string | null {
-	if (record.effort) return record.effort.slug;
-	return record.isReasoning ? null : "none";
-}
 
 /** How far apart the record's weighted costs and its total may be, relative to
  * the total, before the index is taken to have changed. */
@@ -140,7 +45,7 @@ const costedEval = Effect.fnUntraced(function* (slug: string) {
  * the eval's weight in the index. Fails when the costs do not add up to the
  * record's index total, cover an eval the importer lacks a weight for, or cover
  * one eval twice. */
-const recordCosts = Effect.fnUntraced(function* (record: EvalRecord) {
+const recordCosts = Effect.fnUntraced(function* (record: AaRecord) {
 	const costs = new Map<AaEvalId, number>();
 	const index = record.intelligenceIndexCostPerTask;
 	if (!index) return costs;
@@ -165,9 +70,11 @@ const recordCosts = Effect.fnUntraced(function* (record: EvalRecord) {
 });
 
 /** One row per eval the record has a score for. */
-const recordRows = Effect.fnUntraced(function* (record: EvalRecord) {
-	const family = record.release.slug;
-	const effort = recordEffort(record);
+const recordRows = Effect.fnUntraced(function* ({
+	record,
+	family,
+	effort,
+}: PlacedRecord) {
 	const costs = yield* recordCosts(record);
 	return AA_EVAL_IDS.flatMap((id): EvalRow[] => {
 		const score = AA_EVAL_INDEX[id].score(record);
@@ -197,7 +104,7 @@ export type ModelReading = {
 	indexOutputTokens: number | null;
 };
 
-const outputSpeed = Effect.fnUntraced(function* (record: EvalRecord) {
+const outputSpeed = Effect.fnUntraced(function* (record: AaRecord) {
 	const tokens = record.intelligenceIndexOutputTokensPerTask?.output;
 	const seconds = record.intelligenceIndexTimePerTask;
 	if (!tokens || !seconds) return null;
@@ -209,50 +116,22 @@ const outputSpeed = Effect.fnUntraced(function* (record: EvalRecord) {
 	return speed;
 });
 
-/**
- * Every model the flight payloads embed, each once. A model several pages
- * embed must read the same on all of them.
- */
-export const readModels = Effect.fnUntraced(function* (
-	flights: readonly string[],
-) {
-	const seen = new Map<string, string>();
-	const records = (yield* Effect.forEach(flights, flightRecords)).flat();
-	const models: ModelReading[] = [];
-	for (const record of records) {
-		const parsed = yield* decodeEvalRecord(record);
-		const reading: ModelReading = {
-			id: parsed.id,
-			slug: parsed.slug,
-			rows: yield* recordRows(parsed),
-			outputSpeed: yield* outputSpeed(parsed),
-			indexOutputTokens:
-				parsed.intelligenceIndexOutputTokensPerTask?.output ?? null,
-		};
-		if (yield* firstReading(seen, parsed.slug, JSON.stringify(reading)))
-			models.push(reading);
-	}
-	return models;
-});
-
-/** The catalog model a website effort names; null when the catalog lacks it.
- * A null effort is a reasoning model with no named effort. */
-export const pickModel = Effect.fnUntraced(function* (
-	candidates: BenchmarkPoint[],
-	effort: string | null,
-	family: string,
-) {
-	if (effort !== null)
-		return candidates.find((m) => m.effort === effort) ?? null;
-	const [only, ...rest] = candidates;
-	if (!rest.length) return only.effort === "none" ? null : only;
-	const fallback = candidates.find((m) => m.effort === "default");
-	if (!fallback)
-		return yield* new AaImportError({
-			message: `Ambiguous null effort for ${family}`,
-		});
-	return fallback;
-});
+/** Each placed record's eval rows, output speed and index output tokens. */
+export const readModels = (placed: readonly PlacedRecord[]) =>
+	Effect.forEach(
+		placed,
+		Effect.fnUntraced(function* (model) {
+			const { record } = model;
+			return {
+				id: record.id,
+				slug: record.slug,
+				rows: yield* recordRows(model),
+				outputSpeed: yield* outputSpeed(record),
+				indexOutputTokens:
+					record.intelligenceIndexOutputTokensPerTask?.output ?? null,
+			} satisfies ModelReading;
+		}),
+	);
 
 /** Website rows the import skipped, and efforts it filed under a sole default. */
 export type Skips = {
@@ -264,7 +143,7 @@ export type Skips = {
 type Resolution = {
 	byFamily: Map<string, BenchmarkPoint[]>;
 	/** Each catalog family's distinct website efforts. */
-	siteEfforts: Map<string, Set<string | null>>;
+	siteEfforts: Map<string, Set<string>>;
 	skips: Skips;
 };
 
@@ -280,10 +159,7 @@ function soleDefault(
 }
 
 /** The row filed under the catalog's family and effort, or null if skipped. */
-const resolveRow = Effect.fnUntraced(function* (
-	r: EvalRow,
-	resolution: Resolution,
-) {
+function resolveRow(r: EvalRow, resolution: Resolution): ResolvedRow | null {
 	const { byFamily, skips } = resolution;
 	const { family } = r;
 	const candidates = byFamily.get(family);
@@ -291,20 +167,20 @@ const resolveRow = Effect.fnUntraced(function* (
 		skips.families.add(family);
 		return null;
 	}
-	const exact = yield* pickModel(candidates, r.effort, family);
+	const exact = candidates.find((m) => m.effort === r.effort) ?? null;
 	const siteEffortCount = resolution.siteEfforts.get(family)?.size ?? 0;
 	const match = exact ?? soleDefault(candidates, siteEffortCount);
 	if (!match) {
 		// The website carries efforts the catalog can't price; they skip the chart.
-		skips.efforts.add(`${r.family} (${r.effort ?? "reasoning"})`);
+		skips.efforts.add(`${r.family} (${r.effort})`);
 		return null;
 	}
 	if (!exact) skips.mappedToDefault.add(`${r.family} (${r.effort})`);
 	return { ...r, family, effort: match.effort };
-});
+}
 
-function siteEffortsOf(raw: EvalRow[]): Map<string, Set<string | null>> {
-	const efforts = new Map<string, Set<string | null>>();
+function siteEffortsOf(raw: EvalRow[]): Map<string, Set<string>> {
+	const efforts = new Map<string, Set<string>>();
 	for (const r of raw) {
 		efforts.set(r.family, (efforts.get(r.family) ?? new Set()).add(r.effort));
 	}
@@ -328,7 +204,7 @@ export const resolveRows = Effect.fnUntraced(function* (
 	const resolution = { byFamily, siteEfforts: siteEffortsOf(raw), skips };
 	const rows = new Map<string, ResolvedRow>();
 	for (const r of raw) {
-		const row = yield* resolveRow(r, resolution);
+		const row = resolveRow(r, resolution);
 		if (!row) continue;
 		const key = rowKey(row);
 		if (rows.has(key))

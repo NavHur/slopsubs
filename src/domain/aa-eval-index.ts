@@ -1,13 +1,13 @@
 // Each eval's score field. The weight recovers cost per task from AA's weighted
 // cost; the task count turns an eval's token total into tokens per task.
 
-import type { EvalRecord } from "./aa-evals";
+import type { AaRecord } from "./aa-model-pages";
 import type { AaEvalId } from "./eval-units";
 
 /** The score fields of a model record, one or more per eval; the record's own
  * schema types them, so a renamed field fails to compile here. */
 type ScoreFields = Pick<
-	EvalRecord,
+	AaRecord,
 	| "briefcaseBreakdown"
 	| "automationBenchPartialScore"
 	| "terminalBench41"

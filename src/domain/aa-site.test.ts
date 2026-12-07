@@ -1,14 +1,8 @@
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
-import {
-	joinAaSites as joinAaSitesEffect,
-	readAaSite as readAaSiteEffect,
-} from "./aa-site";
-
-const joinAaSites = (...args: Parameters<typeof joinAaSitesEffect>) =>
-	Effect.runSync(joinAaSitesEffect(...args));
-const readAaSite = (...args: Parameters<typeof readAaSiteEffect>) =>
-	Effect.runSync(readAaSiteEffect(...args));
+import { readAaModelPages } from "./aa-model-pages";
+import { aaSite } from "./aa-site";
+import { pageOf } from "./aa-test-pages";
 
 /** A model id in the payload's 36-character uuid form. */
 const uuidOf = (index: number) =>
@@ -72,12 +66,15 @@ function modelRecord(
 	};
 }
 
-const flightOf = (models: Fixture[]) =>
-	`0:${JSON.stringify({ models: models.map(modelRecord) })}`;
+const pageWith = (models: Fixture[]) => pageOf(models.map(modelRecord));
 
-describe("readAaSite", () => {
+/** What the benchmark import reads from the pages, with an empty catalog. */
+const siteOf = (...pages: Fixture[][]) =>
+	aaSite(Effect.runSync(readAaModelPages(pages.map(pageWith), [])));
+
+describe("aaSite", () => {
 	it("reads a model's score, prices, release date and creator", () => {
-		const { models } = readAaSite(flightOf([{ slug: "mimo-v2-5", cost: 1 }]));
+		const { models } = siteOf([{ slug: "mimo-v2-5", cost: 1 }]);
 		expect(models).toEqual([
 			{
 				slug: "mimo-v2-5",
@@ -94,18 +91,14 @@ describe("readAaSite", () => {
 	});
 
 	it("rounds away binary-float artifacts in AA's prices", () => {
-		const { models } = readAaSite(
-			flightOf([
-				{ slug: "deepseek-v3-1", cost: 1, outputPrice: 1.5899999999999999 },
-			]),
-		);
+		const { models } = siteOf([
+			{ slug: "deepseek-v3-1", cost: 1, outputPrice: 1.5899999999999999 },
+		]);
 		expect(models[0]?.price1mOutputTokens).toBe(1.59);
 	});
 
 	it("lists an unscored, unpriced model with null figures", () => {
-		const { models } = readAaSite(
-			flightOf([{ slug: "granite-4-2-3b", unlisted: true }]),
-		);
+		const { models } = siteOf([{ slug: "granite-4-2-3b", unlisted: true }]);
 		expect(models[0]).toMatchObject({
 			intelligenceIndex: null,
 			price1mInputTokens: null,
@@ -114,9 +107,7 @@ describe("readAaSite", () => {
 	});
 
 	it("reads a model's cost, tokens and time per task", () => {
-		const { costs } = readAaSite(
-			flightOf([{ slug: "glm-5-3-flash", cost: 0.583310344 }]),
-		);
+		const { costs } = siteOf([{ slug: "glm-5-3-flash", cost: 0.583310344 }]);
 		expect(costs.get("glm-5-3-flash")).toEqual({
 			costPerTaskUsd: 0.58331,
 			tokensPerTask: 91114,
@@ -125,36 +116,26 @@ describe("readAaSite", () => {
 	});
 
 	it("leaves out an uncosted model instead of taking its neighbour's cost", () => {
-		const { costs } = readAaSite(
-			flightOf([
-				{ slug: "muse-spark-1-3-xhigh" },
-				{ slug: "kimi-k3-low", cost: 2.37 },
-			]),
-		);
+		const { costs } = siteOf([
+			{ slug: "muse-spark-1-3-xhigh" },
+			{ slug: "kimi-k3-low", cost: 2.37 },
+		]);
 		expect(costs.has("muse-spark-1-3-xhigh")).toBe(false);
 		expect(costs.get("kimi-k3-low")?.costPerTaskUsd).toBe(2.37);
 	});
 
 	it("does not read a nested creator as a model", () => {
-		const { models } = readAaSite(flightOf([{ slug: "alpha", cost: 1 }]));
+		const { models } = siteOf([{ slug: "alpha", cost: 1 }]);
 		expect(models.map((model) => model.slug)).toEqual(["alpha"]);
-	});
-
-	it("stops on a page that lists a model twice", () => {
-		expect(() =>
-			readAaSite(flightOf([{ slug: "alpha" }, { slug: "alpha" }])),
-		).toThrow(/alpha twice/);
 	});
 
 	it("reads a page whose every model is in AA's default chart selection", () => {
 		// /models/step-5 on 2026-12-01: Step 5, Kimi K3.1 Pro and MiMo-V2.6-Pro
 		// joined the selection, so their pages embed nothing else.
-		const { models } = readAaSite(
-			flightOf([
-				{ slug: "step-5", cost: 2.53, selected: true },
-				{ slug: "kimi-k3-1-pro", cost: 1, selected: true },
-			]),
-		);
+		const { models } = siteOf([
+			{ slug: "step-5", cost: 2.53, selected: true },
+			{ slug: "kimi-k3-1-pro", cost: 1, selected: true },
+		]);
 		expect(models.map((model) => model.slug)).toEqual([
 			"step-5",
 			"kimi-k3-1-pro",
@@ -162,19 +143,17 @@ describe("readAaSite", () => {
 	});
 
 	it("files a model under its release and the catalog's effort", () => {
-		const { models } = readAaSite(
-			flightOf([
-				{ slug: "step-5", effort: null },
-				{ slug: "step-5-preview", release: "step-5-preview", effort: null },
-				{ slug: "gpt-oss-120b-low", release: "gpt-oss-120b", effort: "low" },
-				{
-					slug: "hy3-non-reasoning",
-					release: "hy3",
-					effort: null,
-					isReasoning: false,
-				},
-			]),
-		);
+		const { models } = siteOf([
+			{ slug: "step-5", effort: null },
+			{ slug: "step-5-preview", release: "step-5-preview", effort: null },
+			{ slug: "gpt-oss-120b-low", release: "gpt-oss-120b", effort: "low" },
+			{
+				slug: "hy3-non-reasoning",
+				release: "hy3",
+				effort: null,
+				isReasoning: false,
+			},
+		]);
 		expect(
 			models.map(({ slug, release, effort }) => [slug, release, effort]),
 		).toEqual([
@@ -186,28 +165,18 @@ describe("readAaSite", () => {
 	});
 });
 
-describe("joinAaSites", () => {
-	const page = (models: Fixture[]) => readAaSite(flightOf(models));
-
+describe("aaSite across pages", () => {
 	it("lists each model any page embeds once, with its cost", () => {
-		const joined = joinAaSites([
-			page([{ slug: "alpha", cost: 1 }, { slug: "beta" }]),
-			page([{ slug: "beta" }, { slug: "gamma", cost: 2 }]),
-		]);
-		expect(joined.models.map((model) => model.slug)).toEqual([
+		// A record's id is its position on its page, so beta sits second on both.
+		const site = siteOf(
+			[{ slug: "alpha", cost: 1 }, { slug: "beta" }],
+			[{ slug: "gamma", cost: 2 }, { slug: "beta" }],
+		);
+		expect(site.models.map((model) => model.slug)).toEqual([
 			"alpha",
 			"beta",
 			"gamma",
 		]);
-		expect([...joined.costs.keys()]).toEqual(["alpha", "gamma"]);
-	});
-
-	it("stops when two pages read one model differently", () => {
-		expect(() =>
-			joinAaSites([
-				page([{ slug: "alpha", outputPrice: 1 }]),
-				page([{ slug: "alpha", outputPrice: 2 }]),
-			]),
-		).toThrow(/disagree on alpha/);
+		expect([...site.costs.keys()]).toEqual(["alpha", "gamma"]);
 	});
 });

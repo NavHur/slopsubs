@@ -82,9 +82,10 @@ type MergeOptions = {
 	siteCosts: ReadonlyMap<string, TaskCost>;
 	/** Accept a score gap a published AA regrade explains, as a warning. */
 	allowScoreDrift?: boolean;
-	/** Points from the shipped dataset: AA scores a reviewed
-	 * refresh accepted, which slopalytics may not have caught up to. */
-	acceptedPoints?: readonly Pick<SlopaPoint, "family" | "effort" | "score">[];
+	/** Points from the shipped dataset: AA scores a reviewed refresh
+	 * accepted, which slopalytics may not have caught up to. Required, because
+	 * leaving them out would silently stop accepting those scores. */
+	acceptedPoints: readonly Pick<SlopaPoint, "family" | "effort" | "score">[];
 };
 
 type MergedCatalog = {
@@ -288,9 +289,7 @@ const checkSlopaPlaces = Effect.fnUntraced(function* (
 });
 
 /** Conflicting historical scores cannot establish acceptance. */
-function indexAcceptedScores(
-	points: NonNullable<MergeOptions["acceptedPoints"]>,
-) {
+function indexAcceptedScores(points: MergeOptions["acceptedPoints"]) {
 	const scores = new Map<string, number | null>();
 	for (const point of points) {
 		const place = placeKey(point.family, point.effort);
@@ -312,7 +311,7 @@ const mergeListed = Effect.fnUntraced(function* (
 		coveredFamilies,
 		siteCosts,
 		allowScoreDrift = false,
-		acceptedPoints = [],
+		acceptedPoints,
 	}: MergeOptions,
 	warnings: string[],
 ) {

@@ -12,14 +12,6 @@ const EVAL_PAGE = "https://artificialanalysis.ai/evaluations/";
 /** Pages fetched at once, to stay a polite client. */
 const PARALLEL_FETCHES = 4;
 
-/** The page slug for each family. A family is AA's release slug, which is
- * also its page: `/models/gemini-4-neon` carries every `gemini-4-neon-*`
- * effort. A model slug is not: AA can give one to another release (Step 5
- * took `step-5` from Step 5 Preview) or redirect it to its release's page. */
-export function aaPageSlugs(families: Iterable<string>): string[] {
-	return [...new Set(families)].sort();
-}
-
 const HEADERS = { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64)" };
 
 /** Cached HTML when paths are given, otherwise fetch up to four pages at once. */
@@ -42,13 +34,17 @@ function loadPages(
 	});
 }
 
-/** The model pages' HTML, one per page slug, or the cached copies at `paths`. */
+/** The model pages' HTML, one per family, or the cached copies at `paths`.
+ * A family is AA's release slug, which is also its page: `/models/gemini-4-neon`
+ * carries every `gemini-4-neon-*` effort. A model slug is not: AA can give one
+ * to another release (Step 5 took `step-5` from Step 5 Preview) or redirect it
+ * to its release's page. */
 export function loadAaPages(
-	slugs: readonly string[],
+	families: Iterable<string>,
 	paths: readonly string[],
 ) {
 	return loadPages(
-		slugs.map((slug) => MODEL_PAGE + slug),
+		[...new Set(families)].sort().map((family) => MODEL_PAGE + family),
 		paths,
 	);
 }

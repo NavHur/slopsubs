@@ -92,7 +92,7 @@ const config = defineConfig({
 			{
 				// The import side of src/domain parses with the schemas and never ships.
 				files: [
-					"src/domain/{model,catalog,aa-site,aa-evals,aa-eval-tokens,leaderboards,pricing}.ts",
+					"src/domain/{model,catalog,aa-site,aa-evals,aa-eval-tokens,benchmark-import,leaderboards,pricing}.ts",
 					"**/*.test.ts",
 					"**/*.test.tsx",
 				],
