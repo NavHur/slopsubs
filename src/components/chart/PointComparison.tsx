@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import type { ReactNode } from "react";
 import type { ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { familyColor, familyName } from "#/lib/families";
@@ -80,7 +81,11 @@ function costLabel(points: readonly ValuePoint[]) {
 		: "Cost";
 }
 
-function comparisonRows(
+/**
+ * Per-task metric rows shared by single-point details and two-point
+ * comparisons. The table head says "Per task", so row labels omit it.
+ */
+export function pointMetricRows(
 	points: readonly ValuePoint[],
 	view: BenchmarkView,
 ): Row[] {
@@ -117,6 +122,35 @@ function changeOf(row: Row, hovered: number | null, selected: number | null) {
 	return row.change(hovered, selected);
 }
 
+export const ROW_LABEL_CLASS = "pt-1 text-left font-normal text-muted";
+export const FIGURE_CLASS = "pt-1 pl-1 text-right whitespace-nowrap text-fg";
+
+/** The "Per task" table both point cards share: its head, divider, and body. */
+export function PerTaskTable({
+	heads,
+	children,
+}: {
+	heads: ReactNode;
+	children: ReactNode;
+}) {
+	return (
+		<table className="mt-2 w-full tabular-nums">
+			<thead>
+				<tr className="border-b border-line align-bottom">
+					<th
+						scope="col"
+						className="pb-1 text-left text-[11px] font-normal text-subtle"
+					>
+						Per task
+					</th>
+					{heads}
+				</tr>
+			</thead>
+			<tbody>{children}</tbody>
+		</table>
+	);
+}
+
 /**
  * The selected (pinned) point's figures beside the hovered point's, each
  * column headed by its model, and a chip with how the hovered one compares,
@@ -134,52 +168,41 @@ export function PointComparison({
 	hovered: ValuePoint;
 	view: BenchmarkView;
 }) {
-	const rows = comparisonRows([selected, hovered], view).filter(
+	const rows = pointMetricRows([selected, hovered], view).filter(
 		(row) => row.value(selected) !== null || row.value(hovered) !== null,
 	);
 	const shown = (value: number | null, row: Row) =>
 		value === null ? MISSING : row.format(value);
 	return (
-		<table className="mt-2 w-full tabular-nums">
-			<thead>
-				<tr className="border-b border-line align-bottom">
-					<th
-						scope="col"
-						className="pb-1 text-left text-[11px] font-normal text-subtle"
-					>
-						Per task
-					</th>
+		<PerTaskTable
+			heads={
+				<>
 					<ModelHead point={selected} side="Selected" />
 					<ModelHead point={hovered} side="Hovered" />
 					<th scope="col" className="pb-1 text-right">
 						<span className="sr-only">Change</span>
 					</th>
-				</tr>
-			</thead>
-			<tbody>
-				{rows.map((row) => {
-					const a = row.value(selected);
-					const b = row.value(hovered);
-					const change = changeOf(row, b, a);
-					return (
-						<tr key={row.label}>
-							<th scope="row" className="pt-1 text-left font-normal text-muted">
-								{row.label}
-							</th>
-							<td className="pt-1 pl-1 text-right whitespace-nowrap text-fg">
-								{shown(a, row)}
-							</td>
-							<td className="pt-1 pl-1 text-right whitespace-nowrap text-fg">
-								{shown(b, row)}
-							</td>
-							<td className="pt-1 pl-1 text-right">
-								<ChangeChip change={change} />
-							</td>
-						</tr>
-					);
-				})}
-			</tbody>
-		</table>
+				</>
+			}
+		>
+			{rows.map((row) => {
+				const a = row.value(selected);
+				const b = row.value(hovered);
+				const change = changeOf(row, b, a);
+				return (
+					<tr key={row.label}>
+						<th scope="row" className={ROW_LABEL_CLASS}>
+							{row.label}
+						</th>
+						<td className={FIGURE_CLASS}>{shown(a, row)}</td>
+						<td className={FIGURE_CLASS}>{shown(b, row)}</td>
+						<td className="pt-1 pl-1 text-right">
+							<ChangeChip change={change} />
+						</td>
+					</tr>
+				);
+			})}
+		</PerTaskTable>
 	);
 }
 
