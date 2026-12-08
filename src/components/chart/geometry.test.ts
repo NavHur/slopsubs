@@ -277,6 +277,22 @@ describe("tooltipPlacement", () => {
 		);
 	});
 
+	it("uses the outer corner when a comparison is wider than the plot", () => {
+		const bounds = { width: 640, height: 620 };
+		const plot = insetRect(
+			bounds,
+			chartLayout(bounds, { labels: true }).margin,
+		);
+		const placement = tooltipPlacement({
+			anchor: { x: 400, y: 450 },
+			avoid: { x: 100, y: 450 },
+			tooltip: comparison,
+			plot,
+			bounds,
+		});
+		expect(placement).toEqual({ left: 8, top: 8 });
+	});
+
 	it("never covers a phone point, wherever it sits", () => {
 		for (let x = 36; x <= 386; x += 25) {
 			for (let y = 28; y <= 409; y += 20) {
@@ -296,7 +312,7 @@ describe("tooltipPlacement", () => {
 		}
 	});
 
-	it("falls back around the point on a tiny chart where every corner overlaps it", () => {
+	it("falls back around the point on a tiny chart where no corner clears the required gap", () => {
 		const tiny = { width: 320, height: 300 };
 		const tinyPlot = { left: 36, top: 28, width: 272, height: 224 };
 		const point = { x: 160, y: 200 };

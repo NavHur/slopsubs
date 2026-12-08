@@ -3,12 +3,13 @@
 // the table never spills out of its card. Phones from 360px wide are covered.
 
 import { Effect, Schema } from "effect";
-import { type Browser, type Page } from "playwright-core";
+import { type Browser, type Locator, type Page } from "playwright-core";
 import {
 	browserOperation,
 	browserRead,
 	openBrowserPage,
 	BrowserCheckError,
+	checkTrue,
 	launchBrowser,
 	siteOrigin,
 } from "./effects/browser.ts";
@@ -115,6 +116,61 @@ const comparisonFits = Effect.fnUntraced(function* (
 	return problems.length === 0;
 });
 
+async function coversCenter(card: Locator, point: Locator) {
+	const dot = await point.boundingBox();
+	const box = await card.boundingBox();
+	if (!dot || !box) throw new Error("Missing point or pinned card");
+	const x = dot.x + dot.width / 2;
+	const y = dot.y + dot.height / 2;
+	return (
+		x > box.x && x < box.x + box.width && y > box.y && y < box.y + box.height
+	);
+}
+
+/** A pinned card may cover other plotted points, but must not intercept their hover. */
+const checkPinnedHitTesting = Effect.fnUntraced(function* (page: Page) {
+	const svg = page.locator('svg[aria-label^="Effective cost per task"]');
+	const points = page.locator(POINTS);
+	const pinned = points.and(
+		page.getByRole("button", {
+			name: /GPT-6\.2 Astra · API, max,/i,
+		}),
+	);
+	const hovered = points.and(
+		page.getByRole("button", {
+			name: /GPT-6 Luna · OpenCode Go, high,/i,
+		}),
+	);
+	const card = page.locator("div.absolute.z-10");
+	const close = card.getByRole("button", { name: "Close details" });
+	const source = card.getByRole("link");
+	yield* browserOperation("Set compact desktop chart size", async () => {
+		await svg.evaluate((element) => {
+			const chart = element.parentElement;
+			if (!chart) throw new Error("No chart container");
+			chart.style.cssText = "width:640px; height:420px; flex:none";
+		});
+		await page.waitForTimeout(SETTLE_MS);
+		await pinned.click();
+		await close.waitFor();
+	});
+	const covered = yield* browserOperation("Check covered point", () =>
+		coversCenter(card, hovered.locator("circle")),
+	);
+	yield* checkTrue(
+		covered,
+		"Fixture must put the pinned card over the hovered point",
+	);
+	yield* browserOperation("Preview covered point with the mouse", async () => {
+		await hovered.locator("circle").hover();
+		await card.locator("table").waitFor({ timeout: 3000 });
+		await page.mouse.move(0, 0);
+		await source.click({ trial: true });
+		await close.click();
+		await card.waitFor({ state: "hidden" });
+	});
+});
+
 const checkViewport = Effect.fnUntraced(function* (
 	browser: Browser,
 	origin: string,
@@ -139,6 +195,7 @@ const checkViewport = Effect.fnUntraced(function* (
 		if (!(yield* comparisonFits(page, labels, pair))) failures++;
 	}
 
+	if (viewport.width === 1440) yield* checkPinnedHitTesting(page);
 	return failures;
 }, Effect.scoped);
 

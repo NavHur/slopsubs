@@ -320,6 +320,11 @@ function preferredCorner(
 	bounds: Box,
 	points: readonly Point[],
 ): Placement | undefined {
+	if (
+		tooltip.width + 2 * TOOLTIP_EDGE_PX > area.width ||
+		tooltip.height + 2 * TOOLTIP_EDGE_PX > area.height
+	)
+		return undefined;
 	return order
 		.map((corner) => cornerPlacement(corner, area, tooltip, bounds))
 		.find((placement) =>
@@ -332,7 +337,7 @@ function preferredCorner(
  * covers `anchor`: bottom-right by default, top-left when `anchor` sits in
  * the bottom-right quadrant or too near the bottom-right card (and when
  * `avoid` would be covered by bottom-right while top-left clears both). On
- * compact charts where both plot corners reach `anchor`, it tries the outer
+ * compact charts where neither plot corner fits and clears `anchor`, it tries the outer
  * `bounds` corners and finally falls back around the point.
  */
 export function tooltipPlacement({
@@ -364,7 +369,7 @@ export function tooltipPlacement({
 	);
 }
 
-/** Fallback for tiny charts where every corner overlaps the point. */
+/** Fallback when no corner clears the point by the required gap. */
 function aroundPoint(anchor: Point, tooltip: Box, bounds: Box): Placement {
 	const left = clampSpan(
 		anchor.x - tooltip.width / 2,

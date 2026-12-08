@@ -104,7 +104,7 @@ export function PointTooltip({
 	plot: Rect;
 	/** The chart's size; the tooltip stays inside it when it can. */
 	bounds: Box;
-	/** Pinned details take the pointer, for the close button and links. */
+	/** Only pinned details have interactive controls. */
 	pinned: boolean;
 	onClose: () => void;
 	/** The plotted benchmark, which names, formats and sources the score. */
@@ -125,8 +125,7 @@ export function PointTooltip({
 		<div
 			ref={ref}
 			className={cn(
-				!pinned && "pointer-events-none",
-				"absolute z-10 max-w-[calc(100%-16px)] rounded-md border border-line bg-panel px-3 pt-1.5 pb-2.5 text-[12px] leading-5 shadow-[0_8px_24px_rgb(0_0_0/0.35)]",
+				"pointer-events-none absolute z-10 max-w-[calc(100%-16px)] rounded-md border border-line bg-panel px-3 pt-1.5 pb-2.5 text-[12px] leading-5 shadow-[0_8px_24px_rgb(0_0_0/0.35)]",
 				selected ? "w-[28rem]" : "w-64",
 			)}
 			style={placement ?? { left: 0, top: 0, visibility: "hidden" }}
@@ -139,7 +138,7 @@ export function PointTooltip({
 					view={view}
 				/>
 			) : (
-				<PointSummary point={shown.point} view={view} />
+				<PointSummary point={shown.point} view={view} pinned={pinned} />
 			)}
 		</div>
 	);
@@ -181,9 +180,11 @@ function PointHeader({
 function PointSummary({
 	point,
 	view,
+	pinned,
 }: {
 	point: ValuePoint;
 	view: BenchmarkView;
+	pinned: boolean;
 }) {
 	const { benchmark, pricing } = point;
 	const promotion = planPromotion(point);
@@ -202,7 +203,10 @@ function PointSummary({
 				href={source.url}
 				target="_blank"
 				rel="noreferrer"
-				className="mt-1.5 inline-block text-muted underline decoration-dotted underline-offset-2 hover:text-fg"
+				className={cn(
+					pinned && "pointer-events-auto",
+					"mt-1.5 inline-block text-muted underline decoration-dotted underline-offset-2 hover:text-fg",
+				)}
 			>
 				{source.name}
 			</a>
@@ -277,7 +281,7 @@ function CloseButton({ onClose }: { onClose: () => void }) {
 			type="button"
 			aria-label="Close details"
 			onClick={onClose}
-			className="-mr-1.5 grid size-7 shrink-0 place-items-center rounded text-muted hover:text-fg"
+			className="pointer-events-auto -mr-1.5 grid size-7 shrink-0 place-items-center rounded text-muted hover:text-fg"
 		>
 			<svg
 				width={14}
