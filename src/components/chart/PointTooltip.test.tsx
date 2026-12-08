@@ -80,16 +80,26 @@ function tooltipText(
 }
 
 describe("point tooltip", () => {
-	it("names FrontierCode's token count as output tokens", () => {
-		expect(tooltipText(BENCHMARK_VIEWS.frontiercode)).toContain(
-			"Output tokens per task",
+	it("shows per-task metrics in the same table format as a comparison", () => {
+		const text = tooltipText(BENCHMARK_VIEWS.intelligence).replace(/\s+/g, " ");
+		expect(text).toMatch(
+			/Per task Value Score 45\.5 Cost \$12\.82 Tokens 202K Time 11m 51s/,
 		);
 	});
 
-	it("shows how long the task took where the benchmark timed it", () => {
-		expect(tooltipText(BENCHMARK_VIEWS.intelligence)).toMatch(
-			/Time per task\s+11m 51s/,
+	it("labels a plan point's cost as Effective cost", () => {
+		const text = tooltipText(BENCHMARK_VIEWS.intelligence, onUltra(1)).replace(
+			/\s+/g,
+			" ",
 		);
+		expect(text).toContain("Effective cost $12.82");
+	});
+
+	it("names FrontierCode's token count as output tokens", () => {
+		const text = tooltipText(BENCHMARK_VIEWS.frontiercode).replace(/\s+/g, " ");
+		expect(text).toContain("Per task");
+		expect(text).toContain("Output tokens 202K");
+		expect(text).not.toContain("Output tokens per task");
 	});
 
 	it("leaves out the time where the benchmark did not time the task", () => {
@@ -98,7 +108,7 @@ describe("point tooltip", () => {
 			benchmark: { ...point.benchmark, secondsPerTask: null },
 		};
 		expect(tooltipText(BENCHMARK_VIEWS.intelligence, untimed)).not.toContain(
-			"Time per task",
+			"Time",
 		);
 	});
 

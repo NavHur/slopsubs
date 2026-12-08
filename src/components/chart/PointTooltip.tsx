@@ -8,15 +8,13 @@ import {
 	formatApiComparison,
 	formatCapShare,
 	formatDay,
-	formatDuration,
 	formatFasterFill,
-	formatTokens,
 	formatUsd,
 } from "#/lib/format";
 import { ProviderLogo } from "../ProviderLogo";
 import { ColorDot } from "./ColorDot";
 import { type Box, type Point, type Rect, tooltipPlacement } from "./geometry";
-import { PointComparison } from "./PointComparison";
+import { PointComparison, pointMetricRows } from "./PointComparison";
 
 /**
  * The element's border box, or null before its first layout. Measured after
@@ -241,38 +239,40 @@ function PointMetrics({
 	point: ValuePoint;
 	view: BenchmarkView;
 }) {
-	const { benchmark, pricing } = point;
+	const rows = pointMetricRows([point], view).flatMap((row) => {
+		const value = row.value(point);
+		return value === null
+			? []
+			: [{ label: row.label, formatted: row.format(value) }];
+	});
 	return (
-		<dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 tabular-nums">
-			<Metric label={view.scoreLabel} value={view.formatScore(point.score)} />
-			<Metric
-				label={
-					pricing.kind === "api" ? "Cost per task" : "Effective cost per task"
-				}
-				value={formatUsd(point.costPerTaskUsd)}
-			/>
-			{benchmark.tokensPerTask !== null && (
-				<Metric
-					label={view.tokensLabel}
-					value={formatTokens(benchmark.tokensPerTask)}
-				/>
-			)}
-			{benchmark.secondsPerTask !== null && (
-				<Metric
-					label="Time per task"
-					value={formatDuration(benchmark.secondsPerTask)}
-				/>
-			)}
-		</dl>
-	);
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-	return (
-		<>
-			<dt className="text-muted">{label}</dt>
-			<dd className="text-right text-fg">{value}</dd>
-		</>
+		<table className="mt-2 w-full tabular-nums">
+			<thead>
+				<tr className="border-b border-line align-bottom">
+					<th
+						scope="col"
+						className="pb-1 text-left text-[11px] font-normal text-subtle"
+					>
+						Per task
+					</th>
+					<th scope="col" className="pb-1 text-right font-normal">
+						<span className="sr-only">Value</span>
+					</th>
+				</tr>
+			</thead>
+			<tbody>
+				{rows.map((row) => (
+					<tr key={row.label}>
+						<th scope="row" className="pt-1 text-left font-normal text-muted">
+							{row.label}
+						</th>
+						<td className="pt-1 pl-1 text-right whitespace-nowrap text-fg">
+							{row.formatted}
+						</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
 	);
 }
 

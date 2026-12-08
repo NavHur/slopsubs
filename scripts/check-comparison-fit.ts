@@ -58,7 +58,8 @@ const pairsToCompare = Effect.fnUntraced(function* (labels: readonly string[]) {
  */
 function fitProblems(): string[] {
 	const table = document.querySelector("div.absolute.z-10 table");
-	if (!table) return ["no comparison table is shown"];
+	if (!table || table.querySelectorAll("thead th").length < 4)
+		return ["no comparison table is shown"];
 	const card = table.parentElement as HTMLElement;
 	const problems =
 		table.scrollWidth > card.clientWidth
@@ -185,7 +186,9 @@ const checkPinnedHitTesting = Effect.fnUntraced(function* (page: Page) {
 		});
 	yield* browserOperation("Preview covered point with the mouse", async () => {
 		await page.mouse.move(target.x, target.y);
-		await card.locator("table").waitFor({ timeout: 3000 });
+		await card
+			.getByRole("columnheader", { name: "Change" })
+			.waitFor({ timeout: 3000 });
 		await page.mouse.move(0, 0);
 		await source.click({ trial: true });
 		await close.click();

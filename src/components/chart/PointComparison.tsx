@@ -80,7 +80,11 @@ function costLabel(points: readonly ValuePoint[]) {
 		: "Cost";
 }
 
-function comparisonRows(
+/**
+ * Per-task metric rows shared by single-point details and two-point
+ * comparisons. The table head says "Per task", so row labels omit it.
+ */
+export function pointMetricRows(
 	points: readonly ValuePoint[],
 	view: BenchmarkView,
 ): Row[] {
@@ -134,7 +138,7 @@ export function PointComparison({
 	hovered: ValuePoint;
 	view: BenchmarkView;
 }) {
-	const rows = comparisonRows([selected, hovered], view).filter(
+	const rows = pointMetricRows([selected, hovered], view).filter(
 		(row) => row.value(selected) !== null || row.value(hovered) !== null,
 	);
 	const shown = (value: number | null, row: Row) =>
