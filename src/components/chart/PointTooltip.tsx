@@ -14,7 +14,13 @@ import {
 import { ProviderLogo } from "../ProviderLogo";
 import { ColorDot } from "./ColorDot";
 import { type Box, type Point, type Rect, tooltipPlacement } from "./geometry";
-import { PointComparison, pointMetricRows } from "./PointComparison";
+import {
+	FIGURE_CLASS,
+	PerTaskTable,
+	PointComparison,
+	pointMetricRows,
+	ROW_LABEL_CLASS,
+} from "./PointComparison";
 
 /**
  * The element's border box, or null before its first layout. Measured after
@@ -246,33 +252,22 @@ function PointMetrics({
 			: [{ label: row.label, formatted: row.format(value) }];
 	});
 	return (
-		<table className="mt-2 w-full tabular-nums">
-			<thead>
-				<tr className="border-b border-line align-bottom">
-					<th
-						scope="col"
-						className="pb-1 text-left text-[11px] font-normal text-subtle"
-					>
-						Per task
+		<PerTaskTable
+			heads={
+				<th scope="col" className="pb-1 text-right font-normal">
+					<span className="sr-only">Value</span>
+				</th>
+			}
+		>
+			{rows.map((row) => (
+				<tr key={row.label}>
+					<th scope="row" className={ROW_LABEL_CLASS}>
+						{row.label}
 					</th>
-					<th scope="col" className="pb-1 text-right font-normal">
-						<span className="sr-only">Value</span>
-					</th>
+					<td className={FIGURE_CLASS}>{row.formatted}</td>
 				</tr>
-			</thead>
-			<tbody>
-				{rows.map((row) => (
-					<tr key={row.label}>
-						<th scope="row" className="pt-1 text-left font-normal text-muted">
-							{row.label}
-						</th>
-						<td className="pt-1 pl-1 text-right whitespace-nowrap text-fg">
-							{row.formatted}
-						</td>
-					</tr>
-				))}
-			</tbody>
-		</table>
+			))}
+		</PerTaskTable>
 	);
 }
 

@@ -58,7 +58,12 @@ const pairsToCompare = Effect.fnUntraced(function* (labels: readonly string[]) {
  */
 function fitProblems(): string[] {
 	const table = document.querySelector("div.absolute.z-10 table");
-	if (!table || table.querySelectorAll("thead th").length < 4)
+	if (
+		!table ||
+		![...table.querySelectorAll("thead th")].some(
+			(th) => th.textContent === "Change",
+		)
+	)
 		return ["no comparison table is shown"];
 	const card = table.parentElement as HTMLElement;
 	const problems =
