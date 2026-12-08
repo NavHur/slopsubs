@@ -3,13 +3,12 @@
 // the table never spills out of its card. Phones from 360px wide are covered.
 
 import { Effect, Schema } from "effect";
-import { type Browser, type Locator, type Page } from "playwright-core";
+import { type Browser, type Page } from "playwright-core";
 import {
 	browserOperation,
 	browserRead,
 	openBrowserPage,
 	BrowserCheckError,
-	checkTrue,
 	launchBrowser,
 	siteOrigin,
 } from "./effects/browser.ts";
@@ -116,31 +115,55 @@ const comparisonFits = Effect.fnUntraced(function* (
 	return problems.length === 0;
 });
 
-async function coversCenter(card: Locator, point: Locator) {
-	const dot = await point.boundingBox();
-	const box = await card.boundingBox();
-	if (!dot || !box) throw new Error("Missing point or pinned card");
-	const x = dot.x + dot.width / 2;
-	const y = dot.y + dot.height / 2;
-	return (
-		x > box.x && x < box.x + box.width && y > box.y && y < box.y + box.height
-	);
+function coveredPoint(
+	card: HTMLElement,
+	{ points, pinned }: { points: string; pinned: number },
+) {
+	const contains = (box: DOMRect, x: number, y: number) =>
+		x > box.left && x < box.right && y > box.top && y < box.bottom;
+	const cardBox = card.getBoundingClientRect();
+	const controls = Array.from(card.querySelectorAll("a, button"));
+	const dots = Array.from(document.querySelectorAll(points));
+	for (const dot of dots.filter((_, index) => index !== pinned)) {
+		const box = dot.querySelector("circle")!.getBoundingClientRect();
+		const x = box.x + box.width / 2;
+		const y = box.y + box.height / 2;
+		const underneath = document
+			.elementsFromPoint(x, y)
+			.find((el) => !card.contains(el));
+		if (
+			contains(cardBox, x, y) &&
+			!controls.some((control) =>
+				contains(control.getBoundingClientRect(), x, y),
+			) &&
+			underneath?.closest(points) === dot
+		)
+			return { x, y };
+	}
+	return null;
+}
+
+async function findCoveredPoint(page: Page) {
+	const points = page.locator(POINTS);
+	const card = page.locator("div.absolute.z-10");
+	const count = await points.count();
+	for (let pinned = 0; pinned < count; pinned++) {
+		await points.nth(pinned).dispatchEvent("click");
+		await card.getByRole("button", { name: "Close details" }).waitFor();
+		await page.waitForTimeout(SETTLE_MS);
+		const target = await card.evaluate(coveredPoint, {
+			points: POINTS,
+			pinned,
+		});
+		if (target) return target;
+		await page.keyboard.press("Escape");
+	}
+	return null;
 }
 
 /** A pinned card may cover other plotted points, but must not intercept their hover. */
 const checkPinnedHitTesting = Effect.fnUntraced(function* (page: Page) {
 	const svg = page.locator('svg[aria-label^="Effective cost per task"]');
-	const points = page.locator(POINTS);
-	const pinned = points.and(
-		page.getByRole("button", {
-			name: /GPT-6\.2 Astra · API, max,/i,
-		}),
-	);
-	const hovered = points.and(
-		page.getByRole("button", {
-			name: /GPT-6 Luna · OpenCode Go, high,/i,
-		}),
-	);
 	const card = page.locator("div.absolute.z-10");
 	const close = card.getByRole("button", { name: "Close details" });
 	const source = card.getByRole("link");
@@ -151,18 +174,18 @@ const checkPinnedHitTesting = Effect.fnUntraced(function* (page: Page) {
 			chart.style.cssText = "width:640px; height:420px; flex:none";
 		});
 		await page.waitForTimeout(SETTLE_MS);
-		await pinned.click();
-		await close.waitFor();
 	});
-	const covered = yield* browserOperation("Check covered point", () =>
-		coversCenter(card, hovered.locator("circle")),
+	const target = yield* browserOperation(
+		"Find a covered point in the current plot",
+		() => findCoveredPoint(page),
 	);
-	yield* checkTrue(
-		covered,
-		"Fixture must put the pinned card over the hovered point",
-	);
+	if (!target)
+		return yield* new BrowserCheckError({
+			message:
+				"Current plot must put a pinned card over a noninteractive hovered point",
+		});
 	yield* browserOperation("Preview covered point with the mouse", async () => {
-		await hovered.locator("circle").hover();
+		await page.mouse.move(target.x, target.y);
 		await card.locator("table").waitFor({ timeout: 3000 });
 		await page.mouse.move(0, 0);
 		await source.click({ trial: true });
