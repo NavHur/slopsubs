@@ -1,6 +1,5 @@
-// Pins a point, hovers another, and checks the comparison table fits, against
-// the prerendered build: no figure or change chip breaks over two lines, and
-// the table never spills out of its card. Phones from 360px wide are covered.
+// Checks the prerendered comparison table fits (no line breaks, no spill) from 360px up,
+// and at 1440px that a pinned card lets hover through to the points it covers.
 
 import { Effect, Schema } from "effect";
 import { type Browser, type Page } from "playwright-core";
@@ -115,6 +114,85 @@ const comparisonFits = Effect.fnUntraced(function* (
 	return problems.length === 0;
 });
 
+function coveredPoint(
+	card: HTMLElement,
+	{ points, pinned }: { points: string; pinned: number },
+) {
+	const contains = (box: DOMRect, x: number, y: number) =>
+		x > box.left && x < box.right && y > box.top && y < box.bottom;
+	const cardBox = card.getBoundingClientRect();
+	const controls = Array.from(card.querySelectorAll("a, button"));
+	const dots = Array.from(document.querySelectorAll(points));
+	for (const dot of dots.filter((_, index) => index !== pinned)) {
+		const box = dot.querySelector("circle")!.getBoundingClientRect();
+		const x = box.x + box.width / 2;
+		const y = box.y + box.height / 2;
+		const underneath = document
+			.elementsFromPoint(x, y)
+			.find((el) => !card.contains(el));
+		if (
+			contains(cardBox, x, y) &&
+			!controls.some((control) =>
+				contains(control.getBoundingClientRect(), x, y),
+			) &&
+			underneath?.closest(points) === dot
+		)
+			return { x, y };
+	}
+	return null;
+}
+
+async function findCoveredPoint(page: Page) {
+	const points = page.locator(POINTS);
+	const card = page.locator("div.absolute.z-10");
+	const count = await points.count();
+	for (let pinned = 0; pinned < count; pinned++) {
+		await points.nth(pinned).dispatchEvent("click");
+		await card.getByRole("button", { name: "Close details" }).waitFor();
+		await page.waitForTimeout(SETTLE_MS);
+		const target = await card.evaluate(coveredPoint, {
+			points: POINTS,
+			pinned,
+		});
+		if (target) return target;
+		await page.keyboard.press("Escape");
+	}
+	return null;
+}
+
+/** A pinned card may cover other plotted points, but must not intercept their hover. */
+const checkPinnedHitTesting = Effect.fnUntraced(function* (page: Page) {
+	const svg = page.locator('svg[aria-label^="Effective cost per task"]');
+	const card = page.locator("div.absolute.z-10");
+	const close = card.getByRole("button", { name: "Close details" });
+	const source = card.getByRole("link");
+	yield* browserOperation("Set compact desktop chart size", async () => {
+		await svg.evaluate((element) => {
+			const chart = element.parentElement;
+			if (!chart) throw new Error("No chart container");
+			chart.style.cssText = "width:640px; height:420px; flex:none";
+		});
+		await page.waitForTimeout(SETTLE_MS);
+	});
+	const target = yield* browserOperation(
+		"Find a covered point in the current plot",
+		() => findCoveredPoint(page),
+	);
+	if (!target)
+		return yield* new BrowserCheckError({
+			message:
+				"Current plot must put a pinned card over a noninteractive hovered point",
+		});
+	yield* browserOperation("Preview covered point with the mouse", async () => {
+		await page.mouse.move(target.x, target.y);
+		await card.locator("table").waitFor({ timeout: 3000 });
+		await page.mouse.move(0, 0);
+		await source.click({ trial: true });
+		await close.click();
+		await card.waitFor({ state: "hidden" });
+	});
+});
+
 const checkViewport = Effect.fnUntraced(function* (
 	browser: Browser,
 	origin: string,
@@ -139,6 +217,7 @@ const checkViewport = Effect.fnUntraced(function* (
 		if (!(yield* comparisonFits(page, labels, pair))) failures++;
 	}
 
+	if (viewport.width === 1440) yield* checkPinnedHitTesting(page);
 	return failures;
 }, Effect.scoped);
 

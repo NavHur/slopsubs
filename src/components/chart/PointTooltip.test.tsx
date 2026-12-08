@@ -60,9 +60,9 @@ function tooltipHtml(
 ) {
 	return renderToStaticMarkup(
 		<PointTooltip
-			point={shown}
-			selected={selected}
-			anchor={{ x: 0, y: 0 }}
+			shown={{ point: shown, at: { x: 0, y: 0 } }}
+			selected={selected && { point: selected, at: { x: 0, y: 0 } }}
+			plot={{ left: 56, top: 28, width: 564, height: 520 }}
 			bounds={{ width: 800, height: 600 }}
 			pinned={false}
 			onClose={() => {}}

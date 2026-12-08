@@ -1,17 +1,19 @@
 import { cn } from "cn";
 import { useMemo } from "react";
 import type { TimedPoint } from "#/domain/tradeoffs";
-import { linePoints } from "#/domain/value";
+import { linePoints, type ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { groupByModel, type Series } from "#/lib/series";
 import { useChartFocus } from "./chartFocus";
 import { ModelLegend } from "./ChartParts";
+import { insetRect } from "./geometry";
 import { PointTooltip } from "./PointTooltip";
 import type { Angles } from "./projection";
 import { TradeoffModelColumn } from "./TradeoffModelColumn";
 import { EffortLines, SceneFrame, TradeoffPoint } from "./TradeoffParts";
 import {
 	hasModelColumn,
+	type ScenePoint,
 	tradeoffScene,
 	tradeoffViewport,
 } from "./tradeoffScene";
@@ -48,6 +50,10 @@ export function TradeoffChart({
 	const focus = useChartFocus(element, points);
 	const { details } = focus;
 	const shown = details && scene.points.find((p) => p.point === details.point);
+	const selectedShown = details?.selected
+		? requireProjection(scene.points, details.selected)
+		: null;
+	const plotArea = insetRect(viewport, viewport.padding);
 	const models = useMemo(() => groupByModel(series), [series]);
 	const camera = useCameraControls(angles, onAnglesChange);
 	return (
@@ -87,9 +93,9 @@ export function TradeoffChart({
 			</svg>
 			{details && shown && (
 				<PointTooltip
-					point={details.point}
-					selected={details.selected}
-					anchor={shown.at}
+					shown={shown}
+					selected={selectedShown}
+					plot={plotArea}
 					bounds={viewport}
 					pinned={details.pinned}
 					onClose={focus.closeDetails}
@@ -99,4 +105,17 @@ export function TradeoffChart({
 			{!hasModelColumn(width) && <ModelLegend models={models} focus={focus} />}
 		</div>
 	);
+}
+
+function requireProjection(
+	points: readonly ScenePoint[],
+	point: ValuePoint,
+): ScenePoint {
+	const projected = points.find((p) => p.point === point);
+	if (!projected) {
+		throw new Error(
+			`Missing projection for ${point.lineKey}/${point.benchmark.id}`,
+		);
+	}
+	return projected;
 }

@@ -15,7 +15,7 @@ import {
 } from "#/lib/format";
 import { ProviderLogo } from "../ProviderLogo";
 import { ColorDot } from "./ColorDot";
-import { type Box, tooltipPlacement } from "./geometry";
+import { type Box, type Point, type Rect, tooltipPlacement } from "./geometry";
 import { PointComparison } from "./PointComparison";
 
 /**
@@ -79,27 +79,33 @@ function PlanPricing({
 	);
 }
 
+/** A plotted point paired with its position in the chart. */
+export type AnchoredPoint = { point: ValuePoint; at: Point };
+
 /**
- * Details of one point, placed beside it so it never covers it. With a
- * `selected` point, its figures sit beside the selected one's for comparison.
+ * Details of one point, docked in a corner of `plot`. It never covers its own
+ * point (nor the compared pinned point when a corner allows), and pointer
+ * events pass through to any points it covers. With a `selected` point, its figures sit
+ * beside the selected one's for comparison.
  */
 export function PointTooltip({
-	point,
+	shown,
 	selected,
-	anchor,
+	plot,
 	bounds,
 	pinned,
 	onClose,
 	view,
 }: {
-	point: ValuePoint;
+	/** The active point and its position in the chart. */
+	shown: AnchoredPoint;
 	/** The pinned point this one is compared with, if another is pinned. */
-	selected: ValuePoint | null;
-	/** The point's position in the chart. */
-	anchor: { x: number; y: number };
+	selected: AnchoredPoint | null;
+	/** The plot area inside the axes and label column; the card docks in its corners. */
+	plot: Rect;
 	/** The chart's size; the tooltip stays inside it when it can. */
 	bounds: Box;
-	/** Pinned details take the pointer, for the close button and links. */
+	/** Only pinned details have interactive controls. */
 	pinned: boolean;
 	onClose: () => void;
 	/** The plotted benchmark, which names, formats and sources the score. */
@@ -107,22 +113,33 @@ export function PointTooltip({
 }) {
 	const [ref, box] = useBorderBox<HTMLDivElement>();
 	// Hidden for the one layout before its size is known.
-	const placement = box && tooltipPlacement(anchor, box, bounds);
+	const placement =
+		box &&
+		tooltipPlacement({
+			anchor: shown.at,
+			avoid: selected?.at ?? null,
+			tooltip: box,
+			plot,
+			bounds,
+		});
 	return (
 		<div
 			ref={ref}
 			className={cn(
-				!pinned && "pointer-events-none",
-				"absolute z-10 max-w-[calc(100%-16px)] rounded-md border border-line bg-panel px-3 pt-1.5 pb-2.5 text-[12px] leading-5 shadow-[0_8px_24px_rgb(0_0_0/0.35)]",
+				"pointer-events-none absolute z-10 max-w-[calc(100%-16px)] rounded-md border border-line bg-panel px-3 pt-1.5 pb-2.5 text-[12px] leading-5 shadow-[0_8px_24px_rgb(0_0_0/0.35)]",
 				selected ? "w-[28rem]" : "w-64",
 			)}
 			style={placement ?? { left: 0, top: 0, visibility: "hidden" }}
 		>
-			<PointHeader point={point} pinned={pinned} onClose={onClose} />
+			<PointHeader point={shown.point} pinned={pinned} onClose={onClose} />
 			{selected ? (
-				<PointComparison selected={selected} hovered={point} view={view} />
+				<PointComparison
+					selected={selected.point}
+					hovered={shown.point}
+					view={view}
+				/>
 			) : (
-				<PointSummary point={point} view={view} />
+				<PointSummary point={shown.point} view={view} pinned={pinned} />
 			)}
 		</div>
 	);
@@ -164,9 +181,11 @@ function PointHeader({
 function PointSummary({
 	point,
 	view,
+	pinned,
 }: {
 	point: ValuePoint;
 	view: BenchmarkView;
+	pinned: boolean;
 }) {
 	const { benchmark, pricing } = point;
 	const promotion = planPromotion(point);
@@ -185,7 +204,10 @@ function PointSummary({
 				href={source.url}
 				target="_blank"
 				rel="noreferrer"
-				className="mt-1.5 inline-block text-muted underline decoration-dotted underline-offset-2 hover:text-fg"
+				className={cn(
+					pinned && "pointer-events-auto",
+					"mt-1.5 inline-block text-muted underline decoration-dotted underline-offset-2 hover:text-fg",
+				)}
 			>
 				{source.name}
 			</a>
@@ -260,7 +282,7 @@ function CloseButton({ onClose }: { onClose: () => void }) {
 			type="button"
 			aria-label="Close details"
 			onClick={onClose}
-			className="-mr-1.5 grid size-7 shrink-0 place-items-center rounded text-muted hover:text-fg"
+			className="pointer-events-auto -mr-1.5 grid size-7 shrink-0 place-items-center rounded text-muted hover:text-fg"
 		>
 			<svg
 				width={14}
