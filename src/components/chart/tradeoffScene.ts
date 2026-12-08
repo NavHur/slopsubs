@@ -4,7 +4,7 @@ import { type TimedPoint, tradeoffFrontier } from "#/domain/tradeoffs";
 import { linePoints } from "#/domain/value";
 import { formatUsd } from "#/lib/format";
 import type { PricingStyle, Series } from "#/lib/series";
-import { COMPACT_WIDTH, LABEL_COLUMN_PX } from "./geometry";
+import { COMPACT_WIDTH, LABEL_COLUMN_PX, type Point } from "./geometry";
 import { AXES, type AxisId, FRAME_ANCHORS, plotSpace } from "./plotSpace";
 import {
 	type Angles,
@@ -45,9 +45,8 @@ export function hasModelColumn(width: number): boolean {
 export const MIN_LABELLED_AXIS_PX = 60;
 
 export type Segment = { x1: number; y1: number; x2: number; y2: number };
-export type Anchor = { x: number; y: number };
 
-export type TickLabel = Anchor & {
+export type TickLabel = Point & {
 	key: string;
 	text: string;
 	anchor: "middle" | "end";
@@ -59,13 +58,13 @@ export type ScenePoint = {
 	pricing: PricingStyle;
 	at: Projected;
 	/** Where the point's drop line meets the floor. */
-	floor: Anchor;
+	floor: Point;
 	/** No other option is as cheap, as fast and as smart, and better on one. */
 	worthWeighing: boolean;
 };
 
 /** A model's rightmost point, where its label's leader line starts. */
-export type ModelEnd = { family: FamilyId; at: Anchor };
+export type ModelEnd = { family: FamilyId; at: Point };
 
 /** One step between two efforts of a model under one pricing. */
 export type EffortStep = Segment & {
@@ -90,7 +89,7 @@ export type TradeoffScene = {
 	axes: Record<AxisId, Segment>;
 	tickLabels: TickLabel[];
 	/** Where each labelled axis's title goes: past its end. */
-	axisTitles: Partial<Record<AxisId, Anchor>>;
+	axisTitles: Partial<Record<AxisId, Point>>;
 	efforts: EffortStep[];
 	modelEnds: ModelEnd[];
 	/** Far to near, so nearer points paint over farther ones. */

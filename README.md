@@ -244,7 +244,10 @@ bun run check-comparison-fit
 It builds first, then compares the cheapest point with the priciest (the
 widest change chip) and a spread of other pairs at 360px, 390px and desktop
 widths, and fails if a figure or chip breaks over two lines or the table spills
-out of its card. Phones narrower than 360px are out of scope.
+out of its card. At desktop width it also pins a point whose card covers
+another point, and fails unless hovering the covered point still previews it
+while the card's link and close button stay clickable. Phones narrower than
+360px are out of scope.
 
 ## Complexity Smoke
 
