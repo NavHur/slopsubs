@@ -1,9 +1,5 @@
-// Pins a point, hovers another, and checks the comparison table fits, against
-// the prerendered build: no figure or change chip breaks over two lines, and
-// the table never spills out of its card. Phones from 360px wide are covered.
-// At desktop width it also pins a point whose card covers another point, and
-// checks hovering the covered point still previews it while the card's link
-// and close button stay clickable.
+// Checks the prerendered comparison table fits (no line breaks, no spill) from 360px up,
+// and at 1440px that a pinned card lets hover through to the points it covers.
 
 import { Effect, Schema } from "effect";
 import { type Browser, type Page } from "playwright-core";
