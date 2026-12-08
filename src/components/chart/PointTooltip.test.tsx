@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import type { FamilyId, Plan, PlanId } from "#/domain/model";
@@ -81,10 +82,28 @@ function tooltipText(
 
 describe("point tooltip", () => {
 	it("shows per-task metrics in the same table format as a comparison", () => {
-		const text = tooltipText(BENCHMARK_VIEWS.intelligence).replace(/\s+/g, " ");
-		expect(text).toMatch(
-			/Per task Value Score 45\.5 Cost \$12\.82 Tokens 202K Time 11m 51s/,
+		const document = new DOMParser().parseFromString(
+			tooltipHtml(BENCHMARK_VIEWS.intelligence),
+			"text/html",
 		);
+		const table = document.querySelector("table");
+		expect(
+			Array.from(
+				table?.querySelectorAll('thead th[scope="col"]') ?? [],
+				(header) => header.textContent,
+			),
+		).toEqual(["Per task", "Value"]);
+		expect(
+			Array.from(table?.querySelectorAll("tbody tr") ?? [], (row) => [
+				row.querySelector('th[scope="row"]')?.textContent,
+				row.querySelector("td")?.textContent,
+			]),
+		).toEqual([
+			["Score", "45.5"],
+			["Cost", "$12.82"],
+			["Tokens", "202K"],
+			["Time", "11m 51s"],
+		]);
 	});
 
 	it("labels a plan point's cost as Effective cost", () => {
@@ -92,7 +111,8 @@ describe("point tooltip", () => {
 			/\s+/g,
 			" ",
 		);
-		expect(text).toContain("Effective cost $12.82");
+		expect(text).toContain("Effective cost $4.27");
+		expect(text).toContain("3.0× cheaper than API ($12.82)");
 	});
 
 	it("names FrontierCode's token count as output tokens", () => {
@@ -127,6 +147,7 @@ describe("point tooltip", () => {
 		};
 		return {
 			...point,
+			costPerTaskUsd: point.benchmark.costPerTaskUsd / 3,
 			pricing: { kind: "plan", plan, allowance, valueMultiple: 3 },
 		};
 	}
