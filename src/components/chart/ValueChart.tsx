@@ -21,17 +21,23 @@ import {
 	ParetoLine,
 	SeriesLine,
 } from "./ChartParts";
-import { Crosshair, pointReadouts, shownCrosshairs } from "./Crosshair";
+import {
+	Crosshair,
+	pointReadouts,
+	type ShownCrosshair,
+	shownCrosshairs,
+} from "./Crosshair";
 import {
 	type AxisScale,
 	type ChartLayout,
 	chartLayout,
+	insetRect,
 	LABEL_GAP,
 	makeScales,
 	px,
 	xTicks,
 } from "./geometry";
-import { PointTooltip } from "./PointTooltip";
+import { type AnchoredPoint, PointTooltip } from "./PointTooltip";
 import { useChartRef } from "./useChartRef";
 
 /**
@@ -135,6 +141,11 @@ export function ValueChart({
 
 type ChartRef = ReturnType<typeof useChartRef>;
 
+const anchored = (c: ShownCrosshair): AnchoredPoint => ({
+	point: c.point,
+	at: c.readouts.at,
+});
+
 /** The plot itself, once there is a line to draw. */
 function ValuePlot({
 	series,
@@ -168,7 +179,10 @@ function ValuePlot({
 		(point) => pointReadouts(point, { x, y }, layout, width, benchmark),
 		{ width, height },
 	);
-	const tooltipAnchor = crosshairs.at(-1)?.readouts.at;
+	const shown = crosshairs.at(-1);
+	const selected = crosshairs.length > 1 ? anchored(crosshairs[0]) : null;
+	const bounds = { width, height };
+	const plotArea = insetRect(bounds, layout.margin);
 
 	return (
 		<>
@@ -218,12 +232,12 @@ function ValuePlot({
 					focus={focus}
 				/>
 			</svg>
-			{details && tooltipAnchor && (
+			{details && shown && (
 				<PointTooltip
-					point={details.point}
-					selected={details.selected}
-					anchor={tooltipAnchor}
-					bounds={{ width, height }}
+					shown={anchored(shown)}
+					selected={selected}
+					plot={plotArea}
+					bounds={bounds}
 					pinned={details.pinned}
 					onClose={focus.closeDetails}
 					view={benchmark}

@@ -15,7 +15,7 @@ import {
 } from "#/lib/format";
 import { ProviderLogo } from "../ProviderLogo";
 import { ColorDot } from "./ColorDot";
-import { type Box, tooltipPlacement } from "./geometry";
+import { type Box, type Point, type Rect, tooltipPlacement } from "./geometry";
 import { PointComparison } from "./PointComparison";
 
 /**
@@ -79,24 +79,29 @@ function PlanPricing({
 	);
 }
 
+/** A plotted point paired with its position in the chart. */
+export type AnchoredPoint = { point: ValuePoint; at: Point };
+
 /**
- * Details of one point, placed beside it so it never covers it. With a
- * `selected` point, its figures sit beside the selected one's for comparison.
+ * Details of one point, docked in a corner of `plot` so it stays clear of the
+ * data and never covers its point. With a `selected` point, its figures sit
+ * beside the selected one's for comparison.
  */
 export function PointTooltip({
-	point,
+	shown,
 	selected,
-	anchor,
+	plot,
 	bounds,
 	pinned,
 	onClose,
 	view,
 }: {
-	point: ValuePoint;
+	/** The active point and its position in the chart. */
+	shown: AnchoredPoint;
 	/** The pinned point this one is compared with, if another is pinned. */
-	selected: ValuePoint | null;
-	/** The point's position in the chart. */
-	anchor: { x: number; y: number };
+	selected: AnchoredPoint | null;
+	/** The plot area inside the axes and label column; the card docks in its corners. */
+	plot: Rect;
 	/** The chart's size; the tooltip stays inside it when it can. */
 	bounds: Box;
 	/** Pinned details take the pointer, for the close button and links. */
@@ -107,7 +112,15 @@ export function PointTooltip({
 }) {
 	const [ref, box] = useBorderBox<HTMLDivElement>();
 	// Hidden for the one layout before its size is known.
-	const placement = box && tooltipPlacement(anchor, box, bounds);
+	const placement =
+		box &&
+		tooltipPlacement({
+			anchor: shown.at,
+			avoid: selected?.at ?? null,
+			tooltip: box,
+			plot,
+			bounds,
+		});
 	return (
 		<div
 			ref={ref}
@@ -118,11 +131,15 @@ export function PointTooltip({
 			)}
 			style={placement ?? { left: 0, top: 0, visibility: "hidden" }}
 		>
-			<PointHeader point={point} pinned={pinned} onClose={onClose} />
+			<PointHeader point={shown.point} pinned={pinned} onClose={onClose} />
 			{selected ? (
-				<PointComparison selected={selected} hovered={point} view={view} />
+				<PointComparison
+					selected={selected.point}
+					hovered={shown.point}
+					view={view}
+				/>
 			) : (
-				<PointSummary point={point} view={view} />
+				<PointSummary point={shown.point} view={view} />
 			)}
 		</div>
 	);
