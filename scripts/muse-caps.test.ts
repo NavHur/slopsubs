@@ -1,12 +1,21 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 import plansJson from "../src/data/plans.json";
 import { OUR_GAUGE_READINGS } from "../src/domain/enums.ts";
-import { MUSE_EVERYDAY } from "./muse-caps.ts";
+import { MUSE_EVERYDAY, type GaugeReading } from "./muse-caps.ts";
 
 /** $1.79 of list-priced usage moved the weekly gauge 28 points. */
 const EMBER_1_1_WEEK = (1.79 * 100) / 28;
 
 describe("MUSE_EVERYDAY", () => {
+	it("requires a single gauge and percentage in each reading", () => {
+		expectTypeOf<{
+			runs: number;
+			listUsdPerRun: number;
+			windowPercent: number;
+			weeklyPercent: number;
+		}>().not.toExtend<GaugeReading>();
+	});
+
 	const caps = MUSE_EVERYDAY.cap.weeklyCapApiUsdByFamily;
 
 	it("is a reading off our own gauge", () => {
