@@ -21,17 +21,17 @@ export const MUSE_TIMES_EVERYDAY = {
 const WINDOWS_PER_WEEK = 3;
 
 /**
- * One prompt run several times on a model in Muse Code, contributor mode on:
- * the 5-hour window it used up, and what one run costs at Meta's list price.
- * Every run read about 39K input tokens and wrote a few hundred.
+ * Runs on a model in Muse Code, contributor mode on: the share of one gauge
+ * they used up, and what one run costs at Meta's list price. A reading is off
+ * the 5-hour window or off the weekly gauge.
  */
-type GaugeReading = {
-	runs: number;
-	windowPercent: number;
-	listUsdPerRun: number;
-};
+type GaugeReading = { runs: number; listUsdPerRun: number } & (
+	| { windowPercent: number }
+	| { weeklyPercent: number }
+);
 
-// 2026-11-16, Muse Code 1.4.20, `high` effort. The gauge shows whole percents.
+// 2026-11-16, Muse Code 1.4.20, `high` effort, one prompt of about 39K input
+// tokens and a few hundred output per run. The gauge shows whole percents.
 const EVERYDAY_READINGS: Record<string, GaugeReading> = {
 	// Routed to muse-wonder-1.0-contributor: 28% -> 31% -> 34%.
 	"muse-wonder": { runs: 2, windowPercent: 6, listUsdPerRun: 0.16 },
@@ -39,12 +39,18 @@ const EVERYDAY_READINGS: Record<string, GaugeReading> = {
 	"muse-spark-1-3": { runs: 5, windowPercent: 1, listUsdPerRun: 0.05 },
 	// No contributor variant, so both toggle states: 24% -> 25%, 26% -> 28%.
 	"muse-ember": { runs: 10, windowPercent: 3, listUsdPerRun: 0.004 },
+	// 2026-12-08: 44 review sessions, clamped to `high`, moved the weekly gauge
+	// 35% -> 63%. They read 150.8M cached and 7.9M fresh input tokens and wrote
+	// 2.68M output and reasoning: $1.79 at $0.07/$0.35, cache reads $0.002.
+	"muse-ember-1-1": { runs: 44, weeklyPercent: 28, listUsdPerRun: 1.79 / 44 },
 };
 
 /** List-priced usage that fills a whole weekly gauge, from one reading. */
-function weeklyCapUsd({ runs, windowPercent, listUsdPerRun }: GaugeReading) {
-	const windowUsd = (runs * listUsdPerRun * 100) / windowPercent;
-	return windowUsd * WINDOWS_PER_WEEK;
+function weeklyCapUsd(reading: GaugeReading) {
+	const usd = reading.runs * reading.listUsdPerRun * 100;
+	return "weeklyPercent" in reading
+		? usd / reading.weeklyPercent
+		: (usd / reading.windowPercent) * WINDOWS_PER_WEEK;
 }
 
 /** Everyday's weekly gauge in list-priced usage, by model: the known tier the

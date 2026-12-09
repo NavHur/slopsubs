@@ -192,7 +192,13 @@ describe("selecting a Muse Code plan", () => {
 		const picked = view({ plans: [], families: [opus, "muse-ember"] });
 		expect(planToggled(picked, everyday)).toEqual({
 			plans: [everyday],
-			families: [opus, "muse-ember", "muse-wonder", "muse-spark-1-3"],
+			families: [
+				opus,
+				"muse-ember",
+				"muse-wonder",
+				"muse-spark-1-3",
+				"muse-ember-1-1",
+			],
 		});
 	});
 

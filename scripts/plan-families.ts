@@ -197,7 +197,7 @@ const claudeTier = (times: number) => tierLadder(CLAUDE_ULTRA, times);
 const MUSE = {
 	lab: "meta",
 	vendor: "Muse Code",
-	families: ["muse-wonder", "muse-spark-1-3", "muse-ember"],
+	families: ["muse-wonder", "muse-spark-1-3", "muse-ember-1-1", "muse-ember"],
 };
 const museTier = (times: number) => tierLadder(MUSE_EVERYDAY, times);
 
