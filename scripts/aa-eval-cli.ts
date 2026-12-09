@@ -13,17 +13,23 @@ const Flag = Schema.Literals(["--html", "--eval-html"]);
 
 /** An `--eval-html` value, `<eval>=<page.html>`: the eval's id, since one page
  * can chart several evals, and the cached page's path. */
-function evalPagePath(value: string) {
+function evalPagePath(value: string, cached: ReadonlyMap<AaEvalId, string>) {
 	const at = value.indexOf("=");
 	const evalId = value.slice(0, at);
 	const path = value.slice(at + 1);
-	if (at > 0 && isAaEvalId(evalId) && path)
-		return Effect.succeed([evalId, path] as const);
-	return Effect.fail(
-		new InvalidCommandArguments({
-			message: `--eval-html takes <eval>=<page.html> with a known eval, not ${value}`,
-		}),
-	);
+	if (!(at > 0 && isAaEvalId(evalId) && path))
+		return Effect.fail(
+			new InvalidCommandArguments({
+				message: `--eval-html takes <eval>=<page.html> with a known eval, not ${value}`,
+			}),
+		);
+	if (cached.has(evalId))
+		return Effect.fail(
+			new InvalidCommandArguments({
+				message: `Repeated --eval-html for ${evalId}`,
+			}),
+		);
+	return Effect.succeed([evalId, path] as const);
 }
 
 export function parseArgs(argv: string[]) {
@@ -44,7 +50,7 @@ export function parseArgs(argv: string[]) {
 			);
 			if (flag === "--html") html.push(value);
 			else {
-				const [evalId, path] = yield* evalPagePath(value);
+				const [evalId, path] = yield* evalPagePath(value, evalHtml);
 				evalHtml.set(evalId, path);
 			}
 		}

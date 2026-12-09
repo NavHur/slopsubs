@@ -116,7 +116,10 @@ export function evalPagesOf(...models: ModelOverrides[]) {
 	return new Map(
 		AA_EVAL_IDS.map((evalId) => [
 			evalId,
-			evalPageOf(models.map((over) => evalPageRecord(evalId, over))),
+			evalPageOf(
+				models.map((over) => evalPageRecord(evalId, over)),
+				evalId === "critpt-v2-hard" ? evalId : undefined,
+			),
 		]),
 	);
 }

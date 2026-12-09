@@ -3,7 +3,7 @@ import { FetchHttpClient } from "effect/http";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { AA_EVAL_IDS } from "../src/domain/enums.ts";
 import { loadAaEvalPages, loadAaPages } from "./aa-page.ts";
-import { TextFiles } from "./effects/files.ts";
+import { FileReadError, TextFiles } from "./effects/files.ts";
 
 type EvalLoad = ReturnType<typeof loadAaEvalPages>;
 /** A page loader, answered by a fetch that echoes each page's URL. */
@@ -16,6 +16,7 @@ type Load<A> = Effect.Effect<
 function fetchPages<A = Effect.Success<EvalLoad>>(
 	status: number,
 	load: Load<A> = loadAaEvalPages(new Map()) as Load<A>,
+	files = TextFiles.layer,
 ) {
 	const fetch = vi.fn<typeof globalThis.fetch>(
 		async (url) =>
@@ -25,7 +26,7 @@ function fetchPages<A = Effect.Success<EvalLoad>>(
 	);
 	const pages = Effect.runPromise(
 		load.pipe(
-			Effect.provide(Layer.mergeAll(TextFiles.layer, FetchHttpClient.layer)),
+			Effect.provide(Layer.mergeAll(files, FetchHttpClient.layer)),
 			Effect.provideService(FetchHttpClient.Fetch, fetch),
 		),
 	);
@@ -39,6 +40,46 @@ describe("eval page loader", () => {
 		expect(pages.get("critpt-v2-hard")).toBe(
 			"https://artificialanalysis.ai/evaluations/critpt-v2",
 		);
+	});
+	it("associates each cached file with its named eval without fetching", async () => {
+		const contents = new Map([
+			["hard.html", "<html>hard</html>"],
+			["briefcase.html", "<html>briefcase</html>"],
+		]);
+		const files = Layer.effect(
+			TextFiles,
+			Effect.map(TextFiles, (service) => ({
+				...service,
+				read: (path: string | URL) => {
+					const content = contents.get(String(path));
+					return content === undefined
+						? Effect.fail(
+								new FileReadError({
+									path: String(path),
+									cause: "Unknown test file",
+								}),
+							)
+						: Effect.succeed(content);
+				},
+			})),
+		).pipe(Layer.provide(TextFiles.layer));
+		const { pages, fetch } = fetchPages(
+			200,
+			loadAaEvalPages(
+				new Map([
+					["critpt-v2-hard", "hard.html"],
+					["aa-briefcase", "briefcase.html"],
+				]),
+			),
+			files,
+		);
+		expect(await pages).toEqual(
+			new Map([
+				["critpt-v2-hard", "<html>hard</html>"],
+				["aa-briefcase", "<html>briefcase</html>"],
+			]),
+		);
+		expect(fetch).not.toHaveBeenCalled();
 	});
 	it("throws naming the URL on a non-200 status", async () => {
 		await expect(fetchPages(404).pages).rejects.toThrow(

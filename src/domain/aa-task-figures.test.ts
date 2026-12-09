@@ -11,6 +11,7 @@ import {
 	modelRecord,
 	pageOf,
 } from "./aa-test-pages";
+import { AA_EVAL_IDS } from "./enums";
 import type { AaEvalId } from "./eval-units";
 import type { BenchmarkPoint } from "./model";
 
@@ -233,6 +234,104 @@ describe("importAaEvals checks", () => {
 		);
 	});
 
+	it("requires a common model for the weighted check on a full page set", () => {
+		const evalPages = evalPagesOf({}, { who: ALPHA });
+		evalPages.set(
+			"omniscience",
+			evalPageOf([evalPageRecord("omniscience", { who: ALPHA })]),
+		);
+		evalPages.set(
+			"aa-briefcase",
+			evalPageOf([briefcaseRecord({ answerTokens: 1, reasoningTokens: 2 })]),
+		);
+		expect(() =>
+			run({ models: [modelRecord(), modelRecord({ who: ALPHA })], evalPages }),
+		).toThrow(
+			/no model with all eval counts and a usable index output token total/,
+		);
+	});
+
+	it("needs an index total for a model with all eval counts", () => {
+		const evalPages = evalPagesOf({}, { who: ALPHA });
+		evalPages.set(
+			"omniscience",
+			evalPageOf([evalPageRecord("omniscience", { who: ALPHA })]),
+		);
+		const alpha = {
+			...modelRecord({ who: ALPHA }),
+			intelligenceIndexOutputTokensPerTask: null,
+		};
+		expect(() => run({ models: [modelRecord(), alpha], evalPages })).toThrow(
+			/no model with all eval counts and a usable index output token total/,
+		);
+	});
+
+	it("does not count an all-zero index total as evidence for the weights", () => {
+		const alpha = {
+			...modelRecord({ who: ALPHA }),
+			intelligenceIndexOutputTokensPerTask: { output: 0 },
+		};
+		const tokenCounts = Object.fromEntries(
+			AA_EVAL_IDS.map((id) => [id, { answerTokens: 0, reasoningTokens: 0 }]),
+		);
+		const evalPages = evalPagesOf({ who: ALPHA, tokenCounts });
+		evalPages.set(
+			"aa-briefcase",
+			evalPageOf([
+				evalPageRecord("aa-briefcase", { who: ALPHA, tokenCounts }),
+				briefcaseRecord(),
+			]),
+		);
+		expect(() => run({ models: [modelRecord(), alpha], evalPages })).toThrow(
+			/no model with all eval counts and a usable index output token total/,
+		);
+	});
+
+	it("allows a full page set with one checkable model and other incomplete models", () => {
+		const evalPages = evalPagesOf({}, { who: ALPHA });
+		evalPages.set(
+			"omniscience",
+			evalPageOf([evalPageRecord("omniscience", { who: ALPHA })]),
+		);
+		const { carry } = run({
+			models: [modelRecord(), modelRecord({ who: ALPHA })],
+			evalPages,
+		});
+		expect(carry.figuresFresh).toBe(17);
+	});
+
+	it("reads counts when a model list member's fields are reordered", () => {
+		const { name, ...fields } = briefcaseRecord();
+		const record = { name, ...fields };
+		const { rows } = run({ evalPages: briefcasePage(record) });
+		expect(rowOf(rows, "aa-briefcase")?.tokensPerTask).toBe(625176);
+	});
+
+	it.each([
+		{
+			name: ALPHA.slug,
+			id: ALPHA.id,
+			slug: ALPHA.slug,
+			intelligenceIndex: 30,
+			tokenCounts: { answerTokens: -1, reasoningTokens: 2 },
+		},
+		{ slug: ALPHA.slug, tokenCounts: { answerTokens: 1, reasoningTokens: 2 } },
+	])("rejects a malformed list member alongside a valid record", (invalid) => {
+		expect(() =>
+			run({ evalPages: briefcasePage(briefcaseRecord(), invalid) }),
+		).toThrow(Schema.SchemaError);
+	});
+
+	it("rejects different token counts for the same join id under an alias", () => {
+		const alias = {
+			...briefcaseRecord({ answerTokens: 1, reasoningTokens: 2 }),
+			slug: "renamed-sonnet",
+		};
+		expect(() =>
+			run({ evalPages: briefcasePage(briefcaseRecord(), alias) }),
+		).toThrow(`disagree on ${SONNET.id}`);
+	});
+
 	it("stops when an eval page lists one record twice with different counts", () => {
 		const briefcase = { answerTokens: 1, reasoningTokens: 2 };
 		expect(() =>
@@ -246,6 +345,21 @@ describe("importAaEvals checks", () => {
 		["no model list", pageOf([])],
 		["only another eval's list", evalPageOf([], "critpt-v2")],
 		["two unlabeled lists", `${evalPageOf([])}${evalPageOf([])}`],
+		["a single unlabeled list", evalPageOf([evalPageRecord("critpt-v2-hard")])],
+		[
+			"a non-hard list with an intervening property",
+			pageOf([
+				{
+					slug: "critpt-v2",
+					description: "easier",
+					initialModels: [evalPageRecord("critpt-v2-hard")],
+				},
+			]),
+		],
+		[
+			"two hard lists",
+			`${evalPageOf([], "critpt-v2-hard")}${evalPageOf([], "critpt-v2-hard")}`,
+		],
 	])("stops when an eval page has %s for its eval", (_, page) => {
 		const evalPages = withPage("critpt-v2-hard", page);
 		expect(() => run({ evalPages })).toThrow(/model lists for critpt-v2-hard/);

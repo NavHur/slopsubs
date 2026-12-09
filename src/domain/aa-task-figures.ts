@@ -18,6 +18,7 @@ import {
 } from "./aa-evals";
 import { AaImportError } from "./aa-import-error";
 import { readAaModelPages } from "./aa-model-pages";
+import { AA_EVAL_IDS } from "./enums";
 import type { AaEvalId } from "./eval-units";
 import { flightFromHtml } from "./flight";
 import type { BenchmarkPoint } from "./model";
@@ -137,10 +138,9 @@ export const importAaEvals = Effect.fnUntraced(function* (input: ImportInput) {
 	const models = yield* readModels(
 		yield* readAaModelPages(input.modelPages, catalog),
 	);
-	for (const model of models) {
-		const counted = tokens.get(model.id);
-		if (counted) yield* checkTokenWeights(model, counted);
-	}
+	const reconciled = yield* Effect.forEach(models, (model) =>
+		checkTokenWeights(model, tokens.get(model.id)),
+	);
 	const raw = models.flatMap((model) =>
 		withTokensAndTime(model, tokens.get(model.id)),
 	);
@@ -157,5 +157,10 @@ export const importAaEvals = Effect.fnUntraced(function* (input: ImportInput) {
 	const rows = fresh.map((row) => carryRow(row, prior.get(rowKey(row))));
 	const carry = carryReport(fresh, rows);
 	yield* checkSomethingFresh(carry);
+	if (evalFlights.size === AA_EVAL_IDS.length && !reconciled.some(Boolean))
+		return yield* new AaImportError({
+			message:
+				"AA's eval pages gave no model with all eval counts and a usable index output token total to check the weights",
+		});
 	return { rows, skips, carry } satisfies ImportResult;
 });

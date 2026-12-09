@@ -30,21 +30,21 @@ export function stringLiteralEnd(text: string, open: number): number {
 	return i;
 }
 
-/** Whether `slug` is new to `seen`, which then records `reading` for it.
+/** Whether `key` is new to `seen`, which then records `reading` for it.
  * Fails when an earlier page read the same model differently. */
 export const firstReading = Effect.fnUntraced(function* (
 	seen: Map<string, string>,
-	slug: string,
+	key: string,
 	reading: string,
 ) {
-	const earlier = seen.get(slug);
+	const earlier = seen.get(key);
 	if (earlier === undefined) {
-		seen.set(slug, reading);
+		seen.set(key, reading);
 		return true;
 	}
 	if (earlier !== reading)
 		return yield* new AaImportError({
-			message: `AA's pages disagree on ${slug}`,
+			message: `AA's pages disagree on ${key}`,
 		});
 	return false;
 });

@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { parseArgs, summaryLine } from "./aa-eval-cli.ts";
+import { InvalidCommandArguments } from "./effects/arguments.ts";
 
 const parse = (args: string[]) => Effect.runSync(parseArgs(args));
 
@@ -19,6 +20,20 @@ describe("import-aa-evals arguments", () => {
 			html: ["m1", "m2"],
 			evalHtml: new Map([["critpt-v2-hard", "e1.html"]]),
 		});
+	});
+	it("rejects a repeated cached eval even with different paths", () => {
+		expect(() =>
+			parse([
+				"--eval-html",
+				"omniscience=first.html",
+				"--eval-html",
+				"omniscience=second.html",
+			]),
+		).toThrow(
+			new InvalidCommandArguments({
+				message: "Repeated --eval-html for omniscience",
+			}),
+		);
 	});
 	it("defaults to live pages", () => {
 		expect(parse([])).toEqual({ html: [], evalHtml: new Map() });

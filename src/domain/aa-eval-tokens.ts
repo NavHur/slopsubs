@@ -1,6 +1,5 @@
-// Reads tokens per task from AA's eval pages, whose embedded model lists carry
-// each model's token counts for the page's eval, and checks them against the
-// model pages.
+// Reads AA's eval-page token counts per task and reconciles them with
+// the index output tokens on model pages.
 
 import { Effect, Schema } from "effect";
 import { AA_EVAL_INDEX } from "./aa-eval-index";
@@ -8,7 +7,7 @@ import type { ModelReading } from "./aa-evals";
 import { AaImportError } from "./aa-import-error";
 import { AA_EVAL_IDS } from "./enums";
 import type { AaEvalId } from "./eval-units";
-import { firstReading, flightRecords, valueEnd } from "./flight";
+import { firstReading, valueEnd } from "./flight";
 import { NonNegative } from "./wire-schemas";
 
 /** How far apart the weighted tokens and the index's output tokens may be,
@@ -36,7 +35,9 @@ const EvalPageRecord = Schema.Struct({
 		),
 	),
 });
-const decodeEvalPageRecord = Schema.decodeUnknownEffect(EvalPageRecord);
+const decodeEvalPageRecords = Schema.decodeUnknownEffect(
+	Schema.fromJsonString(Schema.Array(EvalPageRecord)),
+);
 type TokenCounts = (typeof EvalPageRecord.Type)["tokenCounts"];
 
 /** Tokens per task for the eval; null when the record has no counts for it. */
@@ -48,8 +49,8 @@ function evalTokens(evalId: AaEvalId, counts: TokenCounts): number | null {
 	);
 }
 
-/** The text of the page's model list for `evalId`: the one labeled with it,
- * else the page's one unlabeled list. Fails unless exactly one matches. */
+/** The list labeled with this eval, or the sole unlabeled list on a
+ * single-eval page. Fails unless exactly one matches. */
 const modelList = Effect.fnUntraced(function* (
 	evalId: AaEvalId,
 	flight: string,
@@ -57,7 +58,8 @@ const modelList = Effect.fnUntraced(function* (
 	const lists = [...flight.matchAll(MODEL_LIST_PATTERN)];
 	const labeled = lists.filter(([, label]) => label === evalId);
 	const unlabeled = lists.filter(([, label]) => label === undefined);
-	const found = labeled.length ? labeled : unlabeled;
+	const found =
+		labeled.length || evalId === "critpt-v2-hard" ? labeled : unlabeled;
 	if (found.length !== 1) {
 		const labels = lists.map(([, label]) => label ?? "unlabeled");
 		return yield* new AaImportError({
@@ -75,17 +77,18 @@ const pageTokens = Effect.fnUntraced(function* (
 	evalId: AaEvalId,
 	flight: string,
 ) {
-	const seen = new Map<string, string>();
+	const seenSlugs = new Map<string, string>();
+	const seenIds = new Map<string, string>();
 	const byRecord = new Map<string, number>();
-	for (const raw of yield* flightRecords(yield* modelList(evalId, flight))) {
-		const { id, slug, tokenCounts } = yield* decodeEvalPageRecord(raw);
+	const records = yield* decodeEvalPageRecords(
+		yield* modelList(evalId, flight),
+	);
+	for (const { id, slug, tokenCounts } of records) {
 		const counts = [tokenCounts?.answerTokens, tokenCounts?.reasoningTokens];
+		yield* firstReading(seenSlugs, slug, JSON.stringify([id, ...counts]));
+		const first = yield* firstReading(seenIds, id, JSON.stringify(counts));
 		const perTask = evalTokens(evalId, tokenCounts);
-		if (
-			(yield* firstReading(seen, slug, JSON.stringify(counts))) &&
-			perTask !== null
-		)
-			byRecord.set(id, perTask);
+		if (first && perTask !== null) byRecord.set(id, perTask);
 	}
 	return byRecord;
 });
@@ -102,15 +105,14 @@ export const tokensByRecord = Effect.fnUntraced(function* (
 	return byRecord;
 });
 
-/** Fails unless the eval weights and task counts turn the model's token counts
- * into the output tokens per task AA's index reports. A model without counts
- * for every eval cannot be checked. */
+/** Reconciles all nine eval counts with the index output tokens, failing
+ * on disagreement. Returns whether a positive total was reconciled. */
 export const checkTokenWeights = Effect.fnUntraced(function* (
 	model: ModelReading,
-	tokens: EvalTokens,
+	tokens: EvalTokens | undefined,
 ) {
-	if (model.indexOutputTokens === null || tokens.size < AA_EVAL_IDS.length)
-		return;
+	if (model.indexOutputTokens === null || tokens?.size !== AA_EVAL_IDS.length)
+		return false;
 	let weighted = 0;
 	for (const [evalId, perTask] of tokens)
 		weighted += perTask * AA_EVAL_INDEX[evalId].weight;
@@ -121,4 +123,5 @@ export const checkTokenWeights = Effect.fnUntraced(function* (
 		return yield* new AaImportError({
 			message: `The weighted tokens per task for ${model.slug} add up to ${Math.round(weighted)}, but AA's index output tokens are ${Math.round(model.indexOutputTokens)}`,
 		});
+	return model.indexOutputTokens > 0;
 });
