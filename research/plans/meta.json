@@ -11,6 +11,7 @@
       "Muse Wonder 1.0",
       "Muse Spark 1.3",
       "Muse Ember 1.0",
+      "Muse Ember 1.1",
       "Muse Image"
     ],
     "limits": "\"Send 10-50 prompts every 5 hours, including image and video uploads\"; `muse usage` also shows a weekly gauge. Our gauge readings (2026-11-16): about $2 a 5-hour window and $6 a week at the price each model is billed, and the weekly gauge fills a third as fast as the window.",
@@ -28,7 +29,7 @@
       }
     ],
     "confidence": "primary",
-    "notes": "Monthly price only; no annual price listed. Ember is not named on the plan page, but Muse Code serves it on Everyday (we ran it). Muse Code's contributor toggle routes Spark and Wonder to their contributor variants, which fill the gauge about 10x and 3x slower; Ember has none. In contributor mode Meta may use the content for product improvement. The plan page doesn't say whether the subscription may power other harnesses."
+    "notes": "Monthly price only; no annual price listed. Ember is not named on the plan page, but Muse Code serves it on Everyday (we ran it); it serves Ember 1.1 too (read 2026-12-08), whose cap comes from the weekly gauge. Muse Code's contributor toggle routes Spark and Wonder to their contributor variants, which fill the gauge about 10x and 3x slower; Ember has none. In contributor mode Meta may use the content for product improvement. The plan page doesn't say whether the subscription may power other harnesses."
   },
   {
     "vendor": "Meta",
@@ -42,6 +43,7 @@
       "Muse Wonder 1.0",
       "Muse Spark 1.3",
       "Muse Ember 1.0",
+      "Muse Ember 1.1",
       "Muse Image"
     ],
     "limits": "\"5x more usage than the Everyday Usage plan\"; \"More multimodal inputs\".",
@@ -70,6 +72,7 @@
       "Muse Wonder 1.0",
       "Muse Spark 1.3",
       "Muse Ember 1.0",
+      "Muse Ember 1.1",
       "Muse Image"
     ],
     "limits": "\"20x more usage than the Everyday Usage plan\"; \"Access to the most powerful Muse models, including Muse Wonder Full\".",
@@ -98,6 +101,7 @@
       "Muse Wonder 1.0",
       "Muse Spark 1.3",
       "Muse Ember 1.0",
+      "Muse Ember 1.1",
       "Muse Image"
     ],
     "limits": "\"80x more usage than the Everyday Usage plan\"; \"Everything from the Power Usage plan\".",

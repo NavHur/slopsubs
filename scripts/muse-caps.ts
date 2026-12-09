@@ -25,12 +25,15 @@ const WINDOWS_PER_WEEK = 3;
  * they used up, and what one run costs at Meta's list price. A reading is off
  * the 5-hour window or off the weekly gauge.
  */
-export type GaugeReading = {
+type GaugeReading = {
 	runs: number;
 	listUsdPerRun: number;
 	gauge: "window" | "weekly";
 	percent: number;
 };
+
+const EMBER_1_1_SESSIONS = 44;
+const EMBER_1_1_LIST_USD = 1.79;
 
 // 2026-11-16, Muse Code 1.4.20, `high` effort, one prompt of about 39K input
 // tokens and a few hundred output per run. The gauge shows whole percents.
@@ -49,10 +52,10 @@ const EVERYDAY_READINGS: Record<string, GaugeReading> = {
 	// 2026-12-08: 44 review sessions moved the weekly gauge 35% -> 63%.
 	// See research/plans.md for token counts and list-price calculation.
 	"muse-ember-1-1": {
-		runs: 44,
+		runs: EMBER_1_1_SESSIONS,
 		gauge: "weekly",
 		percent: 28,
-		listUsdPerRun: 1.79 / 44,
+		listUsdPerRun: EMBER_1_1_LIST_USD / EMBER_1_1_SESSIONS,
 	},
 };
 
