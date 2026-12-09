@@ -5,10 +5,14 @@ import { importAaEvals as importAaEvalsEffect } from "./aa-task-figures";
 import {
 	ALPHA,
 	SONNET,
+	evalPageOf,
 	evalPageRecord,
+	evalPagesOf,
 	modelRecord,
 	pageOf,
 } from "./aa-test-pages";
+import { AA_EVAL_IDS } from "./enums";
+import type { AaEvalId } from "./eval-units";
 import type { BenchmarkPoint } from "./model";
 
 const importAaEvals = (...args: Parameters<typeof importAaEvalsEffect>) =>
@@ -26,18 +30,18 @@ type PriorRow = Parameters<typeof importAaEvals>[0]["prior"][number];
 
 type Inputs = {
 	models?: object[];
-	evalPages?: object[][];
+	evalPages?: Map<AaEvalId, string>;
 	prior?: PriorRow[];
 };
 
 function run({
 	models = [modelRecord()],
-	evalPages = [[evalPageRecord()]],
+	evalPages = evalPagesOf({}),
 	prior = [],
 }: Inputs = {}) {
 	return importAaEvals({
 		modelPages: [pageOf(models)],
-		evalPages: evalPages.map(pageOf),
+		evalPages,
 		byFamily: catalogOf(SONNET.slug, ALPHA.slug),
 		prior,
 	});
@@ -48,6 +52,20 @@ const figuresOf = (rows: ReturnType<typeof run>["rows"]) =>
 
 const rowOf = (rows: ReturnType<typeof run>["rows"], evalId: string) =>
 	rows.find((r) => r.eval === evalId);
+
+/** Sonnet's record on the AA Briefcase page, with other counts if given. */
+const briefcaseRecord = (
+	counts: { answerTokens: number; reasoningTokens: number } = SONNET
+		.tokenCounts["aa-briefcase"],
+) => ({ ...evalPageRecord("aa-briefcase"), tokenCounts: counts });
+
+/** Every eval's page listing Sonnet, with `evalId`'s page replaced. */
+const withPage = (evalId: AaEvalId, page: string) =>
+	new Map<AaEvalId, string>([...evalPagesOf({}), [evalId, page]]);
+
+/** The AA Briefcase page alone, listing the given records. */
+const briefcasePage = (...records: object[]) =>
+	new Map([["aa-briefcase" as const, evalPageOf(records)]]);
 
 describe("importAaEvals placement", () => {
 	it("files a family's one reasoning record that names no effort under the catalog's row", () => {
@@ -87,8 +105,17 @@ describe("importAaEvals tokens and time", () => {
 		expect(rowOf(rows, "omniscience")?.secondsPerTask).toBe(105.9);
 	});
 
-	it("reads critpt-v2-hard's tokens under AA's agentic-hard key", () => {
-		expect(rowOf(run().rows, "critpt-v2-hard")?.tokensPerTask).toBe(140930);
+	it("reads an eval's tokens from the list labeled with it, on a page that charts several evals", () => {
+		const record = evalPageRecord("critpt-v2-hard");
+		const critptV2 = {
+			...record,
+			tokenCounts: { answerTokens: 1, reasoningTokens: 2 },
+		};
+		const page = `${evalPageOf([critptV2], "critpt-v2")}${evalPageOf([record], "critpt-v2-hard")}`;
+		const evalPages = withPage("critpt-v2-hard", page);
+		expect(
+			rowOf(run({ evalPages }).rows, "critpt-v2-hard")?.tokensPerTask,
+		).toBe(140930);
 	});
 });
 
@@ -109,7 +136,7 @@ const priorRow = (
 /** Sonnet is off the eval pages, which still chart alpha. */
 const SONNET_UNCHARTED = {
 	models: [modelRecord(), modelRecord({ who: ALPHA })],
-	evalPages: [[evalPageRecord({ who: ALPHA })]],
+	evalPages: evalPagesOf({ who: ALPHA }),
 };
 
 describe("importAaEvals carry-forward", () => {
@@ -198,25 +225,152 @@ describe("importAaEvals checks", () => {
 	});
 
 	it("stops when the weighted tokens do not add up to the index's output tokens", () => {
-		const briefcase = { answer: 38632254, reasoning: 75149736 };
-		const evalPages = [[evalPageRecord({ tokenCounts: { briefcase } })]];
+		const briefcase = { answerTokens: 38632254, reasoningTokens: 75149736 };
+		const evalPages = evalPagesOf({
+			tokenCounts: { "aa-briefcase": briefcase },
+		});
 		expect(() => run({ evalPages })).toThrow(
 			/weighted tokens per task for claude-sonnet-5-5/i,
 		);
 	});
 
-	it("stops when two eval pages count one record's tokens differently", () => {
-		const briefcase = { answer: 1, reasoning: 2 };
-		const evalPages = [
-			[evalPageRecord()],
-			[evalPageRecord({ tokenCounts: { briefcase } })],
-		];
-		expect(() => run({ evalPages })).toThrow(/disagree on claude-sonnet-5-5/);
+	it("requires a common model for the weighted check on a full page set", () => {
+		const evalPages = evalPagesOf({}, { who: ALPHA });
+		evalPages.set(
+			"omniscience",
+			evalPageOf([evalPageRecord("omniscience", { who: ALPHA })]),
+		);
+		evalPages.set(
+			"aa-briefcase",
+			evalPageOf([briefcaseRecord({ answerTokens: 1, reasoningTokens: 2 })]),
+		);
+		expect(() =>
+			run({ models: [modelRecord(), modelRecord({ who: ALPHA })], evalPages }),
+		).toThrow(
+			/no model with all eval counts and a usable index output token total/,
+		);
+	});
+
+	it("needs an index total for a model with all eval counts", () => {
+		const evalPages = evalPagesOf({}, { who: ALPHA });
+		evalPages.set(
+			"omniscience",
+			evalPageOf([evalPageRecord("omniscience", { who: ALPHA })]),
+		);
+		const alpha = {
+			...modelRecord({ who: ALPHA }),
+			intelligenceIndexOutputTokensPerTask: null,
+		};
+		expect(() => run({ models: [modelRecord(), alpha], evalPages })).toThrow(
+			/no model with all eval counts and a usable index output token total/,
+		);
+	});
+
+	it("does not count an all-zero index total as evidence for the weights", () => {
+		const alpha = {
+			...modelRecord({ who: ALPHA }),
+			intelligenceIndexOutputTokensPerTask: { output: 0 },
+		};
+		const tokenCounts = Object.fromEntries(
+			AA_EVAL_IDS.map((id) => [id, { answerTokens: 0, reasoningTokens: 0 }]),
+		);
+		const evalPages = evalPagesOf({ who: ALPHA, tokenCounts });
+		evalPages.set(
+			"aa-briefcase",
+			evalPageOf([
+				evalPageRecord("aa-briefcase", { who: ALPHA, tokenCounts }),
+				briefcaseRecord(),
+			]),
+		);
+		expect(() => run({ models: [modelRecord(), alpha], evalPages })).toThrow(
+			/no model with all eval counts and a usable index output token total/,
+		);
+	});
+
+	it("allows a full page set with one checkable model and other incomplete models", () => {
+		const evalPages = evalPagesOf({}, { who: ALPHA });
+		evalPages.set(
+			"omniscience",
+			evalPageOf([evalPageRecord("omniscience", { who: ALPHA })]),
+		);
+		const { carry } = run({
+			models: [modelRecord(), modelRecord({ who: ALPHA })],
+			evalPages,
+		});
+		expect(carry.figuresFresh).toBe(17);
+	});
+
+	it("reads counts when a model list member's fields are reordered", () => {
+		const { name, ...fields } = briefcaseRecord();
+		const record = { name, ...fields };
+		const { rows } = run({ evalPages: briefcasePage(record) });
+		expect(rowOf(rows, "aa-briefcase")?.tokensPerTask).toBe(625176);
+	});
+
+	it.each([
+		{
+			name: ALPHA.slug,
+			id: ALPHA.id,
+			slug: ALPHA.slug,
+			intelligenceIndex: 30,
+			tokenCounts: { answerTokens: -1, reasoningTokens: 2 },
+		},
+		{ slug: ALPHA.slug, tokenCounts: { answerTokens: 1, reasoningTokens: 2 } },
+	])("rejects a malformed list member alongside a valid record", (invalid) => {
+		expect(() =>
+			run({ evalPages: briefcasePage(briefcaseRecord(), invalid) }),
+		).toThrow(Schema.SchemaError);
+	});
+
+	it("rejects different token counts for the same join id under an alias", () => {
+		const alias = {
+			...briefcaseRecord({ answerTokens: 1, reasoningTokens: 2 }),
+			slug: "renamed-sonnet",
+		};
+		expect(() =>
+			run({ evalPages: briefcasePage(briefcaseRecord(), alias) }),
+		).toThrow(`disagree on ${SONNET.id}`);
+	});
+
+	it("stops when an eval page lists one record twice with different counts", () => {
+		const briefcase = { answerTokens: 1, reasoningTokens: 2 };
+		expect(() =>
+			run({
+				evalPages: briefcasePage(briefcaseRecord(), briefcaseRecord(briefcase)),
+			}),
+		).toThrow(/disagree on claude-sonnet-5-5/);
+	});
+
+	it.each([
+		["no model list", pageOf([])],
+		["only another eval's list", evalPageOf([], "critpt-v2")],
+		["two unlabeled lists", `${evalPageOf([])}${evalPageOf([])}`],
+		["a single unlabeled list", evalPageOf([evalPageRecord("critpt-v2-hard")])],
+		[
+			"a non-hard list with an intervening property",
+			pageOf([
+				{
+					slug: "critpt-v2",
+					description: "easier",
+					initialModels: [evalPageRecord("critpt-v2-hard")],
+				},
+			]),
+		],
+		[
+			"two hard lists",
+			`${evalPageOf([], "critpt-v2-hard")}${evalPageOf([], "critpt-v2-hard")}`,
+		],
+	])("stops when an eval page has %s for its eval", (_, page) => {
+		const evalPages = withPage("critpt-v2-hard", page);
+		expect(() => run({ evalPages })).toThrow(/model lists for critpt-v2-hard/);
 	});
 
 	it("takes no rows or scores from an eval page's records", () => {
-		const conflicting = { ...evalPageRecord(), omniscience: 99 };
-		const evalPages = [[conflicting, evalPageRecord({ who: ALPHA })]];
+		const conflicting = { ...evalPageRecord("omniscience"), omniscience: 99 };
+		const alpha = evalPageRecord("omniscience", { who: ALPHA });
+		const evalPages = new Map([
+			["omniscience" as const, evalPageOf([conflicting, alpha])],
+		]);
 		const { rows } = run({ evalPages });
 		expect(new Set(rows.map((r) => r.family))).toEqual(new Set([SONNET.slug]));
 		expect(rowOf(rows, "omniscience")?.score).toBe(SONNET.scores.omniscience);
@@ -232,9 +386,15 @@ describe("importAaEvals checks", () => {
 	});
 
 	it("stops when AA's token counts are negative", () => {
-		const { answer, reasoning } = SONNET.tokenCounts.briefcase;
-		const briefcase = { answer: -1, reasoning: answer + reasoning + 1 };
-		const evalPages = [[evalPageRecord({ tokenCounts: { briefcase } })]];
+		const { answerTokens, reasoningTokens } =
+			SONNET.tokenCounts["aa-briefcase"];
+		const briefcase = {
+			answerTokens: -1,
+			reasoningTokens: answerTokens + reasoningTokens + 1,
+		};
+		const evalPages = evalPagesOf({
+			tokenCounts: { "aa-briefcase": briefcase },
+		});
 		expect(() => run({ evalPages })).toThrow(Schema.SchemaError);
 	});
 
@@ -263,14 +423,18 @@ describe("importAaEvals checks", () => {
 		expect(() => run({ models: [record] })).toThrow(Schema.SchemaError);
 	});
 
-	it("stops when two eval pages split one eval's tokens differently, though they sum alike", () => {
-		const { answer, reasoning } = SONNET.tokenCounts.briefcase;
-		const briefcase = { answer: answer + 1, reasoning: reasoning - 1 };
-		const evalPages = [
-			[evalPageRecord()],
-			[evalPageRecord({ tokenCounts: { briefcase } })],
-		];
-		expect(() => run({ evalPages })).toThrow(/disagree on claude-sonnet-5-5/);
+	it("stops when an eval page splits one record's tokens two ways, though they sum alike", () => {
+		const { answerTokens, reasoningTokens } =
+			SONNET.tokenCounts["aa-briefcase"];
+		const briefcase = {
+			answerTokens: answerTokens + 1,
+			reasoningTokens: reasoningTokens - 1,
+		};
+		expect(() =>
+			run({
+				evalPages: briefcasePage(briefcaseRecord(), briefcaseRecord(briefcase)),
+			}),
+		).toThrow(/disagree on claude-sonnet-5-5/);
 	});
 
 	it("stops when AA costs one eval twice, though the costs add up", () => {
@@ -283,17 +447,14 @@ describe("importAaEvals checks", () => {
 		);
 	});
 
-	it("reads two eval pages' equal counts alike whatever order their keys come in", () => {
-		const reversed = Object.fromEntries(
-			Object.entries(SONNET.tokenCounts)
-				.reverse()
-				.map(([key, { answer, reasoning }]) => [key, { reasoning, answer }]),
-		);
-		const evalPages = [
-			[evalPageRecord()],
-			[{ ...evalPageRecord(), canonicalEvalTokenCounts: reversed }],
-		];
-		expect(run({ evalPages }).rows).toHaveLength(9);
+	it("reads a record listed twice alike whatever order its counts' keys come in", () => {
+		const { answerTokens, reasoningTokens } =
+			SONNET.tokenCounts["aa-briefcase"];
+		const reversed = briefcaseRecord({ reasoningTokens, answerTokens });
+		const { rows } = run({
+			evalPages: briefcasePage(briefcaseRecord(), reversed),
+		});
+		expect(rowOf(rows, "aa-briefcase")?.tokensPerTask).toBe(625176);
 	});
 
 	it("stops when two records for one model differ in id", () => {
@@ -328,7 +489,7 @@ describe("importAaEvals guards", () => {
 	});
 
 	it("stops when no row has fresh tokens", () => {
-		expect(() => run({ evalPages: [[]] })).toThrow(/no fresh tokens/i);
+		expect(() => run({ evalPages: evalPagesOf() })).toThrow(/no fresh tokens/i);
 	});
 
 	it("stops when no model page row matches the catalog", () => {

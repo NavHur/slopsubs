@@ -10,7 +10,12 @@ const decodeChunkText = Schema.decodeUnknownEffect(
 	Schema.fromJsonString(Schema.String),
 );
 
-const BRACE_DELTA: Record<string, number> = { "{": 1, "}": -1 };
+const NESTING_DELTA: Record<string, number> = {
+	"{": 1,
+	"}": -1,
+	"[": 1,
+	"]": -1,
+};
 
 /** Where a model record (or another id-and-slug object) opens. */
 export const MODEL_START_PATTERN = /\{"id":"[0-9a-f-]{36}","slug":"/g;
@@ -25,35 +30,40 @@ export function stringLiteralEnd(text: string, open: number): number {
 	return i;
 }
 
-/** Whether `slug` is new to `seen`, which then records `reading` for it.
- * Fails when an earlier page read the same model differently. */
+/** Whether `key` is new to `seen`, which then records `reading` for it.
+ * Fails when an earlier reading of the same key, from another page or from
+ * the same list, differs. */
 export const firstReading = Effect.fnUntraced(function* (
 	seen: Map<string, string>,
-	slug: string,
+	key: string,
 	reading: string,
 ) {
-	const earlier = seen.get(slug);
+	const earlier = seen.get(key);
 	if (earlier === undefined) {
-		seen.set(slug, reading);
+		seen.set(key, reading);
 		return true;
 	}
 	if (earlier !== reading)
 		return yield* new AaImportError({
-			message: `AA's pages disagree on ${slug}`,
+			message: `AA's pages disagree on ${key}`,
 		});
 	return false;
 });
 
-/** End of the object starting at `start`, skipping braces inside strings. */
-const objectEnd = Effect.fnUntraced(function* (text: string, start: number) {
+/** End of the object or array opening at `start`, skipping brackets inside
+ * strings. */
+export const valueEnd = Effect.fnUntraced(function* (
+	text: string,
+	start: number,
+) {
 	let depth = 0;
 	for (let i = start; i < text.length; i++) {
 		if (text[i] === '"') i = stringLiteralEnd(text, i);
-		else depth += BRACE_DELTA[text[i]] ?? 0;
+		else depth += NESTING_DELTA[text[i]] ?? 0;
 		if (depth === 0) return i + 1;
 	}
 	return yield* new AaImportError({
-		message: `Object at offset ${start} never closes`,
+		message: `Value at offset ${start} never closes`,
 	});
 });
 
@@ -63,7 +73,7 @@ const decodeObject = Schema.decodeUnknownEffect(
 
 /** The object starting at `start`, parsed. */
 const objectAt = Effect.fnUntraced(function* (flight: string, start: number) {
-	const text = flight.slice(start, yield* objectEnd(flight, start));
+	const text = flight.slice(start, yield* valueEnd(flight, start));
 	return yield* decodeObject(text).pipe(
 		Effect.mapError(
 			(cause) =>

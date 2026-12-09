@@ -127,12 +127,16 @@ chart shows by default, and its time is those tokens over the model's output
 speed. A figure no page carries this run keeps the value `aa-evals.json`
 already holds, and the log counts the rows that carried one. The import stops
 when its weights or task counts stop matching AA's index totals, when an eval
-page fails to load, or when no row has a fresh cost or fresh tokens.
+page fails to load, or when no row has a fresh cost or fresh tokens. A run
+with all nine eval pages also stops unless at least one model variant has
+counts from every eval and a usable index output token total to check the
+weights.
 
 Each script takes cached input for offline runs: `import-benchmarks` accepts
 `--bundle <bundle.js>`, and both AA importers accept `--html <page.html>`,
 once per cached model page; `import-aa-evals` also takes `--eval-html
-<page.html>`, once per cached eval page. `import-frontiercode` has no flags.
+<eval>=<page.html>`, once per cached eval page, naming the eval the page was
+fetched for (`critpt-v2-hard=critpt-v2.html`). `import-frontiercode` has no flags.
 
 AA's cost, tokens and time per task for the index, from the same model page
 `import-aa-evals` reads, win over slopalytics' whenever AA has them; slopalytics supplies the
