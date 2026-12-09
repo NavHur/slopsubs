@@ -173,26 +173,38 @@ describe("familyMatches", () => {
 });
 
 describe("selecting a Muse Code plan", () => {
-	const muse = ["muse-wonder", "muse-spark-1-3", "muse-ember"] as FamilyId[];
+	const muse = [
+		"muse-wonder",
+		"muse-spark-1-3",
+		"muse-ember",
+		"muse-ember-1-1",
+	] as FamilyId[];
 	const everyday = "muse-code-everyday" as PlanId;
 
-	it("turns on all three Muse models in the default model list", () => {
+	it("turns on all four Muse models in the default model list", () => {
 		const families = selectedFamilies(view({ plans: [everyday] }));
 		expect(families).toEqual(expect.arrayContaining(muse));
 		expect(isDefaultModelsView(view({ plans: [everyday] }))).toBe(true);
 	});
 
-	it("leaves Wonder and Ember off while no Muse plan is selected", () => {
+	it("leaves Wonder and both Ember models off while no Muse plan is selected", () => {
 		const families = selectedFamilies(view({}));
 		expect(families).not.toContain("muse-wonder");
 		expect(families).not.toContain("muse-ember");
+		expect(families).not.toContain("muse-ember-1-1");
 	});
 
 	it("adds the Muse models to a hand-picked list when the plan is checked", () => {
 		const picked = view({ plans: [], families: [opus, "muse-ember"] });
 		expect(planToggled(picked, everyday)).toEqual({
 			plans: [everyday],
-			families: [opus, "muse-ember", "muse-wonder", "muse-spark-1-3"],
+			families: [
+				opus,
+				"muse-ember",
+				"muse-wonder",
+				"muse-spark-1-3",
+				"muse-ember-1-1",
+			],
 		});
 	});
 
