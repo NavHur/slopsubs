@@ -18,6 +18,7 @@ import {
 } from "./aa-evals";
 import { AaImportError } from "./aa-import-error";
 import { readAaModelPages } from "./aa-model-pages";
+import type { AaEvalId } from "./eval-units";
 import { flightFromHtml } from "./flight";
 import type { BenchmarkPoint } from "./model";
 import { roundedOrNull } from "./rounding";
@@ -38,8 +39,8 @@ type PriorRow = Pick<
 type ImportInput = {
 	/** The HTML of AA's model pages. */
 	modelPages: readonly string[];
-	/** The HTML of AA's eval pages. */
-	evalPages: readonly string[];
+	/** The HTML of AA's eval pages, by the eval each was fetched for. */
+	evalPages: ReadonlyMap<AaEvalId, string>;
 	byFamily: Map<string, BenchmarkPoint[]>;
 	/** The rows the dataset holds now, for figures AA no longer publishes. */
 	prior: readonly PriorRow[];
@@ -128,9 +129,10 @@ const checkSomethingFresh = Effect.fnUntraced(function* (carry: CarryReport) {
 });
 
 export const importAaEvals = Effect.fnUntraced(function* (input: ImportInput) {
-	const tokens = yield* tokensByRecord(
-		yield* Effect.forEach(input.evalPages, flightFromHtml),
-	);
+	const evalFlights = new Map<AaEvalId, string>();
+	for (const [evalId, html] of input.evalPages)
+		evalFlights.set(evalId, yield* flightFromHtml(html));
+	const tokens = yield* tokensByRecord(evalFlights);
 	const catalog = [...input.byFamily.values()].flat();
 	const models = yield* readModels(
 		yield* readAaModelPages(input.modelPages, catalog),

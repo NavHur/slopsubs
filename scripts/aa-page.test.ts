@@ -1,14 +1,27 @@
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { AA_EVAL_IDS } from "../src/domain/enums.ts";
 import { loadAaEvalPages, loadAaPages } from "./aa-page.ts";
 import { TextFiles } from "./effects/files.ts";
 
-type Loaded = ReturnType<typeof loadAaEvalPages>;
+type EvalLoad = ReturnType<typeof loadAaEvalPages>;
+/** A page loader, answered by a fetch that echoes each page's URL. */
+type Load<A> = Effect.Effect<
+	A,
+	Effect.Error<EvalLoad>,
+	Effect.Services<EvalLoad>
+>;
 
-function fetchPages(status: number, load: Loaded = loadAaEvalPages([])) {
+function fetchPages<A = Effect.Success<EvalLoad>>(
+	status: number,
+	load: Load<A> = loadAaEvalPages(new Map()) as Load<A>,
+) {
 	const fetch = vi.fn<typeof globalThis.fetch>(
-		async () => new Response("<html></html>", { status }),
+		async (url) =>
+			new Response(url instanceof URL ? url.href : "<html></html>", {
+				status,
+			}),
 	);
 	const pages = Effect.runPromise(
 		load.pipe(
@@ -20,10 +33,12 @@ function fetchPages(status: number, load: Loaded = loadAaEvalPages([])) {
 }
 
 describe("eval page loader", () => {
-	it("returns each page's HTML on 200", async () => {
+	it("returns each eval's page HTML, by eval, on 200", async () => {
 		const pages = await fetchPages(200).pages;
-		expect(pages.length).toBeGreaterThan(0);
-		expect(pages.every((page) => page === "<html></html>")).toBe(true);
+		expect([...pages.keys()]).toEqual(AA_EVAL_IDS);
+		expect(pages.get("critpt-v2-hard")).toBe(
+			"https://artificialanalysis.ai/evaluations/critpt-v2",
+		);
 	});
 	it("throws naming the URL on a non-200 status", async () => {
 		await expect(fetchPages(404).pages).rejects.toThrow(

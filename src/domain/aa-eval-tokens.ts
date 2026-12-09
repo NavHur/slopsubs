@@ -1,5 +1,6 @@
-// Reads tokens per task from AA's eval pages, whose embedded model records carry
-// each eval's total token counts, and checks them against the model pages.
+// Reads tokens per task from AA's eval pages, whose embedded model lists carry
+// each model's token counts for the page's eval, and checks them against the
+// model pages.
 
 import { Effect, Schema } from "effect";
 import { AA_EVAL_INDEX } from "./aa-eval-index";
@@ -7,7 +8,7 @@ import type { ModelReading } from "./aa-evals";
 import { AaImportError } from "./aa-import-error";
 import { AA_EVAL_IDS } from "./enums";
 import type { AaEvalId } from "./eval-units";
-import { firstReading, flightRecords } from "./flight";
+import { firstReading, flightRecords, valueEnd } from "./flight";
 import { NonNegative } from "./wire-schemas";
 
 /** How far apart the weighted tokens and the index's output tokens may be,
@@ -15,77 +16,89 @@ import { NonNegative } from "./wire-schemas";
  * wrong. AA rounds the index's figure. */
 const TOKEN_SUM_TOLERANCE = 1e-3;
 
-/** A model's tokens per task for each eval its record has counts for. */
+/** A model list on an eval page, labeled with its eval's slug when the page
+ * charts more than one eval (`critpt-v2` charts `critpt-v2-hard` too). */
+const MODEL_LIST_PATTERN = /(?:"slug":"([^"]+)",)?"initialModels":\[/g;
+
+/** A model's tokens per task for each eval its records have counts for. */
 export type EvalTokens = Map<AaEvalId, number>;
 
-const TokenCount = Schema.Struct({
-	answer: Schema.optional(Schema.NullOr(NonNegative)),
-	reasoning: Schema.optional(Schema.NullOr(NonNegative)),
-});
-
-/** An eval page's record: a model and its token counts across the evals. */
+/** An eval page's record: a model and its token counts for the page's eval. */
 const EvalPageRecord = Schema.Struct({
 	id: Schema.NonEmptyString,
 	slug: Schema.NonEmptyString,
-	canonicalEvalTokenCounts: Schema.optional(
-		Schema.NullOr(Schema.Record(Schema.String, Schema.NullishOr(TokenCount))),
+	tokenCounts: Schema.optional(
+		Schema.NullOr(
+			Schema.Struct({
+				answerTokens: Schema.optional(Schema.NullOr(NonNegative)),
+				reasoningTokens: Schema.optional(Schema.NullOr(NonNegative)),
+			}),
+		),
 	),
 });
 const decodeEvalPageRecord = Schema.decodeUnknownEffect(EvalPageRecord);
-type TokenCounts = (typeof EvalPageRecord.Type)["canonicalEvalTokenCounts"];
+type TokenCounts = (typeof EvalPageRecord.Type)["tokenCounts"];
 
-/** Tokens per task for one eval; null when the record has no counts for it. */
+/** Tokens per task for the eval; null when the record has no counts for it. */
 function evalTokens(evalId: AaEvalId, counts: TokenCounts): number | null {
-	const { tokenKey, tasks } = AA_EVAL_INDEX[evalId];
-	const count = counts?.[tokenKey];
-	if (typeof count?.answer !== "number") return null;
-	if (typeof count.reasoning !== "number") return null;
-	return (count.answer + count.reasoning) / tasks;
+	if (typeof counts?.answerTokens !== "number") return null;
+	if (typeof counts.reasoningTokens !== "number") return null;
+	return (
+		(counts.answerTokens + counts.reasoningTokens) / AA_EVAL_INDEX[evalId].tasks
+	);
 }
 
-/** The record's raw answer and reasoning counts per eval, in `AA_EVAL_IDS`
- * order, so two pages' records compare whatever their keys' order or split. */
-function rawCounts(counts: TokenCounts) {
-	return AA_EVAL_IDS.map((evalId) => {
-		const count = counts?.[AA_EVAL_INDEX[evalId].tokenKey];
-		return [evalId, count?.answer ?? null, count?.reasoning ?? null];
-	});
-}
-
-function recordTokens(counts: TokenCounts): EvalTokens {
-	const tokens: EvalTokens = new Map();
-	for (const evalId of AA_EVAL_IDS) {
-		const perTask = evalTokens(evalId, counts);
-		if (perTask !== null) tokens.set(evalId, perTask);
+/** The text of the page's model list for `evalId`: the one labeled with it,
+ * else the page's one unlabeled list. Fails unless exactly one matches. */
+const modelList = Effect.fnUntraced(function* (
+	evalId: AaEvalId,
+	flight: string,
+) {
+	const lists = [...flight.matchAll(MODEL_LIST_PATTERN)];
+	const labeled = lists.filter(([, label]) => label === evalId);
+	const unlabeled = lists.filter(([, label]) => label === undefined);
+	const found = labeled.length ? labeled : unlabeled;
+	if (found.length !== 1) {
+		const labels = lists.map(([, label]) => label ?? "unlabeled");
+		return yield* new AaImportError({
+			message: `AA's ${AA_EVAL_INDEX[evalId].page} page has ${found.length} model lists for ${evalId} (lists: ${labels.join(", ") || "none"})`,
+		});
 	}
-	return tokens;
-}
+	const [list] = found;
+	const open = list.index + list[0].length - 1;
+	return flight.slice(open, yield* valueEnd(flight, open));
+});
 
-/**
- * Tokens per task for each model the eval pages' flights embed, by record id.
- * A record several pages embed must count the same on all of them.
- */
-export const tokensByRecord = Effect.fnUntraced(function* (
-	evalFlights: readonly string[],
+/** Tokens per task on the eval's page, by record id. A record the page lists
+ * twice must count the same both times. */
+const pageTokens = Effect.fnUntraced(function* (
+	evalId: AaEvalId,
+	flight: string,
 ) {
 	const seen = new Map<string, string>();
-	const byRecord = new Map<string, EvalTokens>();
-	for (const raw of (yield* Effect.forEach(
-		evalFlights,
-		flightRecords,
-	)).flat()) {
-		const { id, slug, canonicalEvalTokenCounts } =
-			yield* decodeEvalPageRecord(raw);
-		const tokens = recordTokens(canonicalEvalTokenCounts);
+	const byRecord = new Map<string, number>();
+	for (const raw of yield* flightRecords(yield* modelList(evalId, flight))) {
+		const { id, slug, tokenCounts } = yield* decodeEvalPageRecord(raw);
+		const counts = [tokenCounts?.answerTokens, tokenCounts?.reasoningTokens];
+		const perTask = evalTokens(evalId, tokenCounts);
 		if (
-			yield* firstReading(
-				seen,
-				slug,
-				JSON.stringify(rawCounts(canonicalEvalTokenCounts)),
-			)
+			(yield* firstReading(seen, slug, JSON.stringify(counts))) &&
+			perTask !== null
 		)
-			byRecord.set(id, tokens);
+			byRecord.set(id, perTask);
 	}
+	return byRecord;
+});
+
+/** Tokens per task for each model the eval pages chart, by record id, each
+ * eval's from its own page. */
+export const tokensByRecord = Effect.fnUntraced(function* (
+	evalFlights: ReadonlyMap<AaEvalId, string>,
+) {
+	const byRecord = new Map<string, EvalTokens>();
+	for (const [evalId, flight] of evalFlights)
+		for (const [id, perTask] of yield* pageTokens(evalId, flight))
+			byRecord.set(id, (byRecord.get(id) ?? new Map()).set(evalId, perTask));
 	return byRecord;
 });
 

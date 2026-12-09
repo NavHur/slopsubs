@@ -3,6 +3,8 @@
 
 import { Effect } from "effect";
 import { AA_EVAL_INDEX } from "../src/domain/aa-eval-index.ts";
+import { AA_EVAL_IDS } from "../src/domain/enums.ts";
+import type { AaEvalId } from "../src/domain/eval-units.ts";
 import { TextFiles } from "./effects/files.ts";
 import { getText } from "./effects/http.ts";
 
@@ -49,12 +51,18 @@ export function loadAaPages(
 	);
 }
 
-/** An eval page's slug can change. Require a direct 200 so a redirect fails. */
-export function loadAaEvalPages(paths: readonly string[]) {
-	const pages = new Set(Object.values(AA_EVAL_INDEX).map((e) => e.page));
+/** The eval pages' HTML, by the eval each is fetched for, or the cached
+ * copies `cached` names. An eval page's slug can change: require a direct 200
+ * so a redirect fails. */
+export function loadAaEvalPages(cached: ReadonlyMap<AaEvalId, string>) {
+	const evalIds = cached.size ? [...cached.keys()] : AA_EVAL_IDS;
 	return loadPages(
-		[...pages].map((page) => EVAL_PAGE + page),
-		paths,
+		evalIds.map((evalId) => EVAL_PAGE + AA_EVAL_INDEX[evalId].page),
+		[...cached.values()],
 		{ rejectRedirects: true },
+	).pipe(
+		Effect.map(
+			(pages) => new Map(evalIds.map((evalId, i) => [evalId, pages[i]])),
+		),
 	);
 }

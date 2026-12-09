@@ -132,7 +132,8 @@ page fails to load, or when no row has a fresh cost or fresh tokens.
 Each script takes cached input for offline runs: `import-benchmarks` accepts
 `--bundle <bundle.js>`, and both AA importers accept `--html <page.html>`,
 once per cached model page; `import-aa-evals` also takes `--eval-html
-<page.html>`, once per cached eval page. `import-frontiercode` has no flags.
+<eval>=<page.html>`, once per cached eval page, naming the eval the page was
+fetched for (`critpt-v2-hard=critpt-v2.html`). `import-frontiercode` has no flags.
 
 AA's cost, tokens and time per task for the index, from the same model page
 `import-aa-evals` reads, win over slopalytics' whenever AA has them; slopalytics supplies the

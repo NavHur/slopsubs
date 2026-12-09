@@ -45,7 +45,11 @@ Field by field:
   `intelligenceIndexCostPerTask.evaluations[].weightedCostPerTask` over the
   eval's index weight (5 decimals). `tokensPerTask` is the eval page record's
   answer plus reasoning tokens over the eval's task count, and `secondsPerTask`
-  is those tokens over the model's output speed. The weights and task counts
+  is those tokens over the model's output speed. Each eval page lists its
+  models in an `initialModels` array, each record's `tokenCounts` counting that
+  eval alone. A page that charts more than one eval labels each list with its
+  eval's slug: `/evaluations/critpt-v2` carries `critpt-v2` and
+  `critpt-v2-hard`, and only the second is ours. The weights and task counts
   live in `src/domain/aa-eval-index.ts`. AA's eval pages embed records for
   their chart's default models only, so most rows **carry forward** their
   tokens and time from the file on disk: expected, not stale. The import logs
@@ -266,7 +270,7 @@ Run these before committing, patched or not:
 | `AA lists both <slug> and <slug> as <family>@<effort>` or `Slopalytics lists both <id> and <id> as <family>@<effort>` | Two records in the named source claim one catalog place. | Hand-patch `benchmarks.json` from the family's own AA page where unambiguous, list stale rows, and open an issue with the conflicting identifiers. |
 | `AA index X, slopalytics Y` | The two sources score a covered point differently. For a point no plan covers, the import only warns and takes AA's score. | With an AA regrade note, rerun with `--allow-score-drift`; otherwise hand-patch, keep the old score, list it as stale. |
 | `lists … with no cost data` | A newly covered AA model has no cost on either source. | Rerun with `--allow-missing-cost`; the cost chart leaves it out until a source costs it. |
-| `No model records in the page`, `No flight chunks found in page`, `not valid JSON`, Schema errors | AA changed its page layout, on a model page or an eval page. | From `import-benchmarks`: hand-patch `benchmarks.json` from the browser. From `import-aa-evals`: keep `aa-evals.json` as `main` has it (the run writes nothing). Either way, open an issue (`docs/agents/issue-tracker.md`) with the error and the command you ran. |
+| `No model records in the page`, `No flight chunks found in page`, `not valid JSON`, `model lists for <eval>`, Schema errors | AA changed its page layout, on a model page or an eval page. | From `import-benchmarks`: hand-patch `benchmarks.json` from the browser. From `import-aa-evals`: keep `aa-evals.json` as `main` has it (the run writes nothing). Either way, open an issue (`docs/agents/issue-tracker.md`) with the error and the command you ran. |
 | `HTTP 404` from `/models/<slug>`, or a 404 or redirect (3xx) from `/evaluations/<page>` | A family's or eval's page slug changed. | Find the page from AA's search; for an eval page, fix the eval page slug in `AA_EVAL_INDEX` (`page` in `aa-eval-index.ts`). Otherwise hand-patch, and open an issue naming the old and new slug. |
 | `HTTP 403`/`429`/5xx, any other non-200 from `/evaluations/<page>` but a 404 or 3xx, timeouts | AA or Cognition is blocking or down. | Rerun once; if it repeats, hand-patch from the browser (for `import-aa-evals`, keep `aa-evals.json` as `main` has it) and open an issue. |
 | `build-plans`: `No catalog model for <family>@<effort>` | An `aa-evals.json` row names a point `benchmarks.json` lacks, e.g. `import-benchmarks` dropped a variant after `import-aa-evals` failed and left `main`'s file. | Rerun `import-aa-evals` if it can now run. If it still fails, delete that point's rows (`family`, `effort`) from `aa-evals.json` and name them in the PR's **Stale data** section, then rerun `build-plans`. |

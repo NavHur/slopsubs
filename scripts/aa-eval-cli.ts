@@ -1,14 +1,35 @@
 // The command-line flags and first summary line of scripts/import-aa-evals.ts.
 
 import { Effect, Schema } from "effect";
-import { decodeArgument, FlagValue } from "./effects/arguments.ts";
+import { isAaEvalId } from "../src/domain/aa-eval-index.ts";
+import type { AaEvalId } from "../src/domain/eval-units.ts";
+import {
+	decodeArgument,
+	FlagValue,
+	InvalidCommandArguments,
+} from "./effects/arguments.ts";
 
 const Flag = Schema.Literals(["--html", "--eval-html"]);
+
+/** An `--eval-html` value, `<eval>=<page.html>`: the eval's id, since one page
+ * can chart several evals, and the cached page's path. */
+function evalPagePath(value: string) {
+	const at = value.indexOf("=");
+	const evalId = value.slice(0, at);
+	const path = value.slice(at + 1);
+	if (at > 0 && isAaEvalId(evalId) && path)
+		return Effect.succeed([evalId, path] as const);
+	return Effect.fail(
+		new InvalidCommandArguments({
+			message: `--eval-html takes <eval>=<page.html> with a known eval, not ${value}`,
+		}),
+	);
+}
 
 export function parseArgs(argv: string[]) {
 	return Effect.gen(function* () {
 		const html: string[] = [];
-		const evalHtml: string[] = [];
+		const evalHtml = new Map<AaEvalId, string>();
 		for (let i = 0; i < argv.length; i++) {
 			const token = argv[i];
 			const flag = yield* decodeArgument(
@@ -22,7 +43,10 @@ export function parseArgs(argv: string[]) {
 				`${flag} needs a file path`,
 			);
 			if (flag === "--html") html.push(value);
-			else evalHtml.push(value);
+			else {
+				const [evalId, path] = yield* evalPagePath(value);
+				evalHtml.set(evalId, path);
+			}
 		}
 		return { html, evalHtml };
 	});

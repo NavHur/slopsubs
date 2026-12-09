@@ -1,4 +1,7 @@
 import { AA_EVAL_IDS } from "./enums";
+import type { AaEvalId } from "./eval-units";
+
+type TokenCount = { answerTokens: number; reasoningTokens: number };
 
 /** Claude Sonnet 5.5 (max), based on AA's 2026-11-20 pages with the
  * Terminal-Bench keys adapted to 4.1. */
@@ -25,21 +28,23 @@ export const SONNET = {
 	totalCost: 10.020621343395753,
 	outputTokensPerTask: 285387.11335048935,
 	secondsPerTask: 1995.3302417810676,
-	/** The record's answer and reasoning tokens for each eval, by AA's key. */
+	/** The record's answer and reasoning tokens on each eval's page. */
 	tokenCounts: {
-		briefcase: { answer: 19316127, reasoning: 37574868 },
-		automationBench: { answer: 12194455, reasoning: 27824106 },
-		terminalBench41: { answer: 6131049, reasoning: 19109282 },
-		frontierCode20: { answer: 11727454, reasoning: 29982620 },
-		omniscience: { answer: 216035, reasoning: 45227159 },
-		gdpPdf: { answer: 197628, reasoning: 4221285 },
-		hleDiamond: { answer: 527912, reasoning: 79715780 },
-		critptAgenticHard: { answer: 494212, reasoning: 5143006 },
-		terminalBenchScience: { answer: 10380324, reasoning: 25238209 },
-	},
+		"aa-briefcase": { answerTokens: 19316127, reasoningTokens: 37574868 },
+		"automationbench-aa": { answerTokens: 12194455, reasoningTokens: 27824106 },
+		"terminalbench-4-1": { answerTokens: 6131049, reasoningTokens: 19109282 },
+		"frontiercode-2-0": { answerTokens: 11727454, reasoningTokens: 29982620 },
+		omniscience: { answerTokens: 216035, reasoningTokens: 45227159 },
+		"gdp-pdf": { answerTokens: 197628, reasoningTokens: 4221285 },
+		"hle-diamond": { answerTokens: 527912, reasoningTokens: 79715780 },
+		"critpt-v2-hard": { answerTokens: 494212, reasoningTokens: 5143006 },
+		"terminal-bench-science": {
+			answerTokens: 10380324,
+			reasoningTokens: 25238209,
+		},
+	} satisfies Record<AaEvalId, TokenCount>,
 };
 
-type Sonnet = typeof SONNET;
 export type Who = { id: string; slug: string };
 /** A second model with Sonnet's figures, to stand beside it on a page. */
 export const ALPHA: Who = {
@@ -50,7 +55,7 @@ export type ModelOverrides = Partial<{
 	who: Who;
 	weightedCosts: number[];
 	totalCost: number;
-	tokenCounts: Partial<Sonnet["tokenCounts"]>;
+	tokenCounts: Partial<Record<AaEvalId, TokenCount>>;
 }>;
 
 /** The fields every model record carries besides its identity and scores. */
@@ -92,12 +97,28 @@ export function modelRecord(over: ModelOverrides = {}) {
 	};
 }
 
-/** An eval page's record: the same model with its token counts. */
-export function evalPageRecord(over: ModelOverrides = {}) {
+/** An eval page's record: the same model with its token counts for the eval. */
+export function evalPageRecord(evalId: AaEvalId, over: ModelOverrides = {}) {
 	return {
 		...identity(over.who),
-		canonicalEvalTokenCounts: { ...SONNET.tokenCounts, ...over.tokenCounts },
+		tokenCounts: over.tokenCounts?.[evalId] ?? SONNET.tokenCounts[evalId],
 	};
+}
+
+/** An eval page whose one model list carries the given records. A page that
+ * charts several evals labels each list with its eval's slug. */
+export function evalPageOf(records: object[], label?: string): string {
+	return pageOf([{ ...(label && { slug: label }), initialModels: records }]);
+}
+
+/** Every eval's page, by eval, each listing the given models. */
+export function evalPagesOf(...models: ModelOverrides[]) {
+	return new Map(
+		AA_EVAL_IDS.map((evalId) => [
+			evalId,
+			evalPageOf(models.map((over) => evalPageRecord(evalId, over))),
+		]),
+	);
 }
 
 /** An HTML page whose single push chunk carries the given records. */
