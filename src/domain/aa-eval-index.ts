@@ -89,6 +89,11 @@ export const AA_EVAL_INDEX: Record<AaEvalId, EvalIndexEntry> = {
 	},
 };
 
+/** Whether the eval's page charts other evals too, so its model list is
+ * labeled with the eval's slug. */
+export const sharesPage = (evalId: AaEvalId) =>
+	AA_EVAL_INDEX[evalId].page !== evalId;
+
 /** Whether AA's eval slug is one the importer has a weight for. */
 export const isAaEvalId = (slug: string): slug is AaEvalId =>
 	Object.hasOwn(AA_EVAL_INDEX, slug);

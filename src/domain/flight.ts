@@ -31,7 +31,8 @@ export function stringLiteralEnd(text: string, open: number): number {
 }
 
 /** Whether `key` is new to `seen`, which then records `reading` for it.
- * Fails when an earlier page read the same model differently. */
+ * Fails when an earlier reading of the same key, from another page or from
+ * the same list, differs. */
 export const firstReading = Effect.fnUntraced(function* (
 	seen: Map<string, string>,
 	key: string,

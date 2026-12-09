@@ -1,3 +1,4 @@
+import { sharesPage } from "./aa-eval-index";
 import { AA_EVAL_IDS } from "./enums";
 import type { AaEvalId } from "./eval-units";
 
@@ -118,7 +119,7 @@ export function evalPagesOf(...models: ModelOverrides[]) {
 			evalId,
 			evalPageOf(
 				models.map((over) => evalPageRecord(evalId, over)),
-				evalId === "critpt-v2-hard" ? evalId : undefined,
+				sharesPage(evalId) ? evalId : undefined,
 			),
 		]),
 	);

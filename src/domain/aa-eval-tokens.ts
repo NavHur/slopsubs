@@ -2,7 +2,7 @@
 // the index output tokens on model pages.
 
 import { Effect, Schema } from "effect";
-import { AA_EVAL_INDEX } from "./aa-eval-index";
+import { AA_EVAL_INDEX, sharesPage } from "./aa-eval-index";
 import type { ModelReading } from "./aa-evals";
 import { AaImportError } from "./aa-import-error";
 import { AA_EVAL_IDS } from "./enums";
@@ -58,8 +58,7 @@ const modelList = Effect.fnUntraced(function* (
 	const lists = [...flight.matchAll(MODEL_LIST_PATTERN)];
 	const labeled = lists.filter(([, label]) => label === evalId);
 	const unlabeled = lists.filter(([, label]) => label === undefined);
-	const found =
-		labeled.length || evalId === "critpt-v2-hard" ? labeled : unlabeled;
+	const found = labeled.length || sharesPage(evalId) ? labeled : unlabeled;
 	if (found.length !== 1) {
 		const labels = lists.map(([, label]) => label ?? "unlabeled");
 		return yield* new AaImportError({
