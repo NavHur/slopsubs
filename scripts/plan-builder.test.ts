@@ -327,7 +327,7 @@ describe("the plan set", () => {
 				0,
 			),
 		);
-		const plans = buildPlans([other, researchRow()], { plan: go });
+		const { plans } = buildPlans([other, researchRow()], { plan: go });
 		expect(plans.map((plan) => plan.id)).toEqual(["plan"]);
 		expect(plans[0].publishedAllowance?.apiUsdPerMonthByFamily.alpha).toBe(20);
 	});

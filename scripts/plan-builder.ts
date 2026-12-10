@@ -12,6 +12,7 @@ import { priceFor } from "../src/domain/pricing.ts";
 import { IsoDate, UrlString } from "../src/domain/wire-schemas.ts";
 import { type CapSource, type ResolvedCap, resolveCap } from "./cap-source.ts";
 import type { ListRates, TokenRates } from "./list-price.ts";
+import { endingSoon } from "./offer-expiry.ts";
 import { PlanDataError } from "./plan-data-error.ts";
 import type { PlanEntry } from "./plan-families.ts";
 
@@ -98,9 +99,10 @@ function planRow(
 
 /**
  * Every plan `entries` names, in research order, priced from the benchmark
- * catalog `models` and decoded as plans.json ships them. Fails when an entry
- * has no research row, its row is off sale, or it lists a family the catalog
- * does not benchmark.
+ * catalog `models` and decoded as plans.json ships them, with the offers and
+ * promotions among them that end soon. Fails when an entry has no research
+ * row, its row is off sale, or it lists a family the catalog does not
+ * benchmark.
  */
 export const buildPlans = Effect.fnUntraced(function* ({
 	research,
@@ -125,7 +127,8 @@ export const buildPlans = Effect.fnUntraced(function* ({
 			return yield* buildPlan(row, entry, context);
 		}),
 	);
-	return yield* Schema.decodeUnknownEffect(Plans)(rows);
+	const plans = yield* Schema.decodeUnknownEffect(Plans)(rows);
+	return { plans, endingSoon: endingSoon(shipped, plans, today) };
 });
 
 const checkResearch = Effect.fnUntraced(function* (

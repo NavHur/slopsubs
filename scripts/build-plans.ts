@@ -10,9 +10,10 @@ import {
 	BenchmarkDataset,
 	ChartData,
 	FrontierCodeDataset,
-	type Plans,
+	Plans,
 } from "../src/domain/model.ts";
 import { readJsonFile, TextFiles } from "./effects/files.ts";
+import { describeEndingSoon, endingSoon } from "./offer-expiry.ts";
 import { buildPlans, ResearchPlan } from "./plan-builder.ts";
 import { PLAN_FAMILIES } from "./plan-families.ts";
 
@@ -32,6 +33,22 @@ const readResearch = Effect.gen(function* () {
 		{ concurrency: 4 },
 	);
 	return rows.flat();
+});
+
+/** The day a build runs on, as an ISO date. */
+const today = Clock.currentTimeMillis.pipe(
+	Effect.map((millis) => new Date(millis).toISOString().slice(0, 10)),
+);
+
+/** The shipped offers and promotions that end soon, read from research/plans/
+ * and the plans.json build-plans last wrote. */
+export const readEndingSoon = Effect.gen(function* () {
+	const { research, plans, day } = yield* Effect.all({
+		research: readResearch,
+		plans: readJsonFile(Plans, new URL("src/data/plans.json", ROOT)),
+		day: today,
+	});
+	return endingSoon(research, plans, day);
 });
 
 // Filter out uncovered rows before resolving them against the catalog.
@@ -92,15 +109,13 @@ export const main = Effect.gen(function* () {
 		{ concurrency: 4 },
 	);
 
-	const today = new Date(yield* Clock.currentTimeMillis)
-		.toISOString()
-		.slice(0, 10);
-	const plans = yield* buildPlans({
+	const built = yield* buildPlans({
 		research,
 		entries: PLAN_FAMILIES,
 		models: dataset.models,
-		today,
+		today: yield* today,
 	});
+	const { plans } = built;
 	const chart = yield* Schema.decodeUnknownEffect(ChartData)(
 		yield* chartData({ plans, dataset, frontierCode, aaEvals }),
 	);
@@ -119,4 +134,6 @@ export const main = Effect.gen(function* () {
 	console.log(
 		`Wrote ${plans.length} plans and ${counts.join(", ")} chart benchmark points`,
 	);
+	for (const offer of built.endingSoon)
+		console.warn(`Ending soon: ${describeEndingSoon(offer)}`);
 });
