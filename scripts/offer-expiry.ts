@@ -1,7 +1,7 @@
 // Offers and promotions about to end. build-plans refuses one the day after it
 // ends, which halts every scheduled refresh, so it warns ahead of that day.
 
-import type { Plan } from "../src/domain/model.ts";
+import type { Plan, PlanId } from "../src/domain/model.ts";
 import type { ResearchPlan } from "./plan-builder.ts";
 
 /** How many days before an offer or promotion ends build-plans warns. */
@@ -12,10 +12,10 @@ const MS_PER_DAY = 86_400_000;
 /** A shipped plan's offer, or one family's promotion on it, whose last day is
  * `daysLeft` days from today: 0 on its last day. */
 export type EndingSoon =
-	| { kind: "offer"; planId: string; endsOn: string; daysLeft: number }
+	| { kind: "offer"; planId: PlanId; endsOn: string; daysLeft: number }
 	| {
 			kind: "promo";
-			planId: string;
+			planId: PlanId;
 			family: string;
 			endsOn: string;
 			daysLeft: number;
@@ -27,7 +27,7 @@ function daysFrom(today: string, endsOn: string): number {
 }
 
 /** Every offer and promotion a shipped plan has, with no window applied. */
-function timedOffers(
+function offersAndPromotions(
 	research: readonly Pick<ResearchPlan, "planId" | "offerEndsOn">[],
 	plan: Pick<Plan, "id" | "promotionByFamily">,
 ) {
@@ -58,14 +58,14 @@ export function endingSoon(
 	today: string,
 ): EndingSoon[] {
 	return plans
-		.flatMap((plan) => timedOffers(research, plan))
+		.flatMap((plan) => offersAndPromotions(research, plan))
 		.map((offer) => ({ ...offer, daysLeft: daysFrom(today, offer.endsOn) }))
 		.filter(({ daysLeft }) => daysLeft >= 0 && daysLeft <= EXPIRY_WARNING_DAYS)
 		.sort((a, b) => a.daysLeft - b.daysLeft);
 }
 
 /** "today", "tomorrow", or "in N days". */
-function when(daysLeft: number): string {
+function relativeDay(daysLeft: number): string {
 	if (daysLeft === 0) return "today";
 	if (daysLeft === 1) return "tomorrow";
 	return `in ${daysLeft} days`;
@@ -75,8 +75,8 @@ const RUNBOOK = "docs/agents/data-refresh.md, “Offers ending soon”";
 
 /** One line naming what ends, when, and the file to edit before it does. */
 export function describeEndingSoon(offer: EndingSoon): string {
-	const ends = `ends on ${offer.endsOn} (${when(offer.daysLeft)}), and build-plans refuses it the day after`;
+	const ends = `ends on ${offer.endsOn} (${relativeDay(offer.daysLeft)}), and build-plans refuses it the day after`;
 	if (offer.kind === "offer")
 		return `${offer.planId}: the offer ${ends}. Remove its row from research/plans/<vendor>.json and its PLAN_FAMILIES entry in scripts/plan-families.ts (${RUNBOOK}).`;
-	return `${offer.planId}: the ${offer.family} promotion ${ends}. Delete it from the plan's promos in scripts/go-pricing.ts or scripts/credit-vendors.ts (${RUNBOOK}).`;
+	return `${offer.planId}: the ${offer.family} promotion ${ends}. Confirm the promotion ends and the family's new rates or allowance, update those if needed, and remove the ended promotion from the plan's promos in scripts/go-pricing.ts or scripts/credit-vendors.ts (${RUNBOOK}).`;
 }

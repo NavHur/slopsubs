@@ -129,10 +129,16 @@ export const renderDataChanges = Effect.fnUntraced(function* (
 	changes: DataChanges,
 	endingSoon: readonly EndingSoon[],
 ) {
-	const warnings = section(
-		"Offers ending soon",
-		endingSoon.map((offer) => `- ${describeEndingSoon(offer)}`),
-	);
+	const warnings = endingSoon.length
+		? [
+				"### Offers ending soon",
+				"",
+				...endingSoon.map(
+					(offer) => `- ${describeEndingSoon(offer).replaceAll("<", "\\<")}`,
+				),
+				"",
+			]
+		: [];
 	const lines = [
 		...section("Plan value multiples", changes.planValues.map(valueLine)),
 		...section("List prices", changes.prices.map(priceLine)),

@@ -36,7 +36,7 @@ const readResearch = Effect.gen(function* () {
 });
 
 /** The day a build runs on, as an ISO date. */
-const today = Clock.currentTimeMillis.pipe(
+const readToday = Clock.currentTimeMillis.pipe(
 	Effect.map((millis) => new Date(millis).toISOString().slice(0, 10)),
 );
 
@@ -46,7 +46,7 @@ export const readEndingSoon = Effect.gen(function* () {
 	const { research, plans, day } = yield* Effect.all({
 		research: readResearch,
 		plans: readJsonFile(Plans, new URL("src/data/plans.json", ROOT)),
-		day: today,
+		day: readToday,
 	});
 	return endingSoon(research, plans, day);
 });
@@ -113,7 +113,7 @@ export const main = Effect.gen(function* () {
 		research,
 		entries: PLAN_FAMILIES,
 		models: dataset.models,
-		today: yield* today,
+		today: yield* readToday,
 	});
 	const { plans } = built;
 	const chart = yield* Schema.decodeUnknownEffect(ChartData)(

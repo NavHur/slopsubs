@@ -332,6 +332,32 @@ describe("the plan set", () => {
 		expect(plans[0].publishedAllowance?.apiUsdPerMonthByFamily.alpha).toBe(20);
 	});
 
+	it("returns warnings for the shipped offer and its family's promotion", () => {
+		const row = researchRow({
+			allowanceKind: "credit",
+			offerEndsOn: "2026-11-27",
+		});
+		const unshipped = researchRow({ planId: "unlisted", offerEndsOn: TODAY });
+		const entry = planEntry(
+			credit(
+				creditPlan({
+					promos: { alpha: { rates: [1, 5], promotion: promotion(TODAY) } },
+				}),
+			),
+		);
+		const built = buildPlans([unshipped, row], { plan: entry });
+		expect(built.endingSoon).toEqual([
+			{
+				kind: "promo",
+				planId: "plan",
+				family: "alpha",
+				endsOn: TODAY,
+				daysLeft: 0,
+			},
+			{ kind: "offer", planId: "plan", endsOn: "2026-11-27", daysLeft: 7 },
+		]);
+	});
+
 	it("refuses an entry with no research row", () => {
 		expect(() => buildPlans([], entries)).toThrow(
 			"Plans not in research: plan",
