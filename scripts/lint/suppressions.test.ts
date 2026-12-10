@@ -71,7 +71,7 @@ describe("suppressionsIn", () => {
 
 	it("fails loudly on a file it cannot parse", () => {
 		expect(() => suppressionsIn("a.ts", "const = ;")).toThrow(
-			"Cannot parse a.ts",
+			expect.objectContaining({ _tag: "UnparsableSource", file: "a.ts" }),
 		);
 	});
 });

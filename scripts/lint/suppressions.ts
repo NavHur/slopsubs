@@ -3,7 +3,7 @@
 
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { Effect, Schema } from "effect";
+import { Data, Effect, Schema } from "effect";
 import { parseSync } from "vite-plus";
 import { Commands } from "../effects/commands.ts";
 import { readJsonFile, TextFiles } from "../effects/files.ts";
@@ -31,6 +31,16 @@ const SOURCE_FILES = [
 	"*.mts",
 	"*.cts",
 ];
+
+/** A candidate source file the parser rejects. */
+export class UnparsableSource extends Data.TaggedError("UnparsableSource")<{
+	file: string;
+	reasons: readonly string[];
+}> {
+	override get message() {
+		return `Cannot parse ${this.file}: ${this.reasons.join("; ")}`;
+	}
+}
 
 /** One directive in a source comment, without its ` -- reason`. */
 export type Suppression = { file: string; line: number; directive: string };
@@ -60,9 +70,10 @@ function lineDirectives(text: string, offsetInComment: number) {
 export function suppressionsIn(file: string, source: string): Suppression[] {
 	const { comments, errors } = parseSync(file, source);
 	if (errors.length > 0)
-		throw new Error(
-			`Cannot parse ${file}: ${errors.map((error) => error.message).join("; ")}`,
-		);
+		throw new UnparsableSource({
+			file,
+			reasons: errors.map((error) => error.message),
+		});
 	return comments.flatMap((comment) => {
 		const firstLine = source.slice(0, comment.start).split(LINE_BREAK).length;
 		return comment.value
@@ -102,8 +113,14 @@ const repositorySuppressions = Effect.fnUntraced(function* (root: string) {
 	const files = yield* TextFiles;
 	const candidates = yield* candidateFiles(root);
 	const suppressions = yield* Effect.forEach(candidates, (file) =>
-		Effect.map(files.read(join(root, file)), (source) =>
-			suppressionsIn(file, source),
+		Effect.flatMap(files.read(join(root, file)), (source) =>
+			Effect.try({
+				try: () => suppressionsIn(file, source),
+				catch: (error) => {
+					if (error instanceof UnparsableSource) return error;
+					throw error;
+				},
+			}),
 		),
 	);
 	return suppressions.flat();
