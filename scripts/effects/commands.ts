@@ -1,4 +1,4 @@
-import { execFile, spawn } from "node:child_process";
+import { execFile, type ExecFileException, spawn } from "node:child_process";
 import { Context, Data, Effect, Layer } from "effect";
 
 export class CommandError extends Data.TaggedError("CommandError")<{
@@ -10,8 +10,22 @@ export class CommandError extends Data.TaggedError("CommandError")<{
 	}
 }
 
-type CapturedOptions = { cwd?: URL; maxBuffer?: number };
+type CapturedOptions = {
+	cwd?: URL;
+	maxBuffer?: number;
+	acceptedExitCodes?: readonly number[];
+};
 type CommandExit = { status: number; signal: NodeJS.Signals | null };
+
+function acceptedExit(
+	cause: ExecFileException | null,
+	codes: readonly number[],
+) {
+	return (
+		cause === null ||
+		(typeof cause.code === "number" && codes.includes(cause.code))
+	);
+}
 
 export class Commands extends Context.Service<
 	Commands,
@@ -30,7 +44,7 @@ export class Commands extends Context.Service<
 	/** Node validates startup arguments (cwd, args) synchronously and throws;
 	 * those throws are failures like the emitted ones. */
 	static readonly layer = Layer.succeed(this, {
-		capture: (command, args, options) =>
+		capture: (command, args, { acceptedExitCodes = [], ...options }) =>
 			Effect.callback((resume, signal) => {
 				try {
 					execFile(
@@ -39,9 +53,9 @@ export class Commands extends Context.Service<
 						{ ...options, signal, encoding: "utf8" },
 						(cause, stdout) => {
 							resume(
-								cause
-									? Effect.fail(new CommandError({ command, cause }))
-									: Effect.succeed(stdout),
+								acceptedExit(cause, acceptedExitCodes)
+									? Effect.succeed(stdout)
+									: Effect.fail(new CommandError({ command, cause })),
 							);
 						},
 					);

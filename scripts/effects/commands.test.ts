@@ -20,6 +20,24 @@ describe("command service", () => {
 		).resolves.toBe("a b");
 	});
 
+	it("accepts a caller-specified nonzero exit code, but not other failures", async () => {
+		const capture = (status: number) =>
+			run(
+				Effect.flatMap(Commands, (commands) =>
+					commands.capture(
+						process.execPath,
+						["-e", `process.stdout.write("result"); process.exit(${status})`],
+						{ acceptedExitCodes: [1] },
+					),
+				),
+			);
+		await expect(capture(1)).resolves.toBe("result");
+		await expect(capture(2)).rejects.toMatchObject({
+			_tag: "CommandError",
+			cause: { code: 2 },
+		});
+	});
+
 	it("preserves a failed command's cause", async () => {
 		await expect(
 			run(

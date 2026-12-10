@@ -1,9 +1,14 @@
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
+import { Commands } from "../effects/commands.ts";
+import { TextFiles } from "../effects/files.ts";
 import {
 	ALLOWLIST_PATH,
 	type AllowlistEntry,
 	checkRepository,
-	decodeAllowlist,
 	suppressionProblems,
 	suppressionsIn,
 } from "./suppressions.ts";
@@ -80,6 +85,12 @@ describe("suppressionProblems", () => {
 		]);
 	});
 
+	it("gives generic guidance for an unrelated suppression", () => {
+		expect(check("// @ts-ignore", [])).toEqual([
+			`Inline suppression in ${CHART}:1 (@ts-ignore). Add an allowlist entry with a reason in ${ALLOWLIST_PATH}.`,
+		]);
+	});
+
 	it("passes a suppression its entry lists", () => {
 		expect(check(COPIED_POINT, [entry()])).toEqual([]);
 	});
@@ -98,15 +109,36 @@ describe("suppressionProblems", () => {
 			]);
 	});
 
-	it("fails an entry past its date, never a generated one", () => {
+	it("fails an entry past its date, but allows it on the date", () => {
 		expect(check(COPIED_POINT, [entry({ expires: "2026-12-09" })])).toEqual([
 			expect.stringContaining("expired on 2026-12-09"),
 		]);
 		expect(check(COPIED_POINT, [entry({ expires: TODAY })])).toEqual([]);
-		expect(check(COPIED_POINT, [entry({ expires: "generated" })])).toEqual([]);
-		expect(check(COPIED_POINT, [entry({ expires: "soon" })])).toEqual([
-			expect.stringContaining('use a YYYY-MM-DD date, or "generated"'),
-		]);
+	});
+
+	it.each(["soon", "generated", "2027-02-30", "2027-13-01", "2027-02-29"])(
+		"rejects %s as an expiry for hand-written code",
+		(expires) => {
+			expect(check(COPIED_POINT, [entry({ expires })])).toEqual([
+				expect.stringContaining('use a YYYY-MM-DD date, or "generated"'),
+			]);
+		},
+	);
+
+	it("allows a valid leap day", () => {
+		expect(check(COPIED_POINT, [entry({ expires: "2028-02-29" })])).toEqual([]);
+	});
+
+	it("allows the generated marker only for the generated route tree", () => {
+		const file = "src/routeTree.gen.ts";
+		const directive = "eslint-disable";
+		expect(
+			suppressionProblems(
+				suppressionsIn(file, "/* eslint-disable */"),
+				[entry({ file, directive, expires: "generated" })],
+				TODAY,
+			),
+		).toEqual([]);
 	});
 
 	it("fails an entry no suppression uses", () => {
@@ -116,14 +148,36 @@ describe("suppressionProblems", () => {
 	});
 });
 
-describe("decodeAllowlist", () => {
-	it("rejects an entry without a file or directive", () => {
-		expect(() => decodeAllowlist([{ expires: "generated" }])).toThrow();
-	});
+const runCheck = (root: string, today = TODAY) =>
+	Effect.runPromise(
+		checkRepository(root, today).pipe(
+			Effect.provide([Commands.layer, TextFiles.layer]),
+		),
+	);
+
+describe("checkRepository", () => {
+	it.each(["[{", '[{"expires":"generated"}]'])(
+		"names the allowlist path for malformed data: %s",
+		async (contents) => {
+			const root = await mkdtemp(join(tmpdir(), "slopsubs-suppressions-"));
+			const path = join(root, ALLOWLIST_PATH);
+			try {
+				await mkdir(dirname(path), { recursive: true });
+				await writeFile(path, contents);
+				await expect(runCheck(root)).rejects.toMatchObject({
+					_tag: "InvalidJsonFile",
+					path,
+					message: expect.stringContaining(path),
+				});
+			} finally {
+				await rm(root, { recursive: true, force: true });
+			}
+		},
+	);
 });
 
 // CI runs every test, so this is where the pull request check enforces it.
-it("lists every suppression in the repository with a current reason", () => {
+it("lists every suppression in the repository with a current reason", async () => {
 	const today = new Date().toISOString().slice(0, 10);
-	expect(checkRepository(process.cwd(), today)).toEqual([]);
+	await expect(runCheck(process.cwd(), today)).resolves.toEqual([]);
 });

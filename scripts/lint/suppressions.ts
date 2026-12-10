@@ -1,19 +1,19 @@
-// Lint and type-check suppressions are checked apart from Oxlint, since a
-// directive can disable even the rule that would forbid it. Every first-party
-// suppression must match an entry in the allowlist that gives its reason.
-// Ported from NavHur/nearwork's scripts/check-no-suppressions.mjs.
+// Check suppressions separately from Oxlint: a directive can disable its own rule.
+// Ported from NavHur/nearwork.
 
-import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Schema } from "effect";
+import { pathToFileURL } from "node:url";
+import { Effect, Schema } from "effect";
 import { parseSync } from "vite-plus";
+import { Commands } from "../effects/commands.ts";
+import { readJsonFile, TextFiles } from "../effects/files.ts";
 
 /** Where each first-party suppression is listed with its reason. */
 export const ALLOWLIST_PATH = "scripts/lint/suppressions-allowlist.json";
 
 /** An entry's `expires` for a generated file, which is never edited by hand. */
 const GENERATED = "generated";
+const GENERATED_SOURCE = "src/routeTree.gen.ts";
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
 // POSIX extended syntax, since git grep reads it too.
 const DIRECTIVES =
@@ -44,19 +44,16 @@ const AllowlistEntry = Schema.Struct({
 });
 export type AllowlistEntry = typeof AllowlistEntry.Type;
 
-/** Reads the allowlist file's JSON; a malformed file throws. */
-export const decodeAllowlist = Schema.decodeUnknownSync(
-	Schema.Array(AllowlistEntry),
-);
+const Allowlist = Schema.Array(AllowlistEntry);
 
 function directiveOf(text: string): string | undefined {
 	const match = DIRECTIVE_LINE.exec(text);
 	return match?.[1].split(" -- ")[0].trim();
 }
 
-function lineDirectives(text: string, index: number) {
+function lineDirectives(text: string, offsetInComment: number) {
 	const directive = directiveOf(text);
-	return directive ? [{ offset: index, directive }] : [];
+	return directive ? [{ offset: offsetInComment, directive }] : [];
 }
 
 /** The suppression directives in a file's comments; strings never count. */
@@ -80,8 +77,9 @@ export function suppressionsIn(file: string, source: string): Suppression[] {
 }
 
 /** Tracked and untracked source files under `root` that may hold a directive. */
-function candidateFiles(root: string): string[] {
-	const result = spawnSync(
+const candidateFiles = Effect.fnUntraced(function* (root: string) {
+	const commands = yield* Commands;
+	const stdout = yield* commands.capture(
 		"git",
 		[
 			"grep",
@@ -94,27 +92,30 @@ function candidateFiles(root: string): string[] {
 			":(exclude,attr:linguist-generated)",
 			":(exclude,attr:linguist-vendored)",
 		],
-		{ cwd: root, encoding: "utf8" },
+		{ cwd: pathToFileURL(root), acceptedExitCodes: [1] },
 	);
-	if (result.error) throw result.error;
-	if (result.status === 1) return [];
-	if (result.status !== 0) throw new Error(`git grep failed: ${result.stderr}`);
-	return result.stdout.split("\0").filter(Boolean);
-}
+	return stdout.split("\0").filter(Boolean);
+});
 
 /** Every suppression directive in the repository at `root`. */
-export function repositorySuppressions(root: string): Suppression[] {
-	return candidateFiles(root).flatMap((file) =>
-		suppressionsIn(file, readFileSync(join(root, file), "utf8")),
+const repositorySuppressions = Effect.fnUntraced(function* (root: string) {
+	const files = yield* TextFiles;
+	const candidates = yield* candidateFiles(root);
+	const suppressions = yield* Effect.forEach(candidates, (file) =>
+		Effect.map(files.read(join(root, file)), (source) =>
+			suppressionsIn(file, source),
+		),
 	);
-}
+	return suppressions.flat();
+});
 
 function unlistedMessage({ file, line, directive }: Suppression) {
+	const guidance = directive.includes("jsx-a11y/prefer-tag-over-role")
+		? "For SVG point/group a11y use FocusablePoint or LabelledGroupSvg in src/components/chart/; otherwise add"
+		: "Add";
 	return (
 		`Inline suppression in ${file}:${line} (${directive}). ` +
-		"For SVG point/group a11y use FocusablePoint or LabelledGroupSvg in " +
-		"src/components/chart/; otherwise add an allowlist entry with a reason " +
-		`in ${ALLOWLIST_PATH}.`
+		`${guidance} an allowlist entry with a reason in ${ALLOWLIST_PATH}.`
 	);
 }
 
@@ -122,11 +123,19 @@ function entryName({ file, directive }: AllowlistEntry) {
 	return `Allowlist entry for ${file} (${directive}) in ${ALLOWLIST_PATH}`;
 }
 
+function isCalendarDate(value: string) {
+	if (!ISO_DATE.test(value)) return false;
+	const date = new Date(value);
+	return (
+		!Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+	);
+}
+
 function expiryProblem(entry: AllowlistEntry, today: string) {
-	if (entry.expires === GENERATED) return [];
-	if (!ISO_DATE.test(entry.expires))
+	if (entry.expires === GENERATED && entry.file === GENERATED_SOURCE) return [];
+	if (!isCalendarDate(entry.expires))
 		return [
-			`${entryName(entry)} expires "${entry.expires}"; use a YYYY-MM-DD date, or "${GENERATED}" for a generated file.`,
+			`${entryName(entry)} expires "${entry.expires}"; use a YYYY-MM-DD date, or "${GENERATED}" for ${GENERATED_SOURCE}.`,
 		];
 	if (entry.expires < today)
 		return [
@@ -145,12 +154,7 @@ function entryProblems(entry: AllowlistEntry, today: string): string[] {
 const matches = (entry: AllowlistEntry, found: Suppression) =>
 	entry.file === found.file && entry.directive === found.directive;
 
-/**
- * What fails the check: a suppression no entry lists, an entry without a
- * reason or past its date, and an entry no suppression uses. Each entry
- * covers one suppression, so a second copy of a listed one still fails.
- * `today` is a YYYY-MM-DD date.
- */
+/** Each entry covers one suppression; it must have a reason and a current expiry. */
 export function suppressionProblems(
 	found: readonly Suppression[],
 	allowlist: readonly AllowlistEntry[],
@@ -174,9 +178,11 @@ export function suppressionProblems(
 }
 
 /** The repository's problems against its own allowlist. */
-export function checkRepository(root: string, today: string): string[] {
-	const allowlist = decodeAllowlist(
-		JSON.parse(readFileSync(join(root, ALLOWLIST_PATH), "utf8")),
-	);
-	return suppressionProblems(repositorySuppressions(root), allowlist, today);
-}
+export const checkRepository = Effect.fnUntraced(function* (
+	root: string,
+	today: string,
+) {
+	const allowlist = yield* readJsonFile(Allowlist, join(root, ALLOWLIST_PATH));
+	const found = yield* repositorySuppressions(root);
+	return suppressionProblems(found, allowlist, today);
+});

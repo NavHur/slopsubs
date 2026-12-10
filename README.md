@@ -23,7 +23,7 @@ vp run build
 
 `vp test` runs tests. `vp install` enables `.vite-hooks/`: pre-commit fixes
 staged formatting and lint without type info (`VP_FAST_LINT=1`); pre-push
-checks formatting, lint and types, React Doctor, and affected tests. CI runs
+checks formatting, lint and types, the suppression policy, React Doctor, and affected tests. CI runs
 `vp check` and tests on ready PRs (docs-only PRs: size and complexity only); `main` adds React Doctor
 and the build. Successful main verification triggers deployment of static
 assets to Cloudflare Workers (`wrangler.jsonc`).
@@ -227,7 +227,9 @@ vp check # format, lint, and type-aware checks together
 
 `vite.config.ts` sets `typeCheck`, so Vite+'s built-in tsrs-lint also reports
 TypeScript's compiler errors. There is no separate typecheck command.
-`bun run format` and `bun run lint` run the same two steps.
+`bun run format` runs `vp fmt`; `bun run lint` runs the suppression policy
+(`vp run lint:policy`) before `vp lint`. Bare `vp lint` and `vp check` do
+not run the suppression policy.
 
 ## React Doctor
 
