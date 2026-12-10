@@ -22,6 +22,7 @@ export function runOxlint(
 	plugins: Plugin[],
 	rules: object,
 	target: string,
+	options: { settings?: object; plugins?: readonly string[] } = {},
 ) {
 	const configFile = join(directory, "config.json");
 	writeFileSync(
@@ -30,6 +31,7 @@ export function runOxlint(
 			categories: { correctness: "off" },
 			jsPlugins: plugins,
 			rules,
+			...options,
 		}),
 	);
 	const result = spawnSync(

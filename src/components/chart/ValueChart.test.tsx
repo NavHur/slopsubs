@@ -343,7 +343,7 @@ describe("SeriesLine", () => {
 			const view = render(<Line series={series} />);
 			fireEvent.mouseEnter(view.getByRole("button"));
 			const html = view.container.innerHTML;
-			expect(html).toContain('role="button" tabindex="0"');
+			expect(view.getByRole("button").getAttribute("tabindex")).toBe("0");
 			expect(html).toContain(
 				`d="${markerPath(series.pricing.marker, x(1), y(40), 6)}"`,
 			);

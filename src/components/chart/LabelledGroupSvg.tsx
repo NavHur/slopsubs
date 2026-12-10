@@ -8,9 +8,9 @@ type LabelledGroupSvgProps = Omit<ComponentProps<"svg">, "role"> & {
 export function LabelledGroupSvg(props: LabelledGroupSvgProps) {
 	return (
 		<svg
+			{...props}
 			// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an SVG root cannot be a fieldset; role=img would hide the buttons inside
 			role="group"
-			{...props}
 		/>
 	);
 }
