@@ -1,4 +1,4 @@
-slopsubs: subscription value per task.
+slopsubs: subscription value per task
 
 # Getting Started
 
