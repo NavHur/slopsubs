@@ -85,7 +85,7 @@ it("checks affected tests for committed branch changes", () => {
 
 it("runs all tests when main is unavailable", () => {
 	initFixture();
-	expect(runHook()).toBe("check\nrun doctor\ntest run\n");
+	expect(runHook()).toBe("check\nrun lint:policy\nrun doctor\ntest run\n");
 });
 
 it("isolates fixture commands and the hook from the caller's repository", () => {
@@ -96,7 +96,7 @@ it("isolates fixture commands and the hook from the caller's repository", () => 
 	vi.stubEnv("GIT_DIR", join(external, ".git"));
 
 	initFixture();
-	expect(runHook()).toBe("check\nrun doctor\ntest run\n");
+	expect(runHook()).toBe("check\nrun lint:policy\nrun doctor\ntest run\n");
 	git("commit", "-q", "--allow-empty", "-m", "Fixture change");
 	const fixtureHead = git("rev-parse", "HEAD");
 	git("update-ref", "refs/remotes/origin/main", fixtureHead);

@@ -244,4 +244,6 @@ and makes an error fail the run, test and story files included; the script's
 The pre-push hook runs it, and CI runs it in the Verify job of `verify.yml` on
 every push to `main`.
 Warnings are fixed at the cause. A false positive or a deliberate design call
-gets the narrowest suppression, with its reason beside it.
+gets the narrowest suppression, with its reason beside it and an entry in
+`scripts/lint/suppressions-allowlist.json`; `vp run lint:policy` (in `lint`,
+the pre-push hook, and the test suite) fails on any suppression without one.
