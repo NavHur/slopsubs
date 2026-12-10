@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { VIEW_PRESETS } from "#/components/chart/projection";
@@ -51,26 +52,15 @@ function markup(benchmark: BenchmarkId) {
 	return markupOf(plotOf({ benchmark }), benchmark);
 }
 
-const HTML_ENTITIES: Record<string, string> = {
-	"&amp;": "&",
-	"&lt;": "<",
-	"&gt;": ">",
-	"&quot;": '"',
-	"&#x27;": "'",
-};
-
-function unescapeHtml(text: string): string {
-	return text.replace(/&(?:amp|lt|gt|quot|#x27);/g, (e) => HTML_ENTITIES[e]);
-}
-
-const POINT_OPENING = '<g role="button" tabindex="0" aria-label="';
-
 /** The accessible names of the chart's point buttons, in markup order. */
 function pointLabels(html: string): string[] {
-	return html
-		.split(POINT_OPENING)
-		.slice(1)
-		.map((chunk) => unescapeHtml(chunk.slice(0, chunk.indexOf('"'))));
+	const document = new DOMParser().parseFromString(html, "text/html");
+	return Array.from(
+		document.querySelectorAll(
+			'g[role="button"][tabindex="0"][aria-label]:not([aria-pressed])',
+		),
+		(point) => point.getAttribute("aria-label") ?? "",
+	);
 }
 
 function pricingName({ pricing }: TimedPoint): string {
@@ -138,7 +128,7 @@ describe("TradeoffSection", () => {
 		const timed = timedOf(plotOf({}));
 		const html = markup("intelligence");
 		// Model labels are buttons too, but pressed or not.
-		const points = html.match(/<g role="button" tabindex="0" aria-label=/g);
+		const points = pointLabels(html);
 		const labels = html.match(/aria-label="Highlight /g);
 		const families = new Set(timed.map((p) => p.benchmark.family));
 		const kinds = new Set(timed.map((p) => p.pricing.kind));

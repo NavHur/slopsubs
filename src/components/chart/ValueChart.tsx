@@ -37,6 +37,7 @@ import {
 	px,
 	xTicks,
 } from "./geometry";
+import { LabelledGroupSvg } from "./LabelledGroupSvg";
 import { type AnchoredPoint, PointTooltip } from "./PointTooltip";
 import { useChartRef } from "./useChartRef";
 
@@ -186,11 +187,9 @@ function ValuePlot({
 
 	return (
 		<>
-			<svg
+			<LabelledGroupSvg
 				width={width}
 				height={height}
-				// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an SVG root cannot be a fieldset; role=img would hide the buttons inside
-				role="group"
 				aria-label={`Effective cost per task versus ${benchmark.scoreLabel}`}
 				className="block select-none"
 			>
@@ -231,7 +230,7 @@ function ValuePlot({
 					right={right}
 					focus={focus}
 				/>
-			</svg>
+			</LabelledGroupSvg>
 			{details && shown && (
 				<PointTooltip
 					shown={anchored(shown)}

@@ -7,6 +7,7 @@ import { groupByModel, type Series } from "#/lib/series";
 import { useChartFocus } from "./chartFocus";
 import { ModelLegend } from "./ChartParts";
 import { insetRect } from "./geometry";
+import { LabelledGroupSvg } from "./LabelledGroupSvg";
 import { PointTooltip } from "./PointTooltip";
 import type { Angles } from "./projection";
 import { TradeoffModelColumn } from "./TradeoffModelColumn";
@@ -59,11 +60,9 @@ export function TradeoffChart({
 	return (
 		<div ref={ref} data-chart-width={width} className="relative">
 			{/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- dragging or arrow keys turn the chart; its points stay buttons, which role=application would hide from browse mode */}
-			<svg
+			<LabelledGroupSvg
 				width={width}
 				height={viewport.height}
-				// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an SVG root cannot be a fieldset; role=img would hide the buttons inside
-				role="group"
 				aria-roledescription="3D chart"
 				aria-label={`Cost, time and ${view.scoreLabel} per task. Arrow keys turn the chart.`}
 				// oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the chart turns with the arrow keys, so it takes focus
@@ -90,7 +89,7 @@ export function TradeoffChart({
 					models={models}
 					focus={focus}
 				/>
-			</svg>
+			</LabelledGroupSvg>
 			{details && shown && (
 				<PointTooltip
 					shown={shown}

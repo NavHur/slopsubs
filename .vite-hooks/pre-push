@@ -1,6 +1,7 @@
-# `vp check` checks formatting, lint, and types across the repository.
+# `vp check` checks formatting, lint, and types across the repository;
+# lint:policy checks every suppression against its allowlist.
 # Compare committed branch changes with main, or run all tests without a merge base.
-checks='vp check && vp run doctor && vp test run'
+checks='vp check && vp run lint:policy && vp run doctor && vp test run'
 if base=$(git merge-base HEAD refs/remotes/origin/main 2>/dev/null); then
   checks="$checks --changed $base --passWithNoTests"
 fi

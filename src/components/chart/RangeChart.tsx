@@ -5,6 +5,8 @@ import type { EffortValue } from "#/domain/ranges";
 import { familyColor, familyName } from "#/lib/families";
 import { useElementSize } from "#/lib/useElementSize";
 import { ColorDot } from "./ColorDot";
+import { FocusablePoint } from "./FocusablePoint";
+import { LabelledGroupSvg } from "./LabelledGroupSvg";
 import {
 	COLUMN_GAP_PX,
 	type RangeLayout,
@@ -238,11 +240,9 @@ function Track({
 		onActive({ rowId: row.id, dotId: dot.id });
 	const hide = () => onActive(null);
 	return (
-		<svg
+		<LabelledGroupSvg
 			width={layout.trackWidth}
 			height={ROW_TRACK_PX}
-			// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an SVG root cannot be a fieldset; role=img would hide the dots inside
-			role="group"
 			aria-label={`${row.label}${row.note ? `, ${row.note}` : ""}`}
 			className={cn(
 				"block overflow-visible",
@@ -270,13 +270,9 @@ function Track({
 				opacity={0.45}
 			/>
 			{row.dots.map((dot) => (
-				<g
+				<FocusablePoint
 					key={dot.id}
-					// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- SVG has no native button; the dot takes focus to read its figure
-					role="button"
-					tabIndex={0}
 					aria-label={`${dot.label}: ${units.format(dot.value)} ${units.spoken}`}
-					className="group cursor-pointer outline-none"
 					onMouseEnter={show(dot)}
 					onMouseLeave={hide}
 					onFocus={show(dot)}
@@ -298,8 +294,8 @@ function Track({
 						strokeWidth={1.5}
 						className="group-focus-visible:stroke-fg"
 					/>
-				</g>
+				</FocusablePoint>
 			))}
-		</svg>
+		</LabelledGroupSvg>
 	);
 }

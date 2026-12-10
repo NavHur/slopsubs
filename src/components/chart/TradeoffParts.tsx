@@ -4,6 +4,7 @@ import { familyColor, familyName } from "#/lib/families";
 import { formatDuration, formatUsd } from "#/lib/format";
 import { API_DASH } from "#/lib/series";
 import type { ChartFocus } from "./chartFocus";
+import { FocusablePoint } from "./FocusablePoint";
 import { markerPath } from "./geometry";
 import type { AxisId } from "./plotSpace";
 import type { EffortStep, ScenePoint, TradeoffScene } from "./tradeoffScene";
@@ -177,12 +178,8 @@ export function TradeoffPoint({
 				strokeOpacity={worthWeighing ? 0.4 : 0.25}
 				pointerEvents="none"
 			/>
-			<g
-				// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- SVG has no native button; the point needs focus to expose its tooltip
-				role="button"
-				tabIndex={0}
+			<FocusablePoint
 				aria-label={pointLabel(scenePoint, view)}
-				className="group cursor-pointer outline-none"
 				{...focus.pointTarget(point)}
 				// A press on a point picks it rather than starting a turn.
 				onPointerDown={(event) => event.stopPropagation()}
@@ -195,7 +192,7 @@ export function TradeoffPoint({
 					strokeWidth={1.5}
 					className="group-focus-visible:stroke-fg"
 				/>
-			</g>
+			</FocusablePoint>
 		</g>
 	);
 }

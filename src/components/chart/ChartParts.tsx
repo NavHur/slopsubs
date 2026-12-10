@@ -8,6 +8,7 @@ import { API_DASH, type ModelGroup, modelEnd, type Series } from "#/lib/series";
 import { ProviderLogo } from "../ProviderLogo";
 import type { ChartFocus } from "./chartFocus";
 import { ColorDot } from "./ColorDot";
+import { FocusablePoint } from "./FocusablePoint";
 import {
 	type AxisReadouts,
 	type AxisScale,
@@ -206,12 +207,8 @@ function SeriesPoint({
 }) {
 	const { isApi, marker } = series.pricing;
 	return (
-		<g
-			// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- SVG has no native button; the point needs focus to expose its tooltip
-			role="button"
-			tabIndex={0}
+		<FocusablePoint
 			aria-label={pointLabel(series, point, benchmark)}
-			className="group cursor-pointer outline-none"
 			{...focus.pointTarget(point)}
 		>
 			<circle
@@ -232,7 +229,7 @@ function SeriesPoint({
 				strokeWidth={1.5}
 				className="group-focus-visible:stroke-fg"
 			/>
-		</g>
+		</FocusablePoint>
 	);
 }
 
@@ -281,17 +278,14 @@ export function ModelTag({
 }) {
 	const { pinned, tagOpacity } = focus.model(model.id);
 	return (
-		<g
-			// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- SVG has no native button; the label toggles its model's highlight
-			role="button"
-			tabIndex={0}
+		<FocusablePoint
 			aria-pressed={pinned}
 			aria-label={`Highlight ${model.name}`}
 			opacity={tagOpacity}
 			{...focus.modelTarget(model.id)}
 			// A press on a label pins it rather than starting a camera turn.
 			onPointerDown={(event) => event.stopPropagation()}
-			className="group cursor-pointer outline-none transition-opacity"
+			className="transition-opacity"
 			style={{ color: model.color }}
 		>
 			<line
@@ -315,7 +309,7 @@ export function ModelTag({
 			>
 				{model.name}
 			</text>
-		</g>
+		</FocusablePoint>
 	);
 }
 
