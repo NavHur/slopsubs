@@ -109,13 +109,13 @@ export const main = Effect.gen(function* () {
 		{ concurrency: 4 },
 	);
 
-	const built = yield* buildPlans({
+	const today = yield* readToday;
+	const plans = yield* buildPlans({
 		research,
 		entries: PLAN_FAMILIES,
 		models: dataset.models,
-		today: yield* readToday,
+		today,
 	});
-	const { plans } = built;
 	const chart = yield* Schema.decodeUnknownEffect(ChartData)(
 		yield* chartData({ plans, dataset, frontierCode, aaEvals }),
 	);
@@ -134,6 +134,6 @@ export const main = Effect.gen(function* () {
 	console.log(
 		`Wrote ${plans.length} plans and ${counts.join(", ")} chart benchmark points`,
 	);
-	for (const offer of built.endingSoon)
+	for (const offer of endingSoon(research, plans, today))
 		console.warn(`Ending soon: ${describeEndingSoon(offer)}`);
 });

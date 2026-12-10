@@ -2,6 +2,7 @@
 // ends, which halts every scheduled refresh, so it warns ahead of that day.
 
 import type { Plan, PlanId } from "../src/domain/model.ts";
+import type { IsoDate } from "../src/domain/wire-schemas.ts";
 import type { ResearchPlan } from "./plan-builder.ts";
 
 /** How many days before an offer or promotion ends build-plans warns. */
@@ -12,12 +13,17 @@ const MS_PER_DAY = 86_400_000;
 /** A shipped plan's offer, or one family's promotion on it, whose last day is
  * `daysLeft` days from today: 0 on its last day. */
 export type EndingSoon =
-	| { kind: "offer"; planId: PlanId; endsOn: string; daysLeft: number }
+	| {
+			kind: "offer";
+			planId: PlanId;
+			endsOn: typeof IsoDate.Type;
+			daysLeft: number;
+	  }
 	| {
 			kind: "promo";
 			planId: PlanId;
 			family: string;
-			endsOn: string;
+			endsOn: typeof IsoDate.Type;
 			daysLeft: number;
 	  };
 

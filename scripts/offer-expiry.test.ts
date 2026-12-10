@@ -12,20 +12,20 @@ const promotion = (endsOn: string) => ({
 
 describe("endingSoon", () => {
 	it.each([
-		["2026-11-27", -1],
-		["2026-11-28", 0],
-		["2026-12-05", 7],
-		["2026-12-06", 8],
+		["2026-11-27", -1, false],
+		["2026-11-28", 0, true],
+		["2026-12-05", 7, true],
+		["2026-12-06", 8, false],
 	] as const)(
 		"checks both kinds ending %s (%d days away)",
-		(endsOn, daysLeft) => {
+		(endsOn, daysLeft, warns) => {
 			const result = endingSoon(
 				[{ planId, offerEndsOn: endsOn }],
 				[{ id: planId, promotionByFamily: { alpha: promotion(endsOn) } }],
 				TODAY,
 			);
 			expect(result).toEqual(
-				daysLeft === 0 || daysLeft === 7
+				warns
 					? [
 							{ kind: "offer", planId, endsOn, daysLeft },
 							{ kind: "promo", planId, family: "alpha", endsOn, daysLeft },
