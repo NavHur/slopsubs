@@ -2,6 +2,7 @@
 // Usage and the "No data changed." last line: README.md, "Benchmark Data".
 
 import { Effect, Layer, Schema } from "effect";
+import { readEndingSoon } from "./build-plans.ts";
 import { renderDataChanges } from "./data-changes-markdown.ts";
 import { changesSince } from "./data-snapshot.ts";
 import { InvalidCommandArguments } from "./effects/arguments.ts";
@@ -30,7 +31,7 @@ const main = Effect.gen(function* () {
 		),
 	);
 	const { changes } = yield* changesSince(ref);
-	const summary = yield* renderDataChanges(changes);
+	const summary = yield* renderDataChanges(changes, yield* readEndingSoon);
 	const files = yield* TextFiles;
 	if (path) yield* files.write(path, `${summary}\n`);
 	console.log(summary);
