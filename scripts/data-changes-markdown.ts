@@ -10,6 +10,7 @@ import type {
 } from "../src/domain/data-changes.ts";
 import { BENCHMARK_VIEWS } from "../src/lib/benchmarks.ts";
 import { formatMultiple, formatUsd } from "../src/lib/format.ts";
+import { describeEndingSoon, type EndingSoon } from "./offer-expiry.ts";
 
 /** Lines past this per section are counted, not listed, to keep the PR readable. */
 const MAX_LINES_PER_SECTION = 40;
@@ -122,10 +123,22 @@ function fileList(files: readonly string[]): string {
 	return files.map((f) => `\`${f}\``).join(", ");
 }
 
-/** The PR body: plan values first, since those are what people buy on. */
+/** The PR body: offers about to end first, since they halt the next refreshes
+ * once they do, then plan values, since those are what people buy on. */
 export const renderDataChanges = Effect.fnUntraced(function* (
 	changes: DataChanges,
+	endingSoon: readonly EndingSoon[],
 ) {
+	const warnings = endingSoon.length
+		? [
+				"### Offers ending soon",
+				"",
+				...endingSoon.map(
+					(offer) => `- ${describeEndingSoon(offer).replaceAll("<", "\\<")}`,
+				),
+				"",
+			]
+		: [];
 	const lines = [
 		...section("Plan value multiples", changes.planValues.map(valueLine)),
 		...section("List prices", changes.prices.map(priceLine)),
@@ -147,5 +160,5 @@ export const renderDataChanges = Effect.fnUntraced(function* (
 		: "";
 	const unlisted =
 		!lines.length && changes.changedFiles.length ? [UNLISTED_CHANGES, ""] : [];
-	return [...lines, ...unlisted, changed + refetched].join("\n");
+	return [...warnings, ...lines, ...unlisted, changed + refetched].join("\n");
 });

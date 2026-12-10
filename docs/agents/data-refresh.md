@@ -82,6 +82,21 @@ The builder (`scripts/plan-builder.ts`) refuses a credit on a non-credit row,
 an uncited figure, an ended promotion or offer, and a family the catalog does
 not benchmark; `scripts/plan-builder.test.ts` covers each.
 
+## Offers ending soon
+
+`build-plans` prints an `Ending soon:` line, and the summary opens with an
+**Offers ending soon** section, for each shipped plan's offer
+(`offerEndsOn`) or promotion that ends within `EXPIRY_WARNING_DAYS`
+(`scripts/offer-expiry.ts`). The day after it ends, `build-plans` refuses it
+and every refresh stops there. The run still ships: open an issue
+(`docs/agents/issue-tracker.md`) naming the plan, what ends and its date,
+unless one is open, even when no data changed. The fix is the code change the
+line names. Confirm the offer or promotion really ends (update the end date
+if extended). For an ended offer, [remove the plan](#adding-or-removing-a-plan).
+For a promotion, confirm the family's new rates or allowance, update those if
+needed, and remove the ended promotion from `scripts/go-pricing.ts` or
+`scripts/credit-vendors.ts`.
+
 ## When a script fails
 
 1. Match the error against [Failure modes](#failure-modes). It tells you which

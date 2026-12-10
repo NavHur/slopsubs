@@ -3,6 +3,7 @@
 
 import { Data, Effect, Layer, Schema } from "effect";
 import { hasDataChanges } from "../src/domain/data-changes.ts";
+import { readEndingSoon } from "./build-plans.ts";
 import { renderDataChanges } from "./data-changes-markdown.ts";
 import { changesSince, restore } from "./data-snapshot.ts";
 import { decodeArgument, FlagValue } from "./effects/arguments.ts";
@@ -109,7 +110,7 @@ const main = Effect.gen(function* () {
 	const { changes, base } = yield* changesSince(args.base);
 	const changed = hasDataChanges(changes);
 	if (!changed) yield* restore(base);
-	const summary = yield* renderDataChanges(changes);
+	const summary = yield* renderDataChanges(changes, yield* readEndingSoon);
 	const files = yield* TextFiles;
 	if (args.summary) yield* files.write(args.summary, `${summary}\n`);
 	console.log(
