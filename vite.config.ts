@@ -34,6 +34,13 @@ const config = defineConfig({
 		// plus the recommended Biome rules it files under other categories.
 		plugins: ["oxc", "typescript", "unicorn", "react", "jsx-a11y", "import"],
 		categories: { correctness: "error" },
+		// The a11y rules read these wrappers as the elements they render, so a
+		// call site's own attributes (tabIndex, handlers) are still checked.
+		settings: {
+			"jsx-a11y": {
+				components: { FocusablePoint: "g", LabelledGroupSvg: "svg" },
+			},
+		},
 		jsPlugins: [
 			{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
 			{ name: "pbp", specifier: "./scripts/lint/cognitive-complexity.mjs" },
