@@ -51,7 +51,8 @@ export function PlanRow({
 			</p>
 			<SourceLinks plan={plan} />
 			{families.map((family) => {
-				const boost = plan.reportedCap?.boostByFamily?.[family];
+				const boost =
+					basis === "estimated" && plan.reportedCap?.boostByFamily?.[family];
 				return (
 					boost && (
 						<p

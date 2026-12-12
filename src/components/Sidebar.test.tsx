@@ -78,6 +78,7 @@ describe("PlanList", () => {
 		expect(html).toMatch(
 			/href="https:\/\/help.openai.com[^>]+title="OpenAI gives GPT-6.3 Astra[^>]+>3× boost/,
 		);
+		expect(html).not.toMatch(/<a[^>]+aria-label=[^>]+>3× boost/);
 	});
 
 	it("says the API row follows the plans' models", () => {

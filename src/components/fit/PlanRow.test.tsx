@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import type { FamilyId, Plan } from "#/domain/model";
+import type { CapBasis } from "#/domain/recommend";
 import { PlanRow } from "./PlanRow";
 
 const argon = "gemini-4-argon" as FamilyId;
@@ -41,12 +42,16 @@ const promoted = plan({
 	},
 });
 
-function html(row: Plan, families: FamilyId[]): string {
+function html(
+	row: Plan,
+	families: FamilyId[],
+	basis: CapBasis = "published",
+): string {
 	return renderToStaticMarkup(
 		<ul>
 			<PlanRow
 				plan={row}
-				basis="published"
+				basis={basis}
 				share={0.5}
 				shareLabel="50% used"
 				detail="Fits with headroom."
@@ -73,11 +78,16 @@ describe("PlanRow", () => {
 				},
 			},
 		});
-		const row = html(boosted, [argon]);
+		const row = html(boosted, [argon], "estimated");
 		expect(row).toContain('href="https://example.com/report"');
 		expect(row).toContain('href="https://example.com/boost"');
 		expect(row).toContain("Argon gets 3x");
-		expect(html(boosted, [opus])).not.toContain("https://example.com/boost");
+		const measured = html(boosted, [argon], "measured");
+		expect(measured).not.toContain("Argon gets 3x");
+		expect(measured).not.toContain("https://example.com/boost");
+		expect(html(boosted, [opus], "estimated")).not.toContain(
+			"https://example.com/boost",
+		);
 	});
 
 	it("says a promotion is behind the fit, until when, and links its source", () => {

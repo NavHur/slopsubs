@@ -109,7 +109,6 @@ function PlanMultiple({ value }: { value: ValuedPlan }) {
 					onClick={(event) => event.stopPropagation()}
 					className="whitespace-nowrap underline decoration-dotted underline-offset-2 hover:text-fg"
 					title={boost.note}
-					aria-label={boost.note}
 				>
 					{boost.factor}× boost
 				</a>

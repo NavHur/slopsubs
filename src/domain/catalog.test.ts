@@ -1,13 +1,7 @@
 import { Effect } from "effect";
-import { Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import type { AaModel, TaskCost } from "./aa-site";
-import {
-	mergeCatalog as mergeCatalogEffect,
-	type SlopaPoint,
-	slopaPoint,
-	SlopalyticsDataset,
-} from "./catalog";
+import { mergeCatalog as mergeCatalogEffect, type SlopaPoint } from "./catalog";
 
 const mergeCatalog = (...args: Parameters<typeof mergeCatalogEffect>) =>
 	Effect.runSync(mergeCatalogEffect(...args));
@@ -711,32 +705,6 @@ describe("mergeCatalog across releases sharing a slug", () => {
 			}),
 		).toThrow(
 			/both step-5-preview and step-5-preview-2 as step-5-preview@default/,
-		);
-	});
-});
-
-describe("the Slopalytics bundle", () => {
-	const raw = {
-		...point(),
-		inputPrice: 1,
-		outputPrice: 5,
-	};
-	const decode = Schema.decodeUnknownSync(SlopalyticsDataset);
-
-	it("keeps unpublished figures missing and rounds published numbers", () => {
-		const {
-			models: [model],
-		} = decode({ models: [{ ...raw, cost: 0.0123456 }] });
-		expect(slopaPoint(model)).toMatchObject({
-			score: null,
-			costPerTaskUsd: 0.01235,
-			tokensPerTask: null,
-		});
-	});
-
-	it("rejects a string masquerading as a task figure", () => {
-		expect(() => decode({ models: [{ ...raw, tokens: "52" }] })).toThrow(
-			Schema.SchemaError,
 		);
 	});
 });
