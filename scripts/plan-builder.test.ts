@@ -154,6 +154,25 @@ describe("a reported multiple of the price", () => {
 		);
 	});
 
+	it("scales a boosted family's cap and names the boost in the basis", () => {
+		const boost = { factor: 3, url: someone.url, note: "alpha gets 3x that" };
+		const multiple = {
+			...someone,
+			multiple: 13,
+			boostByFamily: { alpha: boost },
+		};
+		const entry = planEntry(reportedMultiple(multiple), {
+			families: ["alpha", "beta"],
+		});
+		const cap = build(researchRow(), entry).reportedCap;
+		const weekly = cap?.weeklyCapApiUsdByFamily ?? {};
+		expect(weekly[alpha]).toBeCloseTo((3 * 260) / WEEKS_PER_MONTH);
+		expect(weekly["beta" as FamilyId]).toBeCloseTo(260 / WEEKS_PER_MONTH);
+		expect(cap?.basis).toBe(
+			"Someone: 13x the price, $260 a month of API-priced inference; alpha gets 3x that",
+		);
+	});
+
 	it("caps a deal-priced plan at its list price's multiple", () => {
 		const deal = { ...someone, multiple: 13, listPriceUsd: 20 };
 		const row = researchRow({ monthlyPriceUsd: 5 });

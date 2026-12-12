@@ -10,6 +10,8 @@ export const EFFORTS = [
 	"high",
 	"xhigh",
 	"max",
+	/** GPT-6.3 Astra's long-running mode: up to 24 hours a turn. */
+	"persistent",
 ] as const;
 
 /** The Intelligence Index evals the chart plots from the AA website. */

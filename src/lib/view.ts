@@ -14,6 +14,7 @@ export const REASONING_LEVELS = [
 	"high",
 	"xhigh",
 	"max",
+	"persistent",
 ] as const satisfies readonly Effort[];
 export type ReasoningLevel = (typeof REASONING_LEVELS)[number];
 
