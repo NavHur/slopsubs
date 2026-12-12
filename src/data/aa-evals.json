@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-12T16:23:56.346Z",
+  "fetchedAt": "2026-12-12T20:01:48.352Z",
   "source": "Artificial Analysis website (model and eval page flight payloads)",
   "evals": [
     "aa-briefcase",
@@ -419,6 +419,87 @@
       "secondsPerTask": 1082.5
     },
     {
+      "family": "gpt-6-3-astra",
+      "effort": "max",
+      "eval": "aa-briefcase",
+      "score": 1752.63,
+      "costPerTaskUsd": 14.42603,
+      "tokensPerTask": 88164,
+      "secondsPerTask": 1476.8
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "max",
+      "eval": "automationbench-aa",
+      "score": 0.7616766210177293,
+      "costPerTaskUsd": 1.22414,
+      "tokensPerTask": 13095,
+      "secondsPerTask": 219.3
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "max",
+      "eval": "terminalbench-4-1",
+      "score": 0.661616161616162,
+      "costPerTaskUsd": 5.30263,
+      "tokensPerTask": 52924,
+      "secondsPerTask": 886.5
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "max",
+      "eval": "frontiercode-2-0",
+      "score": 0.483619949494949,
+      "costPerTaskUsd": 7.78128,
+      "tokensPerTask": 58291,
+      "secondsPerTask": 976.4
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "max",
+      "eval": "omniscience",
+      "score": 43.2,
+      "costPerTaskUsd": 0.20589,
+      "tokensPerTask": 5123,
+      "secondsPerTask": 85.8
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "max",
+      "eval": "gdp-pdf",
+      "score": 0.316,
+      "costPerTaskUsd": 1.60663,
+      "tokensPerTask": 7896,
+      "secondsPerTask": 132.3
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "max",
+      "eval": "hle-diamond",
+      "score": 0.739,
+      "costPerTaskUsd": 0.58356,
+      "tokensPerTask": 14459,
+      "secondsPerTask": 242.2
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "max",
+      "eval": "critpt-v2-hard",
+      "score": 0.72,
+      "costPerTaskUsd": 1.14881,
+      "tokensPerTask": 22005,
+      "secondsPerTask": 368.6
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "max",
+      "eval": "terminal-bench-science",
+      "score": 0.828571428571429,
+      "costPerTaskUsd": 12.82612,
+      "tokensPerTask": 79386,
+      "secondsPerTask": 1329.7
+    },
+    {
       "family": "claude-opus-5-5",
       "effort": "max",
       "eval": "aa-briefcase",
@@ -584,7 +665,7 @@
       "family": "kimi-k3-1-pro",
       "effort": "max",
       "eval": "aa-briefcase",
-      "score": 1670.7,
+      "score": 1664.44,
       "costPerTaskUsd": 7.22064,
       "tokensPerTask": 144268,
       "secondsPerTask": 4806.8
@@ -1151,7 +1232,7 @@
       "family": "gpt-6-2-sol",
       "effort": "max",
       "eval": "aa-briefcase",
-      "score": 1611.18,
+      "score": 1608.05,
       "costPerTaskUsd": 1.56554,
       "tokensPerTask": 58767,
       "secondsPerTask": 1064.7
@@ -4688,7 +4769,7 @@
       "family": "glm-5-3",
       "effort": "max",
       "eval": "aa-briefcase",
-      "score": 1497.01,
+      "score": 1493.61,
       "costPerTaskUsd": 5.64879,
       "tokensPerTask": 136335,
       "secondsPerTask": 1706.9
@@ -6002,7 +6083,7 @@
       "family": "gpt-6-2-astra",
       "effort": "max",
       "eval": "aa-briefcase",
-      "score": 1642.1,
+      "score": 1636.73,
       "costPerTaskUsd": 5.48896,
       "tokensPerTask": 50733,
       "secondsPerTask": 1328.5
@@ -6083,7 +6164,7 @@
       "family": "gpt-6-2-astra",
       "effort": "xhigh",
       "eval": "aa-briefcase",
-      "score": 1592.47,
+      "score": 1588.36,
       "costPerTaskUsd": 3.54233,
       "tokensPerTask": null,
       "secondsPerTask": null
@@ -6164,7 +6245,7 @@
       "family": "gpt-6-2-astra",
       "effort": "high",
       "eval": "aa-briefcase",
-      "score": 1567.03,
+      "score": 1562.8,
       "costPerTaskUsd": 2.79202,
       "tokensPerTask": null,
       "secondsPerTask": null
@@ -6407,7 +6488,7 @@
       "family": "gpt-6-2-sol",
       "effort": "xhigh",
       "eval": "aa-briefcase",
-      "score": 1576.02,
+      "score": 1569.92,
       "costPerTaskUsd": 1.00819,
       "tokensPerTask": null,
       "secondsPerTask": null
@@ -6724,6 +6805,411 @@
       "eval": "terminal-bench-science",
       "score": 0.371428571428571,
       "costPerTaskUsd": 0.40828,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "persistent",
+      "eval": "aa-briefcase",
+      "score": 1736.95,
+      "costPerTaskUsd": 16.32434,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "persistent",
+      "eval": "automationbench-aa",
+      "score": 0.7483851335962113,
+      "costPerTaskUsd": 1.19261,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "persistent",
+      "eval": "terminalbench-4-1",
+      "score": 0.636363636363636,
+      "costPerTaskUsd": 17.87186,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "persistent",
+      "eval": "frontiercode-2-0",
+      "score": 0.480535858585859,
+      "costPerTaskUsd": 18.60621,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "persistent",
+      "eval": "omniscience",
+      "score": 43.833333333333336,
+      "costPerTaskUsd": 0.37306,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "persistent",
+      "eval": "gdp-pdf",
+      "score": 0.32,
+      "costPerTaskUsd": 3.30383,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "persistent",
+      "eval": "hle-diamond",
+      "score": 0.746,
+      "costPerTaskUsd": 2.81215,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "persistent",
+      "eval": "critpt-v2-hard",
+      "score": 0.715,
+      "costPerTaskUsd": 1.56962,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "persistent",
+      "eval": "terminal-bench-science",
+      "score": 0.79047619047619,
+      "costPerTaskUsd": 71.92169,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "xhigh",
+      "eval": "aa-briefcase",
+      "score": 1690.92,
+      "costPerTaskUsd": 5.87661,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "xhigh",
+      "eval": "automationbench-aa",
+      "score": 0.7470701448242315,
+      "costPerTaskUsd": 0.92286,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "xhigh",
+      "eval": "terminalbench-4-1",
+      "score": 0.666666666666667,
+      "costPerTaskUsd": 3.09644,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "xhigh",
+      "eval": "frontiercode-2-0",
+      "score": 0.446460858585859,
+      "costPerTaskUsd": 3.75129,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "xhigh",
+      "eval": "omniscience",
+      "score": 44.9,
+      "costPerTaskUsd": 0.0402,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "xhigh",
+      "eval": "gdp-pdf",
+      "score": 0.332,
+      "costPerTaskUsd": 1.44837,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "xhigh",
+      "eval": "hle-diamond",
+      "score": 0.691,
+      "costPerTaskUsd": 0.22413,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "xhigh",
+      "eval": "critpt-v2-hard",
+      "score": 0.71,
+      "costPerTaskUsd": 0.61459,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "xhigh",
+      "eval": "terminal-bench-science",
+      "score": 0.79047619047619,
+      "costPerTaskUsd": 5.16559,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "high",
+      "eval": "aa-briefcase",
+      "score": 1646,
+      "costPerTaskUsd": 3.91448,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "high",
+      "eval": "automationbench-aa",
+      "score": 0.740688687058994,
+      "costPerTaskUsd": 0.75477,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "high",
+      "eval": "terminalbench-4-1",
+      "score": 0.641414141414141,
+      "costPerTaskUsd": 2.38986,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "high",
+      "eval": "frontiercode-2-0",
+      "score": 0.449530050505051,
+      "costPerTaskUsd": 2.55671,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "high",
+      "eval": "omniscience",
+      "score": 43.1,
+      "costPerTaskUsd": 0.01617,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "high",
+      "eval": "gdp-pdf",
+      "score": 0.32,
+      "costPerTaskUsd": 1.4068,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "high",
+      "eval": "hle-diamond",
+      "score": 0.66,
+      "costPerTaskUsd": 0.1143,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "high",
+      "eval": "critpt-v2-hard",
+      "score": 0.705,
+      "costPerTaskUsd": 0.39917,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "high",
+      "eval": "terminal-bench-science",
+      "score": 0.780952380952381,
+      "costPerTaskUsd": 3.86303,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "medium",
+      "eval": "aa-briefcase",
+      "score": 1488.99,
+      "costPerTaskUsd": 1.50593,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "medium",
+      "eval": "automationbench-aa",
+      "score": 0.7231829635089111,
+      "costPerTaskUsd": 0.60021,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "medium",
+      "eval": "terminalbench-4-1",
+      "score": 0.606060606060606,
+      "costPerTaskUsd": 1.2566,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "medium",
+      "eval": "frontiercode-2-0",
+      "score": 0.447755555555556,
+      "costPerTaskUsd": 1.18604,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "medium",
+      "eval": "omniscience",
+      "score": 40.63333333333333,
+      "costPerTaskUsd": 0.00492,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "medium",
+      "eval": "gdp-pdf",
+      "score": 0.324,
+      "costPerTaskUsd": 1.39827,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "medium",
+      "eval": "hle-diamond",
+      "score": 0.562,
+      "costPerTaskUsd": 0.04445,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "medium",
+      "eval": "critpt-v2-hard",
+      "score": 0.665,
+      "costPerTaskUsd": 0.19276,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "medium",
+      "eval": "terminal-bench-science",
+      "score": 0.733333333333333,
+      "costPerTaskUsd": 2.39825,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "low",
+      "eval": "aa-briefcase",
+      "score": 1169,
+      "costPerTaskUsd": 0.45411,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "low",
+      "eval": "automationbench-aa",
+      "score": 0.6478992833244388,
+      "costPerTaskUsd": 0.47905,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "low",
+      "eval": "terminalbench-4-1",
+      "score": 0.484848484848485,
+      "costPerTaskUsd": 0.55061,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "low",
+      "eval": "frontiercode-2-0",
+      "score": 0.232504292929293,
+      "costPerTaskUsd": 0.41399,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "low",
+      "eval": "omniscience",
+      "score": 37.5,
+      "costPerTaskUsd": 0.00265,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "low",
+      "eval": "gdp-pdf",
+      "score": 0.334,
+      "costPerTaskUsd": 1.39676,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "low",
+      "eval": "hle-diamond",
+      "score": 0.459,
+      "costPerTaskUsd": 0.01968,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "low",
+      "eval": "critpt-v2-hard",
+      "score": 0.58,
+      "costPerTaskUsd": 0.08984,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gpt-6-3-astra",
+      "effort": "low",
+      "eval": "terminal-bench-science",
+      "score": 0.419047619047619,
+      "costPerTaskUsd": 0.63323,
       "tokensPerTask": null,
       "secondsPerTask": null
     },
@@ -9215,7 +9701,7 @@
       "family": "qwen3-8-max",
       "effort": "xhigh",
       "eval": "aa-briefcase",
-      "score": 1599.69,
+      "score": 1594.23,
       "costPerTaskUsd": 19.57686,
       "tokensPerTask": 334097,
       "secondsPerTask": 7107.5
@@ -9296,7 +9782,7 @@
       "family": "step-5-preview",
       "effort": "default",
       "eval": "aa-briefcase",
-      "score": 1421.07,
+      "score": 1417.58,
       "costPerTaskUsd": 3.91068,
       "tokensPerTask": 120429,
       "secondsPerTask": 875.4
