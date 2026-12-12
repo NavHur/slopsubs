@@ -37,8 +37,12 @@ Field by field:
   (`intelligenceIndexTimePerTask`, 1 decimal) and `id` (AA's `slug`).
   Slopalytics gives the rest:
   `family`, `name`, `variant`, `lab`, `labName`, `open`, `deprecated`, `effort`,
-  `effortLabel`, `effortOrder`, plus tokens and time where AA has none. The
-  `frontier` block comes from the slopalytics bundle as is.
+  `effortLabel`, `effortOrder`, plus tokens and time where AA has none. For AA-only
+  Persistent points, `catalog.ts` supplies `persistent` at order 70 above Max
+  (60) until slopalytics provides the effort metadata.
+  The bundle supplies `frontier`. In `src/domain/benchmark-import.ts`,
+  `FRONTIER_SUCCESSORS` temporarily replaces `gpt-6-2-astra` with
+  `gpt-6-3-astra`, preserving its position, tier and colour.
 - **`aa-evals.json`** (one row per family, effort and eval): `score` comes from
   the AA record's named field for each of the nine evals (table under
   [AA model page](#aa-model-page)). `costPerTaskUsd` is the record's
@@ -131,6 +135,10 @@ For each covered family, open its AA page and run the
 - Add a row for a variant AA now lists in a covered family. Copy a sibling
   row's slopalytics fields, then set `id` to AA's `slug` and set `effort`,
   `effortLabel` and `effortOrder` from another family's row at the same effort.
+  If slopalytics lacks Persistent, use label `persistent` and order 70.
+- Apply the same frontier key replacement in place when hand-patching.
+  If the successor already appears or the predecessor is missing, follow
+  the failure table below.
 - Keep a row AA no longer shows, unchanged, and list it as stale.
 
 Leave uncovered families alone. The importer prunes them, and `main`'s copy
@@ -205,7 +213,7 @@ Match a record to our rows:
 - `release` is our `family`, and with the effort below it picks the record;
   the record's `slug` becomes our `benchmarks.json` `id`. A record of another
   release never fills a row, even when its slug equals the row's `id`.
-- `effort` is `effort.slug` (`low` … `max`); `none` means the model does not
+- `effort` is `effort.slug` (`low` … `persistent`); `none` means the model does not
   reason. A null effort is a reasoning model with no named effort. It fills
   the family's one reasoning row when it is the family's only reasoning
   record and our rows have exactly one reasoning row for the family, whatever
@@ -281,6 +289,8 @@ Run these before committing, patched or not:
 | `import-aa-evals`: `output speed for <slug> is not usable` | AA's index output tokens or time for that model are out of range. | Keep `aa-evals.json` as `main` has it and open an issue with the model's `intelligenceIndexOutputTokensPerTask` and `intelligenceIndexTimePerTask`. |
 | `import-aa-evals`: `AA's eval pages gave no model with all eval counts and a usable index output token total to check the weights` | All nine eval pages loaded, but no common model variant has both fresh counts for every eval and a usable index output token total. | Rerun once; if it repeats, keep `aa-evals.json` as `main` has it, list it as stale, and open an issue describing the coverage gap. |
 | `import-aa-evals`: `no fresh cost`, `no fresh tokens` | AA moved the cost or token counts off its pages again (the #83 failure). | Open an issue with the page URL; keep `aa-evals.json` as `main` has it and list it as stale. |
+| `Slopalytics' frontier now names <successor>` | The temporary mapping has served its purpose. | Open an issue to delete the predecessor entry from `FRONTIER_SUCCESSORS` and rerun the import. |
+| `Slopalytics' frontier names neither <predecessor> nor <successor>` | The slot disappeared. | Keep the shipped frontier and mark it stale. Open an issue for a maintainer to decide the successor's tier, colour and position before removing the mapping. |
 | `AA has no model for <id>` … `nothing at <family>@<effort>` | No fetched AA page has a record of that release at that effort: AA renamed the release, retired the model, or stopped embedding it. A record that only shares the `id` belongs to another release and is not used. Until 2026-11-17 uncovered models raised this too (`a-x-k2`, #83); those are now skipped and logged. | Look for it on its family page; hand-patch `benchmarks.json` and list it as stale. |
 | `AA's pages disagree on <slug or id>` | Two pages, model or eval, carry different records for one model, usually mid-deploy; or one eval page lists a record twice with different counts. | Rerun once; if it repeats, hand-patch from the family's own page (for `import-aa-evals`, keep `aa-evals.json` as `main` has it). |
 | `AA lists both <slug> and <slug> as <family>@<effort>` or `Slopalytics lists both <id> and <id> as <family>@<effort>` | Two records in the named source claim one catalog place. | Hand-patch `benchmarks.json` from the family's own AA page where unambiguous, list stale rows, and open an issue with the conflicting identifiers. |

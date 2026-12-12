@@ -445,6 +445,24 @@ describe("mergeCatalog", () => {
 		expect(merged.skipped).toEqual(["gemini-4-carbon"]);
 	});
 
+	it("labels AA-only Persistent above Max without a catalog entry", () => {
+		const persistent = aaModel(
+			"claude-opus-5-5-persistent",
+			"Claude Opus 5.5 (Persistent)",
+			{ effort: "persistent" },
+		);
+		const { models } = mergeCatalog([persistent], [], {
+			coveredFamilies: covered,
+			siteCosts: NO_SITE_COSTS,
+			acceptedPoints: NONE_ACCEPTED,
+		});
+		expect(models[0]).toMatchObject({
+			effortLabel: "persistent",
+			effortOrder: 70,
+		});
+		expect(models[0].effortOrder).toBeGreaterThan(point().effortOrder);
+	});
+
 	it("refuses a covered AA-only model at an effort the catalog lacks", () => {
 		expect(() =>
 			mergeCatalog(

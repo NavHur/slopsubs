@@ -1,7 +1,7 @@
 // Builds benchmarks.json's points from slopalytics' bundle and AA's model
 // pages, keeping the AA scores a reviewed refresh already shipped.
 
-import { Effect, Schema } from "effect";
+import { Data, Effect, Schema } from "effect";
 import { readAaModelPages } from "./aa-model-pages";
 import { aaSite } from "./aa-site";
 import { extract } from "./bundle-literal";
@@ -41,6 +41,34 @@ const CATALOG_LITERAL = /=\{fetchedAt:/;
  * leads it. */
 const FRONTIER_LITERAL = /=\{"[\w.-]+":\{tier:/;
 
+// ceiling: retire each mapping when slopalytics names its successor.
+const FRONTIER_SUCCESSORS: Record<string, string> = {
+	"gpt-6-2-astra": "gpt-6-3-astra",
+};
+
+class FrontierMovedOn extends Data.TaggedError("FrontierMovedOn")<{
+	message: string;
+}> {}
+
+const withSuccessors = Effect.fnUntraced(function* (frontier: Frontier) {
+	for (const [predecessor, successor] of Object.entries(FRONTIER_SUCCESSORS)) {
+		if (successor in frontier)
+			return yield* new FrontierMovedOn({
+				message: `Slopalytics' frontier now names ${successor}. Please delete FRONTIER_SUCCESSORS["${predecessor}"].`,
+			});
+		if (!(predecessor in frontier))
+			return yield* new FrontierMovedOn({
+				message: `Slopalytics' frontier names neither ${predecessor} nor ${successor}. Ask a maintainer to decide the tier and colour for ${successor} before removing the mapping.`,
+			});
+	}
+	return Object.fromEntries(
+		Object.entries(frontier).map(([family, entry]) => [
+			FRONTIER_SUCCESSORS[family] ?? family,
+			entry,
+		]),
+	);
+});
+
 /**
  * The benchmark points to write, the frontier, and the merge's notes: models
  * left out, warnings, and AA-only points without cost.
@@ -73,5 +101,5 @@ export const importBenchmarks = Effect.fnUntraced(function* (
 				"Update the bundle, or pass --allow-missing-cost to publish them as " +
 				'"No cost data".',
 		});
-	return { frontier, ...merged };
+	return { frontier: yield* withSuccessors(frontier), ...merged };
 });
