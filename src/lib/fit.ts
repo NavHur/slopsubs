@@ -1,5 +1,6 @@
 import * as Schema from "effect/Schema";
 import { frontier, plans, samples } from "#/data";
+import { REASONING_LEVELS } from "#/domain/enums";
 import type { Effort, FamilyId } from "#/domain/model";
 import type { Workload } from "#/domain/recommend";
 import { type PlanValue, planValue } from "#/domain/value";
@@ -25,16 +26,6 @@ export const ANY_FAMILIES: readonly FamilyId[] = FIT_FAMILIES.filter(
 
 export const FIT_UNITS = ["apiUsd", "tasks"] as const;
 export type FitUnit = (typeof FIT_UNITS)[number];
-
-/** The efforts a week can be costed at, as the benchmarks name them. */
-export const FIT_EFFORTS = [
-	"none",
-	"low",
-	"medium",
-	"high",
-	"xhigh",
-	"max",
-] as const satisfies readonly Effort[];
 
 /** The quiz's own effort labels: reasoning off reads "Non-reasoning". */
 export function effortLabel(effort: Effort): string {
@@ -71,7 +62,7 @@ export const FitSearch = Schema.Struct({
 	weights: optionalValid(Schema.Record(Schema.String, Positive)),
 	unit: optionalValid(Schema.Literals(FIT_UNITS)),
 	amount: optionalValid(Positive),
-	effort: optionalValid(Schema.Literals(FIT_EFFORTS)),
+	effort: optionalValid(Schema.Literals(REASONING_LEVELS)),
 	budget: optionalValid(Positive),
 });
 export type FitSearch = typeof FitSearch.Type;
@@ -83,7 +74,7 @@ export type FitInputs = {
 	weights: Record<string, number>;
 	unit: FitUnit;
 	amount: number;
-	effort: (typeof FIT_EFFORTS)[number];
+	effort: (typeof REASONING_LEVELS)[number];
 	budget: number | null;
 };
 

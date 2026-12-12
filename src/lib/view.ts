@@ -1,21 +1,15 @@
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 import { frontier, plans } from "#/data";
-import { BENCHMARK_IDS, SUPERSEDED_AA_EVAL } from "#/domain/enums";
-import type { Effort, FamilyId, Frontier, PlanId } from "#/domain/model";
+import {
+	BENCHMARK_IDS,
+	REASONING_LEVELS,
+	SUPERSEDED_AA_EVAL,
+} from "#/domain/enums";
+import type { FamilyId, Frontier, PlanId } from "#/domain/model";
 import { FitSearch } from "./fit";
 import { knownItems, optionalValid, withFallback } from "./search-schema";
 
-/** Reasoning efforts the Models panel can hide; "default" always shows. */
-export const REASONING_LEVELS = [
-	"none",
-	"low",
-	"medium",
-	"high",
-	"xhigh",
-	"max",
-	"persistent",
-] as const satisfies readonly Effort[];
 export type ReasoningLevel = (typeof REASONING_LEVELS)[number];
 
 /** The page's sections, top to bottom. */

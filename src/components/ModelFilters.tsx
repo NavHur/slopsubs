@@ -1,4 +1,5 @@
-import { REASONING_LEVELS, type ReasoningLevel, toggled } from "#/lib/view";
+import { REASONING_LEVELS } from "#/domain/enums";
+import { type ReasoningLevel, toggled } from "#/lib/view";
 import { Chip } from "./Segmented";
 
 export function ReasoningFilter({

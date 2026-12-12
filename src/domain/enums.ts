@@ -14,6 +14,10 @@ export const EFFORTS = [
 	"persistent",
 ] as const;
 
+export const REASONING_LEVELS = EFFORTS.filter(
+	(effort) => effort !== "minimal" && effort !== "default",
+);
+
 /** The Intelligence Index evals the chart plots from the AA website. */
 export const AA_EVAL_IDS = [
 	"aa-briefcase",
