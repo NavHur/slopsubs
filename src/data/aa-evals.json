@@ -665,7 +665,7 @@
       "family": "kimi-k3-1-pro",
       "effort": "max",
       "eval": "aa-briefcase",
-      "score": 1664.44,
+      "score": 1670.7,
       "costPerTaskUsd": 7.22064,
       "tokensPerTask": 144268,
       "secondsPerTask": 4806.8
@@ -1232,7 +1232,7 @@
       "family": "gpt-6-2-sol",
       "effort": "max",
       "eval": "aa-briefcase",
-      "score": 1608.05,
+      "score": 1611.18,
       "costPerTaskUsd": 1.56554,
       "tokensPerTask": 58767,
       "secondsPerTask": 1064.7
@@ -4769,7 +4769,7 @@
       "family": "glm-5-3",
       "effort": "max",
       "eval": "aa-briefcase",
-      "score": 1493.61,
+      "score": 1497.01,
       "costPerTaskUsd": 5.64879,
       "tokensPerTask": 136335,
       "secondsPerTask": 1706.9
@@ -6083,7 +6083,7 @@
       "family": "gpt-6-2-astra",
       "effort": "max",
       "eval": "aa-briefcase",
-      "score": 1636.73,
+      "score": 1642.1,
       "costPerTaskUsd": 5.48896,
       "tokensPerTask": 50733,
       "secondsPerTask": 1328.5
@@ -6164,7 +6164,7 @@
       "family": "gpt-6-2-astra",
       "effort": "xhigh",
       "eval": "aa-briefcase",
-      "score": 1588.36,
+      "score": 1592.47,
       "costPerTaskUsd": 3.54233,
       "tokensPerTask": null,
       "secondsPerTask": null
@@ -6245,7 +6245,7 @@
       "family": "gpt-6-2-astra",
       "effort": "high",
       "eval": "aa-briefcase",
-      "score": 1562.8,
+      "score": 1567.03,
       "costPerTaskUsd": 2.79202,
       "tokensPerTask": null,
       "secondsPerTask": null
@@ -6488,7 +6488,7 @@
       "family": "gpt-6-2-sol",
       "effort": "xhigh",
       "eval": "aa-briefcase",
-      "score": 1569.92,
+      "score": 1576.02,
       "costPerTaskUsd": 1.00819,
       "tokensPerTask": null,
       "secondsPerTask": null
@@ -9701,7 +9701,7 @@
       "family": "qwen3-8-max",
       "effort": "xhigh",
       "eval": "aa-briefcase",
-      "score": 1594.23,
+      "score": 1599.69,
       "costPerTaskUsd": 19.57686,
       "tokensPerTask": 334097,
       "secondsPerTask": 7107.5
@@ -9782,7 +9782,7 @@
       "family": "step-5-preview",
       "effort": "default",
       "eval": "aa-briefcase",
-      "score": 1417.58,
+      "score": 1421.07,
       "costPerTaskUsd": 3.91068,
       "tokensPerTask": 120429,
       "secondsPerTask": 875.4
