@@ -86,17 +86,35 @@ function PlanMultiple({ value }: { value: ValuedPlan }) {
 		capacity.kind === "published"
 			? [capacity.allowance, undefined]
 			: [capacity.report, capacity.report.by];
+	const boosts =
+		capacity.kind === "reported" ? capacity.report.boostByFamily : undefined;
 	return (
-		<a
-			href={source.url}
-			target="_blank"
-			rel="noreferrer"
-			onClick={(event) => event.stopPropagation()}
-			className="whitespace-nowrap tabular-nums text-[12px] text-muted underline decoration-dotted underline-offset-2 hover:text-fg"
-			title={`${source.basis}. ${unsampledNote(by)}`}
-		>
-			{text}
-		</a>
+		<span className="flex flex-col items-end text-[12px] text-muted">
+			<a
+				href={source.url}
+				target="_blank"
+				rel="noreferrer"
+				onClick={(event) => event.stopPropagation()}
+				className="whitespace-nowrap tabular-nums underline decoration-dotted underline-offset-2 hover:text-fg"
+				title={`${source.basis}. ${unsampledNote(by)}`}
+			>
+				{text}
+			</a>
+			{Object.entries(boosts ?? {}).map(([family, boost]) => (
+				<a
+					key={family}
+					href={boost.url}
+					target="_blank"
+					rel="noreferrer"
+					onClick={(event) => event.stopPropagation()}
+					className="whitespace-nowrap underline decoration-dotted underline-offset-2 hover:text-fg"
+					title={boost.note}
+					aria-label={boost.note}
+				>
+					{boost.factor}× boost
+				</a>
+			))}
+		</span>
 	);
 }
 

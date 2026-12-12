@@ -50,6 +50,29 @@ export function PlanRow({
 				<BasisMark basis={basis} />
 			</p>
 			<SourceLinks plan={plan} />
+			{families.map((family) => {
+				const boost = plan.reportedCap?.boostByFamily?.[family];
+				return (
+					boost && (
+						<p
+							key={family}
+							className="col-span-full text-[12px] leading-5 text-subtle"
+						>
+							{boost.note}
+							{" · "}
+							<a
+								href={boost.url}
+								target="_blank"
+								rel="noreferrer"
+								className={LINK}
+							>
+								<span className="sr-only">{plan.label} </span>
+								Boost source
+							</a>
+						</p>
+					)
+				);
+			})}
 			<PlanPromotions plan={plan} families={families} />
 		</li>
 	);

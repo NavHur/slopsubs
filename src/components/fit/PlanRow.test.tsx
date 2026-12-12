@@ -57,6 +57,29 @@ function html(row: Plan, families: FamilyId[]): string {
 }
 
 describe("PlanRow", () => {
+	it("links the base cap and only the boost the week uses", () => {
+		const boosted = plan({
+			reportedCap: {
+				by: "Reporter",
+				url: "https://example.com/report",
+				basis: "Reported multiple",
+				weeklyCapApiUsdByFamily: { [argon]: 30, [opus]: 10 },
+				boostByFamily: {
+					[argon]: {
+						factor: 3,
+						url: "https://example.com/boost",
+						note: "Argon gets 3x",
+					},
+				},
+			},
+		});
+		const row = html(boosted, [argon]);
+		expect(row).toContain('href="https://example.com/report"');
+		expect(row).toContain('href="https://example.com/boost"');
+		expect(row).toContain("Argon gets 3x");
+		expect(html(boosted, [opus])).not.toContain("https://example.com/boost");
+	});
+
 	it("says a promotion is behind the fit, until when, and links its source", () => {
 		const row = html(promoted, [argon]);
 		expect(row).toContain("Promo until Nov 30, 2026:");

@@ -1,6 +1,6 @@
 // A reported multiple sets the base allowance before family boosts.
 
-import type { ReportedCap } from "../src/domain/model.ts";
+import type { FamilyBoost, ReportedCap } from "../src/domain/model.ts";
 
 /** Kept apart from src/domain/value.ts's copy, which node cannot load from a
  * script: value.ts imports its siblings without file extensions. */
@@ -18,17 +18,13 @@ export type ReportedMultiple = {
 	boostByFamily?: Readonly<Record<string, FamilyBoost>>;
 };
 
-/** A vendor's statement that a family gets `factor` times the usage the
- * plan's multiple gives. It has no end date; a dated offer is a `Promotion`. */
-export type FamilyBoost = { factor: number; url: string; note: string };
-
 // Plus and Pro get about 3x as much use on 6.3 Astra as 6.2 at Standard speed
 // (help.openai.com/en/articles/20001275, read 2026-12-12).
 const ASTRA_6_3_BOOST: Record<string, FamilyBoost> = {
 	"gpt-6-3-astra": {
 		factor: 3,
 		url: "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex",
-		note: "GPT-6.3 Astra gets 3x that, per OpenAI, for an undisclosed time that may end without notice",
+		note: "OpenAI gives GPT-6.3 Astra about 3x the usage of GPT-6.2 Astra at Standard speed for an undisclosed time that may end without notice",
 	},
 };
 
@@ -77,7 +73,7 @@ export function multipleCap(
 	const monthlyApiUsd = pricedAtUsd * reported.multiple;
 	const weekly = monthlyApiUsd / WEEKS_PER_MONTH;
 	const boosts = reported.boostByFamily ?? {};
-	const notes = families.flatMap((family) => boosts[family]?.note ?? []);
+
 	return {
 		weeklyCapApiUsdByFamily: Object.fromEntries(
 			families.map((family) => [
@@ -87,10 +83,8 @@ export function multipleCap(
 		),
 		by: reported.by,
 		url: reported.url,
-		basis: [
-			`${reported.by}: ${reported.multiple}x the ${pricedOn(reported)}, $${Math.round(monthlyApiUsd).toLocaleString("en-US")} a month of API-priced inference`,
-			...notes,
-		].join("; "),
+		...(reported.boostByFamily && { boostByFamily: reported.boostByFamily }),
+		basis: `${reported.by}: ${reported.multiple}x the ${pricedOn(reported)}, $${Math.round(monthlyApiUsd).toLocaleString("en-US")} a month of API-priced inference`,
 	};
 }
 

@@ -75,8 +75,8 @@ instead. A plan ships when `research/plans/` has its row, on sale, and
   an OpenCode Go tier, `reportedMultiple` for a reported multiple of the price,
   `weeklyCredits` for a weekly credit quota (its row's `allowanceKind` must not
   be `credit`), `tierLadder` to scale a measured
-  sibling tier, or `UNMEASURED` when nobody has a figure. A credit or weekly
-  credit figure must cite a URL the research row lists. Then run
+  sibling tier, or `UNMEASURED` when nobody has a figure. Credits, reported multiples and each family boost
+  must cite URLs the research row lists. Then run
   `bun run build-plans`.
 - **Remove:** delete the research row and the entry, then rebuild. A few
   tests read shipped plans from `plans.json` by id; delete the cases for the

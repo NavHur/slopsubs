@@ -1137,6 +1137,13 @@
     "confidence": "primary",
     "sourceUrl": "https://learn.chatgpt.com/docs/pricing",
     "reportedCap": {
+      "boostByFamily": {
+        "gpt-6-3-astra": {
+          "factor": 3,
+          "url": "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex",
+          "note": "OpenAI gives GPT-6.3 Astra about 3x the usage of GPT-6.2 Astra at Standard speed for an undisclosed time that may end without notice"
+        }
+      },
       "weeklyCapApiUsdByFamily": {
         "gpt-6-3-astra": 145.38461538461542,
         "gpt-6-2-astra": 48.46153846153847,
@@ -1148,7 +1155,7 @@
       },
       "by": "Theo",
       "url": "https://www.youtube.com/watch?v=Hq2c7pww1Ds&t=308s",
-      "basis": "Theo: 10.5x the price, $210 a month of API-priced inference; GPT-6.3 Astra gets 3x that, per OpenAI, for an undisclosed time that may end without notice"
+      "basis": "Theo: 10.5x the price, $210 a month of API-priced inference"
     },
     "publishedAllowance": null,
     "weeklyShareByFamily": {},
@@ -1194,6 +1201,13 @@
     "confidence": "primary",
     "sourceUrl": "https://learn.chatgpt.com/docs/pricing",
     "reportedCap": {
+      "boostByFamily": {
+        "gpt-6-3-astra": {
+          "factor": 3,
+          "url": "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex",
+          "note": "OpenAI gives GPT-6.3 Astra about 3x the usage of GPT-6.2 Astra at Standard speed for an undisclosed time that may end without notice"
+        }
+      },
       "weeklyCapApiUsdByFamily": {
         "gpt-6-3-astra": 1453.8461538461538,
         "gpt-6-2-astra": 484.61538461538464,
@@ -1205,7 +1219,7 @@
       },
       "by": "Theo",
       "url": "https://www.youtube.com/watch?v=Hq2c7pww1Ds&t=308s",
-      "basis": "Theo: 21x the price, $2,100 a month of API-priced inference; GPT-6.3 Astra gets 3x that, per OpenAI, for an undisclosed time that may end without notice"
+      "basis": "Theo: 21x the price, $2,100 a month of API-priced inference"
     },
     "publishedAllowance": null,
     "weeklyShareByFamily": {},
@@ -1251,6 +1265,13 @@
     "confidence": "primary",
     "sourceUrl": "https://help.openai.com/en/articles/9793128-about-chatgpt-pro-plans",
     "reportedCap": {
+      "boostByFamily": {
+        "gpt-6-3-astra": {
+          "factor": 3,
+          "url": "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex",
+          "note": "OpenAI gives GPT-6.3 Astra about 3x the usage of GPT-6.2 Astra at Standard speed for an undisclosed time that may end without notice"
+        }
+      },
       "weeklyCapApiUsdByFamily": {
         "gpt-6-3-astra": 2907.6923076923076,
         "gpt-6-2-astra": 969.2307692307693,
@@ -1262,7 +1283,7 @@
       },
       "by": "Theo",
       "url": "https://www.youtube.com/watch?v=Hq2c7pww1Ds&t=308s",
-      "basis": "Theo: 21x the price, $4,200 a month of API-priced inference; GPT-6.3 Astra gets 3x that, per OpenAI, for an undisclosed time that may end without notice"
+      "basis": "Theo: 21x the price, $4,200 a month of API-priced inference"
     },
     "publishedAllowance": null,
     "weeklyShareByFamily": {},
@@ -1308,6 +1329,13 @@
     "confidence": "primary",
     "sourceUrl": "https://help.openai.com/en/articles/9793128-about-chatgpt-pro-plans",
     "reportedCap": {
+      "boostByFamily": {
+        "gpt-6-3-astra": {
+          "factor": 3,
+          "url": "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex",
+          "note": "OpenAI gives GPT-6.3 Astra about 3x the usage of GPT-6.2 Astra at Standard speed for an undisclosed time that may end without notice"
+        }
+      },
       "weeklyCapApiUsdByFamily": {
         "gpt-6-3-astra": 7269.2307692307695,
         "gpt-6-2-astra": 2423.0769230769233,
@@ -1319,7 +1347,7 @@
       },
       "by": "Theo",
       "url": "https://www.youtube.com/watch?v=Hq2c7pww1Ds&t=308s",
-      "basis": "Theo: 21x the price, $10,500 a month of API-priced inference; GPT-6.3 Astra gets 3x that, per OpenAI, for an undisclosed time that may end without notice"
+      "basis": "Theo: 21x the price, $10,500 a month of API-priced inference"
     },
     "publishedAllowance": null,
     "weeklyShareByFamily": {},

@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
+import { plans } from "#/data";
 import type { Plan, PlanId } from "#/domain/model";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
@@ -60,6 +61,25 @@ const uncoveredPlan: Plan = {
 };
 
 describe("PlanList", () => {
+	it("links the Plus multiple to Theo and the Astra boost to OpenAI", () => {
+		const html = renderToStaticMarkup(
+			<PlanList
+				plans={plans.filter((plan) => plan.id === "chatgpt-plus")}
+				selected={[]}
+				styles={new Map()}
+				showApi={false}
+				onToggle={() => {}}
+				onToggleApi={() => {}}
+			/>,
+		);
+		expect(html).toMatch(
+			/href="https:\/\/www.youtube.com[^>]+title="Theo: 10.5x[^>]+>/,
+		);
+		expect(html).toMatch(
+			/href="https:\/\/help.openai.com[^>]+title="OpenAI gives GPT-6.3 Astra[^>]+>3× boost/,
+		);
+	});
+
 	it("says the API row follows the plans' models", () => {
 		const html = renderToStaticMarkup(
 			<PlanList
