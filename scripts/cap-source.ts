@@ -14,6 +14,7 @@ import {
 } from "./credit-plans.ts";
 import { type GoPricing, type GoTier, goPlan } from "./go-plans.ts";
 import type { ListRates } from "./list-price.ts";
+import { PlanDataError } from "./plan-data-error.ts";
 import { multipleCap, type ReportedMultiple } from "./reported-multiples.ts";
 import { type KnownTier, scaledCap } from "./tier-ladder.ts";
 import {
@@ -104,6 +105,11 @@ export const resolveCap = Effect.fnUntraced(function* (
 		case "go":
 			return yield* goCap(source.pricing, source.tier, plan, listRates);
 		case "multiple":
+			for (const family of Object.keys(source.reported.boostByFamily ?? {}))
+				if (!families.includes(family))
+					return yield* new PlanDataError({
+						message: `${plan.label} has a boost for ${family} but does not serve it.`,
+					});
 			return reported(
 				multipleCap(source.reported, plan.monthlyPriceUsd, families),
 			);

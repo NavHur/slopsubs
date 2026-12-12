@@ -8,7 +8,9 @@
 
 **Tier ladder**: A vendor's tiers sold as fixed multiples of a base tier, so one measured tier's cap gives its siblings' caps.
 
-**Reported multiple**: A third party's estimate of how many dollars of API-priced use each dollar of a plan buys in a month.
+**Reported multiple**: A third party's estimate of how many dollars of API-priced use each dollar of a plan buys in a month. This sets the base allowance before any **family boost**.
+
+**Family boost**: A vendor’s multiplier on the base allowance for one model family, with no announced end date. An offer with a known end date is a **promotion**.
 
 **Checked plan**: A plan the visitor has ticked in the plan list. There can be none, one, or many.
 

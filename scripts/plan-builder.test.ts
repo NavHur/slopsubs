@@ -173,6 +173,18 @@ describe("a reported multiple of the price", () => {
 		);
 	});
 
+	it("rejects a boost for a family the plan does not serve", () => {
+		const boost = { factor: 3, url: someone.url, note: "beta gets 3x" };
+		const entry = planEntry(
+			reportedMultiple({
+				...someone,
+				multiple: 13,
+				boostByFamily: { beta: boost },
+			}),
+		);
+		expect(() => build(researchRow(), entry)).toThrow(/Plan.*boost.*beta/);
+	});
+
 	it("caps a deal-priced plan at its list price's multiple", () => {
 		const deal = { ...someone, multiple: 13, listPriceUsd: 20 };
 		const row = researchRow({ monthlyPriceUsd: 5 });

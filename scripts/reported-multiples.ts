@@ -1,5 +1,4 @@
-// Plans whose cap someone reported as a multiple of the price: each dollar of
-// the plan buys that many API-priced dollars a month, on every model it serves.
+// A reported multiple sets the base allowance before family boosts.
 
 import type { ReportedCap } from "../src/domain/model.ts";
 
@@ -7,8 +6,7 @@ import type { ReportedCap } from "../src/domain/model.ts";
  * script: value.ts imports its siblings without file extensions. */
 const WEEKS_PER_MONTH = 52 / 12;
 
-/** Who reported a plan's multiple: the API-priced dollars a month each dollar
- * of its price (or of `listPriceUsd`) buys, on every model the plan serves. */
+/** The source and base monthly API dollars per dollar of plan or list price. */
 export type ReportedMultiple = {
 	by: string;
 	url: string;
@@ -24,9 +22,8 @@ export type ReportedMultiple = {
  * plan's multiple gives. It has no end date; a dated offer is a `Promotion`. */
 export type FamilyBoost = { factor: number; url: string; note: string };
 
-// help.openai.com/en/articles/20001275, read 2026-12-12: "about 3x as much
-// included usage with GPT-6.3 Astra as with GPT-6.2 Astra on the same plan at
-// Standard speed" on Plus and Pro. Reported as temporary; OpenAI names no end.
+// Plus and Pro get about 3x as much use on 6.3 Astra as 6.2 at Standard speed
+// (help.openai.com/en/articles/20001275, read 2026-12-12).
 const ASTRA_6_3_BOOST: Record<string, FamilyBoost> = {
 	"gpt-6-3-astra": {
 		factor: 3,
@@ -70,8 +67,7 @@ export const GOOGLE_ULTRA_20X: ReportedMultiple = {
 	multiple: 49,
 };
 
-/** The plan's weekly cap from a reported multiple of its price (or of its
- * `listPriceUsd`), the same on each model. */
+/** Apply each family's optional boost to the base weekly cap. */
 export function multipleCap(
 	reported: ReportedMultiple,
 	monthlyPriceUsd: number,
