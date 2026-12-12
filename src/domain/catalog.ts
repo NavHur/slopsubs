@@ -102,6 +102,11 @@ type MergedCatalog = {
 
 type EffortLabel = { label: string; order: number };
 
+/** Efforts slopalytics has no row at yet, labelled as it labels the rest. */
+const AA_ONLY_EFFORTS: ReadonlyArray<[Effort, EffortLabel]> = [
+	["persistent", { label: "persistent", order: 70 }],
+];
+
 /** Whether two scores agree within rounding. */
 const scoresAgree = (a: number, b: number) =>
 	Math.abs(a - b) <= SCORE_TOLERANCE;
@@ -359,12 +364,13 @@ export const mergeCatalog = Effect.fnUntraced(function* (
 		warnings,
 	);
 
-	const effortOf = new Map(
-		slopaPoints.map((point) => [
+	const effortOf = new Map<Effort, EffortLabel>([
+		...AA_ONLY_EFFORTS,
+		...slopaPoints.map((point): [Effort, EffortLabel] => [
 			point.effort,
 			{ label: point.effortLabel, order: point.effortOrder },
 		]),
-	);
+	]);
 	for (const aa of aaModels.filter((model) => !matched.has(model.slug))) {
 		if (!options.coveredFamilies.has(aa.release)) {
 			skipped.push(aa.slug);

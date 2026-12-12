@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import type { FamilyId, Plan } from "#/domain/model";
+import type { CapBasis } from "#/domain/recommend";
 import { PlanRow } from "./PlanRow";
 
 const argon = "gemini-4-argon" as FamilyId;
@@ -41,12 +42,16 @@ const promoted = plan({
 	},
 });
 
-function html(row: Plan, families: FamilyId[]): string {
+function html(
+	row: Plan,
+	families: FamilyId[],
+	basis: CapBasis = "published",
+): string {
 	return renderToStaticMarkup(
 		<ul>
 			<PlanRow
 				plan={row}
-				basis="published"
+				basis={basis}
 				share={0.5}
 				shareLabel="50% used"
 				detail="Fits with headroom."
@@ -57,6 +62,34 @@ function html(row: Plan, families: FamilyId[]): string {
 }
 
 describe("PlanRow", () => {
+	it("links the base cap and only the boost the week uses", () => {
+		const boosted = plan({
+			reportedCap: {
+				by: "Reporter",
+				url: "https://example.com/report",
+				basis: "Reported multiple",
+				weeklyCapApiUsdByFamily: { [argon]: 30, [opus]: 10 },
+				boostByFamily: {
+					[argon]: {
+						factor: 3,
+						url: "https://example.com/boost",
+						note: "Argon gets 3x",
+					},
+				},
+			},
+		});
+		const row = html(boosted, [argon], "estimated");
+		expect(row).toContain('href="https://example.com/report"');
+		expect(row).toContain('href="https://example.com/boost"');
+		expect(row).toContain("Argon gets 3x");
+		const measured = html(boosted, [argon], "measured");
+		expect(measured).not.toContain("Argon gets 3x");
+		expect(measured).not.toContain("https://example.com/boost");
+		expect(html(boosted, [opus], "estimated")).not.toContain(
+			"https://example.com/boost",
+		);
+	});
+
 	it("says a promotion is behind the fit, until when, and links its source", () => {
 		const row = html(promoted, [argon]);
 		expect(row).toContain("Promo until Nov 30, 2026:");

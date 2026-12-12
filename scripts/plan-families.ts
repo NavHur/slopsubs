@@ -25,9 +25,10 @@ import {
 } from "./reported-multiples.ts";
 import { zai } from "./weekly-credit-caps.ts";
 
-// Codex serves GPT-6.2 Astra and Sol on Plus and every Pro tier alongside the
-// models they succeed (learn.chatgpt.com/docs/pricing, 2026-11-17).
+// Codex Plus and all Pro tiers retain earlier models alongside GPT-6.3 Astra
+// (learn.chatgpt.com/docs/pricing, 2026-12-12).
 const OPENAI = [
+	"gpt-6-3-astra",
 	"gpt-6-2-astra",
 	"gpt-6-2-sol",
 	"gpt-6-astra",

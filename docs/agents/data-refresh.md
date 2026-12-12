@@ -37,11 +37,15 @@ Field by field:
   (`intelligenceIndexTimePerTask`, 1 decimal) and `id` (AA's `slug`).
   Slopalytics gives the rest:
   `family`, `name`, `variant`, `lab`, `labName`, `open`, `deprecated`, `effort`,
-  `effortLabel`, `effortOrder`, plus tokens and time where AA has none. The
-  `frontier` block comes from the slopalytics bundle as is.
+  `effortLabel`, `effortOrder`, plus tokens and time where AA has none. For AA-only
+  Persistent points, `catalog.ts` supplies `persistent` at order 70 above Max
+  (60) until slopalytics provides the effort metadata.
+  The [Slopalytics bundle](data-refresh-browser.md#slopalytics) supplies `frontier`. In `src/domain/benchmark-import.ts`,
+  `FRONTIER_SUCCESSORS` temporarily replaces `gpt-6-2-astra` with
+  `gpt-6-3-astra`, preserving its position, tier and colour.
 - **`aa-evals.json`** (one row per family, effort and eval): `score` comes from
   the AA record's named field for each of the nine evals (table under
-  [AA model page](#aa-model-page)). `costPerTaskUsd` is the record's
+  [AA model page](data-refresh-browser.md#aa-model-page)). `costPerTaskUsd` is the record's
   `intelligenceIndexCostPerTask.evaluations[].weightedCostPerTask` over the
   eval's index weight (5 decimals). `tokensPerTask` is the eval page record's
   answer plus reasoning tokens over the eval's task count, and `secondsPerTask`
@@ -71,8 +75,8 @@ instead. A plan ships when `research/plans/` has its row, on sale, and
   an OpenCode Go tier, `reportedMultiple` for a reported multiple of the price,
   `weeklyCredits` for a weekly credit quota (its row's `allowanceKind` must not
   be `credit`), `tierLadder` to scale a measured
-  sibling tier, or `UNMEASURED` when nobody has a figure. A credit or weekly
-  credit figure must cite a URL the research row lists. Then run
+  sibling tier, or `UNMEASURED` when nobody has a figure. Credits, reported multiples and each family boost
+  must cite URLs the research row lists. Then run
   `bun run build-plans`.
 - **Remove:** delete the research row and the entry, then rebuild. A few
   tests read shipped plans from `plans.json` by id; delete the cases for the
@@ -124,13 +128,16 @@ failure issue has the run's comment.
 ### Hand-patching `benchmarks.json`
 
 For each covered family, open its AA page and run the
-[model page snippet](#aa-model-page). Then, for each row of that family:
+[model page snippet](data-refresh-browser.md#aa-model-page). Then, for each row of that family:
 
 - Change a value only when the page shows it differently, using the rounding in
   [Sources](#sources).
 - Add a row for a variant AA now lists in a covered family. Copy a sibling
   row's slopalytics fields, then set `id` to AA's `slug` and set `effort`,
   `effortLabel` and `effortOrder` from another family's row at the same effort.
+  If slopalytics lacks Persistent, use label `persistent` and order 70.
+- Keep the shipped `frontier` unchanged. Only remap keys and check for an
+  existing successor or missing predecessor on fresh Slopalytics data.
 - Keep a row AA no longer shows, unchanged, and list it as stale.
 
 Leave uncovered families alone. The importer prunes them, and `main`'s copy
@@ -138,115 +145,9 @@ already has the right set.
 
 ### Hand-patching `frontiercode.json`
 
-Open `data.json` in the browser (snippet below). Update `score`,
+Open `data.json` in the browser ([snippet](data-refresh-browser.md#frontiercode)). Update `score`,
 `costPerTaskUsd` and `tokensPerTask` for covered families' rows, add rows for
 covered families it newly lists, and keep the rows it dropped as stale.
-
-## Browser recipes
-
-Open each page with `preview_open` (`open: false`) in a tab of your own, read
-it with `preview_evaluate`, and close the tab with `t3_preview_close` before
-you move on.
-
-### AA model page
-
-`https://artificialanalysis.ai/models/<family>`: a family is AA's release
-slug, which is also its page's slug (`gemini-4-neon-high` lives at
-`/models/gemini-4-neon`).
-Never open a model's `id` instead: AA can hand a slug to another release
-(`/models/step-5` is Step 5 since 2026-11-30; Step 5 Preview moved to
-`/models/step-5-preview`) or redirect it. The page embeds full records only
-for its own release's variants and AA's default chart models, about thirty in
-all, which is why every covered family needs its own page. A model in the
-default selection gets a page of default models only, which is normal.
-Records sit in the Next.js flight payload
-(`self.__next_f`), not in the DOM:
-
-```js
-(() => {
-  const flight = self.__next_f.filter((c) => c[0] === 1).map((c) => c[1]).join("");
-  const out = [];
-  for (const m of flight.matchAll(/\{"id":"[0-9a-f-]{36}","slug":"/g)) {
-    let depth = 0, i = m.index, inStr = false;
-    for (; i < flight.length; i++) {
-      const ch = flight[i];
-      if (inStr) { if (ch === "\\") i++; else if (ch === '"') inStr = false; continue; }
-      if (ch === '"') inStr = true; else if (ch === "{") depth++; else if (ch === "}" && --depth === 0) break;
-    }
-    const r = JSON.parse(flight.slice(m.index, i + 1));
-    if (!("intelligenceIndex" in r)) continue;
-    out.push({
-      slug: r.slug, name: r.name, release: r.release?.slug,
-      effort: r.effort?.slug ?? (r.isReasoning ? null : "none"),
-      releaseDate: r.releaseDate, index: r.intelligenceIndex,
-      priceIn: r.price1mInputTokens, priceOut: r.price1mOutputTokens,
-      costPerTask: r.intelligenceIndexCostPerTask?.cost?.total ?? null,
-      tokensPerTask: r.intelligenceIndexOutputTokensPerTask?.output ?? null,
-      secondsPerTask: r.intelligenceIndexTimePerTask ?? null,
-      evals: {
-        "aa-briefcase": r.briefcaseBreakdown?.overall?.elo,
-        "automationbench-aa": r.automationBenchPartialScore,
-        "terminalbench-4-1": r.terminalBench41,
-        "frontiercode-2-0": r.frontierCode20,
-        omniscience: r.omniscience,
-        "gdp-pdf": r.gdpPdfAllPass,
-        "hle-diamond": r.hleDiamond,
-        "critpt-v2-hard": r.critptAgenticHard,
-        "terminal-bench-science": r.terminalBenchScience,
-      },
-    });
-  }
-  return out.filter((r) => r.release === "FAMILY_ID");
-})()
-```
-
-Match a record to our rows:
-
-- `release` is our `family`, and with the effort below it picks the record;
-  the record's `slug` becomes our `benchmarks.json` `id`. A record of another
-  release never fills a row, even when its slug equals the row's `id`.
-- `effort` is `effort.slug` (`low` … `max`); `none` means the model does not
-  reason. A null effort is a reasoning model with no named effort. It fills
-  the family's one reasoning row when it is the family's only reasoning
-  record and our rows have exactly one reasoning row for the family, whatever
-  that row's effort; otherwise it fills `default`. Both importers apply this
-  rule through `aa-model-pages.ts`, so hand-patch by it too.
-- AA's display name carries the effort: "GLM-5.3 (Max)",
-  "Claude Opus 5.5 (Max, Default Fallback)". The slug ends in `-<effort>`,
-  except at the family's default effort, where it is bare.
-
-Likely to move: the field names (they replaced an `intelligenceIndexEvaluations`
-array during the week of 2026-11-10), which models a page embeds, and the
-`{"id":…,"slug":…` record opening. The flight payload itself has held through
-several redesigns.
-
-### slopalytics
-
-The catalog is a literal in the site's JS bundle, not JSON. On
-`https://slopalytics.com`:
-
-```js
-(async () => {
-  const src = [...document.scripts].map((s) => s.src).find((s) => /\/assets\/index-[\w-]+\.js/.test(s));
-  const js = await (await fetch(src)).text();
-  const at = js.search(/=\{fetchedAt:/);
-  const i = js.indexOf("id:`FAMILY_ID`", at);
-  return { fetchedAt: js.slice(at, at + 60), row: js.slice(i, i + 600) };
-})()
-```
-
-Fields are JS object syntax with template-string values (`` id:`glm-5-3` ``,
-`open:!0` for true). `intelligence`, `cost`, `tokens` and `time` are the
-names `benchmarks.json` calls `score`, `costPerTaskUsd`, `tokensPerTask` and
-`secondsPerTask`. The frontier block is the first literal opening `{"<family>":{tier:`.
-slopalytics refreshes from AA itself and lags it (its `fetchedAt` read
-2026-11-10 on 2026-11-17), so where the two disagree, AA wins.
-
-### FrontierCode
-
-Navigate straight to the JSON URL and run
-`JSON.parse(document.body.innerText).data["<Cognition model name>"]`. It is
-plain JSON and the most stable of the four sources.
 
 ## Sanity checks
 
@@ -281,6 +182,8 @@ Run these before committing, patched or not:
 | `import-aa-evals`: `output speed for <slug> is not usable` | AA's index output tokens or time for that model are out of range. | Keep `aa-evals.json` as `main` has it and open an issue with the model's `intelligenceIndexOutputTokensPerTask` and `intelligenceIndexTimePerTask`. |
 | `import-aa-evals`: `AA's eval pages gave no model with all eval counts and a usable index output token total to check the weights` | All nine eval pages loaded, but no common model variant has both fresh counts for every eval and a usable index output token total. | Rerun once; if it repeats, keep `aa-evals.json` as `main` has it, list it as stale, and open an issue describing the coverage gap. |
 | `import-aa-evals`: `no fresh cost`, `no fresh tokens` | AA moved the cost or token counts off its pages again (the #83 failure). | Open an issue with the page URL; keep `aa-evals.json` as `main` has it and list it as stale. |
+| `Slopalytics' frontier now names <successor>` | The temporary mapping has served its purpose. | Open an issue to delete the predecessor entry from `FRONTIER_SUCCESSORS` and rerun the import. |
+| `Slopalytics' frontier names neither <predecessor> nor <successor>` | The slot disappeared. | Keep the shipped frontier and mark it stale. Open an issue for a maintainer to decide the successor's tier, colour and position before removing the mapping. |
 | `AA has no model for <id>` … `nothing at <family>@<effort>` | No fetched AA page has a record of that release at that effort: AA renamed the release, retired the model, or stopped embedding it. A record that only shares the `id` belongs to another release and is not used. Until 2026-11-17 uncovered models raised this too (`a-x-k2`, #83); those are now skipped and logged. | Look for it on its family page; hand-patch `benchmarks.json` and list it as stale. |
 | `AA's pages disagree on <slug or id>` | Two pages, model or eval, carry different records for one model, usually mid-deploy; or one eval page lists a record twice with different counts. | Rerun once; if it repeats, hand-patch from the family's own page (for `import-aa-evals`, keep `aa-evals.json` as `main` has it). |
 | `AA lists both <slug> and <slug> as <family>@<effort>` or `Slopalytics lists both <id> and <id> as <family>@<effort>` | Two records in the named source claim one catalog place. | Hand-patch `benchmarks.json` from the family's own AA page where unambiguous, list stale rows, and open an issue with the conflicting identifiers. |

@@ -69,6 +69,22 @@ describe("the fit param", () => {
 		});
 	});
 
+	it("keeps Persistent when loading a shared Astra task week", () => {
+		const inputs = parseFit({
+			models: ["gpt-6-3-astra"],
+			unit: "tasks",
+			amount: 10,
+			effort: "persistent",
+		});
+		expect(fitWorkload(inputs)).toMatchObject({
+			models: {
+				kind: "chosen",
+				weights: [{ family: "gpt-6-3-astra", weight: 100 }],
+			},
+			usage: { unit: "tasks", tasksPerWeek: 10, effort: "persistent" },
+		});
+	});
+
 	it("reads effort none as reasoning off, and still drops an unknown effort", () => {
 		expect(parseFit({ unit: "tasks", effort: "none" }).effort).toBe("none");
 		expect(parseFit({ unit: "tasks", effort: "minimal" }).effort).toBe("high");

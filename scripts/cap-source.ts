@@ -14,6 +14,7 @@ import {
 } from "./credit-plans.ts";
 import { type GoPricing, type GoTier, goPlan } from "./go-plans.ts";
 import type { ListRates } from "./list-price.ts";
+import { PlanDataError } from "./plan-data-error.ts";
 import { multipleCap, type ReportedMultiple } from "./reported-multiples.ts";
 import { type KnownTier, scaledCap } from "./tier-ladder.ts";
 import {
@@ -70,20 +71,19 @@ export type CappedPlan = {
 	families: readonly string[];
 };
 
-/** A cap source's figures, and the page the plan's research row must list
- * for them, when the source has one to check. */
+/** Cap figures and the sources the research row must list. */
 export type ResolvedCap = {
 	reportedCap: ReportedCap | null;
 	publishedAllowance: PublishedAllowance | null;
 	promotionByFamily: Record<string, Promotion>;
-	cites: { url: string; figure: string } | null;
+	cites: readonly { url: string; figure: string }[];
 };
 
 const NO_CAP: ResolvedCap = {
 	reportedCap: null,
 	publishedAllowance: null,
 	promotionByFamily: {},
-	cites: null,
+	cites: [],
 };
 
 const reported = (reportedCap: ReportedCap): ResolvedCap => ({
@@ -103,14 +103,28 @@ export const resolveCap = Effect.fnUntraced(function* (
 			return yield* creditCap(source.credit, plan, listRates);
 		case "go":
 			return yield* goCap(source.pricing, source.tier, plan, listRates);
-		case "multiple":
-			return reported(
-				multipleCap(source.reported, plan.monthlyPriceUsd, families),
-			);
+		case "multiple": {
+			for (const family of Object.keys(source.reported.boostByFamily ?? {}))
+				if (!families.includes(family))
+					return yield* new PlanDataError({
+						message: `${plan.label} has a boost for ${family} but does not serve it.`,
+					});
+			const cap = multipleCap(source.reported, plan.monthlyPriceUsd, families);
+			return {
+				...reported(cap),
+				cites: [
+					{ url: cap.url, figure: "reported multiple" },
+					...Object.entries(cap.boostByFamily ?? {}).map(([family, boost]) => ({
+						url: boost.url,
+						figure: `${family} boost`,
+					})),
+				],
+			};
+		}
 		case "weekly-credits":
 			return {
 				...reported(yield* weeklyCreditCap(source.plan, families, listRates)),
-				cites: { url: source.plan.url, figure: "weekly credits" },
+				cites: [{ url: source.plan.url, figure: "weekly credits" }],
 			};
 		case "ladder":
 			return reported(
@@ -139,7 +153,7 @@ const creditCap = Effect.fnUntraced(function* (
 			listRates,
 		),
 		promotionByFamily: creditPromotions(plan, families),
-		cites: { url: plan.url, figure: "credit" },
+		cites: [{ url: plan.url, figure: "credit" }],
 	} satisfies ResolvedCap;
 });
 

@@ -138,7 +138,7 @@ describe("an OpenCode Go tier", () => {
 });
 
 describe("a reported multiple of the price", () => {
-	const someone = { by: "Someone", url: "https://example.com/report" };
+	const someone = { by: "Someone", url: SOURCE };
 
 	it("caps every model at the multiple of the price, over a month's weeks", () => {
 		const entry = planEntry(reportedMultiple({ ...someone, multiple: 13 }), {
@@ -152,6 +152,54 @@ describe("a reported multiple of the price", () => {
 		expect(cap?.basis).toBe(
 			"Someone: 13x the price, $260 a month of API-priced inference",
 		);
+	});
+
+	const boost = {
+		factor: 3,
+		url: "https://example.com/boost",
+		note: "alpha gets 3x",
+	};
+	const boosted = planEntry(
+		reportedMultiple({
+			...someone,
+			multiple: 13,
+			boostByFamily: { alpha: boost },
+		}),
+		{ families: ["alpha", "beta"] },
+	);
+	const citation = { url: boost.url, accessed: TODAY };
+
+	it("scales only the boosted family and keeps its source separate", () => {
+		const row = researchRow({ sources: [...researchRow().sources, citation] });
+		const cap = build(row, boosted).reportedCap;
+		const weekly = cap?.weeklyCapApiUsdByFamily ?? {};
+		expect(weekly[alpha]).toBeCloseTo((3 * 260) / WEEKS_PER_MONTH);
+		expect(weekly["beta" as FamilyId]).toBeCloseTo(260 / WEEKS_PER_MONTH);
+		expect(cap).toMatchObject({
+			url: SOURCE,
+			basis: "Someone: 13x the price, $260 a month of API-priced inference",
+			boostByFamily: { alpha: boost },
+		});
+	});
+
+	it("requires the research row to cite both the multiple and the boost", () => {
+		expect(() => build(researchRow(), boosted)).toThrow(
+			/boost.*example.com\/boost/,
+		);
+		expect(() => build(researchRow({ sources: [citation] }), boosted)).toThrow(
+			/multiple.*example.com\/plan/,
+		);
+	});
+
+	it("rejects a boost for a family the plan does not serve", () => {
+		const entry = planEntry(
+			reportedMultiple({
+				...someone,
+				multiple: 13,
+				boostByFamily: { beta: boost },
+			}),
+		);
+		expect(() => build(researchRow(), entry)).toThrow(/Plan.*boost.*beta/);
 	});
 
 	it("caps a deal-priced plan at its list price's multiple", () => {

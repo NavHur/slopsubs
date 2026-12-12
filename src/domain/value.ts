@@ -154,7 +154,12 @@ function wholeWeeklyAllowance(
 				: {
 						apiUsd: weekly,
 						basis: "estimated",
-						source: capacity.report.basis,
+						source: [
+							capacity.report.basis,
+							capacity.report.boostByFamily?.[family]?.note,
+						]
+							.filter(Boolean)
+							.join(". "),
 						by: capacity.report.by,
 					};
 		}

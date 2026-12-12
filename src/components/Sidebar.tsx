@@ -69,6 +69,31 @@ function multipleText(value: PlanValue): string {
 	return `${formatMultiple(low).replace("×", "")}–${formatMultiple(high)}`;
 }
 
+function SourceLink({
+	href,
+	title,
+	className = "",
+	children,
+}: {
+	href: string;
+	title: string;
+	className?: string;
+	children: React.ReactNode;
+}) {
+	return (
+		<a
+			href={href}
+			target="_blank"
+			rel="noreferrer"
+			onClick={(event) => event.stopPropagation()}
+			className={`whitespace-nowrap underline decoration-dotted underline-offset-2 hover:text-fg ${className}`.trimEnd()}
+			title={title}
+		>
+			{children}
+		</a>
+	);
+}
+
 function PlanMultiple({ value }: { value: ValuedPlan }) {
 	const { capacity } = value;
 	const text = multipleText(value);
@@ -86,17 +111,23 @@ function PlanMultiple({ value }: { value: ValuedPlan }) {
 		capacity.kind === "published"
 			? [capacity.allowance, undefined]
 			: [capacity.report, capacity.report.by];
+	const boosts =
+		capacity.kind === "reported" ? capacity.report.boostByFamily : undefined;
 	return (
-		<a
-			href={source.url}
-			target="_blank"
-			rel="noreferrer"
-			onClick={(event) => event.stopPropagation()}
-			className="whitespace-nowrap tabular-nums text-[12px] text-muted underline decoration-dotted underline-offset-2 hover:text-fg"
-			title={`${source.basis}. ${unsampledNote(by)}`}
-		>
-			{text}
-		</a>
+		<span className="flex flex-col items-end text-[12px] text-muted">
+			<SourceLink
+				href={source.url}
+				title={`${source.basis}. ${unsampledNote(by)}`}
+				className="tabular-nums"
+			>
+				{text}
+			</SourceLink>
+			{Object.entries(boosts ?? {}).map(([family, boost]) => (
+				<SourceLink key={family} href={boost.url} title={boost.note}>
+					{familyName(family as FamilyId)} {boost.factor}×
+				</SourceLink>
+			))}
+		</span>
 	);
 }
 

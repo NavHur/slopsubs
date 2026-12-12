@@ -1,14 +1,12 @@
-// Plans whose cap someone reported as a multiple of the price: each dollar of
-// the plan buys that many API-priced dollars a month, on every model it serves.
+// A reported multiple sets the base allowance before family boosts.
 
-import type { ReportedCap } from "../src/domain/model.ts";
+import type { FamilyBoost, ReportedCap } from "../src/domain/model.ts";
 
 /** Kept apart from src/domain/value.ts's copy, which node cannot load from a
  * script: value.ts imports its siblings without file extensions. */
 const WEEKS_PER_MONTH = 52 / 12;
 
-/** Who reported a plan's multiple: the API-priced dollars a month each dollar
- * of its price (or of `listPriceUsd`) buys, on every model the plan serves. */
+/** The source and base monthly API dollars per dollar of plan or list price. */
 export type ReportedMultiple = {
 	by: string;
 	url: string;
@@ -16,6 +14,18 @@ export type ReportedMultiple = {
 	/** The list price the multiple is of, for a plan sold below it: the same
 	 * plan at a deal price has the same usage, not a multiple of its own. */
 	listPriceUsd?: number;
+	/** Families whose cap the vendor scales from the plan's multiple. */
+	boostByFamily?: Readonly<Record<string, FamilyBoost>>;
+};
+
+// Plus and Pro get about 3x as much use on 6.3 Astra as 6.2 at Standard speed
+// (help.openai.com/en/articles/20001275, read 2026-12-12).
+const ASTRA_6_3_BOOST: Record<string, FamilyBoost> = {
+	"gpt-6-3-astra": {
+		factor: 3,
+		url: "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex",
+		note: "OpenAI gives GPT-6.3 Astra about 3x the usage of GPT-6.2 Astra at Standard speed for an undisclosed time that may end without notice",
+	},
 };
 
 // Theo (t3.gg), "OpenAI is getting desperate", 2026-11-02, 5:08: "on the $500
@@ -32,8 +42,12 @@ const MYPRIORS = { by: "mypriors", url: "https://mypriors.com/builder" };
  * 200 and 500 give 10x, 20x and 50x Plus's usage, so a Pro dollar buys twice
  * what a Plus dollar does.
  */
-export const CODEX_PRO: ReportedMultiple = { ...THEO, multiple: 21 };
-export const CODEX_PLUS: ReportedMultiple = { ...THEO, multiple: 21 / 2 };
+export const CODEX_PRO: ReportedMultiple = {
+	...THEO,
+	multiple: 21,
+	boostByFamily: ASTRA_6_3_BOOST,
+};
+export const CODEX_PLUS: ReportedMultiple = { ...CODEX_PRO, multiple: 21 / 2 };
 
 const GOOGLE_PRO_LIST_PRICE_USD = 19.99;
 export const GOOGLE_PRO: ReportedMultiple = { ...MYPRIORS, multiple: 23 };
@@ -49,8 +63,7 @@ export const GOOGLE_ULTRA_20X: ReportedMultiple = {
 	multiple: 49,
 };
 
-/** The plan's weekly cap from a reported multiple of its price (or of its
- * `listPriceUsd`), the same on each model. */
+/** Apply each family's optional boost to the base weekly cap. */
 export function multipleCap(
 	reported: ReportedMultiple,
 	monthlyPriceUsd: number,
@@ -59,12 +72,18 @@ export function multipleCap(
 	const pricedAtUsd = reported.listPriceUsd ?? monthlyPriceUsd;
 	const monthlyApiUsd = pricedAtUsd * reported.multiple;
 	const weekly = monthlyApiUsd / WEEKS_PER_MONTH;
+	const boosts = reported.boostByFamily ?? {};
+
 	return {
 		weeklyCapApiUsdByFamily: Object.fromEntries(
-			families.map((family) => [family, weekly]),
+			families.map((family) => [
+				family,
+				weekly * (boosts[family]?.factor ?? 1),
+			]),
 		),
 		by: reported.by,
 		url: reported.url,
+		...(reported.boostByFamily && { boostByFamily: reported.boostByFamily }),
 		basis: `${reported.by}: ${reported.multiple}x the ${pricedOn(reported)}, $${Math.round(monthlyApiUsd).toLocaleString("en-US")} a month of API-priced inference`,
 	};
 }

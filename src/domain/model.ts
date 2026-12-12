@@ -118,11 +118,23 @@ export const ChartData = Schema.Struct({
 });
 export type ChartData = typeof ChartData.Type;
 
+const FamilyBoost = Schema.Struct({
+	factor: Schema.Finite.check(Schema.isGreaterThan(1)),
+	url: UrlString,
+	note: Schema.String,
+});
+export type FamilyBoost = typeof FamilyBoost.Type;
+
 /**
  * A weekly cap estimated without usage samples: published by someone else, or
  * read off our own gauge by hand. Used until samples measure it.
  */
 const ReportedCap = Schema.Struct({
+	boostByFamily: Schema.optionalKey(
+		Schema.Record(Schema.String, Schema.Unknown)
+			.check(Schema.isPropertyNames(FamilyId))
+			.pipe(Schema.decodeTo(Schema.Record(FamilyId, FamilyBoost))),
+	),
 	/**
 	 * API-equivalent spend on each model that fills the weekly cap once. Models
 	 * differ: a model that fills the gauge faster gets fewer API dollars.

@@ -63,7 +63,8 @@ export const buildPlan = Effect.fnUntraced(function* (
 		{ label, monthlyPriceUsd: row.monthlyPriceUsd, families: entry.families },
 		listRates,
 	);
-	if (cap.cites) yield* requireCited(row, cap.cites.url, cap.cites.figure);
+	for (const { url, figure } of cap.cites)
+		yield* requireCited(row, url, figure);
 	yield* checkPromotions(row.planId, cap.promotionByFamily, today);
 	return planRow(row, entry, label, cap);
 });
