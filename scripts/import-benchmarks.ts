@@ -15,6 +15,38 @@ import { COVERED_FAMILIES } from "./plan-families.ts";
 const SITE = "https://slopalytics.com";
 const OUTPUT = new URL("../src/data/benchmarks.json", import.meta.url);
 
+/**
+ * Frontier families slopalytics still names by a predecessor, keyed by that
+ * predecessor. The successor takes its tier, colour and place in the order.
+ * ceiling: a stopgap until slopalytics' frontier names the successor; the
+ * import then fails here, and the entry should be deleted.
+ */
+const FRONTIER_SUCCESSORS: Record<string, string> = {
+	"gpt-6-2-astra": "gpt-6-3-astra",
+};
+
+class FrontierMovedOn extends Data.TaggedError("FrontierMovedOn")<{
+	predecessor: string;
+}> {
+	override get message() {
+		return `Slopalytics' frontier has moved past ${this.predecessor}; delete FRONTIER_SUCCESSORS["${this.predecessor}"].`;
+	}
+}
+
+function withSuccessors<T>(frontier: Readonly<Record<string, T>>) {
+	return Effect.gen(function* () {
+		for (const [predecessor, successor] of Object.entries(FRONTIER_SUCCESSORS))
+			if (!(predecessor in frontier) || successor in frontier)
+				return yield* new FrontierMovedOn({ predecessor });
+		return Object.fromEntries(
+			Object.entries(frontier).map(([family, entry]) => [
+				FRONTIER_SUCCESSORS[family] ?? family,
+				entry,
+			]),
+		);
+	});
+}
+
 class MissingIndexBundle extends Data.TaggedError("MissingIndexBundle")<{}> {
 	override get message() {
 		return `No index bundle referenced from ${SITE}`;
@@ -66,7 +98,7 @@ const main = Effect.gen(function* () {
 		fetchedAt: new Date(yield* Clock.currentTimeMillis).toISOString(),
 		source:
 			"Artificial Analysis website (scores, prices, releases, cost, tokens and time per task); Slopalytics (catalog, and figures AA's site lacks)",
-		frontier: merged.frontier,
+		frontier: yield* withSuccessors(merged.frontier),
 		models: merged.models,
 	};
 	// Validate, but write `output`: the schema omits released, variant and open.

@@ -1,8 +1,8 @@
 {
-  "fetchedAt": "2026-12-12T20:01:38.666Z",
+  "fetchedAt": "2026-12-12T20:05:15.322Z",
   "source": "Artificial Analysis website (scores, prices, releases, cost, tokens and time per task); Slopalytics (catalog, and figures AA's site lacks)",
   "frontier": {
-    "gpt-6-2-astra": {
+    "gpt-6-3-astra": {
       "tier": "Large",
       "color": "light-dark(#303840, #f1f3f5)"
     },
