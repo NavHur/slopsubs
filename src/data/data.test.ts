@@ -76,4 +76,22 @@ describe("dataset validation", () => {
 			/length of at least 1/,
 		);
 	});
+
+	it("rejects a boost keyed by a blank family instead of dropping it", () => {
+		const plan = {
+			...plansJson[0],
+			reportedCap: {
+				weeklyCapApiUsdByFamily: { valid: 30 },
+				boostByFamily: {
+					"": { factor: 3, url: "https://example.com/", note: "test" },
+				},
+				by: "test",
+				url: "https://example.com/",
+				basis: "test",
+			},
+		};
+		expect(() => Schema.decodeUnknownSync(Plans)([plan])).toThrow(
+			/length of at least 1/,
+		);
+	});
 });

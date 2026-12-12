@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 import { frontier, plans, samples } from "#/data";
-import { REASONING_LEVELS } from "#/domain/enums";
+import { REASONING_LEVELS, type ReasoningLevel } from "#/domain/enums";
 import type { Effort, FamilyId } from "#/domain/model";
 import type { Workload } from "#/domain/recommend";
 import { type PlanValue, planValue } from "#/domain/value";
@@ -74,7 +74,7 @@ export type FitInputs = {
 	weights: Record<string, number>;
 	unit: FitUnit;
 	amount: number;
-	effort: (typeof REASONING_LEVELS)[number];
+	effort: ReasoningLevel;
 	budget: number | null;
 };
 

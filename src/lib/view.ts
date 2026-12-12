@@ -4,13 +4,14 @@ import { frontier, plans } from "#/data";
 import {
 	BENCHMARK_IDS,
 	REASONING_LEVELS,
+	type ReasoningLevel,
 	SUPERSEDED_AA_EVAL,
 } from "#/domain/enums";
 import type { FamilyId, Frontier, PlanId } from "#/domain/model";
 import { FitSearch } from "./fit";
 import { knownItems, optionalValid, withFallback } from "./search-schema";
 
-export type ReasoningLevel = (typeof REASONING_LEVELS)[number];
+export type { ReasoningLevel };
 
 /** The page's sections, top to bottom. */
 export const CHART_SECTIONS = [

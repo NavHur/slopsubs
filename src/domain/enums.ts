@@ -14,9 +14,14 @@ export const EFFORTS = [
 	"persistent",
 ] as const;
 
+/**
+ * Efforts a visitor can filter or cost a week at. "default" always shows and
+ * "minimal" has no benchmark rows.
+ */
 export const REASONING_LEVELS = EFFORTS.filter(
 	(effort) => effort !== "minimal" && effort !== "default",
 );
+export type ReasoningLevel = (typeof REASONING_LEVELS)[number];
 
 /** The Intelligence Index evals the chart plots from the AA website. */
 export const AA_EVAL_IDS = [

@@ -76,9 +76,9 @@ describe("PlanList", () => {
 			/href="https:\/\/www.youtube.com[^>]+title="Theo: 10.5x[^>]+>/,
 		);
 		expect(html).toMatch(
-			/href="https:\/\/help.openai.com[^>]+title="OpenAI gives GPT-6.3 Astra[^>]+>3× boost/,
+			/href="https:\/\/help.openai.com[^>]+title="OpenAI gives GPT-6.3 Astra[^>]+>GPT-6.3 Astra 3×/,
 		);
-		expect(html).not.toMatch(/<a[^>]+aria-label=[^>]+>3× boost/);
+		expect(html).not.toMatch(/<a[^>]+aria-label=[^>]+>GPT-6.3 Astra 3×/);
 	});
 
 	it("says the API row follows the plans' models", () => {

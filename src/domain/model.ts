@@ -130,7 +130,11 @@ export type FamilyBoost = typeof FamilyBoost.Type;
  * read off our own gauge by hand. Used until samples measure it.
  */
 const ReportedCap = Schema.Struct({
-	boostByFamily: Schema.optionalKey(Schema.Record(Schema.String, FamilyBoost)),
+	boostByFamily: Schema.optionalKey(
+		Schema.Record(Schema.String, Schema.Unknown)
+			.check(Schema.isPropertyNames(FamilyId))
+			.pipe(Schema.decodeTo(Schema.Record(FamilyId, FamilyBoost))),
+	),
 	/**
 	 * API-equivalent spend on each model that fills the weekly cap once. Models
 	 * differ: a model that fills the gauge faster gets fewer API dollars.
