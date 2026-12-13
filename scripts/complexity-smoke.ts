@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { Effect, Schema } from "effect";
 import { type Browser, type Locator, type Page } from "playwright-core";
+import plans from "../src/data/plans.json" with { type: "json" };
 import { commandOptions } from "./effects/arguments.ts";
 import {
 	browserOperation,
@@ -266,6 +267,43 @@ const overflow = Effect.fnUntraced(function* (page: Page) {
 	);
 });
 
+const crowdedLegend = Effect.fnUntraced(function* (page: Page, origin: string) {
+	const url = new URL(origin);
+	url.searchParams.set("labels", "true");
+	url.searchParams.set("plans", JSON.stringify(plans.map((plan) => plan.id)));
+	const families = new Set(plans.flatMap((plan) => plan.families));
+	url.searchParams.set("families", JSON.stringify([...families]));
+	url.searchParams.set("hideReasoning", "[]");
+	yield* browserOperation("Load crowded chart", () =>
+		page.goto(url.href, { waitUntil: "networkidle" }),
+	);
+	const last = page.locator("#cost-vs-score [data-model-legend] button").last();
+	yield* browserOperation("Scroll to final model", () =>
+		last.scrollIntoViewIfNeeded(),
+	);
+	const clear = yield* browserRead(
+		Schema.Boolean,
+		"Check legend clearance",
+		() =>
+			last.evaluate((button) => {
+				const next = document.querySelector("#tradeoffs");
+				return (
+					next !== null &&
+					button.getBoundingClientRect().bottom <=
+						next.getBoundingClientRect().top
+				);
+			}),
+	);
+	yield* checkTrue(clear, "Tradeoffs overlaps the last legend row");
+	const pressed = () =>
+		browserRead(Schema.String, "Read legend pin", () =>
+			last.getAttribute("aria-pressed"),
+		);
+	yield* checkEqual(yield* pressed(), "false");
+	yield* browserOperation("Pin final model", () => last.click());
+	yield* checkEqual(yield* pressed(), "true");
+});
+
 const viewport = Effect.fnUntraced(function* (
 	browser: Browser,
 	size: { width: number; height: number },
@@ -313,6 +351,7 @@ const viewport = Effect.fnUntraced(function* (
 	yield* points(page);
 	yield* overflow(page);
 	yield* navigation(page);
+	if (width === VIEWPORTS.desktop.width) yield* crowdedLegend(page, origin);
 	yield* checkDeepEqual(errors, []);
 
 	console.log(

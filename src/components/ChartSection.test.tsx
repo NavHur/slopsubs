@@ -196,14 +196,6 @@ describe("the cost-vs-score section", () => {
 		hideReasoning: [],
 	};
 
-	it("reserves desktop space for a crowded legend even with Labels on", () => {
-		const { root } = mount(SECTIONS[0], crowded);
-		expect(root.querySelector("[data-model-legend] button")).toBeTruthy();
-		expect(
-			root.classList.contains("lg:has-[[data-model-legend]]:shrink-0"),
-		).toBe(true);
-	});
-
 	it("includes the full crowded legend in the PNG height", () => {
 		mount(SECTIONS[0], crowded);
 		fireEvent.click(downloadButton());
