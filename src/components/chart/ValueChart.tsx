@@ -5,7 +5,6 @@ import { linePoints, type ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { paretoFrontier, spreadLabels } from "#/lib/chart";
 import { familyColor } from "#/lib/families";
-import type { ChartPlot } from "#/lib/pagePlot";
 import {
 	groupByModel,
 	type ModelGroup,
@@ -93,15 +92,14 @@ function endLabels(
 }
 
 export function ValueChart({
-	plot,
+	series,
 	scale,
 	showPareto,
 	showLabels,
 	benchmark,
 }: {
-	/** The lines to draw, styled as the page draws them, or why there are
-	 * none; see pagePlot. */
-	plot: ChartPlot<Series>;
+	/** The lines to draw, styled as the page draws them. */
+	series: NonEmptyReadonlyArray<Series>;
 	scale: AxisScale;
 	showPareto: boolean;
 	showLabels: boolean;
@@ -111,31 +109,21 @@ export function ValueChart({
 	const { ref, element, size } = useChartRef();
 	const layout = chartLayout(size, { labels: showLabels });
 
-	const empty = plot.kind === "empty";
 	return (
 		<div
 			ref={ref}
-			className={
-				empty
-					? "grid place-items-center text-sm text-muted lg:min-h-0 lg:flex-1"
-					: "relative lg:min-h-0 lg:flex-1"
-			}
-			style={empty ? { height: layout.height } : undefined}
-			data-chart-width={empty ? undefined : size.width}
+			className="relative lg:min-h-0 lg:flex-1"
+			data-chart-width={size.width}
 		>
-			{empty ? (
-				plot.reason
-			) : (
-				<ValuePlot
-					series={plot.drawn}
-					element={element}
-					width={size.width}
-					layout={layout}
-					scale={scale}
-					showPareto={showPareto}
-					benchmark={benchmark}
-				/>
-			)}
+			<ValuePlot
+				series={series}
+				element={element}
+				width={size.width}
+				layout={layout}
+				scale={scale}
+				showPareto={showPareto}
+				benchmark={benchmark}
+			/>
 		</div>
 	);
 }

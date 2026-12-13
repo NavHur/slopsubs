@@ -43,7 +43,7 @@ function markupOf(
 		<TradeoffSection
 			plot={charts.tradeoffs}
 			pricings={[...pricings.values()]}
-			view={BENCHMARK_VIEWS[benchmark]}
+			benchmark={BENCHMARK_VIEWS[benchmark]}
 		/>,
 	);
 }

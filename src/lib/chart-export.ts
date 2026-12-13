@@ -17,8 +17,11 @@ export function exportOperation<A>(
 	});
 }
 
+/** What a chart's PNG holds: the chart, its key, its title and its file name. */
+export type ChartPng = Parameters<typeof downloadChartPng>[0];
+
 /** Load the rasterizer only when the visitor asks for a PNG. */
-export function exportChartPng(input: Parameters<typeof downloadChartPng>[0]) {
+export function exportChartPng(input: ChartPng) {
 	return exportOperation(
 		"Cannot load chart exporter",
 		() => import("./exportPng"),

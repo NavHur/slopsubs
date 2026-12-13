@@ -39,7 +39,7 @@ export type ChartPlot<Item> =
 	| { kind: "empty"; reason: string };
 
 /** What each plotted chart draws one of. */
-type DrawnItem = {
+export type DrawnItem = {
 	"cost-vs-score": Series;
 	/** A line cut to its timed points. */
 	tradeoffs: Series<TimedPoint>;

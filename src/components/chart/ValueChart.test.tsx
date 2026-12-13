@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { scaleLinear } from "d3-scale";
+import type { NonEmptyReadonlyArray } from "effect/Array";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { leaderboards } from "#/data";
 import type { ValueLine, ValuePoint } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
-import type { ChartPlot } from "#/lib/pagePlot";
 import { buildSeries, type Series } from "#/lib/series";
 import { useChartFocus } from "./chartFocus";
 import { SeriesLine } from "./ChartParts";
@@ -56,20 +56,19 @@ function seriesThrough(points: readonly ValuePoint[]) {
 	return buildSeries(lines);
 }
 
-const EMPTY_REASON = "Nothing to plot. Pick a model, or measure a plan.";
-
-/** The chart's plot of `points`, or EMPTY_REASON when there are none. */
-function plotThrough(points: readonly ValuePoint[]): ChartPlot<Series> {
+/** The chart's series through `points`, which must hold one. */
+function drawnThrough(
+	points: readonly ValuePoint[],
+): NonEmptyReadonlyArray<Series> {
 	const [first, ...rest] = seriesThrough(points);
-	return first
-		? { kind: "draws", drawn: [first, ...rest] }
-		: { kind: "empty", reason: EMPTY_REASON };
+	if (!first) throw new Error("a chart draws at least one series");
+	return [first, ...rest];
 }
 
 function chart(points: ValuePoint[], labels = true, pareto = false) {
 	return renderToStaticMarkup(
 		<ValueChart
-			plot={plotThrough(points)}
+			series={drawnThrough(points)}
 			scale="log"
 			showPareto={pareto}
 			showLabels={labels}
@@ -155,11 +154,6 @@ function tagOpacities(html: string, points: readonly ValuePoint[]) {
 }
 
 describe("ValueChart", () => {
-	it("shows why it is empty without plotting axes", () => {
-		const html = chart([]);
-		expect(html).toContain(EMPTY_REASON);
-		expect(html).not.toContain("<svg");
-	});
 	it.each([390, 960])("names the model and benchmark at width %s", (width) => {
 		size.width = width;
 		const html = chart([point]);
@@ -213,7 +207,7 @@ describe("ValueChart", () => {
 function mountChart(points: ValuePoint[]) {
 	const chartOf = (shown: ValuePoint[]) => (
 		<ValueChart
-			plot={plotThrough(shown)}
+			series={drawnThrough(shown)}
 			scale="log"
 			showPareto={false}
 			showLabels
@@ -223,7 +217,6 @@ function mountChart(points: ValuePoint[]) {
 	const view = render(chartOf(points));
 	return {
 		html: () => view.container.innerHTML,
-		root: () => view.container.firstElementChild,
 		replot: (shown: ValuePoint[]) => view.rerender(chartOf(shown)),
 	};
 }
@@ -275,31 +268,6 @@ describe("ValueChart, singling out", () => {
 		chart.replot([point, other]);
 		chart.replot(points);
 		expect(tagOpacities(chart.html(), points)).toEqual([1, 1, 1]);
-	});
-
-	it("clears focus while empty and restores interactive points on replot", () => {
-		size.width = 960;
-		const chart = mountChart(points);
-		const root = chart.root();
-		fireEvent.click(tag(third));
-		expect(tag(third).getAttribute("aria-pressed")).toBe("true");
-		fireEvent.click(pointButton(point));
-		expect(screen.getByRole("button", { name: "Close details" })).toBeTruthy();
-
-		chart.replot([]);
-		expect(screen.getByText(EMPTY_REASON)).toBeTruthy();
-		expect(screen.queryAllByRole("button")).toEqual([]);
-		expect(chart.root()).toBe(root);
-		expect(root?.hasAttribute("data-chart-width")).toBe(false);
-
-		chart.replot(points);
-		expect(chart.root()).toBe(root);
-		expect(screen.queryByText(EMPTY_REASON)).toBeNull();
-		expect(tag(third).getAttribute("aria-pressed")).toBe("false");
-		expect(pointOpacities(chart.html(), points)).toEqual([1, 1, 1]);
-		expect(screen.queryByRole("button", { name: "Close details" })).toBeNull();
-		fireEvent.click(pointButton(other));
-		expect(screen.getByRole("button", { name: "Close details" })).toBeTruthy();
 	});
 });
 

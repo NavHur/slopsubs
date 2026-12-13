@@ -1,0 +1,212 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import * as Effect from "effect/Effect";
+import type { ReactElement } from "react";
+import {
+	afterEach,
+	describe,
+	expect,
+	expectTypeOf,
+	it,
+	vi,
+} from "vite-plus/test";
+import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
+import { exportChartPng } from "#/lib/chart-export";
+import { familyName } from "#/lib/families";
+import {
+	type ChartPlot,
+	type PagePlot,
+	type PlottedChart,
+	pagePlot,
+} from "#/lib/pagePlot";
+import { type ChartView, parseViewSearch, type ViewSearch } from "#/lib/view";
+import type { ChartSection } from "./ChartSection";
+import { RankedSection } from "./RankedSection";
+import { TasksSection } from "./TasksSection";
+import { TradeoffSection } from "./TradeoffSection";
+import { ValueSection } from "./ValueSection";
+
+vi.mock("#/lib/chart-export", async (importOriginal) => ({
+	...(await importOriginal<typeof import("#/lib/chart-export")>()),
+	exportChartPng: vi.fn(() => Effect.void),
+}));
+
+afterEach(() => {
+	cleanup();
+	vi.clearAllMocks();
+});
+
+const { tabLabel } = BENCHMARK_VIEWS.intelligence;
+const ignoreChange = () => {};
+
+function first<T>(plot: ChartPlot<T>) {
+	if (plot.kind !== "draws") throw new Error(plot.reason);
+	return plot.drawn[0];
+}
+
+it("rejects a tasks plot for the ranked section", () => {
+	type RankedProps = Parameters<typeof ChartSection<"ranked-cost">>[0];
+	expectTypeOf<PagePlot["charts"]["tasks-per-week"]>().not.toExtend<
+		RankedProps["plot"]
+	>();
+});
+
+/** Each chart's section as the page renders it, and the PNG it exports on
+ * the default page, which plots the intelligence benchmark. */
+const SECTIONS: {
+	chart: PlottedChart;
+	label: (plot: PagePlot) => string;
+	section: (plot: PagePlot, view: ChartView) => ReactElement;
+	/** A link on which the chart draws nothing. */
+	emptyOn: Partial<ViewSearch>;
+	title: string;
+	fileName: string;
+}[] = [
+	{
+		chart: "cost-vs-score",
+		label: ({ charts }) => familyName(first(charts["cost-vs-score"]).modelId),
+		section: ({ charts, pricings }, view) => (
+			<ValueSection
+				plot={charts["cost-vs-score"]}
+				pricings={[...pricings.values()]}
+				view={view}
+				onViewChange={ignoreChange}
+			/>
+		),
+		emptyOn: { plans: [] },
+		title: BENCHMARK_VIEWS.intelligence.chartTitle,
+		fileName: "slopsubs-effective-cost-intelligence.png",
+	},
+	{
+		chart: "tradeoffs",
+		label: ({ charts }) => familyName(first(charts.tradeoffs).modelId),
+		section: ({ charts, pricings }, view) => (
+			<TradeoffSection
+				plot={charts.tradeoffs}
+				pricings={[...pricings.values()]}
+				benchmark={BENCHMARK_VIEWS[view.benchmark]}
+			/>
+		),
+		emptyOn: { benchmark: "frontiercode" },
+		title: `Cost, time and ${tabLabel} score`,
+		fileName: "slopsubs-tradeoffs-intelligence.png",
+	},
+	{
+		chart: "tasks-per-week",
+		label: ({ charts }) => first(charts["tasks-per-week"]).plan.label,
+		section: ({ charts }, view) => (
+			<TasksSection
+				plot={charts["tasks-per-week"]}
+				benchmark={BENCHMARK_VIEWS[view.benchmark]}
+			/>
+		),
+		emptyOn: { plans: [] },
+		title: `${tabLabel} tasks per week on each plan`,
+		fileName: "slopsubs-tasks-per-week-intelligence.png",
+	},
+	{
+		chart: "ranked-cost",
+		label: ({ charts }) => familyName(first(charts["ranked-cost"]).family),
+		section: ({ charts }, view) => (
+			<RankedSection
+				plot={charts["ranked-cost"]}
+				view={view}
+				onViewChange={ignoreChange}
+			/>
+		),
+		emptyOn: { plans: [] },
+		title: `Effective cost per ${tabLabel} task, cheapest first`,
+		fileName: "slopsubs-ranked-cost-intelligence.png",
+	},
+];
+
+/** The section for a link's search, mounted, and its page plot. */
+function mount(
+	{ section }: (typeof SECTIONS)[number],
+	search: Partial<ViewSearch>,
+) {
+	const view = parseViewSearch(search);
+	const plot = pagePlot(view);
+	const { container } = render(section(plot, view));
+	const root = container.querySelector("section");
+	if (!root) throw new Error("no section rendered");
+	return { plot, root };
+}
+
+const downloadButton = () =>
+	screen.getByRole<HTMLButtonElement>("button", { name: "Download PNG" });
+
+/** A drawn chart marks its root with its laid-out width, for the PNG. */
+const drawnChart = (root: Element) => root.querySelector("[data-chart-width]");
+
+describe.each(SECTIONS)("the $chart section", (entry) => {
+	it("says why its chart is empty, draws nothing and turns its export off", () => {
+		const { plot, root } = mount(entry, entry.emptyOn);
+		const chart = plot.charts[entry.chart];
+		if (chart.kind !== "empty") throw new Error(`${entry.chart} draws`);
+		expect(root.textContent).toContain(chart.reason);
+		expect(drawnChart(root)).toBeNull();
+		expect(downloadButton().disabled).toBe(true);
+	});
+
+	it("draws what its entry holds and exports it under its title and file name", () => {
+		const { plot, root } = mount(entry, {});
+		const label = entry.label(plot);
+		expect(drawnChart(root)?.textContent).toContain(label);
+		fireEvent.click(downloadButton());
+		expect(exportChartPng).toHaveBeenCalledOnce();
+		const [[png]] = vi.mocked(exportChartPng).mock.calls;
+		const image = render(<>{png.chart}</>);
+		expect(drawnChart(image.container)?.textContent).toContain(label);
+		expect(exportChartPng).toHaveBeenCalledWith(
+			expect.objectContaining({
+				title: entry.title,
+				fileName: entry.fileName,
+			}),
+		);
+	});
+});
+
+describe("the cost-vs-score section", () => {
+	it("labels models in the PNG when labels are hidden on the page", () => {
+		const [value] = SECTIONS;
+		const { plot, root } = mount(value, { labels: false });
+		const label = value.label(plot);
+		expect(drawnChart(root)?.textContent).not.toContain(label);
+		fireEvent.click(downloadButton());
+		const [[png]] = vi.mocked(exportChartPng).mock.calls;
+		const image = render(<>{png.chart}</>);
+		expect(drawnChart(image.container)?.textContent).toContain(label);
+	});
+
+	it("forgets pinned models and point details once its chart empties and draws again", () => {
+		const [value] = SECTIONS;
+		const sectionOn = (search: Partial<ViewSearch>) => {
+			const view = parseViewSearch(search);
+			return value.section(pagePlot(view), view);
+		};
+		const { rerender } = render(sectionOn({}));
+		const [tag] = screen.getAllByRole("button", { name: /^Highlight / });
+		const name = tag.getAttribute("aria-label") ?? "";
+		fireEvent.click(tag);
+		expect(tag.getAttribute("aria-pressed")).toBe("true");
+
+		const point = () =>
+			screen.getAllByRole("button", { name: /effective cost per task/ })[0];
+		const details = { name: "Close details" };
+		fireEvent.click(point());
+		expect(screen.getByRole("button", details)).toBeTruthy();
+
+		rerender(sectionOn(value.emptyOn));
+		expect(screen.queryAllByRole("button", { name: /^Highlight / })).toEqual(
+			[],
+		);
+
+		rerender(sectionOn({}));
+		const redrawn = screen.getByRole("button", { name });
+		expect(redrawn.getAttribute("aria-pressed")).toBe("false");
+		expect(screen.queryByRole("button", details)).toBeNull();
+		fireEvent.click(point());
+		expect(screen.getByRole("button", details)).toBeTruthy();
+	});
+});

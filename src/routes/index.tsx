@@ -1,26 +1,21 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import * as Effect from "effect/Effect";
 import { useCallback, useMemo, useRef, useState } from "react";
-import type { AxisScale } from "#/components/chart/geometry";
-import { PricingKey } from "#/components/chart/PricingKey";
-import { RankedChart } from "#/components/chart/RankedChart";
-import { CapBasisKey, TasksChart } from "#/components/chart/TasksChart";
-import { ValueChart } from "#/components/chart/ValueChart";
-import { ChartSection } from "#/components/ChartSection";
 import { PlanFitSection } from "#/components/fit/PlanFitSection";
 import { ChartSettingsMenu, ThemeToggle } from "#/components/HeaderActions";
 import { ReasoningFilter } from "#/components/ModelFilters";
 import { PageFooter } from "#/components/PageFooter";
+import { RankedSection } from "#/components/RankedSection";
 import { ScrollRow } from "#/components/ScrollRow";
 import { SectionNav } from "#/components/SectionNav";
-import { Segmented, Toggle } from "#/components/Segmented";
+import { Segmented } from "#/components/Segmented";
 import { type Coverage, FamilyList, PlanList } from "#/components/Sidebar";
 import { SidePanel } from "#/components/SidePanel";
+import { TasksSection } from "#/components/TasksSection";
 import { TradeoffSection } from "#/components/TradeoffSection";
+import { ValueSection } from "#/components/ValueSection";
 import { leaderboards, plans } from "#/data";
 import { BENCHMARK_IDS, type BenchmarkId } from "#/domain/enums";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
-import { exportChartPng } from "#/lib/chart-export";
 import { pagePlot } from "#/lib/pagePlot";
 import { useRenderedView } from "#/lib/sharedLink";
 import { SCROLL_END_ID, useSectionNav } from "#/lib/useSectionNav";
@@ -55,8 +50,6 @@ const SECTION_LABELS: Record<ChartSectionId, string> = {
 	"tasks-per-week": "Tasks per week",
 	"ranked-cost": "Cost per task",
 };
-/** On the ranked chart, solid dots cover API prices too. */
-const RANKED_KEY = "API price, or a published or measured cap";
 const SECTION_LINKS = CHART_SECTIONS.map((id) => ({
 	id,
 	label: SECTION_LABELS[id],
@@ -73,11 +66,6 @@ function coverageOf(id: BenchmarkId): Coverage {
 const COVERAGE: Record<BenchmarkId, Coverage> = Object.fromEntries(
 	BENCHMARK_IDS.map((id) => [id, coverageOf(id)]),
 ) as Record<BenchmarkId, Coverage>;
-
-const SCALE_OPTIONS = [
-	{ value: "linear", label: "Linear" },
-	{ value: "log", label: "Log" },
-] as const satisfies readonly { value: AxisScale; label: string }[];
 
 /** Patches the page's search params in place: no history entry, no scroll. */
 function useViewUpdate() {
@@ -173,52 +161,7 @@ function ValueView() {
 	const benchmark = BENCHMARK_VIEWS[view.benchmark];
 	const plot = useMemo(() => pagePlot(view), [view]);
 	const { pricings, charts } = plot;
-	const tasks = charts["tasks-per-week"];
-	const ranked = charts["ranked-cost"];
-
-	const exportValueChart = () =>
-		exportChartPng({
-			// Labelled whatever the Labels setting: the image leaves the page,
-			// and colour alone cannot tell its models apart.
-			chart: (
-				<ValueChart
-					plot={charts["cost-vs-score"]}
-					scale={view.scale}
-					showPareto={view.pareto}
-					showLabels
-					benchmark={benchmark}
-				/>
-			),
-			legend: (
-				<PricingKey pricings={[...pricings.values()]} className="justify-end" />
-			),
-			title: benchmark.chartTitle,
-			fileName: `slopsubs-effective-cost-${benchmark.id}.png`,
-		});
-
-	const exportTasksChart = () =>
-		tasks.kind === "draws"
-			? exportChartPng({
-					chart: <TasksChart plans={tasks.drawn} />,
-					legend: <CapBasisKey className="justify-end" />,
-					title: `${benchmark.tabLabel} tasks per week on each plan`,
-					fileName: `slopsubs-tasks-per-week-${benchmark.id}.png`,
-					height: "content",
-				})
-			: Effect.void;
-
-	const exportRankedChart = () =>
-		ranked.kind === "draws"
-			? exportChartPng({
-					chart: <RankedChart rows={ranked.drawn} />,
-					legend: (
-						<CapBasisKey solidLabel={RANKED_KEY} className="justify-end" />
-					),
-					title: `Effective cost per ${benchmark.tabLabel} task, cheapest first`,
-					fileName: `slopsubs-ranked-cost-${benchmark.id}.png`,
-					height: "content",
-				})
-			: Effect.void;
+	const pricingStyles = [...pricings.values()];
 
 	return (
 		<div className="flex min-h-dvh flex-col bg-bg text-fg lg:h-dvh">
@@ -290,100 +233,23 @@ function ValueView() {
 						</div>
 					</div>
 					<LinkedPlanFit benchmark={view.benchmark} />
-					<ChartSection
-						id="cost-vs-score"
-						title={benchmark.chartTitle}
-						canExport={charts["cost-vs-score"].kind === "draws"}
-						onExport={exportValueChart}
-						className="lg:min-h-[540px]"
-						controls={
-							<>
-								<Toggle
-									label="API prices"
-									checked={view.api}
-									onChange={(api) => update({ api })}
-								/>
-								<Toggle
-									label="Pareto line"
-									checked={view.pareto}
-									onChange={(pareto) => update({ pareto })}
-								/>
-								<Segmented
-									label="Cost axis scale"
-									options={SCALE_OPTIONS}
-									value={view.scale}
-									onChange={(scale) => update({ scale })}
-								/>
-							</>
-						}
-					>
-						<ValueChart
-							plot={charts["cost-vs-score"]}
-							scale={view.scale}
-							showPareto={view.pareto}
-							showLabels={view.labels}
-							benchmark={benchmark}
-						/>
-						{/* From lg the side panel shows each plan's line style; the PNG draws its own key. */}
-						<PricingKey
-							pricings={[...pricings.values()]}
-							className="mt-3 lg:hidden"
-						/>
-					</ChartSection>
+					<ValueSection
+						plot={charts["cost-vs-score"]}
+						pricings={pricingStyles}
+						view={view}
+						onViewChange={update}
+					/>
 					<TradeoffSection
 						plot={charts.tradeoffs}
-						pricings={[...pricings.values()]}
-						view={benchmark}
+						pricings={pricingStyles}
+						benchmark={benchmark}
 					/>
-					<ChartSection
-						id="tasks-per-week"
-						title="Tasks per week on each plan"
-						canExport={tasks.kind === "draws"}
-						onExport={exportTasksChart}
-					>
-						<p className="mb-3 max-w-[72ch] text-[13px] leading-5 text-muted">
-							How many {benchmark.tabLabel} tasks a plan's weekly cap pays for
-							when spent on one model at one effort: the cap in API-priced
-							dollars over the task's API price. A plan's rows are alternatives,
-							not a sum, and bundled API credit is left out.
-						</p>
-						<CapBasisKey className="mb-3" />
-						{tasks.kind === "draws" ? (
-							<TasksChart plans={tasks.drawn} />
-						) : (
-							<p className="py-10 text-center text-sm text-muted">
-								{tasks.reason}
-							</p>
-						)}
-					</ChartSection>
-					<ChartSection
-						id="ranked-cost"
-						title="Effective cost per task, cheapest first"
-						canExport={ranked.kind === "draws"}
-						onExport={exportRankedChart}
-						controls={
-							<Toggle
-								label="API prices"
-								checked={view.api}
-								onChange={(api) => update({ api })}
-							/>
-						}
-					>
-						<p className="mb-3 max-w-[72ch] text-[13px] leading-5 text-muted">
-							Each model on each selected plan, and those models at API prices
-							when they are on, from low to max effort. Rows rank by their
-							cheapest effort, so the top rows are the cheapest way to run a
-							task at all.
-						</p>
-						<CapBasisKey solidLabel={RANKED_KEY} className="mb-3" />
-						{ranked.kind === "draws" ? (
-							<RankedChart rows={ranked.drawn} />
-						) : (
-							<p className="py-10 text-center text-sm text-muted">
-								{ranked.reason}
-							</p>
-						)}
-					</ChartSection>
+					<TasksSection plot={charts["tasks-per-week"]} benchmark={benchmark} />
+					<RankedSection
+						plot={charts["ranked-cost"]}
+						view={view}
+						onViewChange={update}
+					/>
 					<PageFooter
 						benchmark={benchmark}
 						fetchedAt={leaderboards[view.benchmark].fetchedAt}

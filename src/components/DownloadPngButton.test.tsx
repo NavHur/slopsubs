@@ -23,7 +23,7 @@ describe("DownloadPngButton", () => {
 			finish = resolve;
 		});
 		const exportChart = vi.fn(() => Effect.promise(() => pending));
-		render(<DownloadPngButton disabled={false} onDownload={exportChart} />);
+		render(<DownloadPngButton onDownload={exportChart} />);
 		fireEvent.click(screen.getByRole("button", { name: "Download PNG" }));
 		const busy = screen.getByRole("button", { name: "Exporting…" });
 		expect((busy as HTMLButtonElement).disabled).toBe(true);
@@ -45,7 +45,7 @@ describe("DownloadPngButton", () => {
 				Effect.fail(new ChartExportError({ message: "PNG encoding failed" })),
 			)
 			.mockReturnValueOnce(Effect.void);
-		render(<DownloadPngButton disabled={false} onDownload={exportChart} />);
+		render(<DownloadPngButton onDownload={exportChart} />);
 		fireEvent.click(screen.getByRole("button", { name: "Download PNG" }));
 		const retry = await screen.findByRole("button", { name: "Export failed" });
 		expect((retry as HTMLButtonElement).disabled).toBe(false);

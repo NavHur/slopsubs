@@ -5,7 +5,7 @@ import { TradeoffChart } from "#/components/chart/TradeoffChart";
 import { type TimedPoint, tradeoffFrontier } from "#/domain/tradeoffs";
 import { linePoints } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
-import type { downloadChartPng } from "#/lib/exportPng";
+import type { ChartPng } from "#/lib/chart-export";
 import type { PricingStyle, Series } from "#/lib/series";
 
 /** The lines' timed options to draw, and every pricing on the page, which
@@ -48,19 +48,19 @@ function TradeoffExportKey({ points }: { points: readonly TimedPoint[] }) {
 	);
 }
 
-/** What `downloadChartPng` takes to export the trade-off chart. */
+/** The trade-off chart's PNG. */
 export function tradeoffPng(
 	{ pricings, shown }: Plotted,
 	angles: Angles,
-	view: BenchmarkView,
-): Parameters<typeof downloadChartPng>[0] {
+	benchmark: BenchmarkView,
+): ChartPng {
 	return {
 		chart: (
 			<TradeoffChart
 				series={shown}
 				angles={angles}
 				onAnglesChange={() => {}}
-				view={view}
+				view={benchmark}
 			/>
 		),
 		legend: (
@@ -69,8 +69,8 @@ export function tradeoffPng(
 				<PricingKey pricings={pricings} className="justify-end" />
 			</div>
 		),
-		title: `Cost, time and ${view.tabLabel} score`,
-		fileName: `slopsubs-tradeoffs-${view.id}.png`,
+		title: `Cost, time and ${benchmark.tabLabel} score`,
+		fileName: `slopsubs-tradeoffs-${benchmark.id}.png`,
 		height: "content",
 	};
 }
