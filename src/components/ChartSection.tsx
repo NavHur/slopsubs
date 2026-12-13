@@ -2,7 +2,7 @@ import { cn } from "cn";
 import type { NonEmptyReadonlyArray } from "effect/Array";
 import type { ReactNode } from "react";
 import { type ChartPng, exportChartPng } from "#/lib/chart-export";
-import type { ChartPlot, PlottedChart } from "#/lib/pagePlot";
+import type { ChartPlot, DrawnItem, PlottedChart } from "#/lib/pagePlot";
 import { DownloadPngButton } from "./HeaderActions";
 
 /**
@@ -11,7 +11,7 @@ import { DownloadPngButton } from "./HeaderActions";
  * draws or why it is empty. Its PNG download (hidden on phones, which share
  * links instead) exports what the entry draws, and is off when it is empty.
  */
-export function ChartSection<Item>({
+export function ChartSection<C extends PlottedChart>({
 	id,
 	title,
 	plot,
@@ -21,14 +21,14 @@ export function ChartSection<Item>({
 	lede,
 	className,
 }: {
-	id: PlottedChart;
+	id: C;
 	title: string;
 	/** The chart's page plot entry. */
-	plot: ChartPlot<Item>;
+	plot: ChartPlot<DrawnItem[C]>;
 	/** The chart, and anything drawn with it, for what the entry holds. */
-	draw: (drawn: NonEmptyReadonlyArray<Item>) => ReactNode;
+	draw: (drawn: NonEmptyReadonlyArray<DrawnItem[C]>) => ReactNode;
 	/** The PNG of what the entry holds. */
-	png: (drawn: NonEmptyReadonlyArray<Item>) => ChartPng;
+	png: (drawn: NonEmptyReadonlyArray<DrawnItem[C]>) => ChartPng;
 	controls?: ReactNode;
 	/** What the chart shows, above it whether it draws or is empty. */
 	lede?: ReactNode;

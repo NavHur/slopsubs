@@ -7,6 +7,10 @@ import type { ChartView } from "#/lib/view";
 import { ChartSection } from "./ChartSection";
 import { Toggle } from "./Segmented";
 
+function chart(rows: readonly CostRow[]) {
+	return <RankedChart rows={rows} />;
+}
+
 /** On the ranked chart, solid dots cover API prices too. */
 const RANKED_KEY = "API price, or a published or measured cap";
 
@@ -45,9 +49,9 @@ export function RankedSection({
 					<CapBasisKey solidLabel={RANKED_KEY} className="mb-3" />
 				</>
 			}
-			draw={(rows) => <RankedChart rows={rows} />}
+			draw={chart}
 			png={(rows) => ({
-				chart: <RankedChart rows={rows} />,
+				chart: chart(rows),
 				legend: <CapBasisKey solidLabel={RANKED_KEY} className="justify-end" />,
 				title: `Effective cost per ${benchmark.tabLabel} task, cheapest first`,
 				fileName: `slopsubs-ranked-cost-${benchmark.id}.png`,

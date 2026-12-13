@@ -1,3 +1,4 @@
+import type { NonEmptyReadonlyArray } from "effect/Array";
 import type { AxisScale } from "#/components/chart/geometry";
 import { PricingKey } from "#/components/chart/PricingKey";
 import { ValueChart } from "#/components/chart/ValueChart";
@@ -28,6 +29,18 @@ export function ValueSection({
 	onViewChange: (patch: Partial<ChartView>) => void;
 }) {
 	const benchmark = BENCHMARK_VIEWS[view.benchmark];
+	const chart = (
+		series: NonEmptyReadonlyArray<Series>,
+		showLabels: boolean,
+	) => (
+		<ValueChart
+			series={series}
+			scale={view.scale}
+			showPareto={view.pareto}
+			showLabels={showLabels}
+			benchmark={benchmark}
+		/>
+	);
 	return (
 		<ChartSection
 			id="cost-vs-score"
@@ -56,13 +69,7 @@ export function ValueSection({
 			}
 			draw={(series) => (
 				<>
-					<ValueChart
-						series={series}
-						scale={view.scale}
-						showPareto={view.pareto}
-						showLabels={view.labels}
-						benchmark={benchmark}
-					/>
+					{chart(series, view.labels)}
 					{/* From lg the side panel shows each plan's line style; the PNG draws its own key. */}
 					<PricingKey pricings={pricings} className="mt-3 lg:hidden" />
 				</>
@@ -70,15 +77,7 @@ export function ValueSection({
 			png={(series) => ({
 				// Labelled whatever the Labels setting: the image leaves the page,
 				// and colour alone cannot tell its models apart.
-				chart: (
-					<ValueChart
-						series={series}
-						scale={view.scale}
-						showPareto={view.pareto}
-						showLabels
-						benchmark={benchmark}
-					/>
-				),
+				chart: chart(series, true),
 				legend: <PricingKey pricings={pricings} className="justify-end" />,
 				title: benchmark.chartTitle,
 				fileName: `slopsubs-effective-cost-${benchmark.id}.png`,

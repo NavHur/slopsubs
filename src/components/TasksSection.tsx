@@ -4,6 +4,10 @@ import type { BenchmarkView } from "#/lib/benchmarks";
 import type { ChartPlot } from "#/lib/pagePlot";
 import { ChartSection } from "./ChartSection";
 
+function chart(plans: readonly PlanTasks[]) {
+	return <TasksChart plans={plans} />;
+}
+
 /** How many of the benchmark's tasks each plan's weekly cap pays for. */
 export function TasksSection({
 	plot,
@@ -29,9 +33,9 @@ export function TasksSection({
 					<CapBasisKey className="mb-3" />
 				</>
 			}
-			draw={(plans) => <TasksChart plans={plans} />}
+			draw={chart}
 			png={(plans) => ({
-				chart: <TasksChart plans={plans} />,
+				chart: chart(plans),
 				legend: <CapBasisKey className="justify-end" />,
 				title: `${benchmark.tabLabel} tasks per week on each plan`,
 				fileName: `slopsubs-tasks-per-week-${benchmark.id}.png`,
