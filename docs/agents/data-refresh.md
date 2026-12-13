@@ -156,8 +156,9 @@ Run these before committing, patched or not:
   outputs, which means someone edited it by hand: rerun `build-plans`.
 - Parse each file you patched against its schema in one line, e.g.
   `bun -e 'import {Schema} from "effect"; import {AaEvalsDataset} from "./src/domain/model.ts"; Schema.decodeUnknownSync(AaEvalsDataset)(await Bun.file("src/data/aa-evals.json").json())'`.
-- **Score moves.** The summary lists Intelligence Index and eval scores that
-  moved by 0.1 points or more. An Intelligence Index move over 1.5 points, or
+- **Score moves.** The summary lists Intelligence Index, eval and FrontierCode 2.0
+  scores whose printed value changed. Each move is the gap between the two
+  printed scores. An Intelligence Index move over 1.5 points, or
   any eval moving over 3 points, needs an AA regrade note: a changelog entry
   or a methodology page change you can link in the PR body. Without one, keep
   the old score and list it as stale. AA Briefcase is an Elo rating, and it

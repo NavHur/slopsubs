@@ -5,6 +5,7 @@ import {
 	summarizeDataChanges,
 } from "./data-changes";
 import type { BenchmarkPoint, FamilyId, Plan, PlanId } from "./model";
+import { printedScoreGap } from "./rounding";
 
 const astra = "gpt-6-astra" as FamilyId;
 const argon = "gemini-4-argon" as FamilyId;
@@ -171,42 +172,65 @@ describe("summarizeDataChanges", () => {
 			family: astra,
 			name: "GPT-6 Astra",
 			effortLabel: "High",
+			kind: "moved",
 			before: 70,
 			after: 72.5,
 		});
 		expect(changes.scores.map((s) => s.benchmark)).toContain("gdp-pdf");
 	});
 
-	it("leaves out score wobble below the threshold but still counts it", () => {
-		const changes = summarizeDataChanges(
-			snapshot(),
-			snapshot({ shipped: [point(astra, { score: 70.01 })] }),
-		);
-		expect(changes.scores).toEqual([]);
-		expect(hasDataChanges(changes)).toBe(true);
-	});
+	it.each([70.01, 70.04, 69.95])(
+		"leaves out a 70 to %d move that prints the same but still counts it",
+		(now) => {
+			const changes = summarizeDataChanges(
+				snapshot(),
+				snapshot({ shipped: [point(astra, { score: now })] }),
+			);
+			expect(changes.scores).toEqual([]);
+			expect(hasDataChanges(changes)).toBe(true);
+		},
+	);
 
 	it.each([
-		[70, 70.1],
-		[70.1, 70],
-		[45.6, 45.7],
-	])("reports a %d to %d score move of a tenth", (was, now) => {
+		[31.65, 31.55],
+		[-0.04, 0.04],
+	])("leaves out %d to %d when both print alike", (was, now) => {
 		const changes = summarizeDataChanges(
 			snapshot({ shipped: [point(astra, { score: was })] }),
 			snapshot({ shipped: [point(astra, { score: now })] }),
 		);
-		expect(changes.scores).toContainEqual(
-			expect.objectContaining({ before: was, after: now }),
-		);
-	});
-
-	it("leaves out a score move just under a tenth", () => {
-		const changes = summarizeDataChanges(
-			snapshot(),
-			snapshot({ shipped: [point(astra, { score: 70.09 })] }),
-		);
 		expect(changes.scores).toEqual([]);
 	});
+
+	it.each([
+		["intelligence", 70, 70.1, 70, 70.1, 0.1],
+		["intelligence", 70.1, 70, 70.1, 70, -0.1],
+		["intelligence", 45.6, 45.7, 45.6, 45.7, 0.1],
+		["intelligence", 70, 70.09, 70, 70.1, 0.1],
+		["aa-briefcase", 1797.05, 1796.94, 1797, 1796.9, -0.1],
+		["intelligence", 0.15, 0.25, 0.1, 0.3, 0.2],
+		["intelligence", 31.65, 31.75, 31.6, 31.8, 0.2],
+		["omniscience", -0.11, -0.04, -0.1, 0, 0.1],
+	] as const)(
+		"reports %s %d to %d as printed, %d to %d, moving by the gap %d",
+		(benchmark, was, now, printedBefore, printedAfter, move) => {
+			const changes = summarizeDataChanges(
+				snapshot({ shipped: [point(astra, { score: was })] }),
+				snapshot({ shipped: [point(astra, { score: now })] }),
+			);
+			expect(changes.scores).toContainEqual(
+				expect.objectContaining({
+					benchmark,
+					kind: "moved",
+					before: printedBefore,
+					after: printedAfter,
+				}),
+			);
+			const [change] = changes.scores;
+			if (change?.kind !== "moved") throw new Error("expected a moved score");
+			expect(printedScoreGap(change.before, change.after)).toBe(move);
+		},
+	);
 
 	it("reports a new effort point of a family already on the board", () => {
 		const low = point(astra, {
@@ -222,7 +246,7 @@ describe("summarizeDataChanges", () => {
 			expect.objectContaining({
 				benchmark: "intelligence",
 				effortLabel: "Low",
-				before: null,
+				kind: "new",
 				after: 70,
 			}),
 		);
@@ -234,7 +258,7 @@ describe("summarizeDataChanges", () => {
 			snapshot({ shipped: [point(astra, { score: null })] }),
 		);
 		expect(changes.scores).toContainEqual(
-			expect.objectContaining({ before: 70, after: null }),
+			expect.objectContaining({ kind: "unscored", before: 70 }),
 		);
 	});
 
@@ -260,7 +284,7 @@ describe("summarizeDataChanges", () => {
 			expect.objectContaining({
 				benchmark: "gdp-pdf",
 				family: argon,
-				before: null,
+				kind: "new",
 				after: 70,
 			}),
 		]);
@@ -275,18 +299,10 @@ describe("summarizeDataChanges", () => {
 			expect.objectContaining({
 				benchmark: "gdp-pdf",
 				family: argon,
+				kind: "unscored",
 				before: 70,
-				after: null,
 			}),
 		]);
-	});
-
-	it("leaves out a score move of 0.096 as rounding", () => {
-		const changes = summarizeDataChanges(
-			snapshot(),
-			snapshot({ shipped: [point(astra, { score: 70.096 })] }),
-		);
-		expect(changes.scores).toEqual([]);
 	});
 
 	it("reports a complete effort's output change behind an output-only one", () => {

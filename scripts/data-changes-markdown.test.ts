@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import type {
 	DataChanges,
@@ -6,13 +5,9 @@ import type {
 	ValueChange,
 } from "../src/domain/data-changes.ts";
 import type { FamilyId, PlanId } from "../src/domain/model.ts";
-import { renderDataChanges as renderDataChangesEffect } from "./data-changes-markdown.ts";
+import { printedScore } from "../src/domain/rounding.ts";
+import { renderDataChanges } from "./data-changes-markdown.ts";
 import type { EndingSoon } from "./offer-expiry.ts";
-
-const renderDataChanges = (
-	changes: DataChanges,
-	endingSoon: readonly EndingSoon[] = [],
-) => Effect.runSync(renderDataChangesEffect(changes, endingSoon));
 
 const astra = "gpt-6-astra" as FamilyId;
 
@@ -26,13 +21,18 @@ const none: DataChanges = {
 	refetchedFiles: [],
 };
 
-const scoreChange: ScoreChange = {
+const point = {
 	benchmark: "intelligence",
 	family: astra,
 	name: "GPT-6 Astra",
 	effortLabel: "High",
-	before: 70,
-	after: 72.5,
+} as const;
+
+const scoreChange: ScoreChange = {
+	...point,
+	kind: "moved",
+	before: printedScore(70),
+	after: printedScore(72.5),
 };
 
 const valueChange: ValueChange = {
@@ -57,24 +57,29 @@ function movesOf(body: string, pattern: RegExp): [string, string] {
 
 describe("renderDataChanges", () => {
 	it("shows every kind of change", () => {
-		const body = renderDataChanges({
-			familiesAdded: [
-				{ family: "muse-spark-1-4" as FamilyId, name: "Muse Spark 1.4" },
-			],
-			familiesRemoved: [{ family: "old-model" as FamilyId, name: "Old Model" }],
-			scores: [scoreChange],
-			prices: [
-				{
-					family: astra,
-					name: "GPT-6 Astra",
-					before: { input: 2, output: 10 },
-					after: { input: 1.5, output: 10 },
-				},
-			],
-			planValues: [valueChange],
-			changedFiles: ["benchmarks.json", "plans.json"],
-			refetchedFiles: ["frontiercode.json"],
-		});
+		const body = renderDataChanges(
+			{
+				familiesAdded: [
+					{ family: "muse-spark-1-4" as FamilyId, name: "Muse Spark 1.4" },
+				],
+				familiesRemoved: [
+					{ family: "old-model" as FamilyId, name: "Old Model" },
+				],
+				scores: [scoreChange],
+				prices: [
+					{
+						family: astra,
+						name: "GPT-6 Astra",
+						before: { input: 2, output: 10 },
+						after: { input: 1.5, output: 10 },
+					},
+				],
+				planValues: [valueChange],
+				changedFiles: ["benchmarks.json", "plans.json"],
+				refetchedFiles: ["frontiercode.json"],
+			},
+			[],
+		);
 		for (const text of [
 			"Muse Spark 1.4",
 			"Old Model",
@@ -92,10 +97,13 @@ describe("renderDataChanges", () => {
 		[21, 21.4],
 		[0.01, 0.01002],
 	])("tells a plan value of %d and %d apart", (before, after) => {
-		const body = renderDataChanges({
-			...none,
-			planValues: [{ ...valueChange, before, after }],
-		});
+		const body = renderDataChanges(
+			{
+				...none,
+				planValues: [{ ...valueChange, before, after }],
+			},
+			[],
+		);
 		const [was, now] = movesOf(body, VALUE_NUMBERS);
 		expect(was).not.toBe(now);
 	});
@@ -108,50 +116,101 @@ describe("renderDataChanges", () => {
 	])(
 		"tells a list price %s that rounds the same apart",
 		(side, pattern, was, now) => {
-			const body = renderDataChanges({
-				...none,
-				prices: [
-					{
-						family: astra,
-						name: "GPT-6 Astra",
-						before: { input: 5, output: 5, [side]: was },
-						after: { input: 5, output: 5, [side]: now },
-					},
-				],
-			});
+			const body = renderDataChanges(
+				{
+					...none,
+					prices: [
+						{
+							family: astra,
+							name: "GPT-6 Astra",
+							before: { input: 5, output: 5, [side]: was },
+							after: { input: 5, output: 5, [side]: now },
+						},
+					],
+				},
+				[],
+			);
 			const [before, after] = movesOf(body, pattern);
 			expect(before).not.toBe(after);
 		},
 	);
 
+	it.each([
+		[
+			{
+				...point,
+				benchmark: "aa-briefcase",
+				kind: "moved",
+				before: printedScore(1797),
+				after: printedScore(1796.9),
+			},
+			"- AA Briefcase: GPT-6 Astra (High) 1797.0 → 1796.9 (−0.1)",
+		],
+		[
+			{
+				...point,
+				benchmark: "frontiercode",
+				kind: "moved",
+				before: printedScore(31.6),
+				after: printedScore(31.8),
+			},
+			"- FrontierCode 2.0: GPT-6 Astra (High) 31.6% → 31.8% (+0.2)",
+		],
+	] satisfies [ScoreChange, string][])(
+		"prints a score move as the gap between its printed scores",
+		(change, line) => {
+			const body = renderDataChanges({ ...none, scores: [change] }, []);
+			expect(body.split("\n")).toContain(line);
+		},
+	);
+
 	it("shows a score point that appeared or lost its score", () => {
-		const body = renderDataChanges({
-			...none,
-			scores: [
-				{ ...scoreChange, effortLabel: "Low", before: null },
-				{ ...scoreChange, effortLabel: "Max", after: null },
-			],
-		});
+		const body = renderDataChanges(
+			{
+				...none,
+				scores: [
+					{
+						...point,
+						effortLabel: "Low",
+						kind: "new",
+						after: printedScore(72.5),
+					},
+					{
+						...point,
+						effortLabel: "Max",
+						kind: "unscored",
+						before: printedScore(70),
+					},
+				],
+			},
+			[],
+		);
 		expect(body).toContain("(Low) new");
 		expect(body).toContain("(Max) 70.0, no longer scored");
 	});
 
 	it("ends a refetch-only body with a line starting 'No data changed.'", () => {
-		const body = renderDataChanges({
-			...none,
-			refetchedFiles: ["benchmarks.json", "chart-benchmarks.json"],
-		});
+		const body = renderDataChanges(
+			{
+				...none,
+				refetchedFiles: ["benchmarks.json", "chart-benchmarks.json"],
+			},
+			[],
+		);
 		const lastLine = body.split("\n").at(-1) ?? "";
 		expect(lastLine.startsWith("No data changed.")).toBe(true);
 	});
 
 	it("does not start the last line 'No data changed.' when files changed", () => {
-		const body = renderDataChanges({
-			...none,
-			scores: [scoreChange],
-			changedFiles: ["chart-benchmarks.json"],
-			refetchedFiles: ["benchmarks.json"],
-		});
+		const body = renderDataChanges(
+			{
+				...none,
+				scores: [scoreChange],
+				changedFiles: ["chart-benchmarks.json"],
+				refetchedFiles: ["benchmarks.json"],
+			},
+			[],
+		);
 		const lastLine = body.split("\n").at(-1) ?? "";
 		expect(lastLine.startsWith("No data changed.")).toBe(false);
 	});

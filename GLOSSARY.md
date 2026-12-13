@@ -35,6 +35,8 @@
 **Eval**: One of the Artificial Analysis benchmarks that make up its Intelligence Index, such as AA-Briefcase or Terminal-Bench 4.1. Each model at one effort gets a score per eval.
 _Avoid_: Benchmark (that word also covers the Intelligence Index itself and FrontierCode)
 
+**Printed score**: A benchmark score as the site and refresh summary show it, to one decimal place even for the AA Briefcase Elo rating. The summary lists a move only when the printed scores differ. The move is the new printed score minus the old one.
+
 **Task figures**: The cost, output tokens and time a model at one effort spends on one task of an eval. Cost is in US dollars, and time excludes tool execution.
 _Avoid_: Per-eval stats, chart values
 

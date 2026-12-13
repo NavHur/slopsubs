@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { SUPERSEDED_AA_EVAL } from "../src/domain/enums.ts";
+import { formatIntelligence } from "../src/lib/format.ts";
+import { renderDataChanges } from "./data-changes-markdown.ts";
 import { compareTexts } from "./data-snapshot.ts";
 
 const read = (file: string) =>
@@ -28,6 +30,17 @@ describe("comparing data snapshots", () => {
 			changedFiles: [],
 			refetchedFiles: [],
 		});
+	});
+	it("prints the AA Briefcase move between the scores shown on the site", async () => {
+		const withScore = (score: number) => {
+			const chart = JSON.parse(texts.chart);
+			chart.leaderboards["aa-briefcase"].models[0].score = score;
+			return { ...texts, chart: JSON.stringify(chart) };
+		};
+		const changes = await compare(withScore(1797.05), withScore(1796.94));
+		expect(renderDataChanges(changes, [])).toContain(
+			`${formatIntelligence(1797.05)} → ${formatIntelligence(1796.94)} (−0.1)`,
+		);
 	});
 	it("names the git ref when its copy of a file fails to decode", async () => {
 		await expect(

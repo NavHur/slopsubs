@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { BENCHMARK_VIEWS } from "./benchmarks";
+
 // UTC+14, so a formatter that follows the host zone names the next day for
 // any time after 10:00 UTC. Set before ./format builds its formatter.
 vi.hoisted(() => {
@@ -36,6 +38,28 @@ describe("formatDay", () => {
 
 	it("keeps the UTC day late in the evening", () => {
 		expect(formatDay("2026-10-13T23:30:00Z")).toBe("Oct 13, 2026");
+	});
+});
+
+describe("printed scores", () => {
+	it.each([
+		[31.65, "31.6"],
+		[31.55, "31.6"],
+		[1797.05, "1797.0"],
+		[1796.94, "1796.9"],
+		[70.04, "70.0"],
+		[70.05, "70.0"],
+		[70.06, "70.1"],
+		[-0.04, "0.0"],
+	])("prints %d to one decimal in both units", (score, printed) => {
+		expect(formatIntelligence(score)).toBe(printed);
+		expect(formatPercent(score)).toBe(`${printed}%`);
+	});
+
+	it("shows rounded Omniscience scores without a negative zero", () => {
+		expect(
+			[-0.11, -0.04, 0.04].map(BENCHMARK_VIEWS.omniscience.formatScore),
+		).toEqual(["-0.1", "0.0", "0.0"]);
 	});
 });
 

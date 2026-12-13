@@ -13,12 +13,9 @@ import type {
 	Plan,
 	PlanId,
 } from "./model";
+import { type PrintedScore, printedScore } from "./rounding";
 import { planValue } from "./value";
 
-/** Score moves smaller than this many points are rounding, not news. */
-const MIN_SCORE_DELTA = 0.1;
-/** Binary float error: 70.1 - 70 is 0.0999999..., not 0.1. */
-const FLOAT_TOLERANCE = 1e-9;
 /** Value multiples within this fraction of each other count as unchanged. */
 const MIN_VALUE_RATIO_DELTA = 0.001;
 
@@ -50,15 +47,22 @@ export type DataSnapshot = {
 
 export type FamilyChange = { family: FamilyId; name: string };
 
-/** A null side is a point that appeared or lost its score. */
-export type ScoreChange = {
+type ScoredPoint = {
 	benchmark: BenchmarkId;
 	family: FamilyId;
 	name: string;
 	effortLabel: string;
-	before: number | null;
-	after: number | null;
 };
+
+/** A point whose printed score changed, appeared or went away. Scores are as
+ * printed (`printedScore`); a move is the `printedScoreGap` between its two
+ * printed scores. */
+export type ScoreChange = ScoredPoint &
+	(
+		| { kind: "moved"; before: PrintedScore; after: PrintedScore }
+		| { kind: "new"; after: PrintedScore }
+		| { kind: "unscored"; before: PrintedScore }
+	);
 
 type ListPrice = { input: number | null; output: number | null };
 
@@ -85,8 +89,8 @@ export type DataChanges = {
 	 * models on a plan. */
 	familiesAdded: FamilyChange[];
 	familiesRemoved: FamilyChange[];
-	/** Shipped scores that moved by at least MIN_SCORE_DELTA, and points that
-	 * appeared or lost their score. */
+	/** Shipped scores whose printed value changed, and points that appeared
+	 * or lost their score. */
 	scores: ScoreChange[];
 	/** List prices of the families the site ships. */
 	prices: PriceChange[];
@@ -149,10 +153,24 @@ function byPoint(points: readonly BenchmarkPoint[]) {
 	return new Map(points.map((p) => [`${p.family}@${p.effort}`, p]));
 }
 
-/** Whether a score moved enough to list; a point gained or lost always does. */
-function isScoreMove(was: number | null, now: number | null): boolean {
-	if (was === null || now === null) return was !== now;
-	return Math.abs(now - was) >= MIN_SCORE_DELTA - FLOAT_TOLERANCE;
+function printedOrNull(score: number | null) {
+	return score === null ? null : printedScore(score);
+}
+
+/** How a point's score changed as printed; null when it prints the same. */
+function scoreChange(
+	point: ScoredPoint,
+	was: number | null,
+	now: number | null,
+): ScoreChange | null {
+	const before = printedOrNull(was);
+	const after = printedOrNull(now);
+	if (after === null) {
+		return before === null ? null : { ...point, kind: "unscored", before };
+	}
+	if (before === null) return { ...point, kind: "new", after };
+	if (before === after) return null;
+	return { ...point, kind: "moved", before, after };
 }
 
 /** A family added to or dropped from the catalog has its own catalog entry,
@@ -166,11 +184,14 @@ function scoreChanges(
 	const old = byPoint(before.leaderboards[benchmark].models);
 	const fresh = byPoint(after.leaderboards[benchmark].models);
 	return [...new Map([...old, ...fresh])].flatMap(([key, point]) => {
-		const was = old.get(key)?.score ?? null;
-		const now = fresh.get(key)?.score ?? null;
-		if (catalogChanged.has(point.family) || !isScoreMove(was, now)) return [];
+		if (catalogChanged.has(point.family)) return [];
 		const { family, name, effortLabel } = point;
-		return [{ benchmark, family, name, effortLabel, before: was, after: now }];
+		const change = scoreChange(
+			{ benchmark, family, name, effortLabel },
+			old.get(key)?.score ?? null,
+			fresh.get(key)?.score ?? null,
+		);
+		return change ? [change] : [];
 	});
 }
 

@@ -1,5 +1,10 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
+import {
+	printedScore,
+	printedScoreGap,
+	SCORE_DECIMALS,
+} from "#/domain/rounding";
 import type { ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { familyColor, familyName } from "#/lib/families";
@@ -32,19 +37,14 @@ type Row = {
 	change: (hovered: number, selected: number) => Change;
 };
 
-/** A score as the figure cells show it, to the tenth. */
-function shownScore(score: number): number {
-	return Number(score.toFixed(1));
-}
-
 /**
  * A score's change in points, where higher is better: "+3.8 pts". Taken from
  * the scores as shown, so the chip agrees with the two figures beside it.
  */
 function scoreChange(hovered: number, selected: number): Change {
-	const points = shownScore(hovered) - shownScore(selected);
-	const size = Math.abs(points).toFixed(1);
-	if (Number(size) === 0) return SAME;
+	const points = printedScoreGap(printedScore(selected), printedScore(hovered));
+	if (points === 0) return SAME;
+	const size = Math.abs(points).toFixed(SCORE_DECIMALS);
 	return points > 0
 		? { text: `+${size} pts`, tone: "better" }
 		: { text: `−${size} pts`, tone: "worse" };
