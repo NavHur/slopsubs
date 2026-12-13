@@ -13,7 +13,7 @@ import type {
 	Plan,
 	PlanId,
 } from "./model";
-import { printedScore, printedScoreGap } from "./rounding";
+import { type PrintedScore, printedScore } from "./rounding";
 import { planValue } from "./value";
 
 /** Value multiples within this fraction of each other count as unchanged. */
@@ -55,13 +55,13 @@ type ScoredPoint = {
 };
 
 /** A point whose printed score changed, appeared or went away. Scores are as
- * printed (`printedScore`), so a move is always the gap between its two
+ * printed (`printedScore`); a move is the `printedScoreGap` between its two
  * printed scores. */
 export type ScoreChange = ScoredPoint &
 	(
-		| { kind: "moved"; before: number; after: number; move: number }
-		| { kind: "new"; after: number }
-		| { kind: "unscored"; before: number }
+		| { kind: "moved"; before: PrintedScore; after: PrintedScore }
+		| { kind: "new"; after: PrintedScore }
+		| { kind: "unscored"; before: PrintedScore }
 	);
 
 type ListPrice = { input: number | null; output: number | null };
@@ -170,8 +170,7 @@ function scoreChange(
 	}
 	if (before === null) return { ...point, kind: "new", after };
 	if (before === after) return null;
-	const move = printedScoreGap(before, after);
-	return { ...point, kind: "moved", before, after, move };
+	return { ...point, kind: "moved", before, after };
 }
 
 /** A family added to or dropped from the catalog has its own catalog entry,

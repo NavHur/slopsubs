@@ -5,6 +5,7 @@ import type {
 	ValueChange,
 } from "../src/domain/data-changes.ts";
 import type { FamilyId, PlanId } from "../src/domain/model.ts";
+import { printedScore } from "../src/domain/rounding.ts";
 import { renderDataChanges } from "./data-changes-markdown.ts";
 import type { EndingSoon } from "./offer-expiry.ts";
 
@@ -30,9 +31,8 @@ const point = {
 const scoreChange: ScoreChange = {
 	...point,
 	kind: "moved",
-	before: 70,
-	after: 72.5,
-	move: 2.5,
+	before: printedScore(70),
+	after: printedScore(72.5),
 };
 
 const valueChange: ValueChange = {
@@ -141,9 +141,8 @@ describe("renderDataChanges", () => {
 				...point,
 				benchmark: "aa-briefcase",
 				kind: "moved",
-				before: 1797,
-				after: 1796.9,
-				move: -0.1,
+				before: printedScore(1797),
+				after: printedScore(1796.9),
 			},
 			"- AA Briefcase: GPT-6 Astra (High) 1797.0 → 1796.9 (−0.1)",
 		],
@@ -152,14 +151,13 @@ describe("renderDataChanges", () => {
 				...point,
 				benchmark: "frontiercode",
 				kind: "moved",
-				before: 31.6,
-				after: 31.8,
-				move: 0.2,
+				before: printedScore(31.6),
+				after: printedScore(31.8),
 			},
 			"- FrontierCode 2.0: GPT-6 Astra (High) 31.6% → 31.8% (+0.2)",
 		],
 	] satisfies [ScoreChange, string][])(
-		"prints a score move as the change carries it",
+		"prints a score move as the gap between its printed scores",
 		(change, line) => {
 			const body = renderDataChanges({ ...none, scores: [change] }, []);
 			expect(body.split("\n")).toContain(line);
@@ -171,8 +169,18 @@ describe("renderDataChanges", () => {
 			{
 				...none,
 				scores: [
-					{ ...point, effortLabel: "Low", kind: "new", after: 72.5 },
-					{ ...point, effortLabel: "Max", kind: "unscored", before: 70 },
+					{
+						...point,
+						effortLabel: "Low",
+						kind: "new",
+						after: printedScore(72.5),
+					},
+					{
+						...point,
+						effortLabel: "Max",
+						kind: "unscored",
+						before: printedScore(70),
+					},
 				],
 			},
 			[],

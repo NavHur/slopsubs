@@ -5,6 +5,7 @@ import {
 	summarizeDataChanges,
 } from "./data-changes";
 import type { BenchmarkPoint, FamilyId, Plan, PlanId } from "./model";
+import { printedScoreGap } from "./rounding";
 
 const astra = "gpt-6-astra" as FamilyId;
 const argon = "gemini-4-argon" as FamilyId;
@@ -174,7 +175,6 @@ describe("summarizeDataChanges", () => {
 			kind: "moved",
 			before: 70,
 			after: 72.5,
-			move: 2.5,
 		});
 		expect(changes.scores.map((s) => s.benchmark)).toContain("gdp-pdf");
 	});
@@ -224,9 +224,11 @@ describe("summarizeDataChanges", () => {
 					kind: "moved",
 					before: printedBefore,
 					after: printedAfter,
-					move,
 				}),
 			);
+			const [change] = changes.scores;
+			if (change?.kind !== "moved") throw new Error("expected a moved score");
+			expect(printedScoreGap(change.before, change.after)).toBe(move);
 		},
 	);
 

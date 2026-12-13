@@ -7,7 +7,7 @@ import type {
 	ScoreChange,
 	ValueChange,
 } from "../src/domain/data-changes.ts";
-import { SCORE_DECIMALS } from "../src/domain/rounding.ts";
+import { printedScoreGap, SCORE_DECIMALS } from "../src/domain/rounding.ts";
 import { BENCHMARK_VIEWS } from "../src/lib/benchmarks.ts";
 import { formatMultiple, formatUsd } from "../src/lib/format.ts";
 import { describeEndingSoon, type EndingSoon } from "./offer-expiry.ts";
@@ -40,7 +40,7 @@ function signed(move: number): string {
 function scoreMove(s: ScoreChange, format: (score: number) => string): string {
 	switch (s.kind) {
 		case "moved":
-			return `${format(s.before)} → ${format(s.after)} (${signed(s.move)})`;
+			return `${format(s.before)} → ${format(s.after)} (${signed(printedScoreGap(s.before, s.after))})`;
 		case "new":
 			return `new, ${format(s.after)}`;
 		case "unscored":
