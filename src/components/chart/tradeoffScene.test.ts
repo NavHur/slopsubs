@@ -53,7 +53,7 @@ function line(...points: [TimedPoint, ...TimedPoint[]]): Series<TimedPoint> {
 
 const SERIES = [line(low, high), line(cheap, beaten)] as const;
 
-const VIEWPORT = tradeoffViewport(760);
+const VIEWPORT = tradeoffViewport(760, "tags");
 
 describe("tradeoffScene pricing", () => {
 	it("draws each point and effort step in its own line's style", () => {
@@ -99,14 +99,14 @@ describe("tradeoffScene pricing", () => {
 
 describe("tradeoffViewport", () => {
 	it("keeps the plot between its shortest and tallest height", () => {
-		expect(tradeoffViewport(320).height).toBe(300);
-		expect(tradeoffViewport(800).height).toBe(496);
-		expect(tradeoffViewport(1200).height).toBe(620);
+		expect(tradeoffViewport(320, "legend").height).toBe(300);
+		expect(tradeoffViewport(800, "tags").height).toBe(496);
+		expect(tradeoffViewport(1200, "tags").height).toBe(620);
 	});
 
-	it("keeps a column for the model names on wide plots only", () => {
-		expect(tradeoffViewport(1200).padding.right).toBe(180);
-		expect(tradeoffViewport(390).padding.right).toBeLessThan(180);
+	it("keeps a column for the model tags only while they show", () => {
+		expect(tradeoffViewport(1200, "tags").padding.right).toBe(180);
+		expect(tradeoffViewport(1200, "legend").padding.right).toBeLessThan(180);
 	});
 });
 
@@ -156,15 +156,6 @@ describe("tradeoffScene", () => {
 		const step = scene.efforts.find((e) => e.family === "opus");
 		const lowAt = scene.points.find((p) => p.point === low)?.at;
 		expect([step?.x1, step?.y1]).toEqual([lowAt?.x, lowAt?.y]);
-	});
-
-	it("ties each model's label to its rightmost point", () => {
-		const ends = new Map(scene.modelEnds.map((e) => [e.family, e.at]));
-		expect(ends.size).toBe(2);
-		for (const p of scene.points) {
-			const end = ends.get(p.point.benchmark.family);
-			expect(end?.x).toBeGreaterThanOrEqual(p.at.x);
-		}
 	});
 
 	it("labels all three axes from the default angle", () => {

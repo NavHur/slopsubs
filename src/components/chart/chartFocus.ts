@@ -70,12 +70,16 @@ export function useChartFocus(
 	points: readonly ValuePoint[],
 	resting: RestingEmphasis = NOTHING_RESTING,
 ): ChartFocus {
-	const [state, dispatch] = useReducer(updateFocus, NO_FOCUS);
+	const [held, dispatch] = useReducer(updateFocus, NO_FOCUS);
 	const [prunedFor, setPrunedFor] = useState(points);
+	let state = held;
 	if (prunedFor !== points) {
-		// Forget what left the chart before this render commits.
+		// Forget what left the chart before this render commits, and draw this
+		// render without it too, so no part is asked to place a point gone.
+		const prune = { type: "prune", points } as const;
 		setPrunedFor(points);
-		dispatch({ type: "prune", points });
+		dispatch(prune);
+		state = updateFocus(held, prune);
 	}
 	const details = shownDetails(state, points);
 	const closeDetails = () => dispatch({ type: "closeDetails" });
