@@ -10,6 +10,7 @@ import {
 	it,
 	vi,
 } from "vite-plus/test";
+import { plans } from "#/data";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { exportChartPng } from "#/lib/chart-export";
 import { familyName } from "#/lib/families";
@@ -19,7 +20,12 @@ import {
 	type PlottedChart,
 	pagePlot,
 } from "#/lib/pagePlot";
-import { type ChartView, parseViewSearch, type ViewSearch } from "#/lib/view";
+import {
+	type ChartView,
+	COVERED_FAMILIES,
+	parseViewSearch,
+	type ViewSearch,
+} from "#/lib/view";
 import type { ChartSection } from "./ChartSection";
 import { RankedSection } from "./RankedSection";
 import { TasksSection } from "./TasksSection";
@@ -139,7 +145,7 @@ const downloadButton = () =>
 /** A drawn chart marks its root with its laid-out width, for the PNG. */
 const drawnChart = (root: Element) => root.querySelector("[data-chart-width]");
 function plotTags(root: Element) {
-	const svg = drawnChart(root)?.querySelector("svg");
+	const svg = drawnChart(root)?.querySelector('svg[role="group"]');
 	if (!svg) throw new Error("Expected a drawn chart with an SVG");
 	return svg.textContent;
 }
@@ -183,6 +189,32 @@ describe("the cost-vs-score section", () => {
 		},
 	);
 
+	const crowded = {
+		labels: true,
+		plans: plans.map((plan) => plan.id),
+		families: COVERED_FAMILIES,
+		hideReasoning: [],
+	};
+
+	it("reserves desktop space for a crowded legend even with Labels on", () => {
+		const { root } = mount(SECTIONS[0], crowded);
+		expect(root.querySelector("[data-model-legend] button")).toBeTruthy();
+		expect(
+			root.classList.contains("lg:has-[[data-model-legend]]:shrink-0"),
+		).toBe(true);
+	});
+
+	it("includes the full crowded legend in the PNG height", () => {
+		mount(SECTIONS[0], crowded);
+		fireEvent.click(downloadButton());
+		const [[png]] = vi.mocked(exportChartPng).mock.calls;
+		const image = render(<>{png.chart}</>);
+		expect(
+			image.container.querySelector("[data-model-legend] li:last-child button"),
+		).toBeTruthy();
+		expect(png.height).toBe("content");
+	});
+
 	it("labels models in the PNG when labels are hidden on the page", () => {
 		const [value] = SECTIONS;
 		const { plot, root } = mount(value, { labels: false });
@@ -193,6 +225,11 @@ describe("the cost-vs-score section", () => {
 		const [[png]] = vi.mocked(exportChartPng).mock.calls;
 		const image = render(<>{png.chart}</>);
 		expect(plotTags(image.container)).toContain(label);
+		expect(
+			image.container
+				.querySelector('svg[role="group"]')
+				?.getAttribute("height"),
+		).toBe("620");
 	});
 
 	it("forgets pinned models and point details once its chart empties and draws again", () => {

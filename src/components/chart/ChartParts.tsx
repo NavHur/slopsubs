@@ -292,7 +292,10 @@ export function ModelLegend({
 	focus: ChartFocus;
 }) {
 	return (
-		<ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[14px] font-medium">
+		<ul
+			data-model-legend=""
+			className="mt-3 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[14px] font-medium"
+		>
 			{models.map((model) => (
 				<li key={model.id} className="min-w-0">
 					<LegendButton model={model} focus={focus} />
