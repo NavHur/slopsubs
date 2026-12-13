@@ -242,7 +242,7 @@ function ValueView() {
 					<TradeoffSection
 						plot={charts.tradeoffs}
 						pricings={pricingStyles}
-						view={benchmark}
+						benchmark={benchmark}
 					/>
 					<TasksSection plot={charts["tasks-per-week"]} benchmark={benchmark} />
 					<RankedSection

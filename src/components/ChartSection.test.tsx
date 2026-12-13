@@ -84,7 +84,7 @@ const SECTIONS: {
 			<TradeoffSection
 				plot={charts.tradeoffs}
 				pricings={[...pricings.values()]}
-				view={BENCHMARK_VIEWS[view.benchmark]}
+				benchmark={BENCHMARK_VIEWS[view.benchmark]}
 			/>
 		),
 		emptyOn: { benchmark: "frontiercode" },
@@ -168,6 +168,17 @@ describe.each(SECTIONS)("the $chart section", (entry) => {
 });
 
 describe("the cost-vs-score section", () => {
+	it("labels models in the PNG when labels are hidden on the page", () => {
+		const [value] = SECTIONS;
+		const { plot, root } = mount(value, { labels: false });
+		const label = value.label(plot);
+		expect(drawnChart(root)?.textContent).not.toContain(label);
+		fireEvent.click(downloadButton());
+		const [[png]] = vi.mocked(exportChartPng).mock.calls;
+		const image = render(<>{png.chart}</>);
+		expect(drawnChart(image.container)?.textContent).toContain(label);
+	});
+
 	it("forgets pinned models and point details once its chart empties and draws again", () => {
 		const [value] = SECTIONS;
 		const sectionOn = (search: Partial<ViewSearch>) => {

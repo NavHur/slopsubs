@@ -29,12 +29,12 @@ function TradeoffPlot({
 	plotted,
 	angles,
 	onAnglesChange,
-	view,
+	benchmark,
 }: {
 	plotted: Plotted;
 	angles: Angles;
 	onAnglesChange: (angles: Angles) => void;
-	view: BenchmarkView;
+	benchmark: BenchmarkView;
 }) {
 	return (
 		<>
@@ -60,7 +60,7 @@ function TradeoffPlot({
 				series={plotted.shown}
 				angles={angles}
 				onAnglesChange={onAnglesChange}
-				view={view}
+				view={benchmark}
 			/>
 			{/* From lg the side panel shows each plan's marker; the PNG draws its own key. */}
 			<PricingKey pricings={plotted.pricings} className="mt-3 lg:hidden" />
@@ -75,14 +75,14 @@ function TradeoffPlot({
 export function TradeoffSection({
 	plot,
 	pricings,
-	view,
+	benchmark,
 }: {
 	/** The lines' timed options to draw, or why there are none; see pagePlot. */
 	plot: ChartPlot<Series<TimedPoint>>;
 	/** Every pricing on the page, which the key lists. */
 	pricings: readonly PricingStyle[];
 	/** The benchmark the points score on. */
-	view: BenchmarkView;
+	benchmark: BenchmarkView;
 }) {
 	const [angles, setAngles] = useState<Angles>(VIEW_PRESETS.perspective);
 	return (
@@ -95,10 +95,10 @@ export function TradeoffSection({
 					plotted={{ pricings, shown }}
 					angles={angles}
 					onAnglesChange={setAngles}
-					view={view}
+					benchmark={benchmark}
 				/>
 			)}
-			png={(shown) => tradeoffPng({ pricings, shown }, angles, view)}
+			png={(shown) => tradeoffPng({ pricings, shown }, angles, benchmark)}
 		/>
 	);
 }
