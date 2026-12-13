@@ -10,6 +10,7 @@ import {
 	it,
 	vi,
 } from "vite-plus/test";
+import { plans } from "#/data";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { exportChartPng } from "#/lib/chart-export";
 import { familyName } from "#/lib/families";
@@ -19,7 +20,12 @@ import {
 	type PlottedChart,
 	pagePlot,
 } from "#/lib/pagePlot";
-import { type ChartView, parseViewSearch, type ViewSearch } from "#/lib/view";
+import {
+	type ChartView,
+	COVERED_FAMILIES,
+	parseViewSearch,
+	type ViewSearch,
+} from "#/lib/view";
 import type { ChartSection } from "./ChartSection";
 import { RankedSection } from "./RankedSection";
 import { TasksSection } from "./TasksSection";
@@ -138,6 +144,11 @@ const downloadButton = () =>
 
 /** A drawn chart marks its root with its laid-out width, for the PNG. */
 const drawnChart = (root: Element) => root.querySelector("[data-chart-width]");
+function plotTags(root: Element) {
+	const svg = drawnChart(root)?.querySelector('svg[role="group"]');
+	if (!svg) throw new Error("Expected a drawn chart with an SVG");
+	return svg.textContent;
+}
 
 describe.each(SECTIONS)("the $chart section", (entry) => {
 	it("says why its chart is empty, draws nothing and turns its export off", () => {
@@ -168,15 +179,49 @@ describe.each(SECTIONS)("the $chart section", (entry) => {
 });
 
 describe("the cost-vs-score section", () => {
+	it.each([false, true])(
+		"keeps the empty desktop section at least 540px high with Labels %s",
+		(labels) => {
+			const [value] = SECTIONS;
+			const { root } = mount(value, { ...value.emptyOn, labels });
+			expect(drawnChart(root)).toBeNull();
+			expect(root.classList.contains("lg:min-h-[540px]")).toBe(true);
+		},
+	);
+
+	const crowded = {
+		labels: true,
+		plans: plans.map((plan) => plan.id),
+		families: COVERED_FAMILIES,
+		hideReasoning: [],
+	};
+
+	it("includes the full crowded legend in the PNG height", () => {
+		mount(SECTIONS[0], crowded);
+		fireEvent.click(downloadButton());
+		const [[png]] = vi.mocked(exportChartPng).mock.calls;
+		const image = render(<>{png.chart}</>);
+		expect(
+			image.container.querySelector("[data-model-legend] li:last-child button"),
+		).toBeTruthy();
+		expect(png.height).toBe("content");
+	});
+
 	it("labels models in the PNG when labels are hidden on the page", () => {
 		const [value] = SECTIONS;
 		const { plot, root } = mount(value, { labels: false });
 		const label = value.label(plot);
-		expect(drawnChart(root)?.textContent).not.toContain(label);
+		// The page names its models in the legend; the plot itself carries no tags.
+		expect(plotTags(root)).not.toContain(label);
 		fireEvent.click(downloadButton());
 		const [[png]] = vi.mocked(exportChartPng).mock.calls;
 		const image = render(<>{png.chart}</>);
-		expect(drawnChart(image.container)?.textContent).toContain(label);
+		expect(plotTags(image.container)).toContain(label);
+		expect(
+			image.container
+				.querySelector('svg[role="group"]')
+				?.getAttribute("height"),
+		).toBe("620");
 	});
 
 	it("forgets pinned models and point details once its chart empties and draws again", () => {

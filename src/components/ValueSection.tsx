@@ -46,7 +46,8 @@ export function ValueSection({
 			id="cost-vs-score"
 			title={benchmark.chartTitle}
 			plot={plot}
-			className="lg:min-h-[540px]"
+			// Only a tagged chart fills the section; a legend needs room below.
+			className="lg:min-h-[540px] lg:has-[[data-model-legend]]:shrink-0"
 			controls={
 				<>
 					<Toggle
@@ -78,6 +79,7 @@ export function ValueSection({
 				// Labelled whatever the Labels setting: the image leaves the page,
 				// and colour alone cannot tell its models apart.
 				chart: chart(series, true),
+				height: "content",
 				legend: <PricingKey pricings={pricings} className="justify-end" />,
 				title: benchmark.chartTitle,
 				fileName: `slopsubs-effective-cost-${benchmark.id}.png`,

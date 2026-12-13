@@ -134,14 +134,3 @@ export function pricingStyles(
 ): Map<PricingId, PricingStyle> {
 	return new Map(series.map((s) => [s.pricing.id, s.pricing]));
 }
-
-/** The model's line end furthest right, where its label's leader line starts. */
-export function modelEnd(model: ModelGroup): ValuePoint {
-	const lineEnd = (s: Series) => s.points[s.points.length - 1];
-	return model.series
-		.map(lineEnd)
-		.reduce(
-			(a, b) => (b.costPerTaskUsd > a.costPerTaskUsd ? b : a),
-			lineEnd(model.series[0]),
-		);
-}

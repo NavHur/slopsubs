@@ -4,7 +4,8 @@ import { type TimedPoint, tradeoffFrontier } from "#/domain/tradeoffs";
 import { linePoints } from "#/domain/value";
 import { formatUsd } from "#/lib/format";
 import type { PricingStyle, Series } from "#/lib/series";
-import { COMPACT_WIDTH, LABEL_COLUMN_PX, type Point } from "./geometry";
+import { pointKey } from "./focusState";
+import { LABEL_COLUMN_PX, type ModelNaming, type Point } from "./geometry";
 import { AXES, type AxisId, FRAME_ANCHORS, plotSpace } from "./plotSpace";
 import {
 	type Angles,
@@ -26,18 +27,21 @@ const MIN_HEIGHT_PX = 300;
 const MAX_HEIGHT_PX = 620;
 const HEIGHT_PER_WIDTH = 0.62;
 
-export function tradeoffViewport(width: number): Viewport {
+export function tradeoffTagHeight(width: number) {
+	const { height, padding } = tradeoffViewport(width, "tags");
+	return height - padding.top - padding.bottom;
+}
+
+/** The plot's size, with room on its right for model tags when they show. */
+export function tradeoffViewport(
+	width: number,
+	modelNaming: ModelNaming,
+): Viewport {
 	const height = Math.round(
 		Math.min(MAX_HEIGHT_PX, Math.max(MIN_HEIGHT_PX, width * HEIGHT_PER_WIDTH)),
 	);
-	const right = hasModelColumn(width) ? LABEL_COLUMN_PX : PADDING.right;
+	const right = modelNaming === "tags" ? LABEL_COLUMN_PX : PADDING.right;
 	return { width, height, padding: { ...PADDING, right } };
-}
-
-/** Wide plots name each model in a column on their right, as the cost and
- * score chart does; narrow ones leave that to a legend below. */
-export function hasModelColumn(width: number): boolean {
-	return width >= COMPACT_WIDTH;
 }
 
 /** An axis drawn shorter than this is seen nearly end-on, where its labels
@@ -62,9 +66,6 @@ export type ScenePoint = {
 	/** No other option is as cheap, as fast and as smart, and better on one. */
 	worthWeighing: boolean;
 };
-
-/** A model's rightmost point, where its label's leader line starts. */
-export type ModelEnd = { family: FamilyId; at: Point };
 
 /** One step between two efforts of a model under one pricing. */
 export type EffortStep = Segment & {
@@ -91,7 +92,6 @@ export type TradeoffScene = {
 	/** Where each labelled axis's title goes: past its end. */
 	axisTitles: Partial<Record<AxisId, Point>>;
 	efforts: EffortStep[];
-	modelEnds: ModelEnd[];
 	/** Far to near, so nearer points paint over farther ones. */
 	points: ScenePoint[];
 };
@@ -156,7 +156,6 @@ export function tradeoffScene(
 			labelled.map((id) => [id, project(AXES[id][1], camera)]),
 		),
 		efforts: linesInPaintOrder(lines).flatMap(effortSteps),
-		modelEnds: modelEnds(scenePoints),
 		points: scenePoints,
 	};
 }
@@ -254,7 +253,7 @@ function effortSteps(line: readonly ScenePoint[]): EffortStep[] {
 	return line.slice(1).map((end, i) => {
 		const start = line[i];
 		return {
-			key: `${end.point.lineKey}/${end.point.benchmark.id}`,
+			key: pointKey(end.point),
 			family: end.point.benchmark.family,
 			pricing: end.pricing,
 			x1: start.at.x,
@@ -264,12 +263,4 @@ function effortSteps(line: readonly ScenePoint[]): EffortStep[] {
 			worthWeighing: start.worthWeighing && end.worthWeighing,
 		};
 	});
-}
-
-function modelEnds(points: readonly ScenePoint[]): ModelEnd[] {
-	const byFamily = Map.groupBy(points, (p) => p.point.benchmark.family);
-	return [...byFamily].map(([family, members]) => ({
-		family,
-		at: members.reduce((a, b) => (b.at.x > a.at.x ? b : a)).at,
-	}));
 }

@@ -17,7 +17,7 @@ import {
 	yTickLabelBox,
 } from "./geometry";
 
-const axisLayout = chartLayout({ width: 1200, height: 620 }, { labels: true });
+const axisLayout = chartLayout({ width: 1200, height: 620 }, "tags");
 
 /** Smallest clear space between neighbouring tick labels' boxes. */
 const minLabelGap = (ticks: number[], x: (t: number) => number) =>
@@ -131,34 +131,24 @@ describe("logTickValues", () => {
 });
 
 describe("chartLayout", () => {
-	const labelled = { labels: true };
-
-	it("moves labels to a legend on phone widths", () => {
-		const phone = chartLayout({ width: 358, height: 0 }, labelled);
-		const desktop = chartLayout({ width: 960, height: 700 }, labelled);
-		expect([phone.compact, phone.endLabels]).toEqual([true, false]);
-		expect([desktop.compact, desktop.endLabels]).toEqual([false, true]);
+	it("draws a squarer plot on phone widths", () => {
+		const phone = chartLayout({ width: 358, height: 0 }, "legend");
+		const desktop = chartLayout({ width: 960, height: 700 }, "tags");
+		expect([phone.compact, desktop.compact]).toEqual([true, false]);
 	});
 
 	it("fills a tall container but never draws a squashed plot", () => {
-		expect(chartLayout({ width: 960, height: 700 }, labelled).height).toBe(700);
-		expect(chartLayout({ width: 960, height: 200 }, labelled).height).toBe(620);
+		expect(chartLayout({ width: 960, height: 700 }, "tags").height).toBe(700);
+		expect(chartLayout({ width: 960, height: 200 }, "tags").height).toBe(620);
 	});
 
-	it("gives the label column to the plot when labels are off", () => {
+	it("gives the tag column to the plot, and keeps a fixed height over the legend, when the legend names the models", () => {
 		const size = { width: 960, height: 700 };
-		const on = chartLayout(size, labelled);
-		const off = chartLayout(size, { labels: false });
-		expect(off.endLabels).toBe(false);
-		expect(off.margin.right).toBeLessThan(on.margin.right);
-		expect({ ...off.margin, right: on.margin.right }).toEqual(on.margin);
-	});
-
-	it("keeps the phone layout whatever the labels setting", () => {
-		const size = { width: 358, height: 0 };
-		expect(chartLayout(size, { labels: false })).toEqual(
-			chartLayout(size, labelled),
-		);
+		const tags = chartLayout(size, "tags");
+		const legend = chartLayout(size, "legend");
+		expect(legend.margin.right).toBeLessThan(tags.margin.right);
+		expect({ ...legend.margin, right: tags.margin.right }).toEqual(tags.margin);
+		expect(legend.height).toBe(620);
 	});
 });
 
@@ -176,15 +166,9 @@ describe("tooltipPlacement", () => {
 	const tooltip = { width: 256, height: 180 };
 	const comparison = { width: 448, height: 200 };
 	const desktop = { width: 960, height: 620 };
-	const desktopPlot = insetRect(
-		desktop,
-		chartLayout(desktop, { labels: true }).margin,
-	);
+	const desktopPlot = insetRect(desktop, chartLayout(desktop, "tags").margin);
 	const phone = { width: 398, height: 457 };
-	const phonePlot = insetRect(
-		phone,
-		chartLayout(phone, { labels: true }).margin,
-	);
+	const phonePlot = insetRect(phone, chartLayout(phone, "legend").margin);
 
 	it.each([
 		["top-left", { x: 150, y: 120 }],
@@ -263,7 +247,7 @@ describe("tooltipPlacement", () => {
 		const narrowDesktop = { width: 640, height: 620 };
 		const narrowPlot = insetRect(
 			narrowDesktop,
-			chartLayout(narrowDesktop, { labels: true }).margin,
+			chartLayout(narrowDesktop, "tags").margin,
 		);
 		const placement = tooltipPlacement({
 			anchor: { x: 200, y: 120 },
@@ -279,10 +263,7 @@ describe("tooltipPlacement", () => {
 
 	it("uses the outer corner when a comparison is wider than the plot", () => {
 		const bounds = { width: 640, height: 620 };
-		const plot = insetRect(
-			bounds,
-			chartLayout(bounds, { labels: true }).margin,
-		);
+		const plot = insetRect(bounds, chartLayout(bounds, "tags").margin);
 		const placement = tooltipPlacement({
 			anchor: { x: 400, y: 450 },
 			avoid: { x: 100, y: 450 },
@@ -328,8 +309,8 @@ describe("tooltipPlacement", () => {
 });
 
 describe("axisReadouts", () => {
-	const desktop = chartLayout({ width: 960, height: 620 }, { labels: true });
-	const phone = chartLayout({ width: 398, height: 0 }, { labels: true });
+	const desktop = chartLayout({ width: 960, height: 620 }, "tags");
+	const phone = chartLayout({ width: 398, height: 0 }, "legend");
 	const text = { x: "$0.15", y: "57.6" };
 
 	it("centres the cost readout under the point, in the tick row", () => {
@@ -367,7 +348,7 @@ describe("axisReadouts", () => {
 });
 
 describe("separateReadouts", () => {
-	const layout = chartLayout({ width: 960, height: 620 }, { labels: true });
+	const layout = chartLayout({ width: 960, height: 620 }, "tags");
 	const bounds = { width: 960, height: layout.height };
 	const text = { x: "$0.15", y: "51.33" };
 	const at = (x: number, y: number) =>
@@ -416,7 +397,7 @@ describe("separateReadouts", () => {
 		pills(a).some((p) => pills(b).some((q) => overlaps(p, q)));
 
 	it("keeps a pushed score pill off the selected cost pill", () => {
-		const phone = chartLayout({ width: 288, height: 288 }, { labels: true });
+		const phone = chartLayout({ width: 288, height: 288 }, "legend");
 		const box = { width: 288, height: phone.height };
 		const make = (x: number, y: number, t: { x: string; y: string }) =>
 			axisReadouts({ x, y }, t, phone, box.width);
@@ -429,7 +410,7 @@ describe("separateReadouts", () => {
 	});
 
 	it("keeps a pushed cost pill off the selected score pill", () => {
-		const phone = chartLayout({ width: 288, height: 288 }, { labels: true });
+		const phone = chartLayout({ width: 288, height: 288 }, "legend");
 		const box = { width: 288, height: phone.height };
 		const make = (x: number, y: number) =>
 			axisReadouts({ x, y }, { x: "$0.01", y: "1.6%" }, phone, box.width);

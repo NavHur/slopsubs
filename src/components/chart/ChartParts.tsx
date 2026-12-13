@@ -1,10 +1,9 @@
 import type { ScaleLinear } from "d3-scale";
 import type { ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
-import type { LineLabel } from "#/lib/chart";
 import { familyLabId } from "#/lib/families";
 import { formatUsd } from "#/lib/format";
-import { API_DASH, type ModelGroup, modelEnd, type Series } from "#/lib/series";
+import { API_DASH, type ModelGroup, type Series } from "#/lib/series";
 import { ProviderLogo } from "../ProviderLogo";
 import type { ChartFocus } from "./chartFocus";
 import { ColorDot } from "./ColorDot";
@@ -233,35 +232,6 @@ function SeriesPoint({
 	);
 }
 
-/** One label per model beside the plot, tied to its rightmost line end. */
-export function ModelTags({
-	labels,
-	models,
-	x,
-	right,
-	focus,
-}: {
-	labels: readonly LineLabel[];
-	models: readonly ModelGroup[];
-	x: XScale;
-	right: number;
-	focus: ChartFocus;
-}) {
-	return labels.map((label) => {
-		const model = models.find((candidate) => candidate.id === label.id);
-		if (!model) return null;
-		return (
-			<ModelTag
-				key={model.id}
-				model={model}
-				from={[px(x(modelEnd(model).costPerTaskUsd)), label.anchorY]}
-				at={[right + 24, label.y]}
-				focus={focus}
-			/>
-		);
-	});
-}
-
 const TAG_LOGO_SIZE = 14;
 
 /** Hover or focus previews the model; click, Enter or Space pins it. */
@@ -313,7 +283,7 @@ export function ModelTag({
 	);
 }
 
-/** Below-chart legend for narrow screens: one entry per model. */
+/** Below-chart legend when tags are hidden: one entry per model. */
 export function ModelLegend({
 	models,
 	focus,
@@ -322,7 +292,10 @@ export function ModelLegend({
 	focus: ChartFocus;
 }) {
 	return (
-		<ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[14px] font-medium">
+		<ul
+			data-model-legend=""
+			className="mt-3 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[14px] font-medium"
+		>
 			{models.map((model) => (
 				<li key={model.id} className="min-w-0">
 					<LegendButton model={model} focus={focus} />

@@ -1,44 +1,28 @@
-import type { ScaleLinear } from "d3-scale";
+import { cn } from "cn";
 import type { NonEmptyReadonlyArray } from "effect/Array";
 import { useMemo } from "react";
-import { linePoints, type ValuePoint } from "#/domain/value";
+import type { ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
-import { paretoFrontier, spreadLabels } from "#/lib/chart";
+import { paretoFrontier } from "#/lib/chart";
 import { familyColor } from "#/lib/families";
-import {
-	groupByModel,
-	type ModelGroup,
-	modelEnd,
-	type Series,
-} from "#/lib/series";
-import { useChartFocus } from "./chartFocus";
+import type { Series } from "#/lib/series";
 import type { RestingEmphasis } from "./chartFocus";
-import {
-	Axes,
-	ModelLegend,
-	ModelTags,
-	ParetoLine,
-	SeriesLine,
-} from "./ChartParts";
-import {
-	Crosshair,
-	pointReadouts,
-	type ShownCrosshair,
-	shownCrosshairs,
-} from "./Crosshair";
+import { Axes, ParetoLine, SeriesLine } from "./ChartParts";
+import { Crosshair, pointReadouts, shownCrosshairs } from "./Crosshair";
 import {
 	type AxisScale,
 	type ChartLayout,
 	chartLayout,
-	insetRect,
-	LABEL_GAP,
 	makeScales,
-	px,
+	valueTagHeight,
 	xTicks,
 } from "./geometry";
+import {
+	InteractivePlot,
+	type PlotFrame,
+	usePlotFrame,
+} from "./InteractivePlot";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
-import { type AnchoredPoint, PointTooltip } from "./PointTooltip";
-import { useChartRef } from "./useChartRef";
 
 /**
  * The Pareto frontier's `vertices`, the plotted points on it (`lit`, which
@@ -73,24 +57,6 @@ function useFrontier(points: readonly ValuePoint[], showPareto: boolean) {
 	);
 }
 
-/** Where each model's name sits beside the plot, spread so none overlap. */
-function endLabels(
-	models: readonly ModelGroup[],
-	y: ScaleLinear<number, number>,
-	{ endLabels: shown, height, margin }: ChartLayout,
-) {
-	if (!shown) return [];
-	return spreadLabels({
-		anchors: models.map((m) => ({
-			id: m.id,
-			anchorY: px(y(modelEnd(m).score)),
-		})),
-		gap: LABEL_GAP,
-		top: margin.top,
-		bottom: height - margin.bottom,
-	});
-}
-
 export function ValueChart({
 	series,
 	scale,
@@ -106,19 +72,25 @@ export function ValueChart({
 	/** The benchmark the points score on. */
 	benchmark: BenchmarkView;
 }) {
-	const { ref, element, size } = useChartRef();
-	const layout = chartLayout(size, { labels: showLabels });
+	const frame = usePlotFrame(series, {
+		labels: showLabels,
+		tagHeight: valueTagHeight,
+	});
+	const { ref, size, modelNaming } = frame;
+	const layout = chartLayout(size, modelNaming);
 
 	return (
 		<div
 			ref={ref}
-			className="relative lg:min-h-0 lg:flex-1"
+			// Only a tagged plot fills the section; a legend needs room below.
+			className={cn(
+				"relative",
+				modelNaming === "tags" && "lg:min-h-0 lg:flex-1",
+			)}
 			data-chart-width={size.width}
 		>
 			<ValuePlot
-				series={series}
-				element={element}
-				width={size.width}
+				frame={frame}
 				layout={layout}
 				scale={scale}
 				showPareto={showPareto}
@@ -128,109 +100,91 @@ export function ValueChart({
 	);
 }
 
-type ChartRef = ReturnType<typeof useChartRef>;
-
-const anchored = (c: ShownCrosshair): AnchoredPoint => ({
-	point: c.point,
-	at: c.readouts.at,
-});
-
 /** The plot itself, once there is a line to draw. */
 function ValuePlot({
-	series,
-	element,
-	width,
+	frame,
 	layout,
 	scale,
 	showPareto,
 	benchmark,
 }: {
-	series: NonEmptyReadonlyArray<Series>;
-	element: ChartRef["element"];
-	width: number;
+	frame: PlotFrame;
 	layout: ChartLayout;
 	scale: AxisScale;
 	showPareto: boolean;
 	benchmark: BenchmarkView;
 }) {
-	const points = useMemo(() => linePoints(series), [series]);
-	const models = useMemo(() => groupByModel(series), [series]);
+	const { points, series } = frame;
 	const frontier = useFrontier(points, showPareto);
-	const focus = useChartFocus(element, points, frontier);
-	const { details } = focus;
+	const { width } = frame.size;
 	const { height } = layout;
-
 	const { x, y, right } = makeScales(points, scale, width, layout);
-	const labels = endLabels(models, y, layout);
-	// Shown points are projected once; the guides, pills and tooltip share them.
-	const crosshairs = shownCrosshairs(
-		details,
-		(point) => pointReadouts(point, { x, y }, layout, width, benchmark),
-		{ width, height },
-	);
-	const shown = crosshairs.at(-1);
-	const selected = crosshairs.length > 1 ? anchored(crosshairs[0]) : null;
-	const bounds = { width, height };
-	const plotArea = insetRect(bounds, layout.margin);
+	const place = (point: ValuePoint) => ({
+		x: x(point.costPerTaskUsd),
+		y: y(point.score),
+	});
 
 	return (
-		<>
-			<LabelledGroupSvg
-				width={width}
-				height={height}
-				aria-label={`Effective cost per task versus ${benchmark.scoreLabel}`}
-				className="block select-none"
-			>
-				<Axes
-					x={x}
-					y={y}
-					right={right}
-					ticks={xTicks(x, scale)}
-					scale={scale}
-					layout={layout}
-					readouts={crosshairs.map((c) => c.readouts)}
-					axisLabel={benchmark.axisLabel}
-				/>
-				{showPareto && <ParetoLine points={frontier.vertices} x={x} y={y} />}
-				{crosshairs.map((c) => (
-					<Crosshair
-						key={c.solid ? "selected" : "shown"}
-						readouts={c.readouts}
-						layout={layout}
-						color={familyColor(c.point.benchmark.family)}
-						solid={c.solid}
-					/>
-				))}
-				{series.map((s) => (
-					<SeriesLine
-						key={s.id}
-						series={s}
-						x={x}
-						y={y}
-						focus={focus}
-						benchmark={benchmark}
-					/>
-				))}
-				<ModelTags
-					labels={labels}
-					models={models}
-					x={x}
-					right={right}
-					focus={focus}
-				/>
-			</LabelledGroupSvg>
-			{details && shown && (
-				<PointTooltip
-					shown={anchored(shown)}
-					selected={selected}
-					plot={plotArea}
-					bounds={bounds}
-					pinned={details.pinned}
-					onClose={focus.closeDetails}
-					view={benchmark}
-				/>
+		<InteractivePlot
+			frame={frame}
+			resting={frontier}
+			geometry={{ width, height, insets: layout.margin, place }}
+			view={benchmark}
+			svg={(content) => (
+				<LabelledGroupSvg
+					width={width}
+					height={height}
+					aria-label={`Effective cost per task versus ${benchmark.scoreLabel}`}
+					className="block select-none"
+				>
+					{content}
+				</LabelledGroupSvg>
 			)}
-			{layout.compact && <ModelLegend models={models} focus={focus} />}
-		</>
+		>
+			{(focus) => {
+				// Shown points are projected once; the guides and pills share them.
+				const crosshairs = shownCrosshairs(
+					focus.details,
+					(point) => pointReadouts(point, { x, y }, layout, width, benchmark),
+					{ width, height },
+				);
+				return (
+					<>
+						<Axes
+							x={x}
+							y={y}
+							right={right}
+							ticks={xTicks(x, scale)}
+							scale={scale}
+							layout={layout}
+							readouts={crosshairs.map((c) => c.readouts)}
+							axisLabel={benchmark.axisLabel}
+						/>
+						{showPareto && (
+							<ParetoLine points={frontier.vertices} x={x} y={y} />
+						)}
+						{crosshairs.map((c) => (
+							<Crosshair
+								key={c.solid ? "selected" : "shown"}
+								readouts={c.readouts}
+								layout={layout}
+								color={familyColor(c.point.benchmark.family)}
+								solid={c.solid}
+							/>
+						))}
+						{series.map((s) => (
+							<SeriesLine
+								key={s.id}
+								series={s}
+								x={x}
+								y={y}
+								focus={focus}
+								benchmark={benchmark}
+							/>
+						))}
+					</>
+				);
+			}}
+		</InteractivePlot>
 	);
 }
