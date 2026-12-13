@@ -167,6 +167,9 @@ Run these before committing, patched or not:
   pricing page is fine; link the page in the PR body when a price rises or falls
   by more than half. `import-benchmarks` warns about every price where
   slopalytics and AA disagree; that is routine while slopalytics lags.
+- **Frontier.** Compare family keys, tiers and colours with `main`'s frontier
+  (`git show origin/main:src/data/benchmarks.json`). Verify each change against
+  the Slopalytics bundle and list it in the refresh PR body.
 - **Point counts.** `build-plans` prints its chart point counts. Compare them
   with `main`'s (`git show origin/main:src/data/chart-benchmarks.json`); a
   covered leaderboard losing points means a patch dropped rows.
