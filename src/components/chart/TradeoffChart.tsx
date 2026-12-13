@@ -10,7 +10,11 @@ import { InteractivePlot, usePlotFrame } from "./InteractivePlot";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
 import type { Angles } from "./projection";
 import { EffortLines, SceneFrame, TradeoffPoint } from "./TradeoffParts";
-import { tradeoffScene, tradeoffViewport } from "./tradeoffScene";
+import {
+	tradeoffScene,
+	tradeoffTagHeight,
+	tradeoffViewport,
+} from "./tradeoffScene";
 import { useCameraControls } from "./useCameraControls";
 
 /**
@@ -32,13 +36,15 @@ export function TradeoffChart({
 	/** The benchmark the points score on. */
 	view: BenchmarkView;
 }) {
-	// The page's Labels setting belongs to the line chart, so this one tags its
-	// models whenever it is wide enough.
-	const { ref, element, size, modelKey } = usePlotFrame({ labels: true });
+	const frame = usePlotFrame(series, {
+		labels: true,
+		tagHeight: tradeoffTagHeight,
+	});
+	const { ref, size, modelNaming } = frame;
 	const { width } = size;
 	const viewport = useMemo(
-		() => tradeoffViewport(width, modelKey),
-		[width, modelKey],
+		() => tradeoffViewport(width, modelNaming),
+		[width, modelNaming],
 	);
 	const scene = useMemo(
 		() => tradeoffScene(series, angles, viewport),
@@ -52,9 +58,7 @@ export function TradeoffChart({
 	return (
 		<div ref={ref} data-chart-width={width} className="relative">
 			<InteractivePlot
-				element={element}
-				modelKey={modelKey}
-				series={series}
+				frame={frame}
 				geometry={{
 					width,
 					height: viewport.height,

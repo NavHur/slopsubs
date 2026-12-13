@@ -5,8 +5,8 @@ import { linePoints } from "#/domain/value";
 import { formatUsd } from "#/lib/format";
 import type { PricingStyle, Series } from "#/lib/series";
 import { pointKey } from "./focusState";
-import { LABEL_COLUMN_PX, type Point } from "./geometry";
-import type { ModelKey } from "./InteractivePlot";
+import { LABEL_COLUMN_PX, type ModelNaming, type Point } from "./geometry";
+
 import { AXES, type AxisId, FRAME_ANCHORS, plotSpace } from "./plotSpace";
 import {
 	type Angles,
@@ -28,12 +28,20 @@ const MIN_HEIGHT_PX = 300;
 const MAX_HEIGHT_PX = 620;
 const HEIGHT_PER_WIDTH = 0.62;
 
+export function tradeoffTagHeight(width: number) {
+	const { height, padding } = tradeoffViewport(width, "tags");
+	return height - padding.top - padding.bottom;
+}
+
 /** The plot's size, with room on its right for model tags when they show. */
-export function tradeoffViewport(width: number, modelKey: ModelKey): Viewport {
+export function tradeoffViewport(
+	width: number,
+	modelNaming: ModelNaming,
+): Viewport {
 	const height = Math.round(
 		Math.min(MAX_HEIGHT_PX, Math.max(MIN_HEIGHT_PX, width * HEIGHT_PER_WIDTH)),
 	);
-	const right = modelKey === "tags" ? LABEL_COLUMN_PX : PADDING.right;
+	const right = modelNaming === "tags" ? LABEL_COLUMN_PX : PADDING.right;
 	return { width, height, padding: { ...PADDING, right } };
 }
 

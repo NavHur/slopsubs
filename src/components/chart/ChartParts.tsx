@@ -283,7 +283,7 @@ export function ModelTag({
 	);
 }
 
-/** Below-chart legend for narrow screens: one entry per model. */
+/** Below-chart legend when tags are hidden: one entry per model. */
 export function ModelLegend({
 	models,
 	focus,

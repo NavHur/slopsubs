@@ -1,15 +1,21 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { leaderboards } from "#/data";
+import { leaderboards, plans } from "#/data";
 import type { TimedPoint } from "#/domain/tradeoffs";
-import type { ValueLine, ValuePoint } from "#/domain/value";
+import { linePoints, type ValueLine, type ValuePoint } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
 import { pagePlot } from "#/lib/pagePlot";
 import { buildSeries, type Series } from "#/lib/series";
-import { parseViewSearch } from "#/lib/view";
-import { VIEW_PRESETS } from "./projection";
+import { COVERED_FAMILIES, parseViewSearch } from "#/lib/view";
+import { type Angles, VIEW_PRESETS } from "./projection";
 import { TradeoffChart } from "./TradeoffChart";
 import { ValueChart } from "./ValueChart";
 
@@ -77,11 +83,12 @@ const timedSeries = tradeoffs.drawn;
 
 function tradeoffChart(
 	series: readonly [Series<TimedPoint>, ...Series<TimedPoint>[]],
+	angles: Angles = VIEW_PRESETS.perspective,
 ) {
 	return (
 		<TradeoffChart
 			series={series}
-			angles={VIEW_PRESETS.perspective}
+			angles={angles}
 			onAnglesChange={() => {}}
 			view={view}
 		/>
@@ -112,14 +119,59 @@ const optionButton = (series: Series<TimedPoint>, p: TimedPoint) =>
 		),
 	});
 
-/** The open details card, if any. */
-const details = () => document.querySelector<HTMLElement>("div.absolute.z-10");
+function detailsLeft() {
+	const card = screen
+		.getByRole("table")
+		.closest<HTMLElement>("[style*='left:']");
+	if (!card) throw new Error("Missing positioned details");
+	return Number.parseFloat(card.style.left);
+}
+
+function markerX(button: HTMLElement) {
+	const circle = button.querySelector("circle");
+	if (!circle) throw new Error("Missing point marker");
+	return Number(circle.getAttribute("cx"));
+}
+
+function expectLeader(name: string, rightmost: number) {
+	const leader = modelButton(name).querySelector("line");
+	if (!leader) throw new Error("Missing tag leader");
+	// Value markers round to tenths. Leaders start 6px beyond the unrounded point.
+	expect(Number(leader.getAttribute("x1"))).toBeCloseTo(rightmost + 6, 1);
+}
 
 const pinnable = (names: readonly string[]) =>
 	names.every((name) => {
 		fireEvent.click(modelButton(name));
 		return modelButton(name).getAttribute("aria-pressed") === "true";
 	});
+
+it.each(["cost-vs-score", "tradeoffs"] as const)(
+	"names every model in a crowded %s legend",
+	(chart) => {
+		size.width = 960;
+		const { charts } = pagePlot(
+			parseViewSearch({
+				plans: plans.map((p) => p.id),
+				families: COVERED_FAMILIES,
+				hideReasoning: [],
+			}),
+		);
+		const value = charts["cost-vs-score"];
+		const timed = charts.tradeoffs;
+		if (value.kind === "empty" || timed.kind === "empty")
+			throw new Error("fixture needs both charts");
+		const series = chart === "tradeoffs" ? timed.drawn : value.drawn;
+		const expected = [...new Set(series.map((s) => familyName(s.modelId)))];
+		render(
+			chart === "tradeoffs"
+				? tradeoffChart(timed.drawn)
+				: valueChart(linePoints(value.drawn)),
+		);
+		const buttons = within(screen.getByRole("list")).getAllByRole("button");
+		expect(buttons.map((button) => button.textContent)).toEqual(expected);
+	},
+);
 
 describe("InteractivePlot, naming models", () => {
 	const points = [apiPoint(0, 40, 1), apiPoint(1, 30, 2)];
@@ -151,18 +203,35 @@ describe("InteractivePlot, naming models", () => {
 		},
 	);
 
-	it("ties each model's tag to its point drawn furthest right", () => {
+	it("ties a tag to the rightmost effort even when it comes first", () => {
 		size.width = 960;
 		const cheap = apiPoint(0, 40, 1);
 		const pricier = apiPoint(0, 35, 3, "-pricier");
-		render(valueChart([cheap, pricier]));
-		const leader = modelButton(names[0]).querySelector("line");
-		const circle = pointButton(pricier).querySelector("circle");
-		// The point's marker sits on the half pixel; the leader starts 6px past it.
-		expect(Number(leader?.getAttribute("x1"))).toBeCloseTo(
-			Number(circle?.getAttribute("cx")) + 6,
-			0,
+		render(valueChart([pricier, cheap]));
+		expectLeader(names[0], markerX(pointButton(pricier)));
+	});
+
+	it("tracks the rightmost projected point across pricing lines as the camera turns", () => {
+		size.width = 960;
+		const first = timedSeries[0];
+		const second = timedSeries.find(
+			(s) => s.modelId === first.modelId && s.id !== first.id,
 		);
+		if (!second) throw new Error("fixture needs two prices for one model");
+		const lines = [first, second] as const;
+		const { rerender } = render(
+			tradeoffChart(lines, VIEW_PRESETS["cost-score"]),
+		);
+		const positions = () =>
+			lines.flatMap((s) => s.points.map((p) => markerX(optionButton(s, p))));
+		const before = positions();
+		expectLeader(timedNames[0], Math.max(...before));
+		rerender(tradeoffChart(lines, { yaw: 90, pitch: 0 }));
+		const after = positions();
+		expect(after.indexOf(Math.max(...after))).not.toBe(
+			before.indexOf(Math.max(...before)),
+		);
+		expectLeader(timedNames[0], Math.max(...after));
 	});
 });
 
@@ -174,17 +243,15 @@ describe("InteractivePlot, details", () => {
 		size.width = 960;
 		render(valueChart([topLeft, bottomRight]));
 		fireEvent.mouseEnter(pointButton(topLeft));
-		const awayFromTopLeft = Number.parseFloat(details()?.style.left ?? "");
+		const awayFromTopLeft = detailsLeft();
 		fireEvent.mouseLeave(pointButton(topLeft));
 		fireEvent.mouseEnter(pointButton(bottomRight));
-		const awayFromBottomRight = Number.parseFloat(details()?.style.left ?? "");
+		const awayFromBottomRight = detailsLeft();
 		expect(awayFromBottomRight).toBeLessThan(awayFromTopLeft);
 
 		fireEvent.click(pointButton(bottomRight));
 		fireEvent.mouseLeave(pointButton(bottomRight));
-		expect(details()?.textContent).toContain(
-			familyName(bottomRight.benchmark.family),
-		);
+		expect(screen.getByRole("table")).toBeTruthy();
 		expect(screen.getByRole("button", { name: "Close details" })).toBeTruthy();
 	});
 
@@ -196,10 +263,12 @@ describe("InteractivePlot, details", () => {
 		const compared = second.points[0];
 		fireEvent.click(optionButton(first, pinned));
 		fireEvent.mouseEnter(optionButton(second, compared));
-		const card = details();
-		expect(card?.style.visibility).not.toBe("hidden");
-		expect(card?.textContent).toContain(familyName(pinned.benchmark.family));
-		expect(card?.textContent).toContain(familyName(compared.benchmark.family));
+		expect(
+			screen.getByRole("columnheader", { name: /^Selected/ }).textContent,
+		).toContain(familyName(pinned.benchmark.family));
+		expect(
+			screen.getByRole("columnheader", { name: /^Hovered/ }).textContent,
+		).toContain(familyName(compared.benchmark.family));
 	});
 
 	it("closes the details of a hovered option whose line leaves the chart", () => {
@@ -209,8 +278,8 @@ describe("InteractivePlot, details", () => {
 		if (!kept) throw new Error("fixture needs two lines");
 		const view = render(tradeoffChart(timedSeries));
 		fireEvent.mouseEnter(optionButton(first, first.points[0]));
-		expect(details()).not.toBeNull();
+		expect(screen.queryByRole("table")).not.toBeNull();
 		view.rerender(tradeoffChart([kept, ...others]));
-		expect(details()).toBeNull();
+		expect(screen.queryByRole("table")).toBeNull();
 	});
 });

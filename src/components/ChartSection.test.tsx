@@ -138,8 +138,11 @@ const downloadButton = () =>
 
 /** A drawn chart marks its root with its laid-out width, for the PNG. */
 const drawnChart = (root: Element) => root.querySelector("[data-chart-width]");
-const plotTags = (root: Element) =>
-	drawnChart(root)?.querySelector("svg")?.textContent ?? "";
+function plotTags(root: Element) {
+	const svg = drawnChart(root)?.querySelector("svg");
+	if (!svg) throw new Error("Expected a drawn chart with an SVG");
+	return svg.textContent;
+}
 
 describe.each(SECTIONS)("the $chart section", (entry) => {
 	it("says why its chart is empty, draws nothing and turns its export off", () => {
@@ -170,6 +173,16 @@ describe.each(SECTIONS)("the $chart section", (entry) => {
 });
 
 describe("the cost-vs-score section", () => {
+	it.each([false, true])(
+		"keeps the empty desktop section at least 540px high with Labels %s",
+		(labels) => {
+			const [value] = SECTIONS;
+			const { root } = mount(value, { ...value.emptyOn, labels });
+			expect(drawnChart(root)).toBeNull();
+			expect(root.classList.contains("lg:min-h-[540px]")).toBe(true);
+		},
+	);
+
 	it("labels models in the PNG when labels are hidden on the page", () => {
 		const [value] = SECTIONS;
 		const { plot, root } = mount(value, { labels: false });

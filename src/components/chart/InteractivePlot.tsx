@@ -1,5 +1,5 @@
 import type { NonEmptyReadonlyArray } from "effect/Array";
-import { type ReactNode, type RefObject, useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { linePoints, type ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { spreadLabels } from "#/lib/chart";
@@ -12,7 +12,7 @@ import {
 import { ModelLegend, ModelTag } from "./ChartParts";
 import { pointKey } from "./focusState";
 import {
-	COMPACT_WIDTH,
+	modelNamingFor,
 	type Insets,
 	insetRect,
 	LABEL_GAP,
@@ -22,26 +22,28 @@ import {
 import { type AnchoredPoint, PointTooltip } from "./PointTooltip";
 import { useChartRef } from "./useChartRef";
 
-/**
- * How a chart names its models, which is also how the visitor pins one:
- * tags in a column right of the plot, or a legend below it. A chart always
- * has one of the two.
- */
-export type ModelKey = "tags" | "legend";
-
-/** Tags need a wide chart with Labels on; every other chart gets the legend. */
-function modelKeyFor(width: number, labels: boolean): ModelKey {
-	return labels && width >= COMPACT_WIDTH ? "tags" : "legend";
-}
-
-/**
- * Measures the element `ref` lands on, and picks how the chart names its
- * models at that size; `labels` is the visitor's Labels setting.
- */
-export function usePlotFrame({ labels }: { labels: boolean }) {
+/** Labels allow wide charts to use tags. The value chart follows the toggle,
+ * and the trade-off chart always allows them. */
+export function usePlotFrame(
+	series: NonEmptyReadonlyArray<Series>,
+	{
+		labels,
+		tagHeight,
+	}: { labels: boolean; tagHeight: (width: number) => number },
+) {
 	const { ref, element, size } = useChartRef();
-	return { ref, element, size, modelKey: modelKeyFor(size.width, labels) };
+	const points = useMemo(() => linePoints(series), [series]);
+	const models = useMemo(() => groupByModel(series), [series]);
+	const modelNaming = modelNamingFor(
+		size.width,
+		labels,
+		models.length,
+		tagHeight(size.width),
+	);
+	return { ref, element, size, modelNaming, models, points, series };
 }
+
+export type PlotFrame = ReturnType<typeof usePlotFrame>;
 
 /** Where a chart draws. */
 export type PlotGeometry = {
@@ -63,19 +65,14 @@ const TAG_COLUMN_GAP_PX = 24;
  * weighed against the pinned one, docked beside them.
  */
 export function InteractivePlot({
-	element,
-	modelKey,
-	series,
+	frame: { element, modelNaming, models, points },
 	resting,
 	geometry,
 	view,
 	svg,
 	children,
 }: {
-	/** The measured chart, which Escape closes details and pins in. */
-	element: RefObject<HTMLElement | null>;
-	modelKey: ModelKey;
-	series: NonEmptyReadonlyArray<Series>;
+	frame: PlotFrame;
 	/** What stays lit while nothing is singled out. */
 	resting?: RestingEmphasis;
 	geometry: PlotGeometry;
@@ -86,14 +83,12 @@ export function InteractivePlot({
 	/** The chart's own marks, drawn for the current focus. */
 	children: (focus: ChartFocus) => ReactNode;
 }) {
-	const points = useMemo(() => linePoints(series), [series]);
-	const models = useMemo(() => groupByModel(series), [series]);
 	const focus = useChartFocus(element, points, resting);
 	const { details } = focus;
 	const bounds = { width: geometry.width, height: geometry.height };
 	const plot = insetRect(bounds, geometry.insets);
 	const anchored = (point: ValuePoint) => anchorOf(point, geometry.place);
-	const tags = modelKey === "tags" && (
+	const tags = modelNaming === "tags" && (
 		<ModelTags
 			models={models}
 			place={geometry.place}
@@ -120,7 +115,9 @@ export function InteractivePlot({
 					view={view}
 				/>
 			)}
-			{modelKey === "legend" && <ModelLegend models={models} focus={focus} />}
+			{modelNaming === "legend" && (
+				<ModelLegend models={models} focus={focus} />
+			)}
 		</>
 	);
 }
@@ -140,9 +137,9 @@ function anchorOf(
 
 /** Where a model's line ends for its tag: its point drawn furthest right. */
 function tagAnchor(model: ModelGroup, place: PlotGeometry["place"]): Point {
-	const placed = model.series
-		.flatMap((s) => s.points)
-		.map((point) => anchorOf(point, place).at);
+	const placed = linePoints(model.series).map(
+		(point) => anchorOf(point, place).at,
+	);
 	return placed.reduce((a, b) => (b.x > a.x ? b : a));
 }
 

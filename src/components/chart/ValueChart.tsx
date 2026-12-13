@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import type { NonEmptyReadonlyArray } from "effect/Array";
-import { type RefObject, useMemo } from "react";
-import { linePoints, type ValuePoint } from "#/domain/value";
+import { useMemo } from "react";
+import type { ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { paretoFrontier } from "#/lib/chart";
 import { familyColor } from "#/lib/families";
@@ -14,11 +14,12 @@ import {
 	type ChartLayout,
 	chartLayout,
 	makeScales,
+	valueTagHeight,
 	xTicks,
 } from "./geometry";
 import {
 	InteractivePlot,
-	type ModelKey,
+	type PlotFrame,
 	usePlotFrame,
 } from "./InteractivePlot";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
@@ -71,23 +72,25 @@ export function ValueChart({
 	/** The benchmark the points score on. */
 	benchmark: BenchmarkView;
 }) {
-	const { ref, element, size, modelKey } = usePlotFrame({
+	const frame = usePlotFrame(series, {
 		labels: showLabels,
+		tagHeight: valueTagHeight,
 	});
-	const layout = chartLayout(size, modelKey);
+	const { ref, size, modelNaming } = frame;
+	const layout = chartLayout(size, modelNaming);
 
 	return (
 		<div
 			ref={ref}
 			// Only a tagged plot fills the section; a legend needs room below.
-			className={cn("relative", modelKey === "tags" && "lg:min-h-0 lg:flex-1")}
+			className={cn(
+				"relative",
+				modelNaming === "tags" && "lg:min-h-0 lg:flex-1",
+			)}
 			data-chart-width={size.width}
 		>
 			<ValuePlot
-				series={series}
-				element={element}
-				modelKey={modelKey}
-				width={size.width}
+				frame={frame}
 				layout={layout}
 				scale={scale}
 				showPareto={showPareto}
@@ -99,26 +102,21 @@ export function ValueChart({
 
 /** The plot itself, once there is a line to draw. */
 function ValuePlot({
-	series,
-	element,
-	modelKey,
-	width,
+	frame,
 	layout,
 	scale,
 	showPareto,
 	benchmark,
 }: {
-	series: NonEmptyReadonlyArray<Series>;
-	element: RefObject<HTMLElement | null>;
-	modelKey: ModelKey;
-	width: number;
+	frame: PlotFrame;
 	layout: ChartLayout;
 	scale: AxisScale;
 	showPareto: boolean;
 	benchmark: BenchmarkView;
 }) {
-	const points = useMemo(() => linePoints(series), [series]);
+	const { points, series } = frame;
 	const frontier = useFrontier(points, showPareto);
+	const { width } = frame.size;
 	const { height } = layout;
 	const { x, y, right } = makeScales(points, scale, width, layout);
 	const place = (point: ValuePoint) => ({
@@ -128,9 +126,7 @@ function ValuePlot({
 
 	return (
 		<InteractivePlot
-			element={element}
-			modelKey={modelKey}
-			series={series}
+			frame={frame}
 			resting={frontier}
 			geometry={{ width, height, insets: layout.margin, place }}
 			view={benchmark}

@@ -47,7 +47,11 @@ export function ValueSection({
 			title={benchmark.chartTitle}
 			plot={plot}
 			// Only a tagged chart fills the section; a legend needs room below.
-			className={view.labels ? "lg:min-h-[540px]" : "lg:shrink-0"}
+			className={
+				plot.kind === "draws" && !view.labels
+					? "lg:shrink-0"
+					: "lg:min-h-[540px]"
+			}
 			controls={
 				<>
 					<Toggle

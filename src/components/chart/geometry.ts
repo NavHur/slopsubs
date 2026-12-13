@@ -8,11 +8,23 @@ import type { ValuePoint } from "#/domain/value";
 import { formatUsd } from "#/lib/format";
 import type { PointMarker } from "#/lib/series";
 import type { Size } from "#/lib/useElementSize";
-import type { ModelKey } from "./InteractivePlot";
 
 export const LABEL_GAP = 22;
 /** Below this width model tags leave the plot for a legend underneath. */
-export const COMPACT_WIDTH = 640;
+const COMPACT_WIDTH = 640;
+
+export type ModelNaming = "tags" | "legend";
+
+export function modelNamingFor(
+	width: number,
+	labels: boolean,
+	modelCount: number,
+	tagHeight: number,
+): ModelNaming {
+	const fits = (modelCount - 1) * LABEL_GAP <= tagHeight;
+	return labels && width >= COMPACT_WIDTH && fits ? "tags" : "legend";
+}
+
 /** Narrowest clear space between neighbouring x-axis tick labels. */
 export const MIN_TICK_LABEL_GAP_PX = 12;
 
@@ -25,6 +37,10 @@ export type ChartLayout = {
 
 /** Shortest plot worth drawing when the chart fills its container. */
 const MIN_FILL_HEIGHT = 420;
+const WIDE_MARGIN = { top: 28, bottom: 52, left: 56 };
+// Measuring the legend itself would let its height switch tags back on.
+export const valueTagHeight = () =>
+	MIN_FILL_HEIGHT - WIDE_MARGIN.top - WIDE_MARGIN.bottom;
 export const DEFAULT_HEIGHT = 620;
 /** Compact plots are roughly square, kept within these heights (px). */
 const COMPACT_MIN_HEIGHT = 360;
@@ -44,7 +60,7 @@ const PLOT_EDGE_PX = 24;
  */
 export function chartLayout(
 	{ width, height }: Size,
-	modelKey: ModelKey,
+	modelNaming: ModelNaming,
 ): ChartLayout {
 	if (width < COMPACT_WIDTH) {
 		return {
@@ -58,15 +74,13 @@ export function chartLayout(
 			compact: true,
 		};
 	}
-	const tags = modelKey === "tags";
+	const tags = modelNaming === "tags";
 	return {
 		height:
 			tags && height >= MIN_FILL_HEIGHT ? Math.floor(height) : DEFAULT_HEIGHT,
 		margin: {
-			top: 28,
+			...WIDE_MARGIN,
 			right: tags ? LABEL_COLUMN_PX : PLOT_EDGE_PX,
-			bottom: 52,
-			left: 56,
 		},
 		compact: false,
 	};
