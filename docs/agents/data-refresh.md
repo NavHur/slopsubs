@@ -40,9 +40,8 @@ Field by field:
   `effortLabel`, `effortOrder`, plus tokens and time where AA has none. For AA-only
   Persistent points, `catalog.ts` supplies `persistent` at order 70 above Max
   (60) until slopalytics provides the effort metadata.
-  The [Slopalytics bundle](data-refresh-browser.md#slopalytics) supplies `frontier`. In `src/domain/benchmark-import.ts`,
-  `FRONTIER_SUCCESSORS` temporarily replaces `gpt-6-2-astra` with
-  `gpt-6-3-astra`, preserving its position, tier and colour.
+  The [Slopalytics bundle](data-refresh-browser.md#slopalytics) supplies `frontier`,
+  written as Slopalytics lists it.
 - **`aa-evals.json`** (one row per family, effort and eval): `score` comes from
   the AA record's named field for each of the nine evals (table under
   [AA model page](data-refresh-browser.md#aa-model-page)). `costPerTaskUsd` is the record's
@@ -136,8 +135,7 @@ For each covered family, open its AA page and run the
   row's slopalytics fields, then set `id` to AA's `slug` and set `effort`,
   `effortLabel` and `effortOrder` from another family's row at the same effort.
   If slopalytics lacks Persistent, use label `persistent` and order 70.
-- Keep the shipped `frontier` unchanged. Only remap keys and check for an
-  existing successor or missing predecessor on fresh Slopalytics data.
+- Keep the shipped `frontier` unchanged.
 - Keep a row AA no longer shows, unchanged, and list it as stale.
 
 Leave uncovered families alone. The importer prunes them, and `main`'s copy
@@ -169,6 +167,9 @@ Run these before committing, patched or not:
   pricing page is fine; link the page in the PR body when a price rises or falls
   by more than half. `import-benchmarks` warns about every price where
   slopalytics and AA disagree; that is routine while slopalytics lags.
+- **Frontier.** Compare family keys, tiers and colours with `main`'s frontier
+  (`git show origin/main:src/data/benchmarks.json`). Verify each change against
+  the Slopalytics bundle and list it in the refresh PR body.
 - **Point counts.** `build-plans` prints its chart point counts. Compare them
   with `main`'s (`git show origin/main:src/data/chart-benchmarks.json`); a
   covered leaderboard losing points means a patch dropped rows.
@@ -182,8 +183,6 @@ Run these before committing, patched or not:
 | `import-aa-evals`: `output speed for <slug> is not usable` | AA's index output tokens or time for that model are out of range. | Keep `aa-evals.json` as `main` has it and open an issue with the model's `intelligenceIndexOutputTokensPerTask` and `intelligenceIndexTimePerTask`. |
 | `import-aa-evals`: `AA's eval pages gave no model with all eval counts and a usable index output token total to check the weights` | All nine eval pages loaded, but no common model variant has both fresh counts for every eval and a usable index output token total. | Rerun once; if it repeats, keep `aa-evals.json` as `main` has it, list it as stale, and open an issue describing the coverage gap. |
 | `import-aa-evals`: `no fresh cost`, `no fresh tokens` | AA moved the cost or token counts off its pages again (the #83 failure). | Open an issue with the page URL; keep `aa-evals.json` as `main` has it and list it as stale. |
-| `Slopalytics' frontier now names <successor>` | The temporary mapping has served its purpose. | Open an issue to delete the predecessor entry from `FRONTIER_SUCCESSORS` and rerun the import. |
-| `Slopalytics' frontier names neither <predecessor> nor <successor>` | The slot disappeared. | Keep the shipped frontier and mark it stale. Open an issue for a maintainer to decide the successor's tier, colour and position before removing the mapping. |
 | `AA has no model for <id>` … `nothing at <family>@<effort>` | No fetched AA page has a record of that release at that effort: AA renamed the release, retired the model, or stopped embedding it. A record that only shares the `id` belongs to another release and is not used. Until 2026-11-17 uncovered models raised this too (`a-x-k2`, #83); those are now skipped and logged. | Look for it on its family page; hand-patch `benchmarks.json` and list it as stale. |
 | `AA's pages disagree on <slug or id>` | Two pages, model or eval, carry different records for one model, usually mid-deploy; or one eval page lists a record twice with different counts. | Rerun once; if it repeats, hand-patch from the family's own page (for `import-aa-evals`, keep `aa-evals.json` as `main` has it). |
 | `AA lists both <slug> and <slug> as <family>@<effort>` or `Slopalytics lists both <id> and <id> as <family>@<effort>` | Two records in the named source claim one catalog place. | Hand-patch `benchmarks.json` from the family's own AA page where unambiguous, list stale rows, and open an issue with the conflicting identifiers. |

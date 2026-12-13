@@ -33,18 +33,15 @@ function wirePoint(over: Record<string, unknown> = {}) {
 	};
 }
 
-const predecessor = '"gpt-6-2-astra":{tier:"Medium",color:"#abc"}';
-const successor = '"gpt-6-3-astra":{tier:"Small",color:"#def"}';
-
-function bundleOf(points: object[], astra: string[]) {
+function bundleOf(points: object[]) {
 	const catalog = JSON.stringify(points);
+	const astra = '"gpt-6-3-astra":{tier:"Medium",color:"#abc"}';
 	const sonnet = `"${FAMILY}":{tier:"Large",color:"#d97757"}`;
-	const frontier = [...astra, sonnet].join(",");
+	const frontier = [astra, sonnet].join(",");
 	return `var a=1;const c={fetchedAt:"2026-12-01",models:${catalog}};const f={${frontier}};`;
 }
 
 type Inputs = {
-	astra?: string[];
 	points?: object[];
 	records?: object[];
 	shipped?: Parameters<typeof importBenchmarks>[0]["shipped"];
@@ -52,14 +49,13 @@ type Inputs = {
 };
 
 function run({
-	astra = [predecessor],
 	points = [wirePoint()],
 	records = [modelRecord()],
 	shipped = [],
 	allowMissingCost = false,
 }: Inputs = {}) {
 	return importBenchmarks({
-		bundle: bundleOf(points, astra),
+		bundle: bundleOf(points),
 		modelPages: [pageOf(records)],
 		shipped,
 		coveredFamilies: new Set([FAMILY]),
@@ -102,28 +98,6 @@ describe("importBenchmarks", () => {
 			`${FAMILY} (slopalytics sonnet-slopa): input $4/MTok on slopalytics, $3 on AA; using AA`,
 			`${FAMILY} (slopalytics sonnet-slopa): output $16/MTok on slopalytics, $15 on AA; using AA`,
 		]);
-	});
-
-	it("retires the mapping when the frontier already names the successor", () => {
-		expect(() => run({ astra: [predecessor, successor] })).toThrow(
-			expect.objectContaining({
-				_tag: "FrontierMovedOn",
-				message: expect.stringMatching(
-					/gpt-6-3-astra.*delete FRONTIER_SUCCESSORS/,
-				),
-			}),
-		);
-	});
-
-	it("requires a tier and colour decision when neither family remains", () => {
-		expect(() => run({ astra: [] })).toThrow(
-			expect.objectContaining({
-				_tag: "FrontierMovedOn",
-				message: expect.stringMatching(
-					/neither gpt-6-2-astra nor gpt-6-3-astra.*tier and colour/,
-				),
-			}),
-		);
 	});
 
 	it("keeps an AA score the shipped dataset accepted while slopalytics lags", () => {
