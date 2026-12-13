@@ -50,17 +50,17 @@ const STATUS_TEXT: Record<ExportStatus, string> = {
 };
 
 export function DownloadPngButton({
-	disabled,
 	onDownload,
 }: {
-	disabled: boolean;
-	onDownload: () => ChartExport;
+	/** Exports the chart; null when there is nothing to export, which disables
+	 * the button. */
+	onDownload: (() => ChartExport) | null;
 }) {
 	const [status, setStatus] = useState<ExportStatus>("idle");
-	const download = () => {
+	const download = (exportChart: () => ChartExport) => {
 		setStatus("busy");
 		Effect.runFork(
-			Effect.suspend(onDownload).pipe(
+			Effect.suspend(exportChart).pipe(
 				Effect.matchCauseEffect({
 					onSuccess: () => Effect.sync(() => setStatus("idle")),
 					onFailure: (cause) =>
@@ -75,8 +75,8 @@ export function DownloadPngButton({
 	return (
 		<button
 			type="button"
-			disabled={disabled || status === "busy"}
-			onClick={download}
+			disabled={!onDownload || status === "busy"}
+			onClick={onDownload ? () => download(onDownload) : undefined}
 			className={cn(HEADER_BUTTON, "grid-flow-col gap-2 px-2 text-[13px]")}
 		>
 			<Icon>

@@ -46,7 +46,7 @@ export function ChartSection({
 				<div className="flex items-center gap-x-6 max-sm:w-full max-sm:justify-between">
 					{controls}
 					<div className="-mr-2 max-sm:hidden">
-						<DownloadPngButton disabled={!canExport} onDownload={onExport} />
+						<DownloadPngButton onDownload={canExport ? onExport : null} />
 					</div>
 				</div>
 			</div>
