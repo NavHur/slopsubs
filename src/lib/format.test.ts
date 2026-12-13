@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { printedScore, SCORE_DECIMALS } from "#/domain/rounding";
 import { BENCHMARK_VIEWS } from "./benchmarks";
 
 // UTC+14, so a formatter that follows the host zone names the next day for
@@ -42,14 +41,19 @@ describe("formatDay", () => {
 	});
 });
 
-it.each([31.65, 31.55, 1797.05, 1796.94, 70.04, 70.05, 70.06, -0.04])(
-	"prints %d like the refresh summary in both units",
-	(score) => {
-		const printed = printedScore(score).toFixed(SCORE_DECIMALS);
-		expect(formatIntelligence(score)).toBe(printed);
-		expect(formatPercent(score)).toBe(`${printed}%`);
-	},
-);
+it.each([
+	[31.65, "31.6"],
+	[31.55, "31.6"],
+	[1797.05, "1797.0"],
+	[1796.94, "1796.9"],
+	[70.04, "70.0"],
+	[70.05, "70.0"],
+	[70.06, "70.1"],
+	[-0.04, "0.0"],
+])("prints %d to one decimal in both units", (score, printed) => {
+	expect(formatIntelligence(score)).toBe(printed);
+	expect(formatPercent(score)).toBe(`${printed}%`);
+});
 
 it("shows rounded Omniscience scores without a negative zero", () => {
 	expect(

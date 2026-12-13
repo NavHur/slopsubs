@@ -153,7 +153,7 @@ function byPoint(points: readonly BenchmarkPoint[]) {
 	return new Map(points.map((p) => [`${p.family}@${p.effort}`, p]));
 }
 
-function printedOrNull(score: number | null): number | null {
+function printedOrNull(score: number | null) {
 	return score === null ? null : printedScore(score);
 }
 
