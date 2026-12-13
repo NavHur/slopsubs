@@ -52,7 +52,7 @@ function TradeoffExportKey({ points }: { points: readonly TimedPoint[] }) {
 export function tradeoffPng(
 	{ pricings, shown }: Plotted,
 	angles: Angles,
-	view: BenchmarkView,
+	benchmark: BenchmarkView,
 ): ChartPng {
 	return {
 		chart: (
@@ -60,7 +60,7 @@ export function tradeoffPng(
 				series={shown}
 				angles={angles}
 				onAnglesChange={() => {}}
-				view={view}
+				view={benchmark}
 			/>
 		),
 		legend: (
@@ -69,8 +69,8 @@ export function tradeoffPng(
 				<PricingKey pricings={pricings} className="justify-end" />
 			</div>
 		),
-		title: `Cost, time and ${view.tabLabel} score`,
-		fileName: `slopsubs-tradeoffs-${view.id}.png`,
+		title: `Cost, time and ${benchmark.tabLabel} score`,
+		fileName: `slopsubs-tradeoffs-${benchmark.id}.png`,
 		height: "content",
 	};
 }
