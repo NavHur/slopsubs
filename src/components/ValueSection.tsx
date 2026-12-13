@@ -46,7 +46,8 @@ export function ValueSection({
 			id="cost-vs-score"
 			title={benchmark.chartTitle}
 			plot={plot}
-			className="lg:min-h-[540px]"
+			// Only a tagged chart fills the section; a legend needs room below.
+			className={view.labels ? "lg:min-h-[540px]" : "lg:shrink-0"}
 			controls={
 				<>
 					<Toggle

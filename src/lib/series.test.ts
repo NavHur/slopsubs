@@ -9,7 +9,6 @@ import type {
 import {
 	buildSeries,
 	groupByModel,
-	modelEnd,
 	pricingStyles,
 	timedSeries,
 } from "./series";
@@ -174,11 +173,6 @@ describe("groupByModel", () => {
 			[haiku, 3],
 			[opus, 2],
 		]);
-	});
-
-	it("starts a model's label at its rightmost line end", () => {
-		const [first] = groupByModel(buildSeries(lines));
-		expect(modelEnd(first).costPerTaskUsd).toBe(0.2);
 	});
 });
 

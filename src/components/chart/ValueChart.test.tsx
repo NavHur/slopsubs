@@ -161,12 +161,6 @@ describe("ValueChart", () => {
 		expect(html).toContain("Effective cost per task versus Intelligence index");
 		expect(html).toContain(familyName(point.benchmark.family));
 	});
-	it("omits desktop end labels when labels are disabled", () => {
-		size.width = 960;
-		expect(chart([point], false)).not.toContain(
-			`>${familyName(point.benchmark.family)}<`,
-		);
-	});
 	it("fades all but the frontier's points, and tags off it, while the Pareto line shows", () => {
 		size.width = 960;
 		const pricier: ValuePoint = {

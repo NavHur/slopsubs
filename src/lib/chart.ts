@@ -13,8 +13,6 @@ export function paretoFrontier(points: readonly ValuePoint[]): ValuePoint[] {
 	});
 }
 
-export type LineLabel = { id: string; anchorY: number; y: number };
-
 /**
  * Spreads end-of-line labels vertically so none sit closer than `gap`,
  * keeping each as near its line's anchor as the bounds allow.

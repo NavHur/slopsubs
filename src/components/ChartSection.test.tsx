@@ -138,6 +138,8 @@ const downloadButton = () =>
 
 /** A drawn chart marks its root with its laid-out width, for the PNG. */
 const drawnChart = (root: Element) => root.querySelector("[data-chart-width]");
+const plotTags = (root: Element) =>
+	drawnChart(root)?.querySelector("svg")?.textContent ?? "";
 
 describe.each(SECTIONS)("the $chart section", (entry) => {
 	it("says why its chart is empty, draws nothing and turns its export off", () => {
@@ -172,11 +174,12 @@ describe("the cost-vs-score section", () => {
 		const [value] = SECTIONS;
 		const { plot, root } = mount(value, { labels: false });
 		const label = value.label(plot);
-		expect(drawnChart(root)?.textContent).not.toContain(label);
+		// The page names its models in the legend; the plot itself carries no tags.
+		expect(plotTags(root)).not.toContain(label);
 		fireEvent.click(downloadButton());
 		const [[png]] = vi.mocked(exportChartPng).mock.calls;
 		const image = render(<>{png.chart}</>);
-		expect(drawnChart(image.container)?.textContent).toContain(label);
+		expect(plotTags(image.container)).toContain(label);
 	});
 
 	it("forgets pinned models and point details once its chart empties and draws again", () => {

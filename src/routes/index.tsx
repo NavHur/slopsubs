@@ -55,6 +55,7 @@ const SECTION_LINKS = CHART_SECTIONS.map((id) => ({
 	label: SECTION_LABELS[id],
 }));
 
+/** The value chart fills its section, unless the legend below it needs room. */
 function coverageOf(id: BenchmarkId): Coverage {
 	return {
 		benchmarkName: BENCHMARK_VIEWS[id].tabLabel,

@@ -8,9 +8,10 @@ import type { ValuePoint } from "#/domain/value";
 import { formatUsd } from "#/lib/format";
 import type { PointMarker } from "#/lib/series";
 import type { Size } from "#/lib/useElementSize";
+import type { ModelKey } from "./InteractivePlot";
 
 export const LABEL_GAP = 22;
-/** Below this width series labels leave the plot for a legend underneath. */
+/** Below this width model tags leave the plot for a legend underneath. */
 export const COMPACT_WIDTH = 640;
 /** Narrowest clear space between neighbouring x-axis tick labels. */
 export const MIN_TICK_LABEL_GAP_PX = 12;
@@ -18,10 +19,8 @@ export const MIN_TICK_LABEL_GAP_PX = 12;
 export type ChartLayout = {
 	height: number;
 	margin: { top: number; right: number; bottom: number; left: number };
-	/** Series labels sit in a legend below the plot instead of beside it. */
+	/** A phone-width plot: squarer, with fewer ticks. */
 	compact: boolean;
-	/** Model labels sit in a column right of the plot. */
-	endLabels: boolean;
 };
 
 /** Shortest plot worth drawing when the chart fills its container. */
@@ -31,20 +30,21 @@ export const DEFAULT_HEIGHT = 620;
 const COMPACT_MIN_HEIGHT = 360;
 const COMPACT_MAX_HEIGHT = 480;
 const COMPACT_HEIGHT_RATIO = 1.15;
-/** Right margin holding the model labels beside a wide plot. */
+/** Right margin holding the model tags beside a wide plot. */
 export const LABEL_COLUMN_PX = 180;
-/** Right margin without labels: room for half the last x-axis tick label. */
+/** Right margin without tags: room for half the last x-axis tick label. */
 const PLOT_EDGE_PX = 24;
 
 /**
- * Sizes the plot to its container: narrow screens get a squarer plot with
- * the legend below; wide ones fill the available height (the app shell) or
- * fall back to a fixed height when the page flows, and give the label column
- * back to the plot when `labels` is off.
+ * Sizes the plot to its container: narrow screens get a squarer plot; wide
+ * ones with model tags fill the available height (the app shell) or fall
+ * back to a fixed height when the page flows. A wide plot named by the
+ * legend gives the tag column back to the plot and keeps the fixed height,
+ * since the legend below it needs room the container does not have.
  */
 export function chartLayout(
 	{ width, height }: Size,
-	{ labels }: { labels: boolean },
+	modelKey: ModelKey,
 ): ChartLayout {
 	if (width < COMPACT_WIDTH) {
 		return {
@@ -56,19 +56,19 @@ export function chartLayout(
 			),
 			margin: { top: 28, right: 12, bottom: 48, left: 36 },
 			compact: true,
-			endLabels: false,
 		};
 	}
+	const tags = modelKey === "tags";
 	return {
-		height: height >= MIN_FILL_HEIGHT ? Math.floor(height) : DEFAULT_HEIGHT,
+		height:
+			tags && height >= MIN_FILL_HEIGHT ? Math.floor(height) : DEFAULT_HEIGHT,
 		margin: {
 			top: 28,
-			right: labels ? LABEL_COLUMN_PX : PLOT_EDGE_PX,
+			right: tags ? LABEL_COLUMN_PX : PLOT_EDGE_PX,
 			bottom: 52,
 			left: 56,
 		},
 		compact: false,
-		endLabels: labels,
 	};
 }
 
