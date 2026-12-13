@@ -31,7 +31,7 @@ const main = Effect.gen(function* () {
 		),
 	);
 	const { changes } = yield* changesSince(ref);
-	const summary = yield* renderDataChanges(changes, yield* readEndingSoon);
+	const summary = renderDataChanges(changes, yield* readEndingSoon);
 	const files = yield* TextFiles;
 	if (path) yield* files.write(path, `${summary}\n`);
 	console.log(summary);

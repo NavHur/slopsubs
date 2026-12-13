@@ -1,6 +1,5 @@
 // Renders a refresh's change set as the body of the standing refresh PR.
 
-import { Data, Effect } from "effect";
 import type {
 	DataChanges,
 	FamilyChange,
@@ -8,6 +7,7 @@ import type {
 	ScoreChange,
 	ValueChange,
 } from "../src/domain/data-changes.ts";
+import { SCORE_DECIMALS } from "../src/domain/rounding.ts";
 import { BENCHMARK_VIEWS } from "../src/lib/benchmarks.ts";
 import { formatMultiple, formatUsd } from "../src/lib/format.ts";
 import { describeEndingSoon, type EndingSoon } from "./offer-expiry.ts";
@@ -17,7 +17,7 @@ const MAX_LINES_PER_SECTION = 40;
 
 /** Why a body with new data can still list nothing. */
 const UNLISTED_CHANGES =
-	"No plan value, price, score or model changed. The new data is in figures this summary leaves out, such as cost per task, or in score moves under 0.1 points.";
+	"No plan value, price, score or model changed. The new data is in figures this summary leaves out, such as cost per task, or in score moves too small to change the printed score.";
 
 function section(title: string, lines: string[]): string[] {
 	if (!lines.length) return [];
@@ -32,35 +32,30 @@ function section(title: string, lines: string[]): string[] {
 	];
 }
 
-/** The move between two scores as shown, to the tenth both are printed at. */
-function signed(before: number, after: number): string {
-	const tenths = Math.round(after * 10) - Math.round(before * 10);
-	return `${tenths > 0 ? "+" : "−"}${(Math.abs(tenths) / 10).toFixed(1)}`;
+/** A printed move with its sign: "+0.1", "−2.5". */
+function signed(move: number): string {
+	return `${move > 0 ? "+" : "−"}${Math.abs(move).toFixed(SCORE_DECIMALS)}`;
 }
 
-export class ScoreChangeError extends Data.TaggedError("ScoreChangeError")<{
-	message: string;
-}> {}
-
-const scoreMove = Effect.fnUntraced(function* (
-	s: ScoreChange,
-	format: (score: number) => string,
-) {
-	const { before, after } = s;
-	if (before !== null && after !== null) {
-		return `${format(before)} → ${format(after)} (${signed(before, after)})`;
+function scoreMove(s: ScoreChange, format: (score: number) => string): string {
+	switch (s.kind) {
+		case "moved":
+			return `${format(s.before)} → ${format(s.after)} (${signed(s.move)})`;
+		case "new":
+			return `new, ${format(s.after)}`;
+		case "unscored":
+			return `${format(s.before)}, no longer scored`;
+		default: {
+			const _exhaustive: never = s;
+			return _exhaustive;
+		}
 	}
-	if (after !== null) return `new, ${format(after)}`;
-	if (before !== null) return `${format(before)}, no longer scored`;
-	return yield* new ScoreChangeError({
-		message: `Score change without a score: ${s.family}@${s.effortLabel}`,
-	});
-});
+}
 
-const scoreLine = Effect.fnUntraced(function* (s: ScoreChange) {
+function scoreLine(s: ScoreChange): string {
 	const view = BENCHMARK_VIEWS[s.benchmark];
-	return `- ${view.tabLabel}: ${s.name} (${s.effortLabel}) ${yield* scoreMove(s, view.formatScore)}`;
-});
+	return `- ${view.tabLabel}: ${s.name} (${s.effortLabel}) ${scoreMove(s, view.formatScore)}`;
+}
 
 type Formatter = (value: number) => string;
 
@@ -125,10 +120,10 @@ function fileList(files: readonly string[]): string {
 
 /** The PR body: offers about to end first, since they halt the next refreshes
  * once they do, then plan values, since those are what people buy on. */
-export const renderDataChanges = Effect.fnUntraced(function* (
+export function renderDataChanges(
 	changes: DataChanges,
 	endingSoon: readonly EndingSoon[],
-) {
+): string {
 	const warnings = endingSoon.length
 		? [
 				"### Offers ending soon",
@@ -142,7 +137,7 @@ export const renderDataChanges = Effect.fnUntraced(function* (
 	const lines = [
 		...section("Plan value multiples", changes.planValues.map(valueLine)),
 		...section("List prices", changes.prices.map(priceLine)),
-		...section("Scores", yield* Effect.forEach(changes.scores, scoreLine)),
+		...section("Scores", changes.scores.map(scoreLine)),
 		...section(
 			"Models added to the catalog",
 			changes.familiesAdded.map(familyLine),
@@ -161,4 +156,4 @@ export const renderDataChanges = Effect.fnUntraced(function* (
 	const unlisted =
 		!lines.length && changes.changedFiles.length ? [UNLISTED_CHANGES, ""] : [];
 	return [...warnings, ...lines, ...unlisted, changed + refetched].join("\n");
-});
+}

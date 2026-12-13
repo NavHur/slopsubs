@@ -1,4 +1,3 @@
-import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import type {
 	DataChanges,
@@ -6,13 +5,13 @@ import type {
 	ValueChange,
 } from "../src/domain/data-changes.ts";
 import type { FamilyId, PlanId } from "../src/domain/model.ts";
-import { renderDataChanges as renderDataChangesEffect } from "./data-changes-markdown.ts";
+import { renderDataChanges as renderWithOffers } from "./data-changes-markdown.ts";
 import type { EndingSoon } from "./offer-expiry.ts";
 
 const renderDataChanges = (
 	changes: DataChanges,
 	endingSoon: readonly EndingSoon[] = [],
-) => Effect.runSync(renderDataChangesEffect(changes, endingSoon));
+) => renderWithOffers(changes, endingSoon);
 
 const astra = "gpt-6-astra" as FamilyId;
 
@@ -26,13 +25,19 @@ const none: DataChanges = {
 	refetchedFiles: [],
 };
 
-const scoreChange: ScoreChange = {
+const point = {
 	benchmark: "intelligence",
 	family: astra,
 	name: "GPT-6 Astra",
 	effortLabel: "High",
+} as const;
+
+const scoreChange: ScoreChange = {
+	...point,
+	kind: "moved",
 	before: 70,
 	after: 72.5,
+	move: 2.5,
 };
 
 const valueChange: ValueChange = {
@@ -124,12 +129,36 @@ describe("renderDataChanges", () => {
 		},
 	);
 
+	it.each([
+		[
+			{ ...point, kind: "moved", before: 1797, after: 1796.9, move: -0.1 },
+			"- Intelligence Index: GPT-6 Astra (High) 1797.0 → 1796.9 (−0.1)",
+		],
+		[
+			{
+				...point,
+				benchmark: "frontiercode",
+				kind: "moved",
+				before: 31.6,
+				after: 31.8,
+				move: 0.2,
+			},
+			"- FrontierCode 2.0: GPT-6 Astra (High) 31.6% → 31.8% (+0.2)",
+		],
+	] satisfies [ScoreChange, string][])(
+		"prints a score move as the change carries it",
+		(change, line) => {
+			const body = renderDataChanges({ ...none, scores: [change] });
+			expect(body.split("\n")).toContain(line);
+		},
+	);
+
 	it("shows a score point that appeared or lost its score", () => {
 		const body = renderDataChanges({
 			...none,
 			scores: [
-				{ ...scoreChange, effortLabel: "Low", before: null },
-				{ ...scoreChange, effortLabel: "Max", after: null },
+				{ ...point, effortLabel: "Low", kind: "new", after: 72.5 },
+				{ ...point, effortLabel: "Max", kind: "unscored", before: 70 },
 			],
 		});
 		expect(body).toContain("(Low) new");

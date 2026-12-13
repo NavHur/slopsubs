@@ -110,7 +110,7 @@ const main = Effect.gen(function* () {
 	const { changes, base } = yield* changesSince(args.base);
 	const changed = hasDataChanges(changes);
 	if (!changed) yield* restore(base);
-	const summary = yield* renderDataChanges(changes, yield* readEndingSoon);
+	const summary = renderDataChanges(changes, yield* readEndingSoon);
 	const files = yield* TextFiles;
 	if (args.summary) yield* files.write(args.summary, `${summary}\n`);
 	console.log(
