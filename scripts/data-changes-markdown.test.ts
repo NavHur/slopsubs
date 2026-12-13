@@ -131,8 +131,15 @@ describe("renderDataChanges", () => {
 
 	it.each([
 		[
-			{ ...point, kind: "moved", before: 1797, after: 1796.9, move: -0.1 },
-			"- Intelligence Index: GPT-6 Astra (High) 1797.0 → 1796.9 (−0.1)",
+			{
+				...point,
+				benchmark: "aa-briefcase",
+				kind: "moved",
+				before: 1797,
+				after: 1796.9,
+				move: -0.1,
+			},
+			"- AA Briefcase: GPT-6 Astra (High) 1797.0 → 1796.9 (−0.1)",
 		],
 		[
 			{

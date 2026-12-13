@@ -1,4 +1,4 @@
-import { SCORE_DECIMALS } from "#/domain/rounding";
+import { printedScore, SCORE_DECIMALS } from "#/domain/rounding";
 
 /** Dollar amounts with enough precision to tell sub-cent tasks apart. */
 export function formatUsd(value: number): string {
@@ -26,12 +26,12 @@ export function formatDay(iso: string): string {
 
 /** An intelligence index score, to the tenth the benchmark reports. */
 export function formatIntelligence(value: number): string {
-	return value.toFixed(SCORE_DECIMALS);
+	return printedScore(value).toFixed(SCORE_DECIMALS);
 }
 
 /** A percentage score, to the tenth: "45.5%". */
 export function formatPercent(value: number): string {
-	return `${value.toFixed(SCORE_DECIMALS)}%`;
+	return `${printedScore(value).toFixed(SCORE_DECIMALS)}%`;
 }
 
 const compactCount = new Intl.NumberFormat("en-US", {

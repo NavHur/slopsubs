@@ -10,7 +10,8 @@ export const SCORE_DECIMALS = 1;
 /** A score as printed. `toFixed` rounds the stored binary value, so 31.65,
  * stored as 31.6499…, prints 31.6, where `Math.round(316.5)` would give 31.7. */
 export function printedScore(score: number): number {
-	return Number(score.toFixed(SCORE_DECIMALS));
+	const rounded = Number(score.toFixed(SCORE_DECIMALS));
+	return rounded === 0 ? 0 : rounded;
 }
 
 /** How far one printed score is from another, without the float error of

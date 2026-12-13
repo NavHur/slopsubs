@@ -191,31 +191,36 @@ describe("summarizeDataChanges", () => {
 		},
 	);
 
-	it("leaves out 31.65 to 31.55, which both print 31.6", () => {
+	it.each([
+		[31.65, 31.55],
+		[-0.04, 0.04],
+	])("leaves out %d to %d when both print alike", (was, now) => {
 		const changes = summarizeDataChanges(
-			snapshot({ shipped: [point(astra, { score: 31.65 })] }),
-			snapshot({ shipped: [point(astra, { score: 31.55 })] }),
+			snapshot({ shipped: [point(astra, { score: was })] }),
+			snapshot({ shipped: [point(astra, { score: now })] }),
 		);
 		expect(changes.scores).toEqual([]);
 	});
 
 	it.each([
-		[70, 70.1, 70, 70.1, 0.1],
-		[70.1, 70, 70.1, 70, -0.1],
-		[45.6, 45.7, 45.6, 45.7, 0.1],
-		[70, 70.09, 70, 70.1, 0.1],
-		[1797.05, 1796.94, 1797, 1796.9, -0.1],
-		[0.15, 0.25, 0.1, 0.3, 0.2],
-		[31.65, 31.75, 31.6, 31.8, 0.2],
-	])(
-		"reports %d to %d as printed, %d to %d, moving by the gap %d",
-		(was, now, printedBefore, printedAfter, move) => {
+		["intelligence", 70, 70.1, 70, 70.1, 0.1],
+		["intelligence", 70.1, 70, 70.1, 70, -0.1],
+		["intelligence", 45.6, 45.7, 45.6, 45.7, 0.1],
+		["intelligence", 70, 70.09, 70, 70.1, 0.1],
+		["aa-briefcase", 1797.05, 1796.94, 1797, 1796.9, -0.1],
+		["intelligence", 0.15, 0.25, 0.1, 0.3, 0.2],
+		["intelligence", 31.65, 31.75, 31.6, 31.8, 0.2],
+		["omniscience", -0.11, -0.04, -0.1, 0, 0.1],
+	] as const)(
+		"reports %s %d to %d as printed, %d to %d, moving by the gap %d",
+		(benchmark, was, now, printedBefore, printedAfter, move) => {
 			const changes = summarizeDataChanges(
 				snapshot({ shipped: [point(astra, { score: was })] }),
 				snapshot({ shipped: [point(astra, { score: now })] }),
 			);
 			expect(changes.scores).toContainEqual(
 				expect.objectContaining({
+					benchmark,
 					kind: "moved",
 					before: printedBefore,
 					after: printedAfter,
