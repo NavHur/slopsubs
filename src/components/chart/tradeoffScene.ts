@@ -6,7 +6,6 @@ import { formatUsd } from "#/lib/format";
 import type { PricingStyle, Series } from "#/lib/series";
 import { pointKey } from "./focusState";
 import { LABEL_COLUMN_PX, type ModelNaming, type Point } from "./geometry";
-
 import { AXES, type AxisId, FRAME_ANCHORS, plotSpace } from "./plotSpace";
 import {
 	type Angles,
