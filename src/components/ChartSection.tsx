@@ -1,31 +1,42 @@
 import { cn } from "cn";
+import type { NonEmptyReadonlyArray } from "effect/Array";
 import type { ReactNode } from "react";
-import type { ChartExport } from "#/lib/chart-export";
+import { type ChartPng, exportChartPng } from "#/lib/chart-export";
+import type { ChartPlot, PlottedChart } from "#/lib/pagePlot";
 import { DownloadPngButton } from "./HeaderActions";
 
 /**
- * One chart on the page: an anchor the section nav scrolls to, its title,
- * its controls and its own PNG download (hidden on phones, which share
- * links instead).
+ * One plotted chart on the page, read from its page plot entry: an anchor
+ * the section nav scrolls to, its title and controls, then what the entry
+ * draws or why it is empty. Its PNG download (hidden on phones, which share
+ * links instead) exports what the entry draws, and is off when it is empty.
  */
-export function ChartSection({
+export function ChartSection<Item>({
 	id,
 	title,
+	plot,
+	draw,
+	png,
 	controls,
-	canExport,
-	onExport,
+	lede,
 	className,
-	children,
 }: {
-	id: string;
+	id: PlottedChart;
 	title: string;
+	/** The chart's page plot entry. */
+	plot: ChartPlot<Item>;
+	/** The chart, and anything drawn with it, for what the entry holds. */
+	draw: (drawn: NonEmptyReadonlyArray<Item>) => ReactNode;
+	/** The PNG of what the entry holds. */
+	png: (drawn: NonEmptyReadonlyArray<Item>) => ChartPng;
 	controls?: ReactNode;
-	canExport: boolean;
-	onExport: () => ChartExport;
+	/** What the chart shows, above it whether it draws or is empty. */
+	lede?: ReactNode;
 	className?: string;
-	children: ReactNode;
 }) {
 	const titleId = `${id}-title`;
+	const exportPng =
+		plot.kind === "draws" ? () => exportChartPng(png(plot.drawn)) : null;
 	return (
 		<section
 			id={id}
@@ -46,11 +57,18 @@ export function ChartSection({
 				<div className="flex items-center gap-x-6 max-sm:w-full max-sm:justify-between">
 					{controls}
 					<div className="-mr-2 max-sm:hidden">
-						<DownloadPngButton onDownload={canExport ? onExport : null} />
+						<DownloadPngButton onDownload={exportPng} />
 					</div>
 				</div>
 			</div>
-			{children}
+			{lede}
+			{plot.kind === "draws" ? (
+				draw(plot.drawn)
+			) : (
+				<p className="grid flex-1 place-items-center py-10 text-center text-sm text-muted">
+					{plot.reason}
+				</p>
+			)}
 		</section>
 	);
 }

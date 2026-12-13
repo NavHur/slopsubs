@@ -1,4 +1,3 @@
-import * as Effect from "effect/Effect";
 import { useState } from "react";
 import { PricingKey } from "#/components/chart/PricingKey";
 import {
@@ -11,7 +10,6 @@ import { TradeoffChart } from "#/components/chart/TradeoffChart";
 import type { TimedPoint } from "#/domain/tradeoffs";
 import { linePoints } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
-import { exportChartPng } from "#/lib/chart-export";
 import type { ChartPlot } from "#/lib/pagePlot";
 import type { PricingStyle, Series } from "#/lib/series";
 import { ChartSection } from "./ChartSection";
@@ -87,31 +85,20 @@ export function TradeoffSection({
 	view: BenchmarkView;
 }) {
 	const [angles, setAngles] = useState<Angles>(VIEW_PRESETS.perspective);
-
-	const exportChart = () =>
-		plot.kind === "draws"
-			? exportChartPng(
-					tradeoffPng({ pricings, shown: plot.drawn }, angles, view),
-				)
-			: Effect.void;
-
 	return (
 		<ChartSection
 			id="tradeoffs"
 			title="Cost, time and score"
-			canExport={plot.kind === "draws"}
-			onExport={exportChart}
-		>
-			{plot.kind === "draws" ? (
+			plot={plot}
+			draw={(shown) => (
 				<TradeoffPlot
-					plotted={{ pricings, shown: plot.drawn }}
+					plotted={{ pricings, shown }}
 					angles={angles}
 					onAnglesChange={setAngles}
 					view={view}
 				/>
-			) : (
-				<p className="py-10 text-center text-sm text-muted">{plot.reason}</p>
 			)}
-		</ChartSection>
+			png={(shown) => tradeoffPng({ pricings, shown }, angles, view)}
+		/>
 	);
 }
