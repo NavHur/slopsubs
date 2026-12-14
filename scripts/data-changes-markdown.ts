@@ -12,6 +12,11 @@ import { BENCHMARK_VIEWS } from "../src/lib/benchmarks.ts";
 import { formatMultiple, formatUsd } from "../src/lib/format.ts";
 import { describeEndingSoon, type EndingSoon } from "./offer-expiry.ts";
 
+/**
+ * Lines past this per section are counted, not listed, to keep the PR readable.
+ * Scores and the Briefcase section list every move because the reviewer has to
+ * see each one (data-refresh.md, "Score moves").
+ */
 const MAX_LINES_PER_CAPPED_SECTION = 40;
 
 /** Why a body with new data can still list nothing. */

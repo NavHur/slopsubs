@@ -187,17 +187,25 @@ function byPoint<T extends Pick<BenchmarkPoint, "family" | "effort">>(
 	return new Map(points.map((p) => [`${p.family}@${p.effort}`, p]));
 }
 
-function briefcaseComparison(snapshot: DataSnapshot, other: DataSnapshot) {
+/**
+ * Overlays aa-evals.json Briefcase ratings onto the aa-briefcase board for
+ * every catalog point rated on both sides, so the summary lists imported
+ * moves. The result is not the shipped chart.
+ */
+function withImportedBriefcaseRatings(
+	snapshot: DataSnapshot,
+	other: DataSnapshot,
+) {
 	const { chart } = snapshot;
 	const board = chart.leaderboards["aa-briefcase"];
 	const models = byPoint(board.models);
 	const ratings = (data: DataSnapshot) =>
 		byPoint(data.aaEvals.rows.filter((row) => row.eval === "aa-briefcase"));
-	const here = ratings(snapshot);
-	const there = ratings(other);
+	const snapshotRatings = ratings(snapshot);
+	const otherRatings = ratings(other);
 	for (const [key, model] of byPoint(snapshot.benchmarks.models)) {
-		const rating = here.get(key);
-		const counterpart = there.get(key);
+		const rating = snapshotRatings.get(key);
+		const counterpart = otherRatings.get(key);
 		if (rating && counterpart && rating.score !== counterpart.score)
 			models.set(key, { ...model, score: rating.score });
 	}
@@ -224,8 +232,8 @@ export function compareTexts(ref: string, base: Texts, current: Texts) {
 			keepAsWritten,
 		);
 		return summarizeDataChanges(
-			briefcaseComparison(before, after),
-			briefcaseComparison(after, before),
+			withImportedBriefcaseRatings(before, after),
+			withImportedBriefcaseRatings(after, before),
 		);
 	});
 }
