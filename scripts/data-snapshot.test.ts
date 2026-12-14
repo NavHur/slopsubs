@@ -42,6 +42,25 @@ describe("comparing data snapshots", () => {
 			`${formatIntelligence(1797.05)} → ${formatIntelligence(1796.94)} (−0.1)`,
 		);
 	});
+	describe("an AA Briefcase move over 3 Elo", () => {
+		const withBriefcase = (delta: number) => {
+			const chart = JSON.parse(texts.chart);
+			chart.leaderboards["aa-briefcase"].models[0].score += delta;
+			return { ...texts, chart: JSON.stringify(chart) };
+		};
+
+		it("is accepted and listed in the summary", async () => {
+			const changes = await compare(texts, withBriefcase(-6.5));
+			expect(renderDataChanges(changes, [])).toContain(
+				"### AA Briefcase moves over 3 Elo, taken from AA",
+			);
+		});
+		it("still fails when a refreshed file fails to decode", async () => {
+			await expect(
+				compare(texts, { ...withBriefcase(-6.5), plans: "[{}]" }),
+			).rejects.toHaveProperty("path", "src/data/plans.json");
+		});
+	});
 	it("names the git ref when its copy of a file fails to decode", async () => {
 		await expect(
 			compare({ ...texts, plans: "[{}]" }, texts),

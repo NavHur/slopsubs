@@ -159,11 +159,19 @@ Run these before committing, patched or not:
 - **Score moves.** The summary lists Intelligence Index, eval and FrontierCode 2.0
   scores whose printed value changed. Each move is the gap between the two
   printed scores. An Intelligence Index move over 1.5 points, or
-  any eval moving over 3 points, needs an AA regrade note: a changelog entry
-  or a methodology page change you can link in the PR body. Without one, keep
-  the old score and list it as stale. AA Briefcase is an Elo rating, and it
-  drifts by 1 to 3 every run as models join, which is normal. FrontierCode 2.0
-  scores are Cognition's to move.
+  any other eval moving over 3 points, needs an AA regrade note: a changelog
+  entry or a methodology page change you can link in the PR body. Without one,
+  keep the old score and list it as stale. FrontierCode 2.0 scores are
+  Cognition's to move.
+- **AA Briefcase moves.** AA Briefcase is an Elo rating: every rating shifts as
+  AA adds models, by 1 to 3 most runs and sometimes more. Take AA's live
+  rating, whatever the move, with or without a regrade note. Never hold a
+  Briefcase rating or list it as stale, and a large move alone never fails the
+  run or opens an issue. The summary lists each move over 3 Elo (model, effort,
+  old and new rating, gap) under **AA Briefcase moves over 3 Elo, taken from
+  AA**; leave that section in the PR body. Importer, parse and schema
+  failures still fail the run as [When a script fails](#when-a-script-fails)
+  says.
 - **Price swings.** AA's list price wins. A change that matches the lab's own
   pricing page is fine; link the page in the PR body when a price rises or falls
   by more than half. `import-benchmarks` warns about every price where

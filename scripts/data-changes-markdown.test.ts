@@ -55,6 +55,16 @@ function movesOf(body: string, pattern: RegExp): [string, string] {
 	return [match[1], match[2]];
 }
 
+const BRIEFCASE_HEADING = "### AA Briefcase moves over 3 Elo, taken from AA";
+
+/** The lines under the body's large-Briefcase-moves heading; none without it. */
+function listedBriefcaseMoves(body: string): string[] {
+	const lines = body.split("\n");
+	const start = lines.indexOf(BRIEFCASE_HEADING);
+	if (start < 0) return [];
+	return lines.slice(start + 2, lines.indexOf("", start + 2));
+}
+
 describe("renderDataChanges", () => {
 	it("shows every kind of change", () => {
 		const body = renderDataChanges(
@@ -91,6 +101,45 @@ describe("renderDataChanges", () => {
 			"`frontiercode.json`",
 		])
 			expect(body).toContain(text);
+	});
+
+	describe("an AA Briefcase move over 3 Elo", () => {
+		const briefcase = (before: number, after: number): ScoreChange => ({
+			...point,
+			benchmark: "aa-briefcase",
+			kind: "moved",
+			before: printedScore(before),
+			after: printedScore(after),
+		});
+
+		it("is listed with its model, effort, old and new rating and gap", () => {
+			const body = renderDataChanges(
+				{
+					...none,
+					scores: [briefcase(1670.7, 1664.2), briefcase(1797, 1796.9)],
+					changedFiles: ["aa-evals.json", "chart-benchmarks.json"],
+				},
+				[],
+			);
+			expect(listedBriefcaseMoves(body)).toEqual([
+				"- GPT-6 Astra (High): 1670.7 → 1664.2 (−6.5)",
+			]);
+			expect(body).toContain("AA Briefcase: GPT-6 Astra (High) 1797.0");
+		});
+
+		it("leaves out a move of exactly 3 and other evals' moves", () => {
+			const body = renderDataChanges(
+				{
+					...none,
+					scores: [
+						briefcase(1600, 1603),
+						{ ...briefcase(40, 50), benchmark: "terminalbench-4-1" },
+					],
+				},
+				[],
+			);
+			expect(listedBriefcaseMoves(body)).toEqual([]);
+		});
 	});
 
 	it.each([

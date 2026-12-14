@@ -52,6 +52,24 @@ function scoreMove(s: ScoreChange, format: (score: number) => string): string {
 	}
 }
 
+/** AA Briefcase is an Elo rating that drifts as models join. The refresh takes
+ * AA's live rating even past this many points, and lists each such move on its
+ * own so the reviewer sees it (docs/agents/data-refresh.md, "Score moves"). */
+export const BRIEFCASE_LISTED_MOVE_ELO = 3;
+
+function isListedBriefcaseMove(s: ScoreChange): boolean {
+	return (
+		s.benchmark === "aa-briefcase" &&
+		s.kind === "moved" &&
+		Math.abs(printedScoreGap(s.before, s.after)) > BRIEFCASE_LISTED_MOVE_ELO
+	);
+}
+
+function briefcaseMoveLine(s: ScoreChange): string {
+	const view = BENCHMARK_VIEWS[s.benchmark];
+	return `- ${s.name} (${s.effortLabel}): ${scoreMove(s, view.formatScore)}`;
+}
+
 function scoreLine(s: ScoreChange): string {
 	const view = BENCHMARK_VIEWS[s.benchmark];
 	return `- ${view.tabLabel}: ${s.name} (${s.effortLabel}) ${scoreMove(s, view.formatScore)}`;
@@ -119,7 +137,8 @@ function fileList(files: readonly string[]): string {
 }
 
 /** The PR body: offers about to end first, since they halt the next refreshes
- * once they do, then plan values, since those are what people buy on. */
+ * once they do, then the large Briefcase moves the reviewer is asked to look
+ * at, then plan values, since those are what people buy on. */
 export function renderDataChanges(
 	changes: DataChanges,
 	endingSoon: readonly EndingSoon[],
@@ -135,6 +154,10 @@ export function renderDataChanges(
 			]
 		: [];
 	const lines = [
+		...section(
+			`AA Briefcase moves over ${BRIEFCASE_LISTED_MOVE_ELO} Elo, taken from AA`,
+			changes.scores.filter(isListedBriefcaseMove).map(briefcaseMoveLine),
+		),
 		...section("Plan value multiples", changes.planValues.map(valueLine)),
 		...section("List prices", changes.prices.map(priceLine)),
 		...section("Scores", changes.scores.map(scoreLine)),
