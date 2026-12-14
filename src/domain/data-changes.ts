@@ -119,7 +119,7 @@ export function summarizeDataChanges(
 	return {
 		...families,
 		scores: BENCHMARK_IDS.flatMap((id) =>
-			scoreChanges(id, before, after, catalogChanged),
+			scoreChanges(id, before.chart, after.chart, catalogChanged),
 		),
 		prices: priceChanges(before.chart, after.chart),
 		planValues: valueChanges(before, after),
@@ -149,9 +149,7 @@ function familyChanges(before: BenchmarkDataset, after: BenchmarkDataset) {
 	};
 }
 
-function byPoint<T extends Pick<BenchmarkPoint, "family" | "effort">>(
-	points: readonly T[],
-) {
+function byPoint(points: readonly BenchmarkPoint[]) {
 	return new Map(points.map((p) => [`${p.family}@${p.effort}`, p]));
 }
 
@@ -175,41 +173,16 @@ function scoreChange(
 	return { ...point, kind: "moved", before, after };
 }
 
-function briefcaseRatings(snapshot: DataSnapshot) {
-	return byPoint(
-		snapshot.aaEvals.rows.filter((row) => row.eval === "aa-briefcase"),
-	);
-}
-
-function includeImportedMoves(
-	before: DataSnapshot,
-	after: DataSnapshot,
-	old: Map<string, BenchmarkPoint>,
-	fresh: Map<string, BenchmarkPoint>,
-) {
-	const was = briefcaseRatings(before);
-	const now = briefcaseRatings(after);
-	for (const [key, model] of byPoint(after.benchmarks.models)) {
-		const previous = was.get(key);
-		const current = now.get(key);
-		if (!previous || !current || previous.score === current.score) continue;
-		old.set(key, { ...model, score: previous.score });
-		fresh.set(key, { ...model, score: current.score });
-	}
-}
-
 /** A family added to or dropped from the catalog has its own catalog entry,
  * so its points are skipped here. */
 function scoreChanges(
 	benchmark: BenchmarkId,
-	before: DataSnapshot,
-	after: DataSnapshot,
+	before: ChartData,
+	after: ChartData,
 	catalogChanged: ReadonlySet<FamilyId>,
 ): ScoreChange[] {
-	const old = byPoint(before.chart.leaderboards[benchmark].models);
-	const fresh = byPoint(after.chart.leaderboards[benchmark].models);
-	if (benchmark === "aa-briefcase")
-		includeImportedMoves(before, after, old, fresh);
+	const old = byPoint(before.leaderboards[benchmark].models);
+	const fresh = byPoint(after.leaderboards[benchmark].models);
 	return [...new Map([...old, ...fresh])].flatMap(([key, point]) => {
 		if (catalogChanged.has(point.family)) return [];
 		const { family, name, effortLabel } = point;

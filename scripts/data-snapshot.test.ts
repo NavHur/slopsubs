@@ -44,27 +44,44 @@ describe("comparing data snapshots", () => {
 		);
 	});
 	it("lists imported Briefcase moves once each, including models outside plans", async () => {
-		const aa = JSON.parse(texts.aaEvals);
-		const chart = JSON.parse(texts.chart);
-		const point = chart.leaderboards["aa-briefcase"].models[0];
-		point.score += 7;
-		const rating = (family: string, effort: string) =>
-			aa.rows.find(
-				(row: { family: string; effort: string; eval: string }) =>
-					row.eval === "aa-briefcase" &&
-					row.family === family &&
-					row.effort === effort,
+		const snapshot = (onChart: number, offChart: number) => {
+			const aa = JSON.parse(texts.aaEvals);
+			const chart = JSON.parse(texts.chart);
+			const board = chart.leaderboards["aa-briefcase"];
+			board.models = board.models.filter(
+				(point: { family: string }) => point.family !== "minimax-m4",
 			);
-		rating(point.family, point.effort).score = point.score;
-		rating("minimax-m4", "max").score = 1633.76;
-		const changes = await compare(texts, {
-			...texts,
-			chart: JSON.stringify(chart),
-			aaEvals: JSON.stringify(aa),
-		});
+			const point = board.models[0];
+			point.score = onChart;
+			const rating = (family: string, effort: string) =>
+				aa.rows.find(
+					(row: { family: string; effort: string; eval: string }) =>
+						row.eval === "aa-briefcase" &&
+						row.family === family &&
+						row.effort === effort,
+				);
+			rating(point.family, point.effort).score = onChart;
+			rating("minimax-m4", "max").score = offChart;
+			return {
+				point,
+				files: {
+					...texts,
+					chart: JSON.stringify(chart),
+					aaEvals: JSON.stringify(aa),
+				},
+			};
+		};
+		const before = snapshot(1700, 1626.76);
+		const after = snapshot(1708, 1633.76);
+		const changes = await compare(before.files, after.files);
 		const [moves] = renderDataChanges(changes, []).split("### Scores");
-		expect(moves).toContain("MiniMax-M4 (max): 1626.8 → 1633.8 (+7.0)");
-		expect(moves?.split(point.name)).toHaveLength(2);
+		const { name, effortLabel } = before.point;
+		expect(
+			moves?.split("MiniMax-M4 (max): 1626.8 → 1633.8 (+7.0)"),
+		).toHaveLength(2);
+		expect(
+			moves?.split(`${name} (${effortLabel}): 1700.0 → 1708.0 (+8.0)`),
+		).toHaveLength(2);
 	});
 	describe("an AA Briefcase move over 3 Elo", () => {
 		const before = withScore(1670.7);
