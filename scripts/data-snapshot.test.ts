@@ -43,15 +43,13 @@ describe("comparing data snapshots", () => {
 			`${formatIntelligence(1797.05)} → ${formatIntelligence(1796.94)} (−0.1)`,
 		);
 	});
-	it("lists imported Briefcase moves once each, including models outside plans", async () => {
+	it("lists imported Briefcase moves once each, including a point missing from both charts", async () => {
 		const snapshot = (onChart: number, offChart: number) => {
 			const aa = JSON.parse(texts.aaEvals);
 			const chart = JSON.parse(texts.chart);
 			const board = chart.leaderboards["aa-briefcase"];
-			board.models = board.models.filter(
-				(point: { family: string }) => point.family !== "minimax-m4",
-			);
 			const point = board.models[0];
+			const [missing] = board.models.splice(1, 1);
 			point.score = onChart;
 			const rating = (family: string, effort: string) =>
 				aa.rows.find(
@@ -61,9 +59,10 @@ describe("comparing data snapshots", () => {
 						row.effort === effort,
 				);
 			rating(point.family, point.effort).score = onChart;
-			rating("minimax-m4", "max").score = offChart;
+			rating(missing.family, missing.effort).score = offChart;
 			return {
 				point,
+				missing,
 				files: {
 					...texts,
 					chart: JSON.stringify(chart),
@@ -75,12 +74,16 @@ describe("comparing data snapshots", () => {
 		const after = snapshot(1708, 1633.76);
 		const changes = await compare(before.files, after.files);
 		const [moves] = renderDataChanges(changes, []).split("### Scores");
-		const { name, effortLabel } = before.point;
+		const { point, missing } = before;
 		expect(
-			moves?.split("MiniMax-M4 (max): 1626.8 → 1633.8 (+7.0)"),
+			moves?.split(
+				`${missing.name} (${missing.effortLabel}): 1626.8 → 1633.8 (+7.0)`,
+			),
 		).toHaveLength(2);
 		expect(
-			moves?.split(`${name} (${effortLabel}): 1700.0 → 1708.0 (+8.0)`),
+			moves?.split(
+				`${point.name} (${point.effortLabel}): 1700.0 → 1708.0 (+8.0)`,
+			),
 		).toHaveLength(2);
 	});
 	describe("an AA Briefcase move over 3 Elo", () => {
