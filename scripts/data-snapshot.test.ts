@@ -43,6 +43,29 @@ describe("comparing data snapshots", () => {
 			`${formatIntelligence(1797.05)} → ${formatIntelligence(1796.94)} (−0.1)`,
 		);
 	});
+	it("lists imported Briefcase moves once each, including models outside plans", async () => {
+		const aa = JSON.parse(texts.aaEvals);
+		const chart = JSON.parse(texts.chart);
+		const point = chart.leaderboards["aa-briefcase"].models[0];
+		point.score += 7;
+		const rating = (family: string, effort: string) =>
+			aa.rows.find(
+				(row: { family: string; effort: string; eval: string }) =>
+					row.eval === "aa-briefcase" &&
+					row.family === family &&
+					row.effort === effort,
+			);
+		rating(point.family, point.effort).score = point.score;
+		rating("minimax-m4", "max").score = 1633.76;
+		const changes = await compare(texts, {
+			...texts,
+			chart: JSON.stringify(chart),
+			aaEvals: JSON.stringify(aa),
+		});
+		const [moves] = renderDataChanges(changes, []).split("### Scores");
+		expect(moves).toContain("MiniMax-M4 (max): 1626.8 → 1633.8 (+7.0)");
+		expect(moves?.split(point.name)).toHaveLength(2);
+	});
 	describe("an AA Briefcase move over 3 Elo", () => {
 		const before = withScore(1670.7);
 		const after = withScore(1664.2);
