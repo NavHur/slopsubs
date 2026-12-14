@@ -11,6 +11,7 @@ import { SUPERSEDED_AA_EVAL } from "../src/domain/enums.ts";
 import {
 	AaEvalsDataset,
 	BenchmarkDataset,
+	type BenchmarkPoint,
 	ChartData,
 	FrontierCodeDataset,
 	LimitSamples,
@@ -180,6 +181,39 @@ export function changesSince(ref: string) {
 	});
 }
 
+function byPoint<T extends Pick<BenchmarkPoint, "family" | "effort">>(
+	points: readonly T[],
+) {
+	return new Map(points.map((p) => [`${p.family}@${p.effort}`, p]));
+}
+
+/**
+ * Overlays aa-evals.json Briefcase ratings onto the aa-briefcase board for
+ * every catalog point rated on both sides, so the summary lists imported
+ * moves. The result is not the shipped chart.
+ */
+function withImportedBriefcaseRatings(
+	snapshot: DataSnapshot,
+	other: DataSnapshot,
+) {
+	const { chart } = snapshot;
+	const board = chart.leaderboards["aa-briefcase"];
+	const models = byPoint(board.models);
+	const ratings = (data: DataSnapshot) =>
+		byPoint(data.aaEvals.rows.filter((row) => row.eval === "aa-briefcase"));
+	const snapshotRatings = ratings(snapshot);
+	const otherRatings = ratings(other);
+	for (const [key, model] of byPoint(snapshot.benchmarks.models)) {
+		const rating = snapshotRatings.get(key);
+		const counterpart = otherRatings.get(key);
+		if (rating && counterpart && rating.score !== counterpart.score)
+			models.set(key, { ...model, score: rating.score });
+	}
+	const briefcase = { ...board, models: [...models.values()] };
+	const leaderboards = { ...chart.leaderboards, "aa-briefcase": briefcase };
+	return { ...snapshot, chart: { ...chart, leaderboards } };
+}
+
 /**
  * Decode errors name `ref:path` for the base copy and the path for current.
  * The base may predate the Terminal-Bench 4.1 rename, so its copy decodes
@@ -197,7 +231,10 @@ export function compareTexts(ref: string, base: Texts, current: Texts) {
 			(file) => DATA_DIR + file,
 			keepAsWritten,
 		);
-		return summarizeDataChanges(before, after);
+		return summarizeDataChanges(
+			withImportedBriefcaseRatings(before, after),
+			withImportedBriefcaseRatings(after, before),
+		);
 	});
 }
 

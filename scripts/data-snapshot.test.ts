@@ -19,6 +19,12 @@ const texts = {
 const compare = (base: typeof texts, current: typeof texts) =>
 	Effect.runPromise(compareTexts("origin/main", base, current));
 
+const withScore = (score: number) => {
+	const chart = JSON.parse(texts.chart);
+	chart.leaderboards["aa-briefcase"].models[0].score = score;
+	return { ...texts, chart: JSON.stringify(chart) };
+};
+
 describe("comparing data snapshots", () => {
 	it("finds no changes between identical copies", async () => {
 		await expect(compare(texts, texts)).resolves.toEqual({
@@ -32,15 +38,69 @@ describe("comparing data snapshots", () => {
 		});
 	});
 	it("prints the AA Briefcase move between the scores shown on the site", async () => {
-		const withScore = (score: number) => {
-			const chart = JSON.parse(texts.chart);
-			chart.leaderboards["aa-briefcase"].models[0].score = score;
-			return { ...texts, chart: JSON.stringify(chart) };
-		};
 		const changes = await compare(withScore(1797.05), withScore(1796.94));
 		expect(renderDataChanges(changes, [])).toContain(
 			`${formatIntelligence(1797.05)} → ${formatIntelligence(1796.94)} (−0.1)`,
 		);
+	});
+	it("lists imported Briefcase moves once each, including a point missing from both charts", async () => {
+		const snapshot = (onChart: number, offChart: number) => {
+			const aa = JSON.parse(texts.aaEvals);
+			const chart = JSON.parse(texts.chart);
+			const board = chart.leaderboards["aa-briefcase"];
+			const point = board.models[0];
+			const [missing] = board.models.splice(1, 1);
+			point.score = onChart;
+			const rating = (family: string, effort: string) =>
+				aa.rows.find(
+					(row: { family: string; effort: string; eval: string }) =>
+						row.eval === "aa-briefcase" &&
+						row.family === family &&
+						row.effort === effort,
+				);
+			rating(point.family, point.effort).score = onChart;
+			rating(missing.family, missing.effort).score = offChart;
+			return {
+				point,
+				missing,
+				files: {
+					...texts,
+					chart: JSON.stringify(chart),
+					aaEvals: JSON.stringify(aa),
+				},
+			};
+		};
+		const before = snapshot(1700, 1626.76);
+		const after = snapshot(1708, 1633.76);
+		const changes = await compare(before.files, after.files);
+		const [moves] = renderDataChanges(changes, []).split("### Scores");
+		const { point, missing } = before;
+		expect(
+			moves?.split(
+				`${missing.name} (${missing.effortLabel}): 1626.8 → 1633.8 (+7.0)`,
+			),
+		).toHaveLength(2);
+		expect(
+			moves?.split(
+				`${point.name} (${point.effortLabel}): 1700.0 → 1708.0 (+8.0)`,
+			),
+		).toHaveLength(2);
+	});
+	describe("an AA Briefcase move over 3 Elo", () => {
+		const before = withScore(1670.7);
+		const after = withScore(1664.2);
+
+		it("is accepted and listed in the summary", async () => {
+			const changes = await compare(before, after);
+			expect(renderDataChanges(changes, [])).toContain(
+				"### AA Briefcase moves over 3 Elo, taken from AA",
+			);
+		});
+		it("still fails when a refreshed file fails to decode", async () => {
+			await expect(
+				compare(before, { ...after, plans: "[{}]" }),
+			).rejects.toHaveProperty("path", "src/data/plans.json");
+		});
 	});
 	it("names the git ref when its copy of a file fails to decode", async () => {
 		await expect(

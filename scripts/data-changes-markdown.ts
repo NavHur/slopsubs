@@ -12,24 +12,26 @@ import { BENCHMARK_VIEWS } from "../src/lib/benchmarks.ts";
 import { formatMultiple, formatUsd } from "../src/lib/format.ts";
 import { describeEndingSoon, type EndingSoon } from "./offer-expiry.ts";
 
-/** Lines past this per section are counted, not listed, to keep the PR readable. */
-const MAX_LINES_PER_SECTION = 40;
+/**
+ * Lines past this per section are counted, not listed, to keep the PR readable.
+ * Scores and the Briefcase section list every move because the reviewer has to
+ * see each one (data-refresh.md, "Score moves").
+ */
+const MAX_LINES_PER_CAPPED_SECTION = 40;
 
 /** Why a body with new data can still list nothing. */
 const UNLISTED_CHANGES =
 	"No plan value, price, score or model changed. The new data is in figures this summary leaves out, such as cost per task, or in score moves too small to change the printed score.";
 
 function section(title: string, lines: string[]): string[] {
-	if (!lines.length) return [];
-	const shown = lines.slice(0, MAX_LINES_PER_SECTION);
+	return lines.length ? [`### ${title}`, "", ...lines, ""] : [];
+}
+
+function cappedSection(title: string, lines: string[]): string[] {
+	const shown = lines.slice(0, MAX_LINES_PER_CAPPED_SECTION);
 	const more = lines.length - shown.length;
-	return [
-		`### ${title}`,
-		"",
-		...shown,
-		...(more ? [`- …and ${more} more`] : []),
-		"",
-	];
+	if (more) shown.push(`- …and ${more} more`);
+	return section(title, shown);
 }
 
 /** A printed move with its sign: "+0.1", "−2.5". */
@@ -50,6 +52,22 @@ function scoreMove(s: ScoreChange, format: (score: number) => string): string {
 			return _exhaustive;
 		}
 	}
+}
+
+/** Highlight larger moves without blocking refreshes (docs/agents/data-refresh.md, "AA Briefcase moves"). */
+const BRIEFCASE_LISTED_MOVE_ELO = 3;
+
+function isListedBriefcaseMove(s: ScoreChange): boolean {
+	return (
+		s.benchmark === "aa-briefcase" &&
+		s.kind === "moved" &&
+		Math.abs(printedScoreGap(s.before, s.after)) > BRIEFCASE_LISTED_MOVE_ELO
+	);
+}
+
+function briefcaseMoveLine(s: ScoreChange): string {
+	const view = BENCHMARK_VIEWS[s.benchmark];
+	return `- ${s.name} (${s.effortLabel}): ${scoreMove(s, view.formatScore)}`;
 }
 
 function scoreLine(s: ScoreChange): string {
@@ -119,30 +137,31 @@ function fileList(files: readonly string[]): string {
 }
 
 /** The PR body: offers about to end first, since they halt the next refreshes
- * once they do, then plan values, since those are what people buy on. */
+ * once they do, then the large Briefcase moves the reviewer is asked to look
+ * at, then plan values, since those are what people buy on. */
 export function renderDataChanges(
 	changes: DataChanges,
 	endingSoon: readonly EndingSoon[],
 ): string {
-	const warnings = endingSoon.length
-		? [
-				"### Offers ending soon",
-				"",
-				...endingSoon.map(
-					(offer) => `- ${describeEndingSoon(offer).replaceAll("<", "\\<")}`,
-				),
-				"",
-			]
-		: [];
+	const warnings = section(
+		"Offers ending soon",
+		endingSoon.map(
+			(offer) => `- ${describeEndingSoon(offer).replaceAll("<", "\\<")}`,
+		),
+	);
 	const lines = [
-		...section("Plan value multiples", changes.planValues.map(valueLine)),
-		...section("List prices", changes.prices.map(priceLine)),
-		...section("Scores", changes.scores.map(scoreLine)),
 		...section(
+			`AA Briefcase moves over ${BRIEFCASE_LISTED_MOVE_ELO} Elo, taken from AA`,
+			changes.scores.filter(isListedBriefcaseMove).map(briefcaseMoveLine),
+		),
+		...cappedSection("Plan value multiples", changes.planValues.map(valueLine)),
+		...cappedSection("List prices", changes.prices.map(priceLine)),
+		...section("Scores", changes.scores.map(scoreLine)),
+		...cappedSection(
 			"Models added to the catalog",
 			changes.familiesAdded.map(familyLine),
 		),
-		...section(
+		...cappedSection(
 			"Models dropped from the catalog",
 			changes.familiesRemoved.map(familyLine),
 		),
