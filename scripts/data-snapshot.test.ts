@@ -19,6 +19,12 @@ const texts = {
 const compare = (base: typeof texts, current: typeof texts) =>
 	Effect.runPromise(compareTexts("origin/main", base, current));
 
+const withScore = (score: number) => {
+	const chart = JSON.parse(texts.chart);
+	chart.leaderboards["aa-briefcase"].models[0].score = score;
+	return { ...texts, chart: JSON.stringify(chart) };
+};
+
 describe("comparing data snapshots", () => {
 	it("finds no changes between identical copies", async () => {
 		await expect(compare(texts, texts)).resolves.toEqual({
@@ -32,32 +38,24 @@ describe("comparing data snapshots", () => {
 		});
 	});
 	it("prints the AA Briefcase move between the scores shown on the site", async () => {
-		const withScore = (score: number) => {
-			const chart = JSON.parse(texts.chart);
-			chart.leaderboards["aa-briefcase"].models[0].score = score;
-			return { ...texts, chart: JSON.stringify(chart) };
-		};
 		const changes = await compare(withScore(1797.05), withScore(1796.94));
 		expect(renderDataChanges(changes, [])).toContain(
 			`${formatIntelligence(1797.05)} → ${formatIntelligence(1796.94)} (−0.1)`,
 		);
 	});
 	describe("an AA Briefcase move over 3 Elo", () => {
-		const withBriefcase = (delta: number) => {
-			const chart = JSON.parse(texts.chart);
-			chart.leaderboards["aa-briefcase"].models[0].score += delta;
-			return { ...texts, chart: JSON.stringify(chart) };
-		};
+		const before = withScore(1670.7);
+		const after = withScore(1664.2);
 
 		it("is accepted and listed in the summary", async () => {
-			const changes = await compare(texts, withBriefcase(-6.5));
+			const changes = await compare(before, after);
 			expect(renderDataChanges(changes, [])).toContain(
 				"### AA Briefcase moves over 3 Elo, taken from AA",
 			);
 		});
 		it("still fails when a refreshed file fails to decode", async () => {
 			await expect(
-				compare(texts, { ...withBriefcase(-6.5), plans: "[{}]" }),
+				compare(before, { ...after, plans: "[{}]" }),
 			).rejects.toHaveProperty("path", "src/data/plans.json");
 		});
 	});

@@ -12,24 +12,21 @@ import { BENCHMARK_VIEWS } from "../src/lib/benchmarks.ts";
 import { formatMultiple, formatUsd } from "../src/lib/format.ts";
 import { describeEndingSoon, type EndingSoon } from "./offer-expiry.ts";
 
-/** Lines past this per section are counted, not listed, to keep the PR readable. */
-const MAX_LINES_PER_SECTION = 40;
+const MAX_LINES_PER_CAPPED_SECTION = 40;
 
 /** Why a body with new data can still list nothing. */
 const UNLISTED_CHANGES =
 	"No plan value, price, score or model changed. The new data is in figures this summary leaves out, such as cost per task, or in score moves too small to change the printed score.";
 
 function section(title: string, lines: string[]): string[] {
-	if (!lines.length) return [];
-	const shown = lines.slice(0, MAX_LINES_PER_SECTION);
+	return lines.length ? [`### ${title}`, "", ...lines, ""] : [];
+}
+
+function cappedSection(title: string, lines: string[]): string[] {
+	const shown = lines.slice(0, MAX_LINES_PER_CAPPED_SECTION);
 	const more = lines.length - shown.length;
-	return [
-		`### ${title}`,
-		"",
-		...shown,
-		...(more ? [`- …and ${more} more`] : []),
-		"",
-	];
+	if (more) shown.push(`- …and ${more} more`);
+	return section(title, shown);
 }
 
 /** A printed move with its sign: "+0.1", "−2.5". */
@@ -52,10 +49,8 @@ function scoreMove(s: ScoreChange, format: (score: number) => string): string {
 	}
 }
 
-/** AA Briefcase is an Elo rating that drifts as models join. The refresh takes
- * AA's live rating even past this many points, and lists each such move on its
- * own so the reviewer sees it (docs/agents/data-refresh.md, "Score moves"). */
-export const BRIEFCASE_LISTED_MOVE_ELO = 3;
+/** Highlight larger moves without blocking refreshes (docs/agents/data-refresh.md, "AA Briefcase moves"). */
+const BRIEFCASE_LISTED_MOVE_ELO = 3;
 
 function isListedBriefcaseMove(s: ScoreChange): boolean {
 	return (
@@ -143,29 +138,25 @@ export function renderDataChanges(
 	changes: DataChanges,
 	endingSoon: readonly EndingSoon[],
 ): string {
-	const warnings = endingSoon.length
-		? [
-				"### Offers ending soon",
-				"",
-				...endingSoon.map(
-					(offer) => `- ${describeEndingSoon(offer).replaceAll("<", "\\<")}`,
-				),
-				"",
-			]
-		: [];
+	const warnings = section(
+		"Offers ending soon",
+		endingSoon.map(
+			(offer) => `- ${describeEndingSoon(offer).replaceAll("<", "\\<")}`,
+		),
+	);
 	const lines = [
 		...section(
 			`AA Briefcase moves over ${BRIEFCASE_LISTED_MOVE_ELO} Elo, taken from AA`,
 			changes.scores.filter(isListedBriefcaseMove).map(briefcaseMoveLine),
 		),
-		...section("Plan value multiples", changes.planValues.map(valueLine)),
-		...section("List prices", changes.prices.map(priceLine)),
+		...cappedSection("Plan value multiples", changes.planValues.map(valueLine)),
+		...cappedSection("List prices", changes.prices.map(priceLine)),
 		...section("Scores", changes.scores.map(scoreLine)),
-		...section(
+		...cappedSection(
 			"Models added to the catalog",
 			changes.familiesAdded.map(familyLine),
 		),
-		...section(
+		...cappedSection(
 			"Models dropped from the catalog",
 			changes.familiesRemoved.map(familyLine),
 		),
