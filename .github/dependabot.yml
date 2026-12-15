@@ -22,3 +22,9 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      # Node types track the Node version CI and deploy run (24, in
+      # setup-vp-ci). Raise this major by hand when the runtime moves.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
