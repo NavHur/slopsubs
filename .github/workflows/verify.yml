@@ -35,7 +35,7 @@ jobs:
 
       # File size and complexity compare against the base commit; both run even when one fails.
       - name: File size and complexity
-        uses: NavHur/actions/checks@975dffebf48c2090d56663956f499ac950bfe04c # v1.0.4
+        uses: NavHur/actions/checks@606b6f56992f8f9057e5ce29d996fe1058ae7840 # v1.0.7
 
       # Documentation-only pull requests need only the guards above, not the toolchain.
       - name: Detect code changes
@@ -62,7 +62,7 @@ jobs:
       - name: Set up Vite+ and install dependencies
         id: setup
         if: ${{ !cancelled() && steps.changes.outputs.code == 'true' }}
-        uses: NavHur/actions/setup-vp-ci@975dffebf48c2090d56663956f499ac950bfe04c # v1.0.4
+        uses: NavHur/actions/setup-vp-ci@606b6f56992f8f9057e5ce29d996fe1058ae7840 # v1.0.7
         with:
           node-version: 24
           cache: "true"
@@ -72,7 +72,7 @@ jobs:
       # Every command runs even when another fails, so one push reports every failure.
       - name: Format, lint, typecheck & tests
         if: ${{ !cancelled() && steps.setup.outcome == 'success' && github.event_name == 'pull_request' }}
-        uses: NavHur/actions/run-parallel@975dffebf48c2090d56663956f499ac950bfe04c # v1.0.4
+        uses: NavHur/actions/run-parallel@606b6f56992f8f9057e5ce29d996fe1058ae7840 # v1.0.7
         with:
           commands: |
             check=vp check
@@ -82,7 +82,7 @@ jobs:
       # API, share URL, and supply-chain checks; the script's --no-score turns off telemetry.
       - name: Format, lint, typecheck, React Doctor, tests & build
         if: ${{ !cancelled() && steps.setup.outcome == 'success' && github.event_name == 'push' }}
-        uses: NavHur/actions/run-parallel@975dffebf48c2090d56663956f499ac950bfe04c # v1.0.4
+        uses: NavHur/actions/run-parallel@606b6f56992f8f9057e5ce29d996fe1058ae7840 # v1.0.7
         with:
           commands: |
             check=vp check
@@ -110,7 +110,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Vite+ and install dependencies
-        uses: NavHur/actions/setup-vp-ci@975dffebf48c2090d56663956f499ac950bfe04c # v1.0.4
+        uses: NavHur/actions/setup-vp-ci@606b6f56992f8f9057e5ce29d996fe1058ae7840 # v1.0.7
         with:
           node-version: 24
           cache: "true"
