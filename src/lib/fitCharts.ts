@@ -1,3 +1,4 @@
+import type { ReasoningLevel } from "#/domain/enums";
 import type { FamilyId, PlanId } from "#/domain/model";
 import type { Recommendation } from "#/domain/recommend";
 import type { FitInputs } from "./fit";
@@ -18,6 +19,8 @@ export type ChartPick = {
 	fitCount: number;
 	/** "Any flagship" keeps the visible models, including plan defaults. */
 	families: readonly FamilyId[] | "kept";
+	/** The answered effort: its lines must be drawn for the verdict to hold. */
+	effort: ReasoningLevel;
 };
 
 /** What the charts show now, as the side panel reads it. */
@@ -25,18 +28,21 @@ export type ChartSelection = {
 	plans: readonly PlanId[];
 	families: readonly FamilyId[];
 	api: boolean;
+	/** Efforts the reasoning filter hides. */
+	hiddenReasoning: readonly ReasoningLevel[];
 };
 
 /** The pick for a quiz result; null when no plan fits, so there is nothing to show. */
 export function chartPick(
 	result: Recommendation,
-	inputs: Pick<FitInputs, "any" | "models">,
+	inputs: Pick<FitInputs, "any" | "models" | "effort">,
 ): ChartPick | null {
 	if (result.kind !== "ranked" || result.fits.length === 0) return null;
 	return {
 		plans: result.fits.slice(0, MAX_CHARTED_FITS).map((fit) => fit.plan.id),
 		fitCount: result.fits.length,
 		families: inputs.any ? "kept" : inputs.models,
+		effort: inputs.effort,
 	};
 }
 
@@ -44,6 +50,7 @@ export function chartPick(
 export function isPickShown(pick: ChartPick, shown: ChartSelection): boolean {
 	return (
 		shown.api &&
+		!shown.hiddenReasoning.includes(pick.effort) &&
 		sameMembers(pick.plans, shown.plans) &&
 		(pick.families === "kept" || sameMembers(pick.families, shown.families))
 	);
@@ -55,5 +62,13 @@ export function pickPatch(
 	shown: ChartSelection,
 ): Partial<ViewSearch> {
 	const families = pick.families === "kept" ? shown.families : pick.families;
-	return { plans: [...pick.plans], families: [...families], api: true };
+	const hideReasoning = shown.hiddenReasoning.includes(pick.effort)
+		? shown.hiddenReasoning.filter((effort) => effort !== pick.effort)
+		: undefined;
+	return {
+		plans: [...pick.plans],
+		families: [...families],
+		api: true,
+		...(hideReasoning && { hideReasoning }),
+	};
 }

@@ -34,6 +34,7 @@ import {
 	DEFAULT_MODELS_VIEW,
 	DEFAULT_VIEW,
 	FIT_ONLY_PARAMS,
+	hiddenReasoning,
 	isDefaultModelsView,
 	planToggled,
 	SCROLL_ONLY_PARAMS,
@@ -277,6 +278,7 @@ function ValueView() {
 							plans: plot.checkedPlans,
 							families: plot.shownFamilies,
 							api: view.api,
+							hiddenReasoning: hiddenReasoning(view),
 						}}
 						jumpTo={(id) => sectionJump.current?.(id)}
 					/>

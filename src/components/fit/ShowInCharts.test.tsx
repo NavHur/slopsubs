@@ -16,6 +16,7 @@ const SAMPLE_CHARTS: ChartSelection = {
 	plans: ["claude-max-20x", "chatgpt-pro-200", "opencode-go"] as PlanId[],
 	families: [opus, fable],
 	api: true,
+	hiddenReasoning: [],
 };
 
 /** A finished quiz's result, as a shared link with `fit` opens it. */
@@ -74,6 +75,7 @@ describe("Show in the charts, on the quiz result", () => {
 			plans: ["claude-max-5x", "claude-pro", "google-ai-ultra-5x"] as PlanId[],
 			families: [opus],
 			api: true,
+			hiddenReasoning: [],
 		};
 		const { onShow, changeSelection } = mountResult({}, shown);
 		const button = action();

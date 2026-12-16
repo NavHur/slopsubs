@@ -9,7 +9,7 @@ import type { ChartsAction } from "./QuizResult";
 
 /** Charts with nothing checked; these tests leave them alone. */
 const NO_CHARTS: ChartsAction = {
-	shown: { plans: [], families: [], api: true },
+	shown: { plans: [], families: [], api: true, hiddenReasoning: [] },
 	onShow: () => {},
 };
 

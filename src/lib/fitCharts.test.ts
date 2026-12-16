@@ -6,7 +6,12 @@ import { recommendPlans } from "#/domain/recommend";
 import { type FitSearch, fitInputs, fitWorkload, PLAN_VALUES } from "./fit";
 import { type ChartPick, chartPick, isPickShown, pickPatch } from "./fitCharts";
 import { showInChartsLabel } from "./fitCopy";
-import { parseViewSearch, selectedFamilies, selectedPlans } from "./view";
+import {
+	hiddenReasoning,
+	parseViewSearch,
+	selectedFamilies,
+	selectedPlans,
+} from "./view";
 
 const opus = "claude-opus-5-5" as FamilyId;
 const fable = "claude-fable-5-2" as FamilyId;
@@ -40,6 +45,7 @@ function selection(search: Record<string, unknown>) {
 		plans: selectedPlans(view),
 		families: selectedFamilies(view),
 		api: view.api,
+		hiddenReasoning: hiddenReasoning(view),
 	};
 }
 
@@ -94,6 +100,17 @@ describe("isPickShown", () => {
 		expect(isPickShown(pick, { ...shown, api: false })).toBe(false);
 	});
 
+	it("shows a hidden effort the visitor answered with", () => {
+		const pick = required(pickFor({ effort: "none" }));
+		const earlier = selection({});
+		expect(earlier.hiddenReasoning).toEqual(["none"]);
+		expect(isPickShown(pick, earlier)).toBe(false);
+		expect(isPickShown(pick, shownAfter(pick))).toBe(true);
+		expect(
+			shownAfter(pick, { hideReasoning: ["none", "low"] }).hiddenReasoning,
+		).toEqual(["low"]);
+	});
+
 	it("keeps implicit Muse models when Any flagship replaces Muse Everyday", () => {
 		const search = { plans: ["muse-code-everyday"] };
 		const pick = required(pickFor({ any: true }));
@@ -117,6 +134,7 @@ describe("isPickShown", () => {
 				plans: selectedPlans(view),
 				families: selectedFamilies(view),
 				api: view.api,
+				hiddenReasoning: hiddenReasoning(view),
 			}),
 		).toBe(false);
 	});
