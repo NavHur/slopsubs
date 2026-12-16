@@ -2,7 +2,7 @@ import { cn } from "cn";
 
 import type { Footing } from "#/lib/footing";
 import { markerPath } from "./geometry";
-import { PricingMarker } from "./PricingMarker";
+import { MARKER_STROKE_PX, PricingMarker } from "./PricingMarker";
 
 export const FOOTING_LABEL: Record<Footing, string> = {
 	plan: "Published or measured cap",
@@ -42,9 +42,6 @@ export function FootingDot({
 /** Key dot diameter in pixels, including the stroke. */
 const KEY_DOT_PX = 10;
 
-/** Stroke width PricingMarker draws, so the key dot fits its box. */
-const KEY_DOT_STROKE_PX = 1.5;
-
 /** The dot for one footing, sized for text, with nothing beside it. */
 export function FootingMark({ footing }: { footing: Footing }) {
 	const middle = KEY_DOT_PX / 2;
@@ -59,7 +56,7 @@ export function FootingMark({ footing }: { footing: Footing }) {
 				footing={footing}
 				cx={middle}
 				cy={middle}
-				r={middle - KEY_DOT_STROKE_PX / 2}
+				r={middle - MARKER_STROKE_PX / 2}
 				color="currentColor"
 			/>
 		</svg>

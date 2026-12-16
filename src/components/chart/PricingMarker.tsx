@@ -5,6 +5,9 @@ import type { Footing } from "#/lib/footing";
  * A pricing's point marker, filled to show its footing. An estimated cap clips
  * just the paint, so the full outline and opaque backing hide the line.
  */
+/** Stroke width of the marker outline. */
+export const MARKER_STROKE_PX = 1.5;
+
 export function PricingMarker({
 	d,
 	footing,
@@ -32,7 +35,7 @@ export function PricingMarker({
 				d={d}
 				fill={{ estimated: "none", api: "var(--bg)", plan: stroke }[footing]}
 				stroke={stroke}
-				strokeWidth={1.5}
+				strokeWidth={MARKER_STROKE_PX}
 				className={className}
 			/>
 		</>
