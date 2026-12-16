@@ -279,9 +279,11 @@ function headerFailures(id: string) {
 	);
 	if (!title?.checkVisibility()) return [`${id}: missing heading`];
 	if (!link) return [`${id}: missing link`];
-	const a = title.getBoundingClientRect();
-	const b = link.getBoundingClientRect();
-	return a.top < b.bottom && b.top < a.bottom ? [] : [`${id}: wrapped link`];
+	const titleBox = title.getBoundingClientRect();
+	const linkBox = link.getBoundingClientRect();
+	return titleBox.top < linkBox.bottom && linkBox.top < titleBox.bottom
+		? []
+		: [`${id}: wrapped link`];
 }
 
 function axisHaloFailures() {
@@ -317,7 +319,7 @@ const sectionHeaders = Effect.fnUntraced(function* (page: Page) {
 	}
 });
 
-function offCentreResultItems(change: Element, desktop: boolean) {
+function offCentreResultItems(change: Element, requireOneRow: boolean) {
 	const row = change.parentElement;
 	const summary = row?.querySelector(":scope > p");
 	const action = [...(row?.querySelectorAll(":scope > button") ?? [])].find(
@@ -338,7 +340,7 @@ function offCentreResultItems(change: Element, desktop: boolean) {
 			.slice(i + 1)
 			.filter(
 				(b) =>
-					(desktop || shareLine(a.box, b.box)) &&
+					(requireOneRow || shareLine(a.box, b.box)) &&
 					Math.abs(centre(a.box) - centre(b.box)) > 1,
 			)
 			.map((b) => `${a.name} / ${b.name}`),
@@ -346,8 +348,13 @@ function offCentreResultItems(change: Element, desktop: boolean) {
 }
 
 /** The quiz result's summary, "Change answers" and chart action sit
- * centred on one another wherever they share a line. */
-const quizResultRow = Effect.fnUntraced(function* (page: Page, origin: string) {
+ * centred on one another wherever they share a line. At desktop width all
+ * three must sit on one row. */
+const quizResultRow = Effect.fnUntraced(function* (
+	page: Page,
+	origin: string,
+	width: number,
+) {
 	const url = new URL(origin);
 	url.searchParams.set("fit", "{}");
 	yield* browserOperation("Load quiz result", () =>
@@ -361,10 +368,7 @@ const quizResultRow = Effect.fnUntraced(function* (page: Page, origin: string) {
 		Schema.Array(Schema.String),
 		"Check quiz result row",
 		() =>
-			change.evaluate(
-				offCentreResultItems,
-				page.viewportSize()?.width === VIEWPORTS.desktop.width,
-			),
+			change.evaluate(offCentreResultItems, width === VIEWPORTS.desktop.width),
 	);
 	yield* checkDeepEqual(offCentre, []);
 });
@@ -460,12 +464,12 @@ const viewport = Effect.fnUntraced(function* (
 	yield* points(page);
 	yield* overflow(page);
 	yield* navigation(page);
-	yield* quizResultRow(page, origin);
+	yield* quizResultRow(page, origin, width);
 	if (width === VIEWPORTS.desktop.width) yield* crowdedLegend(page, origin);
 	yield* checkDeepEqual(errors, []);
 
 	console.log(
-		`${width}px: section header rows, point pinning, overflow arrows, section jumps and the quiz result row passed, ${paths.baselineDir === undefined ? "screenshots recorded" : "screenshots matched"} (settings on desktop)`,
+		`${width}px: section header rows, axis halos, point pinning, overflow arrows, section jumps and the quiz result row passed, ${paths.baselineDir === undefined ? "screenshots recorded" : "screenshots matched"} (settings on desktop)`,
 	);
 }, Effect.scoped);
 

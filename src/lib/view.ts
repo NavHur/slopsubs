@@ -14,7 +14,6 @@ import { knownItems, optionalValid, withFallback } from "./search-schema";
 
 export type { ReasoningLevel };
 
-export { PINNABLE_CHARTS };
 export type PinnableChart = (typeof PINNABLE_CHARTS)[number];
 
 /** The page's sections, top to bottom. */
