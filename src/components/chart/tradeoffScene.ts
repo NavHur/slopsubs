@@ -144,7 +144,7 @@ export function tradeoffScene(
 	const scoreTop: Vec3 = [scoreBase[0], scoreBase[1], AXES.score[1][2]];
 	const oppositeTop: Vec3 = [scoreTop[0], -scoreTop[1], scoreTop[2]];
 	// The points too: a high one over the far corner rises above the frame.
-	const camera = fitCamera(
+	const camera = fitWithTitles(
 		angles,
 		[
 			...FRAME_ANCHORS,
@@ -152,7 +152,9 @@ export function tradeoffScene(
 			oppositeTop,
 			...placements.flat().map((p) => p.position),
 		],
-		labelViewport(viewport, sides, space.ticks),
+		viewport,
+		sides,
+		space.ticks,
 	);
 	const frontier = tradeoffFrontier(points);
 	const place = ({
@@ -352,27 +354,71 @@ function titleDistance(id: FloorAxisId, side: FloorAxisSide, ticks: Ticks) {
 	);
 }
 
-function labelViewport(
-	viewport: Viewport,
+/** Passes of refitting: each shrink of the cube nudges how far the titles
+ * overhang it, so the padding is re-measured against the latest camera. */
+const TITLE_FIT_PASSES = 4;
+
+/** Room the floor titles need past the cube's outermost anchors, measured
+ * on `camera`: only how far each title's turned box overhangs. */
+function titleOverhang(
 	sides: Record<FloorAxisId, FloorAxisSide>,
 	ticks: Ticks,
-): Viewport {
-	const padding = { ...viewport.padding };
+	camera: Camera,
+	anchors: readonly Vec3[],
+): Viewport["padding"] {
+	const screen = anchors.map((anchor) => project(anchor, camera));
+	const cube = {
+		left: Math.min(...screen.map((p) => p.x)),
+		right: Math.max(...screen.map((p) => p.x)),
+		bottom: Math.max(...screen.map((p) => p.y)),
+	};
+	const overhang = { top: 0, right: 0, bottom: 0, left: 0 };
 	for (const id of ["minutes", "cost"] as const) {
 		const side = sides[id];
 		const extent = titleDistance(id, side, ticks) + TICK_LABEL_HEIGHT_PX / 2;
-		const dx = side.outward.x * extent;
+		const middle = project(side.at(1), camera);
+		const centre = {
+			x: middle.x + side.outward.x * extent,
+			y: middle.y + side.outward.y * extent,
+		};
 		// The title is centred on the edge and turned with it, so half its
 		// length runs along the slope.
 		const turn = side.angle * RADIANS_PER_DEGREE;
 		const half = textWidth(FLOOR_TITLE[id]) / 2;
 		const alongX = Math.abs(Math.cos(turn)) * half;
 		const alongY = Math.abs(Math.sin(turn)) * half;
-		padding.left = Math.max(padding.left, alongX - dx);
-		padding.right = Math.max(padding.right, alongX + dx);
-		padding.bottom = Math.max(padding.bottom, alongY + side.outward.y * extent);
+		overhang.left = Math.max(overhang.left, cube.left - (centre.x - alongX));
+		overhang.right = Math.max(overhang.right, centre.x + alongX - cube.right);
+		overhang.bottom = Math.max(
+			overhang.bottom,
+			centre.y + alongY - cube.bottom,
+		);
 	}
-	return { ...viewport, padding };
+	return overhang;
+}
+
+function fitWithTitles(
+	angles: Angles,
+	anchors: readonly Vec3[],
+	viewport: Viewport,
+	sides: Record<FloorAxisId, FloorAxisSide>,
+	ticks: Ticks,
+): Camera {
+	let camera = fitCamera(angles, anchors, viewport);
+	for (let pass = 0; pass < TITLE_FIT_PASSES; pass++) {
+		const need = titleOverhang(sides, ticks, camera, anchors);
+		const { padding } = viewport;
+		camera = fitCamera(angles, anchors, {
+			...viewport,
+			padding: {
+				...padding,
+				left: Math.max(padding.left, need.left),
+				right: Math.max(padding.right, need.right),
+				bottom: Math.max(padding.bottom, need.bottom),
+			},
+		});
+	}
+	return camera;
 }
 
 /** The title along the axis's middle, outward past its widest tick label. */

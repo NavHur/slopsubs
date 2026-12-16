@@ -340,6 +340,27 @@ describe("tradeoffScene labels in the viewport", () => {
 	);
 });
 
+describe("tradeoffScene default view keeps its axes labelled", () => {
+	it.each([288, 358, 390])(
+		"labels time, cost and score at the default perspective, %s px wide",
+		(width) => {
+			const scene = tradeoffScene(
+				GRID,
+				VIEW_PRESETS.perspective,
+				tradeoffViewport(width, "legend"),
+			);
+			expect(Object.keys(scene.axisTitles).sort()).toEqual([
+				"cost",
+				"minutes",
+				"score",
+			]);
+			expect(
+				scene.tickLabels.filter((t) => t.key.startsWith("minutes-")).length,
+			).toBeGreaterThan(0);
+		},
+	);
+});
+
 describe("tradeoffScene labels", () => {
 	const view = BENCHMARK_VIEWS.intelligence;
 	const titleText = {
