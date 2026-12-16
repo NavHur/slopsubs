@@ -23,9 +23,12 @@ import {
 import {
 	type ChartView,
 	COVERED_FAMILIES,
+	type LinkedPins,
+	NO_LINKED_PINS,
 	parseViewSearch,
 	type ViewSearch,
 } from "#/lib/view";
+import { PinLinkContext } from "./chart/pinLink";
 import type { ChartSection } from "./ChartSection";
 import { RankedSection } from "./RankedSection";
 import { TasksSection } from "./TasksSection";
@@ -226,11 +229,20 @@ describe("the cost-vs-score section", () => {
 
 	it("forgets pinned models and point details once its chart empties and draws again", () => {
 		const [value] = SECTIONS;
+		let pins: LinkedPins = NO_LINKED_PINS;
+		const onChange = (next: LinkedPins) => {
+			pins = next;
+		};
 		const sectionOn = (search: Partial<ViewSearch>) => {
 			const view = parseViewSearch(search);
-			return value.section(pagePlot(view), view);
+			return (
+				<PinLinkContext value={{ ...pins, onChange }}>
+					{value.section(pagePlot(view), view)}
+				</PinLinkContext>
+			);
 		};
-		const { rerender } = render(sectionOn({}));
+		const selected = { plans: [plans[0].id] };
+		const { rerender } = render(sectionOn(selected));
 		const [tag] = screen.getAllByRole("button", { name: /^Highlight / });
 		const name = tag.getAttribute("aria-label") ?? "";
 		fireEvent.click(tag);
@@ -242,12 +254,14 @@ describe("the cost-vs-score section", () => {
 		fireEvent.click(point());
 		expect(screen.getByRole("button", details)).toBeTruthy();
 
+		expect(pins.pinned).toBeTruthy();
 		rerender(sectionOn(value.emptyOn));
+		expect(pins).toEqual(NO_LINKED_PINS);
 		expect(screen.queryAllByRole("button", { name: /^Highlight / })).toEqual(
 			[],
 		);
 
-		rerender(sectionOn({}));
+		rerender(sectionOn(selected));
 		const redrawn = screen.getByRole("button", { name });
 		expect(redrawn.getAttribute("aria-pressed")).toBe("false");
 		expect(screen.queryByRole("button", details)).toBeNull();
