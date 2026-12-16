@@ -241,6 +241,25 @@ function covers(
 	);
 }
 
+/** The corners of an upright tick label's box. */
+function cornersOf(tick: {
+	x: number;
+	y: number;
+	text: string;
+	anchor: keyof typeof START_OF;
+}) {
+	const left = tick.x + START_OF[tick.anchor] * widthOf(tick.text);
+	const right = left + widthOf(tick.text);
+	const top = tick.y - ASCENT_PX;
+	const bottom = top + LABEL_HEIGHT_PX;
+	return [
+		{ x: left, y: top },
+		{ x: right, y: top },
+		{ x: left, y: bottom },
+		{ x: right, y: bottom },
+	];
+}
+
 describe("tradeoffScene labels", () => {
 	const view = BENCHMARK_VIEWS.intelligence;
 	const titleText = {
@@ -277,6 +296,30 @@ describe("tradeoffScene labels", () => {
 					hit &&
 						`${text} ${JSON.stringify(label)} covers ${pointKey(hit.point)} ${JSON.stringify(hit.at)}`,
 				).toBe(undefined);
+			}
+		},
+	);
+
+	it.each(
+		Object.entries(VIEW_PRESETS).flatMap(([name, angles]) =>
+			[tradeoffViewport(1440, "tags"), tradeoffViewport(358, "legend")].map(
+				(viewport) => [name, viewport.width, angles, viewport] as const,
+			),
+		),
+	)(
+		"keeps every axis title off its own tick labels at the %s view, %s wide",
+		(_, _width, angles, viewport) => {
+			const scene = tradeoffScene(GRID, angles, viewport);
+			for (const [id, title] of Object.entries(scene.axisTitles)) {
+				const text = titleText[id as keyof typeof titleText];
+				const hit = scene.tickLabels
+					.filter((tick) => tick.key.startsWith(`${id}-`))
+					.find((tick) =>
+						cornersOf(tick).some((corner) =>
+							covers(title, widthOf(text), corner),
+						),
+					);
+				expect(hit && `${text} covers its tick ${hit.text}`).toBe(undefined);
 			}
 		},
 	);

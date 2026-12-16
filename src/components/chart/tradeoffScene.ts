@@ -237,6 +237,7 @@ const TICK_GAP_PX = 7;
 const TITLE_GAP_PX = 6;
 /** Drop from a 12px label's middle to its baseline (px). */
 const MIDDLE_TO_BASELINE_PX = 4;
+const RADIANS_PER_DEGREE = Math.PI / 180;
 
 function scoreTickLabels(ticks: Ticks, camera: Camera): TickLabel[] {
 	return ticks.score.map((tick) => {
@@ -321,14 +322,25 @@ function floorTitle(
 		0,
 		...ticks[id].map((t) => textWidth(TICK_TEXT[id](t.value))),
 	);
+	// A tick label's middle sits one reach off the gap, so its far side is two.
 	const distance =
 		TICK_GAP_PX +
-		reach(side.outward, widest) +
+		2 * reach(side.outward, widest) +
 		TITLE_GAP_PX +
 		TICK_LABEL_HEIGHT_PX / 2;
 	const middle = project(side.at(1), camera);
+	// Turned with the edge, the text's baseline lies below its middle along
+	// its own slope, not straight down the screen.
+	const turn = side.angle * RADIANS_PER_DEGREE;
 	return {
-		...standOff(middle, side.outward, distance),
+		x:
+			middle.x +
+			side.outward.x * distance -
+			Math.sin(turn) * MIDDLE_TO_BASELINE_PX,
+		y:
+			middle.y +
+			side.outward.y * distance +
+			Math.cos(turn) * MIDDLE_TO_BASELINE_PX,
 		anchor: "middle",
 		angle: side.angle,
 	};
