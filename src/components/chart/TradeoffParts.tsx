@@ -7,18 +7,12 @@ import type { ChartFocus } from "./chartFocus";
 import { FocusablePoint } from "./FocusablePoint";
 import { markerPath } from "./geometry";
 import type { AxisId } from "./plotSpace";
-import type { EffortStep, ScenePoint, TradeoffScene } from "./tradeoffScene";
-
-/** How an axis's title stands off the axis's end (px). */
-const AXIS_TITLES: Record<
-	AxisId,
-	{ dx: number; dy: number; anchor: "start" | "middle" | "end" }
-> = {
-	minutes: { dx: 0, dy: -12, anchor: "middle" },
-	// Below the end's tick label, so the plot keeps the width it would cost.
-	cost: { dx: 0, dy: 38, anchor: "end" },
-	score: { dx: -6, dy: -14, anchor: "start" },
-};
+import type {
+	AxisTitle,
+	EffortStep,
+	ScenePoint,
+	TradeoffScene,
+} from "./tradeoffScene";
 
 function axisTitle(id: AxisId, view: BenchmarkView): string {
 	if (id === "minutes") return "Time per task (min)";
@@ -35,10 +29,7 @@ export function SceneFrame({
 	/** Names the score axis. */
 	view: BenchmarkView;
 }) {
-	const titles = Object.entries(scene.axisTitles) as [
-		AxisId,
-		{ x: number; y: number },
-	][];
+	const titles = Object.entries(scene.axisTitles) as [AxisId, AxisTitle][];
 	return (
 		<g aria-hidden="true">
 			<g className="stroke-grid" strokeWidth={1}>
@@ -67,12 +58,17 @@ export function SceneFrame({
 				))}
 			</g>
 			<g className="fill-subtle text-[12px] font-medium">
-				{titles.map(([id, end]) => (
+				{titles.map(([id, title]) => (
 					<text
 						key={id}
-						x={end.x + AXIS_TITLES[id].dx}
-						y={end.y + AXIS_TITLES[id].dy}
-						textAnchor={AXIS_TITLES[id].anchor}
+						x={title.x}
+						y={title.y}
+						textAnchor={title.anchor}
+						transform={
+							title.angle
+								? `rotate(${title.angle} ${title.x} ${title.y})`
+								: undefined
+						}
 					>
 						{axisTitle(id, view)}
 					</text>

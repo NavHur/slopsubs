@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { PlanId } from "#/domain/model";
 import type { TimedPoint } from "#/domain/tradeoffs";
+import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import type { PricingStyle, Series } from "#/lib/series";
+import { pointKey } from "./focusState";
 import { VIEW_PRESETS } from "./projection";
 import { tradeoffScene, tradeoffViewport } from "./tradeoffScene";
 
@@ -187,6 +189,94 @@ describe("tradeoffScene", () => {
 				expect(at.x).toBeLessThanOrEqual(width - padding.right + eps);
 				expect(at.y).toBeGreaterThanOrEqual(padding.top - eps);
 				expect(at.y).toBeLessThanOrEqual(height - padding.bottom + eps);
+			}
+		},
+	);
+});
+
+/** A line of the `i`th model at `cost`, through every time and score. */
+function lineAtCost(cost: number, i: number): Series<TimedPoint> {
+	const [first, ...rest] = [60, 600, 1500, 3000].flatMap((seconds, j) =>
+		[0, 20, 40, 60, 80].map((score, k) =>
+			point(`m${i}@api`, j * 5 + k, [cost, seconds, score]),
+		),
+	);
+	if (!first) throw new Error("a line needs a point");
+	return line(first, ...rest);
+}
+
+// Points through the whole cube, its corners included.
+const GRID = [
+	lineAtCost(0.01, 0),
+	lineAtCost(0.1, 1),
+	lineAtCost(1, 2),
+	lineAtCost(10, 3),
+] as const;
+
+/** Marker radius of a point worth weighing, as the chart draws it (px). */
+const MARKER_PX = 5;
+const LABEL_HEIGHT_PX = 16;
+const ASCENT_PX = 12;
+const widthOf = (text: string) => text.length * 7;
+const START_OF = { start: 0, middle: -0.5, end: -1 } as const;
+const within = (value: number, from: number, to: number) =>
+	value >= from - MARKER_PX && value <= to + MARKER_PX;
+
+/** Whether a label of `width` px, anchored at its baseline's `anchor` and
+ * turned by `angle` degrees, comes within a marker of `at`. */
+function covers(
+	label: { x: number; y: number; anchor: keyof typeof START_OF; angle: number },
+	width: number,
+	at: { x: number; y: number },
+) {
+	const start = START_OF[label.anchor] * width;
+	const turn = (-label.angle * Math.PI) / 180;
+	const dx = at.x - label.x;
+	const dy = at.y - label.y;
+	const along = dx * Math.cos(turn) - dy * Math.sin(turn);
+	const down = dx * Math.sin(turn) + dy * Math.cos(turn);
+	return (
+		within(along, start, start + width) &&
+		within(down, -ASCENT_PX, LABEL_HEIGHT_PX - ASCENT_PX)
+	);
+}
+
+describe("tradeoffScene labels", () => {
+	const view = BENCHMARK_VIEWS.intelligence;
+	const titleText = {
+		minutes: "Time per task (min)",
+		cost: "Cost per task (log)",
+		score: view.axisLabel,
+	};
+
+	it.each(
+		Object.entries(VIEW_PRESETS).flatMap(([name, angles]) =>
+			[tradeoffViewport(1440, "tags"), tradeoffViewport(358, "legend")].map(
+				(viewport) => [name, viewport.width, angles, viewport] as const,
+			),
+		),
+	)(
+		"keeps every axis label off the points at the %s view, %s wide",
+		(_, _width, angles, viewport) => {
+			const scene = tradeoffScene(GRID, angles, viewport);
+			const labels = [
+				...scene.tickLabels.map((t) => ({
+					text: t.text,
+					label: { ...t, angle: 0 },
+				})),
+				...Object.entries(scene.axisTitles).map(([id, title]) => ({
+					text: titleText[id as keyof typeof titleText],
+					label: title,
+				})),
+			];
+			for (const { text, label } of labels) {
+				const hit = scene.points.find((p) =>
+					covers(label, widthOf(text), p.at),
+				);
+				expect(
+					hit &&
+						`${text} ${JSON.stringify(label)} covers ${pointKey(hit.point)} ${JSON.stringify(hit.at)}`,
+				).toBe(undefined);
 			}
 		},
 	);

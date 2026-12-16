@@ -4,8 +4,20 @@ import { type TimedPoint, tradeoffFrontier } from "#/domain/tradeoffs";
 import { linePoints } from "#/domain/value";
 import { formatUsd } from "#/lib/format";
 import type { PricingStyle, Series } from "#/lib/series";
+import {
+	type FloorAxisId,
+	type FloorAxisSide,
+	floorAxisSide,
+	type ScreenVector,
+} from "./floorAxes";
 import { pointKey } from "./focusState";
-import { LABEL_COLUMN_PX, type ModelNaming, type Point } from "./geometry";
+import {
+	LABEL_COLUMN_PX,
+	type ModelNaming,
+	type Point,
+	TICK_LABEL_HEIGHT_PX,
+	textWidth,
+} from "./geometry";
 import { AXES, type AxisId, FRAME_ANCHORS, plotSpace } from "./plotSpace";
 import {
 	type Angles,
@@ -56,6 +68,10 @@ export type TickLabel = Point & {
 	anchor: "middle" | "end";
 };
 
+/** An axis's title: its baseline's anchor point, and the angle in degrees it
+ * is turned by about that point to run along its axis. */
+export type AxisTitle = Point & { anchor: "start" | "middle"; angle: number };
+
 export type ScenePoint = {
 	point: TimedPoint;
 	/** How its line's pricing draws. */
@@ -89,8 +105,8 @@ export type TradeoffScene = {
 	wallGrid: GridLine[];
 	axes: Record<AxisId, Segment>;
 	tickLabels: TickLabel[];
-	/** Where each labelled axis's title goes: past its end. */
-	axisTitles: Partial<Record<AxisId, Point>>;
+	/** Each labelled axis's title, along its axis past its tick labels. */
+	axisTitles: Partial<Record<AxisId, AxisTitle>>;
 	efforts: EffortStep[];
 	/** Far to near, so nearer points paint over farther ones. */
 	points: ScenePoint[];
@@ -134,6 +150,12 @@ export function tradeoffScene(
 	const scenePoints = lines.flat().sort((a, b) => a.at.depth - b.at.depth);
 	const labelled = AXIS_IDS.filter((id) => isLabelled(id, camera));
 	const ticks = axisTicks(space.ticks);
+	const sides = {
+		minutes: floorAxisSide("minutes", angles),
+		cost: floorAxisSide("cost", angles),
+	};
+	const floorAxis = (id: FloorAxisId) =>
+		segment(sides[id].at(0), sides[id].at(2), camera);
 	return {
 		floorGrid: [
 			...ticks.cost.map(({ key, at: y }) =>
@@ -147,13 +169,22 @@ export function tradeoffScene(
 			gridLine(key, [-1, -1, z], [-1, 1, z], camera),
 		),
 		axes: {
-			minutes: segment(...AXES.minutes, camera),
-			cost: segment(...AXES.cost, camera),
+			minutes: floorAxis("minutes"),
+			cost: floorAxis("cost"),
 			score: segment(...AXES.score, camera),
 		},
-		tickLabels: labelled.flatMap((id) => tickLabels(id, space.ticks, camera)),
+		tickLabels: labelled.flatMap((id) =>
+			id === "score"
+				? scoreTickLabels(space.ticks, camera)
+				: floorTickLabels(id, sides[id], space.ticks, camera),
+		),
 		axisTitles: Object.fromEntries(
-			labelled.map((id) => [id, project(AXES[id][1], camera)]),
+			labelled.map((id) => [
+				id,
+				id === "score"
+					? scoreTitle(space.ticks, camera)
+					: floorTitle(id, sides[id], space.ticks, camera),
+			]),
 		),
 		efforts: linesInPaintOrder(lines).flatMap(effortSteps),
 		points: scenePoints,
@@ -192,46 +223,115 @@ function axisTicks(ticks: Ticks): Record<AxisId, GridTick[]> {
 	};
 }
 
-/** Where a tick sits on its axis, and how its label stands off it (px). */
-const TICK_PLACEMENT = {
-	minutes: {
-		at: (v: number): Vec3 => [-1 + v, -1, 0],
-		dx: -9,
-		dy: 4,
-		anchor: "end",
-	},
-	cost: {
-		at: (v: number): Vec3 => [-1, -1 + v, 0],
-		dx: 0,
-		dy: 19,
-		anchor: "middle",
-	},
-	score: {
-		at: (v: number): Vec3 => [-1, -1, v],
-		dx: -9,
-		dy: 4,
-		anchor: "end",
-	},
-} as const;
-
 const TICK_TEXT: Record<AxisId, (value: number) => string> = {
 	minutes: String,
 	cost: formatUsd,
 	score: String,
 };
 
-function tickLabels(id: AxisId, ticks: Ticks, camera: Camera): TickLabel[] {
-	const placement = TICK_PLACEMENT[id];
-	return ticks[id].map((tick) => {
-		const at = project(placement.at(tick.at), camera);
+/** How a score tick's label stands off the axis, to its left (px). */
+const SCORE_TICK_OFFSET = { dx: -9, dy: 4 };
+/** Gap between a floor axis and its tick labels, and between those and the
+ * axis's title (px). */
+const TICK_GAP_PX = 7;
+const TITLE_GAP_PX = 6;
+/** Drop from a 12px label's middle to its baseline (px). */
+const MIDDLE_TO_BASELINE_PX = 4;
+
+function scoreTickLabels(ticks: Ticks, camera: Camera): TickLabel[] {
+	return ticks.score.map((tick) => {
+		const at = project([-1, -1, tick.at], camera);
 		return {
-			key: `${id}-${tick.value}`,
-			x: at.x + placement.dx,
-			y: at.y + placement.dy,
-			text: TICK_TEXT[id](tick.value),
-			anchor: placement.anchor,
+			key: `score-${tick.value}`,
+			x: at.x + SCORE_TICK_OFFSET.dx,
+			y: at.y + SCORE_TICK_OFFSET.dy,
+			text: TICK_TEXT.score(tick.value),
+			anchor: "end",
 		};
 	});
+}
+
+/**
+ * The title up the score axis's middle, left of its tick labels. The axis
+ * rises from the floor's leftmost corner at every preset, so nothing is
+ * drawn left of it, while points over the far corner can rise past its top.
+ */
+function scoreTitle(ticks: Ticks, camera: Camera): AxisTitle {
+	const base = project(AXES.score[0], camera);
+	const top = project(AXES.score[1], camera);
+	const widest = Math.max(
+		0,
+		...ticks.score.map((t) => textWidth(TICK_TEXT.score(t.value))),
+	);
+	const ticksLeft = base.x + SCORE_TICK_OFFSET.dx - widest;
+	// Turned a quarter turn back, the text's foot faces the tick labels.
+	const foot = TICK_LABEL_HEIGHT_PX / 2 - MIDDLE_TO_BASELINE_PX;
+	return {
+		x: ticksLeft - TITLE_GAP_PX - foot,
+		y: (base.y + top.y) / 2,
+		anchor: "middle",
+		angle: -90,
+	};
+}
+
+/** How far a label's box reaches from its middle in the unit direction
+ * `toward`. */
+function reach(toward: ScreenVector, width: number): number {
+	return (
+		(Math.abs(toward.x) * width + Math.abs(toward.y) * TICK_LABEL_HEIGHT_PX) / 2
+	);
+}
+
+/** A label's baseline anchor, its middle `distance` px off `from`. */
+function standOff(from: Point, toward: ScreenVector, distance: number): Point {
+	return {
+		x: from.x + toward.x * distance,
+		y: from.y + toward.y * distance + MIDDLE_TO_BASELINE_PX,
+	};
+}
+
+/** Each tick's label, centred just off the axis's edge, outward. */
+function floorTickLabels(
+	id: FloorAxisId,
+	side: FloorAxisSide,
+	ticks: Ticks,
+	camera: Camera,
+): TickLabel[] {
+	return ticks[id].map((tick) => {
+		const text = TICK_TEXT[id](tick.value);
+		const distance = TICK_GAP_PX + reach(side.outward, textWidth(text));
+		const at = project(side.at(tick.at), camera);
+		return {
+			key: `${id}-${tick.value}`,
+			...standOff(at, side.outward, distance),
+			text,
+			anchor: "middle",
+		};
+	});
+}
+
+/** The title along the axis's middle, outward past its widest tick label. */
+function floorTitle(
+	id: FloorAxisId,
+	side: FloorAxisSide,
+	ticks: Ticks,
+	camera: Camera,
+): AxisTitle {
+	const widest = Math.max(
+		0,
+		...ticks[id].map((t) => textWidth(TICK_TEXT[id](t.value))),
+	);
+	const distance =
+		TICK_GAP_PX +
+		reach(side.outward, widest) +
+		TITLE_GAP_PX +
+		TICK_LABEL_HEIGHT_PX / 2;
+	const middle = project(side.at(1), camera);
+	return {
+		...standOff(middle, side.outward, distance),
+		anchor: "middle",
+		angle: side.angle,
+	};
 }
 
 /** Lines whose lowest effort is lower paint first, then those starting
