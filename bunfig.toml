@@ -1,3 +1,5 @@
 [install]
 # Hold back package versions published in the last day, as pnpm did.
 minimumReleaseAge = 86400
+# Our own packages ship from NavHur/actions; take their releases at once.
+minimumReleaseAgeExcludes = ["@navhur/oxlint-rules"]
