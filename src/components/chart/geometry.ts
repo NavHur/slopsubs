@@ -70,7 +70,7 @@ export function chartLayout(
 					Math.max(COMPACT_MIN_HEIGHT, width * COMPACT_HEIGHT_RATIO),
 				),
 			),
-			margin: { top: 28, right: 12, bottom: 48, left: 36 },
+			margin: { top: 28, right: PLOT_EDGE_PX, bottom: 48, left: 36 },
 			compact: true,
 		};
 	}
@@ -459,9 +459,10 @@ export function overlaps(a: Rect, b: Rect, gap = 2): boolean {
  * leans on it too; it overestimates prose, so the note errs short.
  */
 export const textWidth = (text: string) => text.length * 7;
+export const TITLE_ROW_RISE_PX = 12;
 export const TICK_LABEL_HEIGHT_PX = 16;
 /** Height of the axis text above its baseline; tracks the 12px axis font. */
-const TICK_LABEL_ASCENT_PX = 12;
+export const TICK_LABEL_ASCENT_PX = 12;
 /** Baseline of the x-axis tick labels below the plot. */
 export const X_TICK_LABEL_DROP_PX = 22;
 /** Gap between the y-axis tick labels and the plot. */

@@ -137,12 +137,11 @@ function pointLabel(
 
 /** Marker radius of an option worth weighing, a beaten one, and the one
  * whose details show (px). */
-const MARKER_RADIUS_PX = { worth: 5, beaten: 4, active: 7 };
+export const MARKER_RADIUS_PX = { worth: 5, beaten: 4, active: 7 };
 
 /**
  * One option: the pricing's marker, filled when it is worth weighing and
- * hollow when another beats it, with a line down to the floor so its cost
- * and time read off the grid. Hover or focus previews its details; click,
+ * hollow when another beats it. Hover or focus previews its details; click,
  * Enter or Space pins them.
  */
 export function TradeoffPoint({
@@ -168,7 +167,7 @@ export function TradeoffPoint({
 			<DropLine
 				scenePoint={scenePoint}
 				color={color}
-				shown={focus.isShown(point)}
+				previewed={focus.preview === point}
 			/>
 			<FocusablePoint
 				aria-label={pointLabel(scenePoint, view)}
@@ -191,20 +190,19 @@ export function TradeoffPoint({
 
 /**
  * The line down to the floor that reads an option's cost and time off the
- * grid. Only options worth weighing, and the one whose details show, drop
+ * grid. Only options worth weighing, and the previewed one, drop
  * one; a line under every option crowds the floor.
  */
 function DropLine({
 	scenePoint: { at, floor, worthWeighing },
 	color,
-	shown,
+	previewed,
 }: {
 	scenePoint: ScenePoint;
 	color: string;
-	/** Its details show. */
-	shown: boolean;
+	previewed: boolean;
 }) {
-	if (!worthWeighing && !shown) return null;
+	if (!worthWeighing && !previewed) return null;
 	return (
 		<line
 			x1={at.x}

@@ -111,7 +111,7 @@ const dropsLine = (button: Element) =>
 	Boolean(button.parentElement?.querySelector(":scope > line"));
 
 describe("TradeoffChart, drop lines", () => {
-	it("drops a line from each option worth weighing, and from a beaten one only while it shows", () => {
+	it("drops a line from each option worth weighing, and from a beaten one only during preview", () => {
 		mountChart();
 		const beaten = (b: Element) =>
 			b.getAttribute("aria-label")?.endsWith("beaten by another option");
@@ -123,5 +123,11 @@ describe("TradeoffChart, drop lines", () => {
 		expect([hovered, ...rest].some(dropsLine)).toBe(false);
 		fireEvent.mouseEnter(hovered);
 		expect(dropsLine(hovered)).toBe(true);
+		fireEvent.click(hovered);
+		fireEvent.mouseLeave(hovered);
+		expect(dropsLine(hovered)).toBe(false);
+		fireEvent.mouseEnter(rest[0]);
+		expect(dropsLine(rest[0])).toBe(true);
+		expect(dropsLine(hovered)).toBe(false);
 	});
 });

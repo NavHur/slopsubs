@@ -4,7 +4,13 @@ import type { TimedPoint } from "#/domain/tradeoffs";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import type { PricingStyle, Series } from "#/lib/series";
 import { pointKey } from "./focusState";
+import {
+	TICK_LABEL_HEIGHT_PX as LABEL_HEIGHT_PX,
+	TICK_LABEL_ASCENT_PX as ASCENT_PX,
+	textWidth as widthOf,
+} from "./geometry";
 import { VIEW_PRESETS } from "./projection";
+import { MARKER_RADIUS_PX } from "./TradeoffParts";
 import { tradeoffScene, tradeoffViewport } from "./tradeoffScene";
 
 function point(
@@ -213,11 +219,7 @@ const GRID = [
 	lineAtCost(10, 3),
 ] as const;
 
-/** Marker radius of a point worth weighing, as the chart draws it (px). */
-const MARKER_PX = 5;
-const LABEL_HEIGHT_PX = 16;
-const ASCENT_PX = 12;
-const widthOf = (text: string) => text.length * 7;
+const MARKER_PX = MARKER_RADIUS_PX.worth;
 const START_OF = { start: 0, middle: -0.5, end: -1 } as const;
 const within = (value: number, from: number, to: number) =>
 	value >= from - MARKER_PX && value <= to + MARKER_PX;
@@ -268,13 +270,32 @@ describe("tradeoffScene labels", () => {
 		score: view.axisLabel,
 	};
 
-	it.each(
-		Object.entries(VIEW_PRESETS).flatMap(([name, angles]) =>
-			[tradeoffViewport(1440, "tags"), tradeoffViewport(358, "legend")].map(
-				(viewport) => [name, viewport.width, angles, viewport] as const,
-			),
-		),
-	)(
+	const cases = Object.entries({
+		...VIEW_PRESETS,
+		turned: { yaw: 90, pitch: 0 },
+		tilted: { yaw: 0, pitch: 70 },
+	}).flatMap(([name, angles]) =>
+		[
+			tradeoffViewport(288, "legend"),
+			tradeoffViewport(1440, "tags"),
+			tradeoffViewport(358, "legend"),
+		].map((viewport) => [name, viewport.width, angles, viewport] as const),
+	);
+	it("fits the upright cost title on a narrow tilted chart", () => {
+		const viewport = tradeoffViewport(288, "legend");
+		const title = tradeoffScene(GRID, { yaw: 0, pitch: 70 }, viewport)
+			.axisTitles.cost;
+		expect.assert(title);
+		expect(title.angle).toBe(-90);
+		expect(title.x + LABEL_HEIGHT_PX - ASCENT_PX).toBeLessThanOrEqual(
+			viewport.width,
+		);
+		expect(title.x - ASCENT_PX).toBeGreaterThanOrEqual(0);
+		expect(Math.min(title.y, viewport.height - title.y)).toBeGreaterThanOrEqual(
+			widthOf(titleText.cost) / 2,
+		);
+	});
+	it.each(cases)(
 		"keeps every axis label off the points at the %s view, %s wide",
 		(_, _width, angles, viewport) => {
 			const scene = tradeoffScene(GRID, angles, viewport);
@@ -300,13 +321,7 @@ describe("tradeoffScene labels", () => {
 		},
 	);
 
-	it.each(
-		Object.entries(VIEW_PRESETS).flatMap(([name, angles]) =>
-			[tradeoffViewport(1440, "tags"), tradeoffViewport(358, "legend")].map(
-				(viewport) => [name, viewport.width, angles, viewport] as const,
-			),
-		),
-	)(
+	it.each(cases)(
 		"keeps every axis title off its own tick labels at the %s view, %s wide",
 		(_, _width, angles, viewport) => {
 			const scene = tradeoffScene(GRID, angles, viewport);

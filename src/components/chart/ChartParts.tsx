@@ -18,6 +18,7 @@ import {
 	pathOf,
 	px,
 	type Rect,
+	TITLE_ROW_RISE_PX,
 	X_TICK_LABEL_DROP_PX,
 	type XScale,
 	xTickLabelBox,
@@ -92,7 +93,11 @@ export function Axes({
 						{formatUsd(t)}
 					</text>
 				))}
-			<text x={margin.left} y={margin.top - 12} className="fill-subtle">
+			<text
+				x={margin.left}
+				y={margin.top - TITLE_ROW_RISE_PX}
+				className="fill-subtle"
+			>
 				{axisLabel}
 			</text>
 			<text

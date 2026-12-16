@@ -128,11 +128,17 @@ export function tradeoffScene(
 			position: space.position(point),
 		})),
 	);
+	const sides = {
+		minutes: floorAxisSide("minutes", angles),
+		cost: floorAxisSide("cost", angles),
+	};
+	const scoreBase = leftCorner(angles);
+	const scoreTop: Vec3 = [scoreBase[0], scoreBase[1], AXES.score[1][2]];
 	// The points too: a high one over the far corner rises above the frame.
 	const camera = fitCamera(
 		angles,
-		[...FRAME_ANCHORS, ...placements.flat().map((p) => p.position)],
-		viewport,
+		[...FRAME_ANCHORS, scoreTop, ...placements.flat().map((p) => p.position)],
+		labelViewport(viewport, sides, space.ticks),
 	);
 	const frontier = tradeoffFrontier(points);
 	const place = ({
@@ -150,10 +156,6 @@ export function tradeoffScene(
 	const scenePoints = lines.flat().sort((a, b) => a.at.depth - b.at.depth);
 	const labelled = AXIS_IDS.filter((id) => isLabelled(id, camera));
 	const ticks = axisTicks(space.ticks);
-	const sides = {
-		minutes: floorAxisSide("minutes", angles),
-		cost: floorAxisSide("cost", angles),
-	};
 	const floorAxis = (id: FloorAxisId) =>
 		segment(sides[id].at(0), sides[id].at(2), camera);
 	return {
@@ -166,23 +168,23 @@ export function tradeoffScene(
 			),
 		],
 		wallGrid: ticks.score.map(({ key, at: z }) =>
-			gridLine(key, [-1, -1, z], [-1, 1, z], camera),
+			gridLine(key, [scoreBase[0], -1, z], [scoreBase[0], 1, z], camera),
 		),
 		axes: {
 			minutes: floorAxis("minutes"),
 			cost: floorAxis("cost"),
-			score: segment(...AXES.score, camera),
+			score: segment(scoreBase, scoreTop, camera),
 		},
 		tickLabels: labelled.flatMap((id) =>
 			id === "score"
-				? scoreTickLabels(space.ticks, camera)
+				? scoreTickLabels(space.ticks, camera, scoreBase)
 				: floorTickLabels(id, sides[id], space.ticks, camera),
 		),
 		axisTitles: Object.fromEntries(
 			labelled.map((id) => [
 				id,
 				id === "score"
-					? scoreTitle(space.ticks, camera)
+					? scoreTitle(space.ticks, camera, scoreBase, scoreTop)
 					: floorTitle(id, sides[id], space.ticks, camera),
 			]),
 		),
@@ -239,9 +241,13 @@ const TITLE_GAP_PX = 6;
 const MIDDLE_TO_BASELINE_PX = 4;
 const RADIANS_PER_DEGREE = Math.PI / 180;
 
-function scoreTickLabels(ticks: Ticks, camera: Camera): TickLabel[] {
+function scoreTickLabels(
+	ticks: Ticks,
+	camera: Camera,
+	corner: Vec3,
+): TickLabel[] {
 	return ticks.score.map((tick) => {
-		const at = project([-1, -1, tick.at], camera);
+		const at = project([corner[0], corner[1], tick.at], camera);
 		return {
 			key: `score-${tick.value}`,
 			x: at.x + SCORE_TICK_OFFSET.dx,
@@ -252,14 +258,21 @@ function scoreTickLabels(ticks: Ticks, camera: Camera): TickLabel[] {
 	});
 }
 
-/**
- * The title up the score axis's middle, left of its tick labels. The axis
- * rises from the floor's leftmost corner at every preset, so nothing is
- * drawn left of it, while points over the far corner can rise past its top.
- */
-function scoreTitle(ticks: Ticks, camera: Camera): AxisTitle {
-	const base = project(AXES.score[0], camera);
-	const top = project(AXES.score[1], camera);
+function leftCorner(angles: Angles): Vec3 {
+	const camera = { ...angles, scale: 1, x: 0, y: 0 };
+	return FRAME_ANCHORS.filter((p) => p[2] === 0).reduce((left, p) =>
+		project(p, camera).x < project(left, camera).x ? p : left,
+	);
+}
+
+function scoreTitle(
+	ticks: Ticks,
+	camera: Camera,
+	bottom: Vec3,
+	upper: Vec3,
+): AxisTitle {
+	const base = project(bottom, camera);
+	const top = project(upper, camera);
 	const widest = Math.max(
 		0,
 		...ticks.score.map((t) => textWidth(TICK_TEXT.score(t.value))),
@@ -311,6 +324,37 @@ function floorTickLabels(
 	});
 }
 
+function titleDistance(id: FloorAxisId, side: FloorAxisSide, ticks: Ticks) {
+	const widest = Math.max(
+		0,
+		...ticks[id].map((t) => textWidth(TICK_TEXT[id](t.value))),
+	);
+	// A tick label's middle sits one reach off the gap, so its far side is two.
+	return (
+		TICK_GAP_PX +
+		2 * reach(side.outward, widest) +
+		TITLE_GAP_PX +
+		TICK_LABEL_HEIGHT_PX / 2
+	);
+}
+
+function labelViewport(
+	viewport: Viewport,
+	sides: Record<FloorAxisId, FloorAxisSide>,
+	ticks: Ticks,
+): Viewport {
+	const padding = { ...viewport.padding };
+	for (const id of ["minutes", "cost"] as const) {
+		const side = sides[id];
+		const extent = titleDistance(id, side, ticks) + TICK_LABEL_HEIGHT_PX / 2;
+		const dx = side.outward.x * extent;
+		padding.left = Math.max(padding.left, -dx);
+		padding.right = Math.max(padding.right, dx);
+		padding.bottom = Math.max(padding.bottom, side.outward.y * extent);
+	}
+	return { ...viewport, padding };
+}
+
 /** The title along the axis's middle, outward past its widest tick label. */
 function floorTitle(
 	id: FloorAxisId,
@@ -318,16 +362,7 @@ function floorTitle(
 	ticks: Ticks,
 	camera: Camera,
 ): AxisTitle {
-	const widest = Math.max(
-		0,
-		...ticks[id].map((t) => textWidth(TICK_TEXT[id](t.value))),
-	);
-	// A tick label's middle sits one reach off the gap, so its far side is two.
-	const distance =
-		TICK_GAP_PX +
-		2 * reach(side.outward, widest) +
-		TITLE_GAP_PX +
-		TICK_LABEL_HEIGHT_PX / 2;
+	const distance = titleDistance(id, side, ticks);
 	const middle = project(side.at(1), camera);
 	// Turned with the edge, the text's baseline lies below its middle along
 	// its own slope, not straight down the screen.

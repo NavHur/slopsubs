@@ -117,7 +117,7 @@ describe("onScale, log", () => {
 	it("shows every point and keeps the lines as they are", () => {
 		const series = seriesOf(planLine, apiLine, farApiLine);
 		const view = onScale(series, "log");
-		expect(view.series).toBe(series);
+		expect(view.series).toEqual(series);
 		expect(view.offScale).toBe(false);
 		expect(view.cost.domain[1]).toBeGreaterThan(25);
 	});
@@ -149,6 +149,6 @@ describe("offScaleNote", () => {
 	it("says it in full where there is room, and shorter where there is not", () => {
 		expect(offScaleNote(600)).toBe("API prices continue off scale →");
 		expect(offScaleNote(180)).toBe("API prices off scale →");
-		expect(offScaleNote(40)).toBe("API off scale →");
+		expect(offScaleNote(40)).toBeUndefined();
 	});
 });

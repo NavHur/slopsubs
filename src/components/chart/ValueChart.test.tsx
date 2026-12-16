@@ -11,7 +11,7 @@ import { familyName } from "#/lib/families";
 import { buildSeries, type Series } from "#/lib/series";
 import { useChartFocus } from "./chartFocus";
 import { SeriesLine } from "./ChartParts";
-import { markerPath } from "./geometry";
+import { markerPath, textWidth } from "./geometry";
 import { ValueChart } from "./ValueChart";
 
 const size = vi.hoisted(() => ({ width: 960, height: 620 }));
@@ -222,7 +222,18 @@ function onPlan(p: ValuePoint): ValuePoint {
 }
 
 describe("ValueChart, linear scale", () => {
-	const plan = [onPlan(apiPoint(0, 30, 0.1)), onPlan(apiPoint(0, 50, 0.6))];
+	const second = apiPoint(0, 50, 0.6);
+	const plan = [
+		onPlan(apiPoint(0, 30, 0.1)),
+		onPlan({
+			...second,
+			benchmark: {
+				...second.benchmark,
+				id: second.benchmark.id + "-high",
+				effortLabel: "High",
+			},
+		}),
+	];
 	const near = apiPoint(0, 35, 0.5);
 	const far: ValuePoint = {
 		...apiPoint(0, 60, 20),
@@ -245,6 +256,40 @@ describe("ValueChart, linear scale", () => {
 			/>,
 		);
 
+	it("stacks the note above a long title on narrow phones", () => {
+		size.width = 288;
+		const science = BENCHMARK_VIEWS["terminal-bench-science"];
+		render(
+			<ValueChart
+				series={drawnThrough(points)}
+				scale="linear"
+				showPareto
+				showLabels
+				benchmark={science}
+			/>,
+		);
+		expect(
+			Number(screen.getByText("API off scale →").getAttribute("y")),
+		).toBeLessThan(
+			Number(screen.getByText(science.axisLabel).getAttribute("y")),
+		);
+	});
+	it("fits the rounded edge price inside a phone", () => {
+		size.width = 358;
+		render(
+			<ValueChart
+				series={drawnThrough([onPlan(apiPoint(0, 30, 0.009))])}
+				scale="linear"
+				showPareto
+				showLabels
+				benchmark={benchmark}
+			/>,
+		);
+		const tick = screen.getByText("$0.01");
+		expect(
+			Number(tick.getAttribute("x")) + textWidth("$0.01") / 2,
+		).toBeLessThanOrEqual(size.width);
+	});
 	it("leaves API points past the plan lines' span out of reach, and says so once", () => {
 		size.width = 960;
 		const view = mount("linear");

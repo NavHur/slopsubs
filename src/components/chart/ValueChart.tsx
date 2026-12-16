@@ -16,6 +16,8 @@ import {
 	chartLayout,
 	makeScales,
 	textWidth,
+	TITLE_ROW_RISE_PX,
+	TICK_LABEL_HEIGHT_PX,
 	valueTagHeight,
 	xTicks,
 } from "./geometry";
@@ -25,7 +27,13 @@ import {
 	usePlotFrame,
 } from "./InteractivePlot";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
-import { type OnScale, offScaleNote, onScale, runsWithin } from "./onScale";
+import {
+	type OnScale,
+	SHORTEST_NOTE,
+	offScaleNote,
+	onScale,
+	runsWithin,
+} from "./onScale";
 
 /**
  * The plotted points on the Pareto frontier (`lit`, which includes points
@@ -82,6 +90,12 @@ export function ValueChart({
 	});
 	const { ref, size, modelNaming } = frame;
 	const layout = chartLayout(size, modelNaming);
+	const { margin } = layout;
+	const noteY = margin.top - TITLE_ROW_RISE_PX;
+	const note = offScaleNote(
+		size.width - margin.left - margin.right - textWidth(benchmark.axisLabel),
+	);
+	if (view.offScale && !note) margin.top += TICK_LABEL_HEIGHT_PX;
 
 	return (
 		<div
@@ -95,6 +109,7 @@ export function ValueChart({
 		>
 			<ValuePlot
 				frame={frame}
+				note={{ text: note ?? SHORTEST_NOTE, y: noteY }}
 				layout={layout}
 				view={view}
 				showPareto={showPareto}
@@ -106,12 +121,14 @@ export function ValueChart({
 
 /** The plot itself, once there is a line to draw. */
 function ValuePlot({
+	note,
 	frame,
 	layout,
 	view,
 	showPareto,
 	benchmark,
 }: {
+	note: { text: string; y: number };
 	frame: PlotFrame;
 	layout: ChartLayout;
 	view: OnScale;
@@ -168,11 +185,14 @@ function ValuePlot({
 						/>
 						{showPareto && <ParetoLine points={frontierLine} x={x} y={y} />}
 						{view.offScale && (
-							<OffScaleNote
-								right={right}
-								layout={layout}
-								axisLabel={benchmark.axisLabel}
-							/>
+							<text
+								x={right}
+								y={note.y}
+								textAnchor="end"
+								className="fill-subtle text-[12px]"
+							>
+								{note.text}
+							</text>
 						)}
 						{crosshairs.map((c) => (
 							<Crosshair
@@ -213,33 +233,5 @@ function useFrontierLine(view: OnScale, showPareto: boolean) {
 					[])
 				: [],
 		[view, showPareto],
-	);
-}
-
-/** Gap above the plot to the baseline of the row the score axis's title
- * sits in; matches `Axes`. */
-const TITLE_ROW_RISE_PX = 12;
-
-/** Says once, at the plot's right edge, that API lines run past it. */
-function OffScaleNote({
-	right,
-	layout: { margin },
-	axisLabel,
-}: {
-	right: number;
-	layout: ChartLayout;
-	/** The score axis's title, which shares the note's row. */
-	axisLabel: string;
-}) {
-	const room = right - margin.left - textWidth(axisLabel);
-	return (
-		<text
-			x={right}
-			y={margin.top - TITLE_ROW_RISE_PX}
-			textAnchor="end"
-			className="fill-subtle text-[12px]"
-		>
-			{offScaleNote(room)}
-		</text>
 	);
 }

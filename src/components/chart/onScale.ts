@@ -53,7 +53,7 @@ function cutAt(
 ): Pick<OnScale, "series" | "cutLines"> {
 	const cutLines = new Map<string, CostScore[][]>();
 	const shown = series.flatMap((s): Series[] => {
-		const [first, ...rest] = s.points.filter((p) => p.costPerTaskUsd <= edge);
+		const [first, ...rest] = s.points.filter((p) => isOnScale(p, edge));
 		if (!first) return [];
 		if (rest.length + 1 === s.points.length) return [s];
 		cutLines.set(s.id, runsWithin(s.points, edge));
@@ -82,7 +82,7 @@ export function runsWithin(
 	points: readonly CostScore[],
 	maxCost: number,
 ): CostScore[][] {
-	const within = (p: CostScore) => p.costPerTaskUsd <= maxCost;
+	const within = (p: CostScore) => isOnScale(p, maxCost);
 	const traced = points.flatMap((point, i): (CostScore | null)[] => {
 		const prev: CostScore | undefined = points[i - 1];
 		const edge =
@@ -110,7 +110,11 @@ function crossing(a: CostScore, b: CostScore, cost: number): CostScore {
 	return { costPerTaskUsd: cost, score: a.score + t * (b.score - a.score) };
 }
 
-const SHORTEST_NOTE = "API off scale →";
+function isOnScale(point: CostScore, edge: number) {
+	return point.costPerTaskUsd <= edge;
+}
+
+export const SHORTEST_NOTE = "API off scale →";
 /** The note that API lines run past the plot's edge, longest first. */
 const OFF_SCALE_NOTES = [
 	"API prices continue off scale →",
@@ -121,10 +125,7 @@ const OFF_SCALE_NOTES = [
 const NOTE_GAP_PX = 16;
 
 /** The longest note that fits in `room` px of the row it shares with the
- * score axis's title; the shortest when none does. */
-export function offScaleNote(room: number): string {
-	return (
-		OFF_SCALE_NOTES.find((note) => textWidth(note) + NOTE_GAP_PX <= room) ??
-		SHORTEST_NOTE
-	);
+ * score axis's title. */
+export function offScaleNote(room: number) {
+	return OFF_SCALE_NOTES.find((note) => textWidth(note) + NOTE_GAP_PX <= room);
 }
