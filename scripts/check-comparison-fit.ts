@@ -197,6 +197,9 @@ const checkPinnedHitTesting = Effect.fnUntraced(function* (page: Page) {
 		await page.mouse.move(0, 0);
 		await source.click({ trial: true });
 		await close.click();
+		// A point the card covered may sit under the close button; leave it
+		// so its preview ends too.
+		await page.mouse.move(0, 0);
 		await card.waitFor({ state: "hidden" });
 	});
 });
