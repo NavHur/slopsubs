@@ -105,3 +105,23 @@ describe("TradeoffChart, singling out", () => {
 		expect(tag(pinned).getAttribute("aria-pressed")).toBe("false");
 	});
 });
+
+/** Whether an option draws a line down to the floor beside its button. */
+const dropsLine = (button: Element) =>
+	Boolean(button.parentElement?.querySelector(":scope > line"));
+
+describe("TradeoffChart, drop lines", () => {
+	it("drops a line from each option worth weighing, and from a beaten one only while it shows", () => {
+		mountChart();
+		const beaten = (b: Element) =>
+			b.getAttribute("aria-label")?.endsWith("beaten by another option");
+		const worth = optionButtons().filter((b) => !beaten(b));
+		const [hovered, ...rest] = optionButtons().filter(beaten);
+		if (!hovered) throw new Error("the default plot has a beaten option");
+		expect(worth.length).toBeGreaterThan(0);
+		expect(worth.every(dropsLine)).toBe(true);
+		expect([hovered, ...rest].some(dropsLine)).toBe(false);
+		fireEvent.mouseEnter(hovered);
+		expect(dropsLine(hovered)).toBe(true);
+	});
+});

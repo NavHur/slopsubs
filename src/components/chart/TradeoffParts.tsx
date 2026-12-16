@@ -155,7 +155,7 @@ export function TradeoffPoint({
 	/** Names and formats the score for screen readers. */
 	view: BenchmarkView;
 }) {
-	const { point, pricing, at, floor, worthWeighing } = scenePoint;
+	const { point, pricing, at, worthWeighing } = scenePoint;
 	const { family } = point.benchmark;
 	const color = worthWeighing ? strongColor(family) : familyColor(family);
 	const restingRadius = MARKER_RADIUS_PX[worthWeighing ? "worth" : "beaten"];
@@ -165,14 +165,10 @@ export function TradeoffPoint({
 			opacity={focus.option(point, worthWeighing)}
 			className="transition-opacity"
 		>
-			<line
-				x1={at.x}
-				y1={at.y}
-				x2={floor.x}
-				y2={floor.y}
-				stroke={color}
-				strokeOpacity={worthWeighing ? 0.4 : 0.25}
-				pointerEvents="none"
+			<DropLine
+				scenePoint={scenePoint}
+				color={color}
+				shown={focus.isShown(point)}
 			/>
 			<FocusablePoint
 				aria-label={pointLabel(scenePoint, view)}
@@ -190,5 +186,34 @@ export function TradeoffPoint({
 				/>
 			</FocusablePoint>
 		</g>
+	);
+}
+
+/**
+ * The line down to the floor that reads an option's cost and time off the
+ * grid. Only options worth weighing, and the one whose details show, drop
+ * one; a line under every option crowds the floor.
+ */
+function DropLine({
+	scenePoint: { at, floor, worthWeighing },
+	color,
+	shown,
+}: {
+	scenePoint: ScenePoint;
+	color: string;
+	/** Its details show. */
+	shown: boolean;
+}) {
+	if (!worthWeighing && !shown) return null;
+	return (
+		<line
+			x1={at.x}
+			y1={at.y}
+			x2={floor.x}
+			y2={floor.y}
+			stroke={color}
+			strokeOpacity={worthWeighing ? 0.4 : 0.25}
+			pointerEvents="none"
+		/>
 	);
 }
