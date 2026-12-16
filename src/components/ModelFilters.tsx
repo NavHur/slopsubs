@@ -23,7 +23,8 @@ export function ReasoningFilter({
 						label={level}
 						on={!hidden.includes(level)}
 						onClick={() => toggle(level)}
-						className="line-through aria-pressed:no-underline"
+						// The levels wrap onto two lines, so each needs a 24px target.
+						className="min-h-6 line-through aria-pressed:no-underline"
 					/>
 				))}
 			</div>
