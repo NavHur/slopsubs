@@ -7,8 +7,12 @@ import {
 	frontierTier,
 	hiddenReasoning,
 	isDefaultModelsView,
+	linkedPinsOn,
 	NOTABLE_FAMILIES,
+	pinsPatch,
 	planToggled,
+	pointRef,
+	sectionLink,
 	selectedFamilies,
 	selectedPlans,
 	toggledGroup,
@@ -219,5 +223,81 @@ describe("selecting a Muse Code plan", () => {
 			plans: ["opencode-go"],
 			families: [opus],
 		});
+	});
+});
+
+describe("pinned points in a link", () => {
+	const fable = "claude-max-20x.claude-fable-5-2-high";
+	const sol = "api.gpt-6-1-sol-xhigh";
+
+	it("name a point by its line's pricing and its benchmark row", () => {
+		expect(
+			pointRef("claude-fable-5-2@claude-max-20x", "claude-fable-5-2-high"),
+		).toBe(fable);
+		expect(pointRef("gpt-6-1-sol@api", "gpt-6-1-sol-xhigh")).toBe(sol);
+	});
+
+	it("put the pin and the held point on the chart the pin names", () => {
+		const parsed = view({ pin: `tradeoffs.${fable}`, vs: sol });
+		expect(linkedPinsOn(parsed, "tradeoffs")).toEqual({
+			pinned: fable,
+			held: sol,
+		});
+		expect(linkedPinsOn(parsed, "cost-vs-score")).toEqual({
+			pinned: null,
+			held: null,
+		});
+	});
+
+	it("drop a pin on an unknown chart, pricing or row, and a malformed one", () => {
+		for (const pin of [
+			`nowhere.${fable}`,
+			"ranked-cost.retired-plan.claude-fable-5-2-high",
+			"ranked-cost.claude-max-20x.retired-model",
+			"ranked-cost.claude-max-20x",
+			`ranked-cost.${fable}.extra`,
+			42,
+		]) {
+			expect(view({ pin, vs: sol })).toMatchObject({ pin: undefined });
+		}
+		expect(
+			view({ pin: `ranked-cost.${fable}`, vs: "api.retired-model" }).vs,
+		).toBe(undefined);
+	});
+
+	it("hold nothing without a pin", () => {
+		expect(linkedPinsOn(view({ vs: sol }), "cost-vs-score")).toEqual({
+			pinned: null,
+			held: null,
+		});
+	});
+
+	it("write a chart's pins in place of any other, and clear both on unpin", () => {
+		expect(pinsPatch("cost-vs-score", { pinned: fable, held: null })).toEqual({
+			pin: `cost-vs-score.${fable}`,
+			vs: undefined,
+		});
+		expect(pinsPatch("cost-vs-score", { pinned: null, held: null })).toEqual({
+			pin: undefined,
+			vs: undefined,
+		});
+	});
+});
+
+describe("sectionLink", () => {
+	const page = "https://slopsubs.com/?benchmark=omniscience";
+
+	it("lands on the section, keeping the rest of the view", () => {
+		expect(sectionLink(`${page}&chart=tradeoffs`, "ranked-cost")).toBe(
+			`${page}&chart=ranked-cost`,
+		);
+	});
+
+	it("keeps the section's own pin and drops another chart's", () => {
+		const pinned = `${page}&pin=tradeoffs.api.gpt-6-1-sol-xhigh&vs=api.claude-fable-5-2`;
+		expect(sectionLink(pinned, "tradeoffs")).toBe(`${pinned}&chart=tradeoffs`);
+		expect(sectionLink(pinned, "ranked-cost")).toBe(
+			`${page}&chart=ranked-cost`,
+		);
 	});
 });

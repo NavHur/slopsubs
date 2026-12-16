@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
-import { frontier, plans } from "#/data";
+import { frontier, leaderboards, plans } from "#/data";
 import {
 	BENCHMARK_IDS,
 	REASONING_LEVELS,
@@ -64,6 +64,62 @@ const Benchmark = Schema.Union([
 	SupersededBenchmark,
 ]);
 
+/** The charts whose points can be pinned. */
+export const PINNABLE_CHARTS = [
+	"cost-vs-score",
+	"tradeoffs",
+	"tasks-per-week",
+	"ranked-cost",
+] as const satisfies readonly ChartSectionId[];
+export type PinnableChart = (typeof PINNABLE_CHARTS)[number];
+
+/** How a link names a pricing: a plan's ID, or `api`. */
+const LINKED_PRICINGS = new Set(["api", ...plans.map((p) => p.id)]);
+/** Every benchmark row a point can stand for, on any leaderboard. */
+const LINKED_ROWS = new Set(
+	Object.values(leaderboards).flatMap((board) => board.models.map((m) => m.id)),
+);
+
+/** IDs hold no dots, so a dot joins them and survives a URL unescaped. */
+const REF_SEPARATOR = ".";
+
+/**
+ * How a link names a point: its line's pricing, then its benchmark row, as
+ * in `claude-max-20x.claude-fable-5-2-high`. A line's key is
+ * `family@pricing`, and the row already names the family.
+ */
+export function pointRef(lineKey: string, rowId: string): string {
+	const pricing = lineKey.slice(lineKey.indexOf("@") + 1);
+	return `${pricing}${REF_SEPARATOR}${rowId}`;
+}
+
+function isKnownPointRef(ref: string): boolean {
+	const [pricing = "", row = "", ...rest] = ref.split(REF_SEPARATOR);
+	return (
+		rest.length === 0 && LINKED_PRICINGS.has(pricing) && LINKED_ROWS.has(row)
+	);
+}
+
+/** The chart a pin is on, and the pinned point. */
+function splitPin(pin: string): { chart: string; point: string } {
+	const at = pin.indexOf(REF_SEPARATOR);
+	return { chart: pin.slice(0, at), point: pin.slice(at + 1) };
+}
+
+function isPinnableChart(chart: string): chart is PinnableChart {
+	return PINNABLE_CHARTS.some((c) => c === chart);
+}
+
+/** A point ref this version can read; it may still be off the chart. */
+const PointRef = Schema.String.check(Schema.makeFilter(isKnownPointRef));
+/** A chart, then a point ref on it. */
+const PinRef = Schema.String.check(
+	Schema.makeFilter((pin: string) => {
+		const { chart, point } = splitPin(pin);
+		return isPinnableChart(chart) && isKnownPointRef(point);
+	}),
+);
+
 /**
  * Chart state, kept in the URL so every view is shareable. A value this
  * version does not know (a retired benchmark, a hand-edited link) falls back
@@ -85,6 +141,11 @@ const ViewSearch = Schema.Struct({
 	fit: optionalValid(FitSearch),
 	/** The section in view; unset is the top of the page. */
 	chart: optionalValid(Schema.Literals(CHART_SECTIONS)),
+	/** The pinned point: its chart, then its point ref, as in
+	 * `cost-vs-score.claude-max-20x.claude-fable-5-2-high`. */
+	pin: optionalValid(PinRef),
+	/** The point held against the pin, on the pin's chart. */
+	vs: optionalValid(PointRef),
 });
 export type ViewSearch = typeof ViewSearch.Type;
 export const parseViewSearch = Schema.decodeUnknownSync(ViewSearch);
@@ -107,8 +168,61 @@ export const FIT_ONLY_PARAMS = [
 	"fit",
 ] as const satisfies readonly (keyof ViewSearch)[];
 
-/** What the charts draw from: the view without the section's inputs. */
-export type ChartView = Omit<DrawnView, (typeof FIT_ONLY_PARAMS)[number]>;
+/** Params only the chart a pin is on draws from. */
+export const PIN_PARAMS = [
+	"pin",
+	"vs",
+] as const satisfies readonly (keyof ViewSearch)[];
+
+/** What the charts draw from: the view without the section's inputs or the
+ * pins, which each chart reads for itself. */
+export type ChartView = Omit<
+	DrawnView,
+	(typeof FIT_ONLY_PARAMS)[number] | (typeof PIN_PARAMS)[number]
+>;
+
+/** A chart's pinned point and the one held against it, as point refs. */
+export type LinkedPins = { pinned: string | null; held: string | null };
+
+export const NO_LINKED_PINS: LinkedPins = { pinned: null, held: null };
+
+/** The pins a view puts on `chart`; a pin on another chart leaves it none. */
+export function linkedPinsOn(
+	view: Pick<ViewSearch, "pin" | "vs">,
+	chart: PinnableChart,
+): LinkedPins {
+	if (view.pin === undefined) return NO_LINKED_PINS;
+	const { chart: on, point } = splitPin(view.pin);
+	if (on !== chart) return NO_LINKED_PINS;
+	return { pinned: point, held: view.vs ?? null };
+}
+
+/** The URL patch that puts `pins` on `chart`, in place of any other pin. */
+export function pinsPatch(
+	chart: PinnableChart,
+	{ pinned, held }: LinkedPins,
+): Pick<ViewSearch, "pin" | "vs"> {
+	if (pinned === null) return { pin: undefined, vs: undefined };
+	return {
+		pin: `${chart}${REF_SEPARATOR}${pinned}`,
+		vs: held ?? undefined,
+	};
+}
+
+/**
+ * `href` with `chart` set to `section`, so the link lands on it. A pin on
+ * another chart is dropped: the link is to this one.
+ */
+export function sectionLink(href: string, section: ChartSectionId): string {
+	const url = new URL(href);
+	url.searchParams.set("chart", section);
+	const pin = url.searchParams.get("pin");
+	if (pin !== null && splitPin(pin).chart !== section) {
+		url.searchParams.delete("pin");
+		url.searchParams.delete("vs");
+	}
+	return url.href;
+}
 
 /** The view of a link with no query string: the one the page is prerendered with. */
 export const DEFAULT_VIEW: ViewSearch = parseViewSearch({});
