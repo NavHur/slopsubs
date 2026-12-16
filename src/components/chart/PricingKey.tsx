@@ -51,8 +51,9 @@ export function SwatchSpace() {
 
 /**
  * Line style and point shape of each pricing, so one model's lines can be
- * told apart where the Plans panel is out of sight: below the lg breakpoint,
- * where it is a sheet, and in the exported PNG.
+ * told apart under every chart that draws them and in the exported PNG: the
+ * Plans panel's swatches are a sheet below the lg breakpoint, and mostly
+ * below its fold above it.
  */
 export function PricingKey({
 	pricings,

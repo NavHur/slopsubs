@@ -62,8 +62,8 @@ function TradeoffPlot({
 				onAnglesChange={onAnglesChange}
 				view={benchmark}
 			/>
-			{/* From lg the side panel shows each plan's marker; the PNG draws its own key. */}
-			<PricingKey pricings={plotted.pricings} className="mt-3 lg:hidden" />
+			{/* At every width: the side panel's swatches are mostly out of sight. The PNG draws its own key. */}
+			<PricingKey pricings={plotted.pricings} className="mt-3" />
 		</>
 	);
 }
