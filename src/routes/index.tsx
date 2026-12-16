@@ -131,8 +131,8 @@ function ChartNav({
 
 /**
  * What the charts draw: no scroll-only, fit or pin params, so changing them
- * skips the charts and sidebar. ChartNav follows the first two, to keep fit
- * in its links; each chart follows its own pins through useLinkedPins.
+ * skips the charts and sidebar. ChartNav tracks scroll, fit and pin to build links.
+ * Each chart follows its own pins through useLinkedPins.
  */
 function toChartView(search: ViewSearch): ChartView {
 	const view = { ...search };
