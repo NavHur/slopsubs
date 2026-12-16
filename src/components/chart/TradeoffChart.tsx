@@ -9,7 +9,12 @@ import type { Point } from "./geometry";
 import { InteractivePlot, usePlotFrame } from "./InteractivePlot";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
 import type { Angles } from "./projection";
-import { EffortLines, SceneFrame, TradeoffPoint } from "./TradeoffParts";
+import {
+	EffortLines,
+	SceneFrame,
+	SceneLabels,
+	TradeoffPoint,
+} from "./TradeoffParts";
 import {
 	tradeoffScene,
 	tradeoffTagHeight,
@@ -82,12 +87,13 @@ export function TradeoffChart({
 						)}
 					>
 						{content}
+						<SceneLabels scene={scene} view={view} />
 					</LabelledGroupSvg>
 				)}
 			>
 				{(focus) => (
 					<>
-						<SceneFrame scene={scene} view={view} />
+						<SceneFrame scene={scene} />
 						<EffortLines steps={scene.efforts} focus={focus} />
 						{scene.points.map((p) => (
 							<TradeoffPoint

@@ -20,16 +20,8 @@ function axisTitle(id: AxisId, view: BenchmarkView): string {
 	return id === "score" ? view.axisLabel : FLOOR_TITLE[id];
 }
 
-/** The gridlines, axes and their labels: everything behind the points. */
-export function SceneFrame({
-	scene,
-	view,
-}: {
-	scene: TradeoffScene;
-	/** Names the score axis. */
-	view: BenchmarkView;
-}) {
-	const titles = Object.entries(scene.axisTitles) as [AxisId, AxisTitle][];
+/** The gridlines and axes: everything behind the points. */
+export function SceneFrame({ scene }: { scene: TradeoffScene }) {
 	return (
 		<g aria-hidden="true">
 			<g className="stroke-grid" strokeWidth={1}>
@@ -45,6 +37,36 @@ export function SceneFrame({
 					<line key={id} {...line} />
 				))}
 			</g>
+		</g>
+	);
+}
+
+/** Width of the page-coloured outline round each axis label (px). */
+const LABEL_HALO_PX = 4;
+
+/**
+ * The axes' tick labels and titles, drawn over everything else: a model
+ * tag's leader runs out past the floor's edge, and where it passes a label
+ * the label's halo, in the page's colour, breaks the leader round it.
+ */
+export function SceneLabels({
+	scene,
+	view,
+}: {
+	scene: TradeoffScene;
+	/** Names the score axis. */
+	view: BenchmarkView;
+}) {
+	const titles = Object.entries(scene.axisTitles) as [AxisId, AxisTitle][];
+	return (
+		<g
+			aria-hidden="true"
+			pointerEvents="none"
+			className="stroke-bg"
+			strokeWidth={LABEL_HALO_PX}
+			strokeLinejoin="round"
+			paintOrder="stroke"
+		>
 			<g className="fill-muted text-[12px] tabular-nums">
 				{scene.tickLabels.map((label) => (
 					<text
