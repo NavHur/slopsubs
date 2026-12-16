@@ -473,26 +473,6 @@
       "outputPricePerMTokUsd": 10
     },
     {
-      "id": "deepseek-v4-1-flash",
-      "family": "deepseek-v4-1-flash",
-      "name": "DeepSeek V4.1 Flash",
-      "variant": "DeepSeek V4.1 Flash (max)",
-      "lab": "deepseek",
-      "labName": "DeepSeek",
-      "released": "2026-12-14",
-      "open": true,
-      "deprecated": true,
-      "effort": "max",
-      "effortLabel": "max",
-      "effortOrder": 60,
-      "score": 40.64,
-      "costPerTaskUsd": 0.85748,
-      "tokensPerTask": 207899,
-      "secondsPerTask": 895,
-      "inputPricePerMTokUsd": 0.3,
-      "outputPricePerMTokUsd": 1.2
-    },
-    {
       "id": "deepseek-v4-1-flash-1017",
       "family": "deepseek-v4-1-flash-1017",
       "name": "DeepSeek V4.1 Flash 1017",
