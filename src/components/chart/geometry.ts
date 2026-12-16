@@ -50,6 +50,10 @@ const COMPACT_HEIGHT_RATIO = 1.15;
 export const LABEL_COLUMN_PX = 180;
 /** Right margin without tags: room for half the last x-axis tick label. */
 const PLOT_EDGE_PX = 24;
+export const compactRightPx: Record<AxisScale, number> = {
+	log: 12,
+	linear: PLOT_EDGE_PX,
+};
 
 /**
  * Sizes the plot to its container: narrow screens get a squarer plot; wide
@@ -61,7 +65,7 @@ const PLOT_EDGE_PX = 24;
 export function chartLayout(
 	{ width, height }: Size,
 	modelNaming: ModelNaming,
-	scale: AxisScale = "log",
+	compactRight = compactRightPx.log,
 ): ChartLayout {
 	if (width < COMPACT_WIDTH) {
 		return {
@@ -73,7 +77,7 @@ export function chartLayout(
 			),
 			margin: {
 				top: 28,
-				right: scale === "linear" ? PLOT_EDGE_PX : 12,
+				right: compactRight,
 				bottom: 48,
 				left: 36,
 			},
