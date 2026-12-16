@@ -16,7 +16,7 @@
 
 **Plan line**: The cost-against-score line a checked plan draws for one model family, at that plan's effective cost per task. A plan draws no line for a family it lists if its cap for that family is unmeasured, or if none of the efforts it serves are shown.
 
-**API line**: The cost-against-score line a model family draws at pay-per-token list prices. It is the baseline every value multiple is measured against.
+**API line**: The cost-against-score line a model family draws at pay-per-token list prices. It is the baseline every value multiple is measured against. It is dashed, and its markers are hollow: on every chart a hollow marker means an API price and nothing else, and a plan's figure on an estimated cap is half filled.
 
 **Page plot**: Everything the page's charts draw for one view of the URL: the checked plans and shown families, their plan lines and API lines, the tasks-per-week and ranked-cost rows, and how each pricing is drawn. Each chart's entry either holds what it draws or says why it is empty, never both. Every chart and the side panel read the same one.
 
@@ -52,4 +52,4 @@ _Avoid_: Slug (Artificial Analysis moves slugs between releases)
 
 **Preview**: A hover or keyboard focus that singles out a model or point until it ends, without pinning it.
 
-**Faded**: Drawn dimmed because something else is singled out: a pinned or previewed model or point, or, on the value chart while the Pareto frontier is shown, every series line, every point off the frontier, and the tags of models with no point on it. The trade-off chart's gentler fade for options not worth weighing is a different thing.
+**Faded**: Drawn dimmed because something else is singled out: a pinned or previewed model or point, or, on the value chart while the Pareto frontier is shown, every series line, every point off the frontier, and the tags of models with no point on it. The trade-off chart's gentler fade for options not worth weighing, which also draws them smaller, is a different thing.

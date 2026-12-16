@@ -26,7 +26,7 @@ export function TradeoffKey({
 	const worth = tradeoffFrontier(points).size;
 	return (
 		<p className={cn("text-[13px] text-muted", className)}>
-			{`${worth} of ${points.length} options worth weighing, drawn filled. Hollow ones have another option no worse on cost, time and score, and better on one.`}
+			{`${worth} of ${points.length} options worth weighing, drawn at full strength. Faded ones have another option no worse on cost, time and score, and better on one.`}
 		</p>
 	);
 }
@@ -40,9 +40,9 @@ function TradeoffExportKey({ points }: { points: readonly TimedPoint[] }) {
 	return (
 		<div className="text-[13px] leading-5 text-muted">
 			<span className="block">{`${worth} of ${points.length} options worth weighing`}</span>
-			<span className="block">Filled: worth weighing</span>
+			<span className="block">Full strength: worth weighing</span>
 			<span className="block">
-				Hollow: another is no worse on all, better on one
+				Faded: another is no worse on all, better on one
 			</span>
 		</div>
 	);

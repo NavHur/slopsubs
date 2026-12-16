@@ -137,7 +137,7 @@ describe("a range chart's pin in the page's link", () => {
 					id: "opus@api",
 					label: "Opus",
 					color: "red",
-					hollow: false,
+					footing: "plan",
 					dots: [
 						{ id: "opus-low", label: "low", value: 1 },
 						{ id: "opus-high", label: "high", value: 4 },

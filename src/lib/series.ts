@@ -1,7 +1,9 @@
 import type { FamilyId, Plan, PlanId } from "#/domain/model";
 import { type TimedPoint, timedPoints } from "#/domain/tradeoffs";
+import type { WeeklyAllowance } from "#/domain/value";
 import type { ValueLine, ValuePoint } from "#/domain/value";
 import { familyColor, familyName } from "#/lib/families";
+import { capFooting, type Footing } from "./footing";
 
 /**
  * Point shapes for subscription plans, handed out in the order the checked
@@ -27,7 +29,7 @@ export type PricingStyle = {
 	id: PricingId;
 	/** "API", or the subscription plan's label. */
 	label: string;
-	isApi: boolean;
+	footing: Footing;
 	marker: PointMarker;
 	/** Stroke width of the pricing's line, and of its key swatch. */
 	lineWidth: number;
@@ -62,22 +64,25 @@ export const API_DASH = "3 4";
 const API_STYLE: PricingStyle = {
 	id: "api",
 	label: "API",
-	isApi: true,
+	footing: "api",
 	marker: "circle",
 	lineWidth: 1.25,
 };
 
 /** Hands each plan the next marker the first time it is asked for one, so the
  * same lines always give the same markers. */
-function planStyles(): (plan: Plan) => PricingStyle {
+function planStyles(): (
+	plan: Plan,
+	basis: WeeklyAllowance["basis"],
+) => PricingStyle {
 	const styles = new Map<PlanId, PricingStyle>();
-	return (plan) => {
+	return (plan, basis) => {
 		const known = styles.get(plan.id);
 		if (known) return known;
 		const style: PricingStyle = {
 			id: plan.id,
 			label: plan.label,
-			isApi: false,
+			footing: capFooting[basis],
 			marker: PLAN_MARKERS[styles.size % PLAN_MARKERS.length],
 			lineWidth: 2,
 		};
@@ -89,7 +94,10 @@ function planStyles(): (plan: Plan) => PricingStyle {
 export function buildSeries(lines: readonly ValueLine[]): Series[] {
 	const planStyle = planStyles();
 	return lines.map(({ key, family, pricing, points }) => {
-		const style = pricing.kind === "api" ? API_STYLE : planStyle(pricing.plan);
+		const style =
+			pricing.kind === "api"
+				? API_STYLE
+				: planStyle(pricing.plan, pricing.allowance.basis);
 		return {
 			id: key,
 			points,

@@ -1,5 +1,5 @@
 import type { NonEmptyReadonlyArray } from "effect/Array";
-import type { AxisScale } from "#/components/chart/geometry";
+import { type AxisScale, MIN_FILL_HEIGHT } from "#/components/chart/geometry";
 import { PricingKey } from "#/components/chart/PricingKey";
 import { ValueChart } from "#/components/chart/ValueChart";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
@@ -46,8 +46,8 @@ export function ValueSection({
 			id="cost-vs-score"
 			title={benchmark.chartTitle}
 			plot={plot}
-			// Only a tagged chart fills the section; a legend needs room below.
-			className="lg:min-h-[540px] lg:has-[[data-model-legend]]:shrink-0"
+			// Sized by its content, so the pricing key adds its own height.
+			className="lg:min-h-[540px] lg:shrink-0"
 			controls={
 				<>
 					<Toggle
@@ -70,9 +70,19 @@ export function ValueSection({
 			}
 			draw={(series) => (
 				<>
-					{chart(series, view.labels)}
-					{/* From lg the side panel shows each plan's line style; the PNG draws its own key. */}
-					<PricingKey pricings={pricings} className="mt-3 lg:hidden" />
+					{/* Keep 16px of headroom above the fill threshold. A legend needs room below. */}
+					<div
+						style={
+							{
+								"--chart-band": `${MIN_FILL_HEIGHT + 16}px`,
+							} as React.CSSProperties
+						}
+						className="flex flex-col lg:h-(--chart-band) lg:has-[[data-model-legend]]:h-auto"
+					>
+						{chart(series, view.labels)}
+					</div>
+					{/* At every width: the side panel's swatches are mostly out of sight. The PNG draws its own key. */}
+					<PricingKey pricings={pricings} className="mt-3" />
 				</>
 			)}
 			png={(series) => ({
