@@ -30,9 +30,6 @@ import {
 	selectedPlans,
 } from "./view";
 
-/** The sections that plot the view's points; "Which plan fits" does not. */
-export type PlottedChart = PinnableChart;
-
 /** A chart that draws its items, never none, or draws nothing and says why. */
 export type ChartPlot<Item> =
 	| { kind: "draws"; drawn: NonEmptyReadonlyArray<Item> }
@@ -48,7 +45,7 @@ export type DrawnItem = {
 };
 
 /** Each plotted chart's plot. */
-export type ChartPlots = { [C in PlottedChart]: ChartPlot<DrawnItem[C]> };
+export type ChartPlots = { [C in PinnableChart]: ChartPlot<DrawnItem[C]> };
 
 /** What the page's charts draw for one view; see the glossary's Page plot. */
 export type PagePlot = {

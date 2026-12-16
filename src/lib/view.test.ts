@@ -320,17 +320,20 @@ describe("sectionLink", () => {
 		);
 	});
 });
-it("reopens the first section after navigating away from a pin", () => {
-	const pin = "tradeoffs.api.gpt-6-1-sol-xhigh";
-	const chart = sectionParam("plan-fit", pin);
-	expect(initialSection(view({ pin, chart }))).toBe("plan-fit");
-	expect(sectionParam("plan-fit", undefined)).toBeUndefined();
-});
 
-it("targets the pin unless a section is explicit", () => {
-	const pin = "tradeoffs.api.gpt-6-1-sol-xhigh";
-	expect(initialSection(view({ pin }))).toBe("tradeoffs");
-	expect(initialSection(view({ pin, chart: "ranked-cost" }))).toBe(
-		"ranked-cost",
-	);
+describe("the section a link opens on", () => {
+	it("keeps plan-fit in the link while a pin is set", () => {
+		const pin = "tradeoffs.api.gpt-6-1-sol-xhigh";
+		const chart = sectionParam("plan-fit", pin);
+		expect(initialSection(view({ pin, chart }))).toBe("plan-fit");
+		expect(sectionParam("plan-fit", undefined)).toBeUndefined();
+	});
+
+	it("targets the pin unless a section is explicit", () => {
+		const pin = "tradeoffs.api.gpt-6-1-sol-xhigh";
+		expect(initialSection(view({ pin }))).toBe("tradeoffs");
+		expect(initialSection(view({ pin, chart: "ranked-cost" }))).toBe(
+			"ranked-cost",
+		);
+	});
 });

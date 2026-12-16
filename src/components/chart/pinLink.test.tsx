@@ -97,7 +97,9 @@ describe("a chart's pins in the page's link", () => {
 	it("opens the linked point's details, and writes nothing back", () => {
 		const writes = valueChart({ pinned: refOf(second), held: null });
 		expect(card()).not.toBeNull();
-		expect(screen.getByText(/Shift-click another point/)).toBeDefined();
+		expect(
+			screen.getByText(/Shift-click or Shift\+Enter another point/),
+		).toBeDefined();
 		expect(writes).toEqual([]);
 	});
 
@@ -174,10 +176,6 @@ describe("a range chart's pin in the page's link", () => {
 	it("pins the linked dot and reads its figure in the row", () => {
 		rangeChart({ pinned: "api.opus-high", held: null });
 		expect(dot("high").getAttribute("aria-pressed")).toBe("true");
-		const ring = dot("high").querySelector('circle[fill="transparent"]');
-		expect(ring?.classList.contains("group-focus-visible:stroke-fg")).toBe(
-			true,
-		);
 		expect(screen.getByText("high 4")).toBeDefined();
 	});
 

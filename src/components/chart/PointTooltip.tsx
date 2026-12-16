@@ -289,7 +289,7 @@ function CompareHint({ compare }: { compare: CompareNext }) {
 	return (
 		<>
 			<p className="mt-1 hidden text-subtle pointer-fine:block">
-				Shift-click another point to keep the comparison
+				Shift-click or Shift+Enter another point to keep the comparison
 			</p>
 			<button
 				type="button"

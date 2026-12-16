@@ -290,7 +290,9 @@ describe("pinned point details", () => {
 		const toggle = vi.fn();
 		pinnedCard(null, toggle);
 		expect(
-			screen.getByText("Shift-click another point to keep the comparison"),
+			screen.getByText(
+				"Shift-click or Shift+Enter another point to keep the comparison",
+			),
 		).toBeDefined();
 		fireEvent.click(screen.getByRole("button", { name: "Compare with…" }));
 		expect(toggle).toHaveBeenCalledOnce();
@@ -298,7 +300,9 @@ describe("pinned point details", () => {
 
 	it("drops the hint once a comparison shows", () => {
 		pinnedCard({ ...point, lineKey: `${opus}@claude-max-20x` });
-		expect(screen.queryByText(/Shift-click another point/)).toBeNull();
+		expect(
+			screen.queryByText(/Shift-click or Shift\+Enter another point/),
+		).toBeNull();
 		expect(screen.queryByRole("button", { name: "Compare with…" })).toBeNull();
 	});
 });

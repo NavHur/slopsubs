@@ -14,17 +14,13 @@ import { plans } from "#/data";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { exportChartPng } from "#/lib/chart-export";
 import { familyName } from "#/lib/families";
-import {
-	type ChartPlot,
-	type PagePlot,
-	type PlottedChart,
-	pagePlot,
-} from "#/lib/pagePlot";
+import { type ChartPlot, type PagePlot, pagePlot } from "#/lib/pagePlot";
 import {
 	type ChartView,
 	COVERED_FAMILIES,
 	type LinkedPins,
 	NO_LINKED_PINS,
+	type PinnableChart,
 	parseViewSearch,
 	type ViewSearch,
 } from "#/lib/view";
@@ -67,7 +63,7 @@ it("rejects a tasks plot for the ranked section", () => {
 /** Each chart's section as the page renders it, and the PNG it exports on
  * the default page, which plots the intelligence benchmark. */
 const SECTIONS: {
-	chart: PlottedChart;
+	chart: PinnableChart;
 	label: (plot: PagePlot) => string;
 	section: (plot: PagePlot, view: ChartView) => ReactElement;
 	/** A link on which the chart draws nothing. */

@@ -2,8 +2,8 @@ import { cn } from "cn";
 import type { NonEmptyReadonlyArray } from "effect/Array";
 import { type ReactNode, useEffect, useEffectEvent } from "react";
 import { type ChartPng, exportChartPng } from "#/lib/chart-export";
-import type { ChartPlot, DrawnItem, PlottedChart } from "#/lib/pagePlot";
-import { NO_LINKED_PINS, sectionLink } from "#/lib/view";
+import type { ChartPlot, DrawnItem } from "#/lib/pagePlot";
+import { NO_LINKED_PINS, type PinnableChart, sectionLink } from "#/lib/view";
 import { useLinkedPins } from "#/lib/viewRoute";
 import { PinLinkContext } from "./chart/pinLink";
 import { CopyLinkButton, DownloadPngButton } from "./HeaderActions";
@@ -15,7 +15,7 @@ import { CopyLinkButton, DownloadPngButton } from "./HeaderActions";
  * PNG download (hidden on phones, which share the link instead) exports what
  * the entry draws, and is off when it is empty.
  */
-export function ChartSection<C extends PlottedChart>({
+export function ChartSection<C extends PinnableChart>({
 	id,
 	title,
 	plot,

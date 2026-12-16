@@ -133,7 +133,7 @@ const ViewSearch = Schema.Struct({
 	hideReasoning: knownSelection(REASONING_LEVELS),
 	/** The "Which plan fits" inputs; see fit.ts. */
 	fit: optionalValid(FitSearch),
-	/** The section in view; unset is the top of the page. */
+	/** The section in view; unset is the pin's section when there is a pin, else the top of the page. */
 	chart: optionalValid(Schema.Literals(CHART_SECTIONS)),
 	/** The pinned point: its chart, then its point ref, as in
 	 * `cost-vs-score.claude-max-20x.claude-fable-5-2-high`. */
@@ -209,15 +209,19 @@ export function pinsPatch(
 	};
 }
 
+/** The `chart` param for a section: `plan-fit` stays explicit while a pin is set, so the pin's section does not take over on reload. */
 export function sectionParam(id: ChartSectionId, pin: ViewSearch["pin"]) {
 	return id === CHART_SECTIONS[0] && !pin ? undefined : id;
 }
 
+/** The section a link opens on: its `chart`, else the pin's chart, else none. */
 export function initialSection({ chart, pin }: ViewSearch) {
 	if (chart || !pin) return chart;
 	const target = splitPin(pin).chart;
 	return isPinnableChart(target) ? target : undefined;
 }
+
+/** `href` opened on `section`, keeping the page pin and dropping an invalid `pin` or `vs`. */
 export function sectionLink(href: string, section: ChartSectionId): string {
 	const url = new URL(href);
 	url.searchParams.set("chart", section);
