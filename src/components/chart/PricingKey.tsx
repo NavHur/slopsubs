@@ -76,8 +76,9 @@ export function PricingKey({
 			{pricings.map((pricing) => (
 				<li key={pricing.id} className="flex items-center gap-1.5">
 					<PricingSwatch pricing={pricing} />
-					{pricing.label}
-					{pricing.footing === "estimated" && " (estimated cap)"}
+					{pricing.footing === "estimated"
+						? `${pricing.label} (estimated cap)`
+						: pricing.label}
 				</li>
 			))}
 		</ul>

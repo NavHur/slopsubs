@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { VIEW_PRESETS } from "#/components/chart/projection";
 import type { BenchmarkId } from "#/domain/enums";
@@ -116,11 +116,26 @@ function exportLegend() {
 		BENCHMARK_VIEWS.intelligence,
 	);
 	// The exporter draws each text node as one unwrapped line.
-	const lines = renderToStaticMarkup(legend)
+	const lines = renderToString(legend)
 		.split(/<[^>]*>/)
 		.map((text) => text.trim())
 		.filter(Boolean);
 	return { all: linePoints(shown), pricings, lines };
+}
+
+function checkFill(point: Element, label: string, timed: TimedPoint[]) {
+	const match = timed.find((p) => label.startsWith(labelPrefix(p)));
+	if (!match) throw new Error(label);
+	const { pricing } = match;
+	const hollow =
+		point.querySelector("path[stroke]")?.getAttribute("fill") === "var(--bg)";
+	const half = Boolean(point.querySelector("path[clip-path]"));
+	expect(hollow, label).toBe(pricing.kind === "api");
+	expect(half, label).toBe(
+		pricing.kind === "plan" && pricing.allowance.basis === "estimated",
+	);
+	if (hollow) return "hollow";
+	return half ? "half" : "solid";
 }
 
 describe("TradeoffSection", () => {
@@ -190,32 +205,22 @@ describe("TradeoffSection", () => {
 			markup("intelligence"),
 			"text/html",
 		);
-		const points = Array.from(
-			document.querySelectorAll(
-				'g[role="button"][aria-label]:not([aria-pressed])',
-			),
-			(point) => ({
-				api: (point.getAttribute("aria-label") ?? "").includes(", API, "),
-				beaten: (point.getAttribute("aria-label") ?? "").includes("beaten"),
-				estimated: point
-					.getAttribute("aria-label")
-					?.includes(", Claude Ultra, "),
-				half: Boolean(point.querySelector("path[clip-path]")),
-				hollow:
-					point.querySelector("path[stroke]")?.getAttribute("fill") ===
-					"var(--bg)",
-			}),
-		);
-		expect(new Set(points.map((p) => p.beaten))).toEqual(
-			new Set([true, false]),
-		);
-		expect(new Set(points.map((p) => p.api))).toEqual(new Set([true, false]));
-		expect(points.some((p) => p.estimated && p.half)).toBe(true);
+		const timed = timedOf(plotOf({}));
+		const fills = new Set<string>();
+		const beaten = new Set<boolean>();
+		for (const point of document.querySelectorAll(
+			'g[role="button"][aria-label]:not([aria-pressed])',
+		)) {
+			const label = point.getAttribute("aria-label") ?? "";
+			fills.add(checkFill(point, label, timed));
+			beaten.add(label.includes("beaten"));
+		}
+		expect(fills).toEqual(new Set(["hollow", "half", "solid"]));
+		expect(beaten).toEqual(new Set([true, false]));
 		const key = Array.from(document.querySelectorAll("li")).find((li) =>
 			li.textContent.includes("Claude Ultra (estimated cap)"),
 		);
 		expect(key?.querySelector("path[clip-path]")).toBeTruthy();
-		expect(points.filter((p) => p.hollow !== p.api)).toEqual([]);
 	});
 
 	it("explains an empty chart on a benchmark that never times its tasks", () => {
