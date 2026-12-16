@@ -361,6 +361,30 @@ describe("tradeoffScene default view keeps its axes labelled", () => {
 	);
 });
 
+describe("tradeoffScene presets keep their floor axes labelled", () => {
+	it.each([288, 358, 390])(
+		"titles each preset's axes at %s px wide",
+		(width) => {
+			const titles = Object.fromEntries(
+				Object.entries(VIEW_PRESETS).map(([name, angles]) => [
+					name,
+					Object.keys(
+						tradeoffScene(GRID, angles, tradeoffViewport(width, "legend"))
+							.axisTitles,
+					).sort(),
+				]),
+			);
+			expect(titles).toEqual({
+				perspective: ["cost", "minutes", "score"],
+				top: ["cost", "minutes"],
+				under: ["cost", "minutes"],
+				"cost-score": ["cost", "score"],
+				"time-score": ["minutes", "score"],
+			});
+		},
+	);
+});
+
 describe("tradeoffScene labels", () => {
 	const view = BENCHMARK_VIEWS.intelligence;
 	const titleText = {
