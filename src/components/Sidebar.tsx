@@ -219,6 +219,28 @@ function ApiRow({
 	);
 }
 
+const PLANS_HEADING_ID = "plans-heading";
+
+/**
+ * The page's first Tab stop, shown only while focused: it moves focus past
+ * the charts to the plans in the side panel. Below `lg` the panel is a sheet
+ * whose opener comes a few stops in, so the link is left out there.
+ */
+export function SkipToPlans() {
+	return (
+		<a
+			href={`#${PLANS_HEADING_ID}`}
+			onClick={(event) => {
+				event.preventDefault();
+				document.getElementById(PLANS_HEADING_ID)?.focus();
+			}}
+			className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-sm focus:border focus:border-line focus:bg-panel focus:px-3 focus:py-2 focus:text-[14px] focus:font-medium focus:text-fg max-lg:hidden"
+		>
+			Skip to plans
+		</a>
+	);
+}
+
 export function PlanList({
 	plans,
 	selected,
@@ -238,9 +260,14 @@ export function PlanList({
 	const { valued, unmeasured } = byCapacity(plans);
 	const checked = new Set(selected);
 	return (
-		<section aria-labelledby="plans-heading">
+		<section aria-labelledby={PLANS_HEADING_ID}>
 			<div className="flex items-baseline justify-between">
-				<h2 id="plans-heading" className="text-[15px] font-semibold">
+				<h2
+					id={PLANS_HEADING_ID}
+					// The skip link focuses it, so the next Tab reaches the first plan.
+					tabIndex={-1}
+					className="text-[15px] font-semibold"
+				>
 					Plans
 				</h2>
 				<span className="text-[11px] text-subtle">value at full cap</span>
