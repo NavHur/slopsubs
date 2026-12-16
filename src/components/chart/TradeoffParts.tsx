@@ -141,8 +141,7 @@ export const MARKER_RADIUS_PX = { worth: 5, beaten: 4, active: 7 };
 /**
  * One option: the pricing's marker, filled on a plan and hollow at API
  * prices as on the value chart, smaller and faded when another beats it.
- * Hover or focus previews its details; click,
- * Enter or Space pins them.
+ * Hover or focus previews its details; click, Enter or Space pins them.
  */
 export function TradeoffPoint({
 	scenePoint,
