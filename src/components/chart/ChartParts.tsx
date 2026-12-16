@@ -13,11 +13,13 @@ import {
 	type AxisReadouts,
 	type AxisScale,
 	type ChartLayout,
+	type CostScore,
 	markerPath,
 	overlaps,
 	pathOf,
 	px,
 	type Rect,
+	TITLE_ROW_RISE_PX,
 	X_TICK_LABEL_DROP_PX,
 	type XScale,
 	xTickLabelBox,
@@ -93,7 +95,11 @@ export function Axes({
 						{formatUsd(t)}
 					</text>
 				))}
-			<text x={margin.left} y={margin.top - 12} className="fill-subtle">
+			<text
+				x={margin.left}
+				y={margin.top - TITLE_ROW_RISE_PX}
+				className="fill-subtle"
+			>
 				{axisLabel}
 			</text>
 			<text
@@ -113,7 +119,7 @@ export function ParetoLine({
 	x,
 	y,
 }: {
-	points: readonly ValuePoint[];
+	points: readonly CostScore[];
 	x: XScale;
 	y: ScaleLinear<number, number>;
 }) {
@@ -145,12 +151,16 @@ function pointLabel(
  */
 export function SeriesLine({
 	series,
+	line = [series.points],
 	x,
 	y,
 	focus,
 	benchmark,
 }: {
 	series: Series;
+	/** The runs its line draws: through its points, unless the plot's edge
+	 * cuts it. */
+	line?: readonly (readonly CostScore[])[];
 	x: XScale;
 	y: ScaleLinear<number, number>;
 	focus: ChartFocus;
@@ -163,7 +173,7 @@ export function SeriesLine({
 		<g opacity={emphasis.opacity} className="transition-opacity">
 			<g opacity={emphasis.lineOpacity} className="transition-opacity">
 				<path
-					d={pathOf(series.points, x, y)}
+					d={line.map((run) => pathOf(run, x, y)).join("")}
 					fill="none"
 					stroke={series.color}
 					strokeWidth={lineWidth}

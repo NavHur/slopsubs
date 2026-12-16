@@ -6,6 +6,7 @@ import {
 	type AxisReadouts,
 	axisReadouts,
 	chartLayout,
+	compactRightPx,
 	insetRect,
 	logTickValues,
 	MIN_TICK_LABEL_GAP_PX,
@@ -131,6 +132,13 @@ describe("logTickValues", () => {
 });
 
 describe("chartLayout", () => {
+	it("reserves extra room for compact linear labels", () => {
+		const phone = { width: 358, height: 0 };
+		const { log, linear } = compactRightPx;
+		expect(chartLayout(phone, "legend", log).margin.right).toBe(12);
+		expect(chartLayout(phone, "legend", linear).margin.right).toBe(24);
+	});
+
 	it("draws a squarer plot on phone widths", () => {
 		const phone = chartLayout({ width: 358, height: 0 }, "legend");
 		const desktop = chartLayout({ width: 960, height: 700 }, "tags");

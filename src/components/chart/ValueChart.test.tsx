@@ -4,14 +4,14 @@ import { scaleLinear } from "d3-scale";
 import type { NonEmptyReadonlyArray } from "effect/Array";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { leaderboards } from "#/data";
+import { leaderboards, plans } from "#/data";
 import type { ValueLine, ValuePoint } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
 import { buildSeries, type Series } from "#/lib/series";
 import { useChartFocus } from "./chartFocus";
 import { SeriesLine } from "./ChartParts";
-import { markerPath } from "./geometry";
+import { markerPath, textWidth } from "./geometry";
 import { ValueChart } from "./ValueChart";
 
 const size = vi.hoisted(() => ({ width: 960, height: 620 }));
@@ -154,6 +154,13 @@ function tagOpacities(html: string, points: readonly ValuePoint[]) {
 }
 
 describe("ValueChart", () => {
+	it("keeps intermediate log prices on a narrow phone", () => {
+		size.width = 345;
+		const html = chart([apiPoint(0, 30, 0.014), apiPoint(1, 50, 7.2)]);
+		expect(
+			[...html.matchAll(/>(\$[\d.]+)</g)].map((match) => match[1]),
+		).toEqual(["$0.01", "$0.03", "$0.1", "$0.3", "$1", "$3", "$10"]);
+	});
 	it.each([390, 960])("names the model and benchmark at width %s", (width) => {
 		size.width = width;
 		const html = chart([point]);
@@ -194,6 +201,130 @@ describe("ValueChart", () => {
 		const html = chart(points, true, true);
 		expect(pointOpacities(html, points)).toEqual([1, 1, 0.15]);
 		expect(tagOpacities(html, points)).toEqual([1, 1, 0.25]);
+	});
+});
+
+/** `p` on a subscription plan's line instead of its API line. */
+function onPlan(p: ValuePoint): ValuePoint {
+	const [plan] = plans;
+	if (!plan) throw new Error("fixture needs a plan");
+	return {
+		...p,
+		lineKey: `${p.benchmark.family}@${plan.id}`,
+		pricing: {
+			kind: "plan",
+			plan,
+			allowance: {
+				apiUsd: 50,
+				capApiUsd: 100,
+				basis: "estimated",
+				source: "estimate",
+				by: "Theo",
+				share: 0.5,
+				fillsFaster: null,
+			},
+			valueMultiple: 30,
+		},
+	};
+}
+
+describe("ValueChart, linear scale", () => {
+	const second = apiPoint(0, 50, 0.6);
+	const plan = [
+		onPlan(apiPoint(0, 30, 0.1)),
+		onPlan({
+			...second,
+			benchmark: {
+				...second.benchmark,
+				id: second.benchmark.id + "-high",
+				effortLabel: "High",
+			},
+		}),
+	];
+	const near = apiPoint(0, 35, 0.5);
+	const far: ValuePoint = {
+		...apiPoint(0, 60, 20),
+		benchmark: {
+			...near.benchmark,
+			id: `${near.benchmark.id}-far`,
+			effortLabel: "Far effort",
+		},
+	};
+	const points = [...plan, near, far];
+	const OFF_SCALE = "API prices continue off scale →";
+	const mount = (scale: "log" | "linear") =>
+		render(
+			<ValueChart
+				series={drawnThrough(points)}
+				scale={scale}
+				showPareto
+				showLabels
+				benchmark={benchmark}
+			/>,
+		);
+
+	it("stacks the note above a long title on narrow phones", () => {
+		size.width = 288;
+		const science = BENCHMARK_VIEWS["terminal-bench-science"];
+		render(
+			<ValueChart
+				series={drawnThrough(points)}
+				scale="linear"
+				showPareto
+				showLabels
+				benchmark={science}
+			/>,
+		);
+		expect(
+			Number(screen.getByText("API off scale →").getAttribute("y")),
+		).toBeLessThan(
+			Number(screen.getByText(science.axisLabel).getAttribute("y")),
+		);
+	});
+	it("fits the rounded edge price inside a phone", () => {
+		size.width = 358;
+		render(
+			<ValueChart
+				series={drawnThrough([onPlan(apiPoint(0, 30, 0.009))])}
+				scale="linear"
+				showPareto
+				showLabels
+				benchmark={benchmark}
+			/>,
+		);
+		const tick = screen.getByText("$0.01");
+		expect(
+			Number(tick.getAttribute("x")) + textWidth("$0.01") / 2,
+		).toBeLessThanOrEqual(size.width);
+	});
+	it("leaves API points past the plan lines' span out of reach, and says so once", () => {
+		size.width = 960;
+		const view = mount("linear");
+		const html = view.container.innerHTML;
+		expect(html.split(OFF_SCALE)).toHaveLength(2);
+		expect(screen.getAllByRole("button", { name: /· API,/ })).toHaveLength(1);
+		expect(
+			screen.queryByRole("button", {
+				name: new RegExp(`^${pointLabelOf(far)}`),
+			}),
+		).toBeNull();
+	});
+
+	it("starts each model's tag line inside the plot", () => {
+		size.width = 960;
+		mount("linear");
+		const plotRight = 960 - 180;
+		const leader = tag(near).querySelector("line");
+		expect(Number(leader?.getAttribute("x1"))).toBeLessThanOrEqual(
+			plotRight + 6,
+		);
+	});
+
+	it("shows every point on the log scale, with no note", () => {
+		size.width = 960;
+		const view = mount("log");
+		expect(view.container.innerHTML).not.toContain(OFF_SCALE);
+		expect(screen.getAllByRole("button", { name: /· API,/ })).toHaveLength(2);
 	});
 });
 

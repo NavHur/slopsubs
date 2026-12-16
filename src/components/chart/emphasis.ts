@@ -29,12 +29,15 @@ export type ShownDetails = {
 	selected: ValuePoint | null;
 };
 
+const previewPoint = (state: FocusState["points"]) =>
+	state.hovered ?? state.focused;
+
 export function shownDetails(
 	{ points: state }: FocusState,
 	points: readonly ValuePoint[],
 ): ShownDetails | null {
 	const pinned = points.find((p) => pointKey(p) === state.pinned) ?? null;
-	const point = state.hovered ?? state.focused ?? pinned;
+	const point = previewPoint(state) ?? pinned;
 	if (!point) return null;
 	const isPinned = pointKey(point) === state.pinned;
 	return { point, pinned: isPinned, selected: isPinned ? null : pinned };
@@ -108,6 +111,7 @@ export function emphasisOf(
 	const isShown = (point: ValuePoint) => shown.includes(point);
 	return {
 		isShown,
+		preview: previewPoint(state.points),
 		model: (id: FamilyId) =>
 			modelEmphasis(state.models.pinned.includes(id), faded(id)),
 		series: (series: Series) =>

@@ -7,23 +7,16 @@ import type { ChartFocus } from "./chartFocus";
 import { FocusablePoint } from "./FocusablePoint";
 import { markerPath } from "./geometry";
 import type { AxisId } from "./plotSpace";
-import type { EffortStep, ScenePoint, TradeoffScene } from "./tradeoffScene";
-
-/** How an axis's title stands off the axis's end (px). */
-const AXIS_TITLES: Record<
-	AxisId,
-	{ dx: number; dy: number; anchor: "start" | "middle" | "end" }
-> = {
-	minutes: { dx: 0, dy: -12, anchor: "middle" },
-	// Below the end's tick label, so the plot keeps the width it would cost.
-	cost: { dx: 0, dy: 38, anchor: "end" },
-	score: { dx: -6, dy: -14, anchor: "start" },
-};
+import {
+	type AxisTitle,
+	type EffortStep,
+	FLOOR_TITLE,
+	type ScenePoint,
+	type TradeoffScene,
+} from "./tradeoffScene";
 
 function axisTitle(id: AxisId, view: BenchmarkView): string {
-	if (id === "minutes") return "Time per task (min)";
-	if (id === "cost") return "Cost per task (log)";
-	return view.axisLabel;
+	return id === "score" ? view.axisLabel : FLOOR_TITLE[id];
 }
 
 /** The gridlines, axes and their labels: everything behind the points. */
@@ -35,10 +28,7 @@ export function SceneFrame({
 	/** Names the score axis. */
 	view: BenchmarkView;
 }) {
-	const titles = Object.entries(scene.axisTitles) as [
-		AxisId,
-		{ x: number; y: number },
-	][];
+	const titles = Object.entries(scene.axisTitles) as [AxisId, AxisTitle][];
 	return (
 		<g aria-hidden="true">
 			<g className="stroke-grid" strokeWidth={1}>
@@ -67,12 +57,17 @@ export function SceneFrame({
 				))}
 			</g>
 			<g className="fill-subtle text-[12px] font-medium">
-				{titles.map(([id, end]) => (
+				{titles.map(([id, title]) => (
 					<text
 						key={id}
-						x={end.x + AXIS_TITLES[id].dx}
-						y={end.y + AXIS_TITLES[id].dy}
-						textAnchor={AXIS_TITLES[id].anchor}
+						x={title.x}
+						y={title.y}
+						textAnchor={title.anchor}
+						transform={
+							title.angle
+								? `rotate(${title.angle} ${title.x} ${title.y})`
+								: undefined
+						}
 					>
 						{axisTitle(id, view)}
 					</text>
@@ -141,12 +136,11 @@ function pointLabel(
 
 /** Marker radius of an option worth weighing, a beaten one, and the one
  * whose details show (px). */
-const MARKER_RADIUS_PX = { worth: 5, beaten: 4, active: 7 };
+export const MARKER_RADIUS_PX = { worth: 5, beaten: 4, active: 7 };
 
 /**
  * One option: the pricing's marker, filled when it is worth weighing and
- * hollow when another beats it, with a line down to the floor so its cost
- * and time read off the grid. Hover or focus previews its details; click,
+ * hollow when another beats it. Hover or focus previews its details; click,
  * Enter or Space pins them.
  */
 export function TradeoffPoint({
@@ -159,7 +153,7 @@ export function TradeoffPoint({
 	/** Names and formats the score for screen readers. */
 	view: BenchmarkView;
 }) {
-	const { point, pricing, at, floor, worthWeighing } = scenePoint;
+	const { point, pricing, at, worthWeighing } = scenePoint;
 	const { family } = point.benchmark;
 	const color = worthWeighing ? strongColor(family) : familyColor(family);
 	const restingRadius = MARKER_RADIUS_PX[worthWeighing ? "worth" : "beaten"];
@@ -169,14 +163,10 @@ export function TradeoffPoint({
 			opacity={focus.option(point, worthWeighing)}
 			className="transition-opacity"
 		>
-			<line
-				x1={at.x}
-				y1={at.y}
-				x2={floor.x}
-				y2={floor.y}
-				stroke={color}
-				strokeOpacity={worthWeighing ? 0.4 : 0.25}
-				pointerEvents="none"
+			<DropLine
+				scenePoint={scenePoint}
+				color={color}
+				previewed={focus.preview === point}
 			/>
 			<FocusablePoint
 				aria-label={pointLabel(scenePoint, view)}
@@ -194,5 +184,33 @@ export function TradeoffPoint({
 				/>
 			</FocusablePoint>
 		</g>
+	);
+}
+
+/**
+ * The line down to the floor that reads an option's cost and time off the
+ * grid. Only options worth weighing, and the previewed one, drop
+ * one; a line under every option crowds the floor.
+ */
+function DropLine({
+	scenePoint: { at, floor, worthWeighing },
+	color,
+	previewed,
+}: {
+	scenePoint: ScenePoint;
+	color: string;
+	previewed: boolean;
+}) {
+	if (!worthWeighing && !previewed) return null;
+	return (
+		<line
+			x1={at.x}
+			y1={at.y}
+			x2={floor.x}
+			y2={floor.y}
+			stroke={color}
+			strokeOpacity={worthWeighing ? 0.4 : 0.25}
+			pointerEvents="none"
+		/>
 	);
 }
