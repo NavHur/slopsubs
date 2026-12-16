@@ -99,6 +99,7 @@ export function PointTooltip({
 	bounds,
 	pinned,
 	onClose,
+	compare,
 	view,
 }: {
 	/** The active point and its position in the chart. */
@@ -112,6 +113,8 @@ export function PointTooltip({
 	/** Only pinned details have interactive controls. */
 	pinned: boolean;
 	onClose: () => void;
+	/** How pinned details offer to hold another point against them. */
+	compare: CompareNext;
 	/** The plotted benchmark, which names, formats and sources the score. */
 	view: BenchmarkView;
 }) {
@@ -143,7 +146,10 @@ export function PointTooltip({
 					view={view}
 				/>
 			) : (
-				<PointSummary point={shown.point} view={view} pinned={pinned} />
+				<>
+					<PointSummary point={shown.point} view={view} pinned={pinned} />
+					{pinned && <CompareHint compare={compare} />}
+				</>
 			)}
 		</div>
 	);
@@ -268,6 +274,32 @@ function PointMetrics({
 				</tr>
 			))}
 		</PerTaskTable>
+	);
+}
+
+/** Whether the next point pressed is held against the pin, and the action
+ * that makes it so. */
+export type CompareNext = { armed: boolean; arm: () => void };
+
+/**
+ * How to hold another point against the pin: Shift-click with a mouse, or,
+ * on touch, which has no Shift, a button that makes the next tap hold.
+ */
+function CompareHint({ compare }: { compare: CompareNext }) {
+	return (
+		<>
+			<p className="mt-1 hidden text-subtle pointer-fine:block">
+				Shift-click another point to keep the comparison
+			</p>
+			<button
+				type="button"
+				aria-pressed={compare.armed}
+				onClick={compare.arm}
+				className="pointer-events-auto mt-1 -mb-1.5 hidden min-h-11 items-center text-muted underline decoration-dotted underline-offset-2 hover:text-fg aria-pressed:text-fg aria-pressed:no-underline pointer-coarse:flex"
+			>
+				{compare.armed ? "Tap another point to compare" : "Compare with…"}
+			</button>
+		</>
 	);
 }
 
