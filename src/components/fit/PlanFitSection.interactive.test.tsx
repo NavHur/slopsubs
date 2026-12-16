@@ -4,8 +4,15 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { type FitSearch, fitInputs } from "#/lib/fit";
 import { PlanFitSection } from "./PlanFitSection";
+import type { ChartsAction } from "./QuizResult";
 
 afterEach(cleanup);
+
+/** Charts with nothing checked; these tests leave them alone. */
+const NO_CHARTS: ChartsAction = {
+	shown: { plans: [], families: [], api: true },
+	onShow: () => {},
+};
 
 /**
  * The section as the index route mounts it: `fit` is the URL's param and
@@ -19,6 +26,7 @@ function mountSection() {
 			benchmark="intelligence"
 			fit={undefined}
 			onChange={onChange}
+			charts={NO_CHARTS}
 		/>,
 	);
 	const lastWritten = () => {
@@ -33,6 +41,7 @@ function mountSection() {
 				benchmark="intelligence"
 				fit={lastWritten()}
 				onChange={onChange}
+				charts={NO_CHARTS}
 			/>,
 		);
 	return { onChange, applyWrite, lastWritten, user: userEvent.setup() };

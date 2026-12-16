@@ -1,6 +1,12 @@
 import type { Recommendation } from "#/domain/recommend";
 import type { FitInputs } from "#/lib/fit";
-import { answersSummary } from "#/lib/fitCopy";
+import {
+	type ChartPick,
+	type ChartSelection,
+	chartPick,
+	isPickShown,
+} from "#/lib/fitCharts";
+import { answersSummary, showInChartsLabel } from "#/lib/fitCopy";
 import { FitResults } from "./FitResults";
 
 /**
@@ -12,18 +18,24 @@ import { FitResults } from "./FitResults";
 const LITEQUIZ_URL =
 	"https://quiz-dev.pnav.dev/?utm_source=slopsubs&utm_medium=referral&utm_campaign=plan-fit";
 
-/** The quiz's answer: what was asked, the plans, and a way to ask again. */
+/**
+ * The quiz's answer: what was asked, the plans, a way to ask again, and,
+ * when plans fit, a way to put them in the charts below.
+ */
 export function QuizResult({
 	result,
 	inputs,
 	benchmarkName,
 	onChangeAnswers,
+	charts,
 }: {
 	result: Recommendation;
 	inputs: FitInputs;
 	benchmarkName: string;
 	onChangeAnswers: () => void;
+	charts: ChartsAction;
 }) {
+	const pick = chartPick(result, inputs);
 	return (
 		<div className="flex flex-col">
 			<div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[13px]">
@@ -37,6 +49,13 @@ export function QuizResult({
 				>
 					Change answers
 				</button>
+				{pick && (
+					<ShowInCharts
+						pick={pick}
+						shown={isPickShown(pick, charts.shown)}
+						onShow={charts.onShow}
+					/>
+				)}
 			</div>
 			<FitResults
 				result={result}
@@ -55,5 +74,33 @@ export function QuizResult({
 				</a>
 			</p>
 		</div>
+	);
+}
+
+/** The charts below the result: what they show, and a way to show the pick. */
+export type ChartsAction = {
+	shown: ChartSelection;
+	onShow: (pick: ChartPick) => void;
+};
+
+/** Puts the plans that fit in the charts; once they are there, says so. */
+function ShowInCharts({
+	pick,
+	shown,
+	onShow,
+}: {
+	pick: ChartPick;
+	shown: boolean;
+	onShow: (pick: ChartPick) => void;
+}) {
+	return (
+		<button
+			type="button"
+			disabled={shown}
+			onClick={() => onShow(pick)}
+			className="min-h-8 self-center rounded-sm border border-fg/60 px-3 text-[13px] font-medium text-fg transition-colors hover:border-fg hover:bg-fg/5 disabled:border-line disabled:font-normal disabled:text-muted disabled:hover:bg-transparent max-lg:min-h-11 sm:ml-auto"
+		>
+			{showInChartsLabel(pick, shown)}
+		</button>
 	);
 }

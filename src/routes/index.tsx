@@ -1,5 +1,12 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useCallback, useMemo, useRef, useState } from "react";
+import {
+	type Ref,
+	useCallback,
+	useImperativeHandle,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { PlanFitSection } from "#/components/fit/PlanFitSection";
 import { ChartSettingsMenu, ThemeToggle } from "#/components/HeaderActions";
 import { ReasoningFilter } from "#/components/ModelFilters";
@@ -16,6 +23,7 @@ import { ValueSection } from "#/components/ValueSection";
 import { leaderboards, plans } from "#/data";
 import { BENCHMARK_IDS, type BenchmarkId } from "#/domain/enums";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
+import { type ChartSelection, pickPatch } from "#/lib/fitCharts";
 import { pagePlot } from "#/lib/pagePlot";
 import { useRenderedView } from "#/lib/sharedLink";
 import { SCROLL_END_ID, useSectionNav } from "#/lib/useSectionNav";
@@ -78,11 +86,21 @@ function useViewUpdate() {
 		});
 }
 
+/** Jumps to a section the way its nav link does. */
+type SectionJump = (id: ChartSectionId) => void;
+
 /**
  * The chart links. They own the section in view and the URL's `chart`, so
  * scrolling into another section re-renders the links, not the charts.
+ * `jumpRef` lends their jump to the rest of the page.
  */
-function ChartNav({ view }: { view: ChartView }) {
+function ChartNav({
+	view,
+	jumpRef,
+}: {
+	view: ChartView;
+	jumpRef: Ref<SectionJump>;
+}) {
 	// The URL's section, not the rendered one: the jump to it is set up on mount.
 	const linkedChart = Route.useSearch({ select: (search) => search.chart });
 	const fit = useRenderedFit();
@@ -91,6 +109,7 @@ function ChartNav({ view }: { view: ChartView }) {
 	const nav = useSectionNav(CHART_SECTIONS, linkedChart, (chart) =>
 		update({ chart }),
 	);
+	useImperativeHandle(jumpRef, () => nav.scrollTo);
 	const sectionHref = (id: ChartSectionId) =>
 		router.buildLocation({
 			to: "/",
@@ -133,8 +152,19 @@ function useRenderedFit() {
 	);
 }
 
-/** The "Which plan fits" section, bound to the URL's `fit` param. */
-function LinkedPlanFit({ benchmark }: { benchmark: BenchmarkId }) {
+/**
+ * The "Which plan fits" section, bound to the URL's `fit` param. Showing its
+ * result in the charts writes their params, then jumps to the first chart.
+ */
+function LinkedPlanFit({
+	benchmark,
+	shown,
+	jumpTo,
+}: {
+	benchmark: BenchmarkId;
+	shown: ChartSelection;
+	jumpTo: SectionJump;
+}) {
 	const fit = useRenderedFit();
 	const update = useViewUpdate();
 	return (
@@ -142,6 +172,12 @@ function LinkedPlanFit({ benchmark }: { benchmark: BenchmarkId }) {
 			benchmark={benchmark}
 			fit={fit}
 			onChange={(next) => update({ fit: next })}
+			charts={{
+				shown,
+				// After the write, so the jump's own `chart` write starts from it.
+				onShow: (pick) =>
+					void update(pickPatch(pick)).then(() => jumpTo("cost-vs-score")),
+			}}
 		/>
 	);
 }
@@ -154,6 +190,7 @@ function ValueView() {
 		DEFAULT_VIEW,
 	);
 	const update = useViewUpdate();
+	const sectionJump = useRef<SectionJump>(null);
 	const [panelOpen, setPanelOpen] = useState(false);
 	const panelOpenerRef = useRef<HTMLButtonElement>(null);
 	const closePanel = useCallback(() => setPanelOpen(false), []);
@@ -213,7 +250,7 @@ function ValueView() {
 						slopsubs: what a task really costs on a subscription
 					</h1>
 					<div className="@container sticky top-0 z-10 flex min-h-(--section-nav-h) shrink-0 flex-wrap items-center gap-x-6 border-b border-line bg-bg px-4 sm:px-7">
-						<ChartNav view={view} />
+						<ChartNav view={view} jumpRef={sectionJump} />
 						<div className="flex min-w-0 flex-1 basis-[26rem] items-center gap-3 @min-[50rem]:border-l @min-[50rem]:border-line @min-[50rem]:pl-6">
 							<span aria-hidden className="shrink-0 text-[12px] text-subtle">
 								Benchmark
@@ -232,7 +269,15 @@ function ValueView() {
 							</ScrollRow>
 						</div>
 					</div>
-					<LinkedPlanFit benchmark={view.benchmark} />
+					<LinkedPlanFit
+						benchmark={view.benchmark}
+						shown={{
+							plans: plot.checkedPlans,
+							families: plot.shownFamilies,
+							api: view.api,
+						}}
+						jumpTo={(id) => sectionJump.current?.(id)}
+					/>
 					<ValueSection
 						plot={charts["cost-vs-score"]}
 						pricings={pricingStyles}

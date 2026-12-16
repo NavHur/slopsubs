@@ -16,21 +16,24 @@ import {
 	wentBack,
 } from "#/lib/fitQuiz";
 import { QuizQuestion } from "./QuizQuestion";
-import { QuizResult } from "./QuizResult";
+import { type ChartsAction, QuizResult } from "./QuizResult";
 
 /**
  * "Which plan fits": a three-question quiz about the visitor's week, then the
  * cheapest plan that covers it beside paying per token. `fit` is the URL's
- * param: set once the quiz is finished, and on shared links.
+ * param: set once the quiz is finished, and on shared links. `charts` links
+ * the result to the charts below it.
  */
 export function PlanFitSection({
 	benchmark,
 	fit,
 	onChange,
+	charts,
 }: {
 	benchmark: BenchmarkId;
 	fit: FitSearch | undefined;
 	onChange: (fit: FitSearch) => void;
+	charts: ChartsAction;
 }) {
 	const [progress, setProgress] = useState<QuizProgress | null>(null);
 	const [current, setFinished] = useFinishedFit(fit);
@@ -85,6 +88,7 @@ export function PlanFitSection({
 					benchmark={benchmark}
 					fit={current}
 					onChangeAnswers={() => show(restarted(current))}
+					charts={charts}
 				/>
 			)}
 		</section>
@@ -116,10 +120,12 @@ function Answer({
 	benchmark,
 	fit,
 	onChangeAnswers,
+	charts,
 }: {
 	benchmark: BenchmarkId;
 	fit: FitSearch | undefined;
 	onChangeAnswers: () => void;
+	charts: ChartsAction;
 }) {
 	const inputs = useMemo(() => fitInputs(fit), [fit]);
 	const result = useMemo(
@@ -139,6 +145,7 @@ function Answer({
 			inputs={inputs}
 			benchmarkName={BENCHMARK_VIEWS[benchmark].tabLabel}
 			onChangeAnswers={onChangeAnswers}
+			charts={charts}
 		/>
 	);
 }
