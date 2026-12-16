@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { VIEW_PRESETS } from "#/components/chart/projection";
 import type { BenchmarkId } from "#/domain/enums";
 import { type TimedPoint, tradeoffFrontier } from "#/domain/tradeoffs";
@@ -12,6 +12,10 @@ import { type PagePlot, pagePlot } from "#/lib/pagePlot";
 import { parseViewSearch, type ViewSearch } from "#/lib/view";
 import { tradeoffPng } from "./TradeoffKey";
 import { TradeoffSection } from "./TradeoffSection";
+
+vi.mock("#/lib/viewRoute", () => ({
+	useLinkedPins: () => ({ pinned: null, held: null, onChange: vi.fn() }),
+}));
 
 /** What the page plots for a link's search, on its benchmark tab. */
 function plotOf(search: Partial<ViewSearch>) {

@@ -268,7 +268,7 @@ describe("InteractivePlot, details", () => {
 			screen.getByRole("columnheader", { name: /^Selected/ }).textContent,
 		).toContain(familyName(pinned.benchmark.family));
 		expect(
-			screen.getByRole("columnheader", { name: /^Hovered/ }).textContent,
+			screen.getByRole("columnheader", { name: /^Compared/ }).textContent,
 		).toContain(familyName(compared.benchmark.family));
 	});
 

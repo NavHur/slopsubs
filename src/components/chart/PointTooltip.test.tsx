@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { FamilyId, Plan, PlanId } from "#/domain/model";
 import type { ValuePoint, WeeklyAllowance } from "#/domain/value";
 import { BENCHMARK_VIEWS, type BenchmarkView } from "#/lib/benchmarks";
@@ -67,6 +68,7 @@ function tooltipHtml(
 			bounds={{ width: 800, height: 600 }}
 			pinned={false}
 			onClose={() => {}}
+			compare={{ armed: false, toggle: () => {} }}
 			view={view}
 		/>,
 	);
@@ -232,7 +234,7 @@ describe("point tooltip", () => {
 
 		it("heads each column with its point, selected first", () => {
 			expect(text()).toMatch(
-				/Per task Selected: Opus 5\.5 low · API Hovered: Opus 5\.5 max · API Change/,
+				/Per task Selected: Opus 5\.5 low · API Compared: Opus 5\.5 max · API Change/,
 			);
 		});
 
@@ -264,5 +266,43 @@ describe("point tooltip", () => {
 			const html = tooltipText(BENCHMARK_VIEWS.intelligence, twin, cheaper);
 			expect(html.replace(/\s+/g, " ")).toMatch(/\$3\.21 \$3\.25 Same/);
 		});
+	});
+});
+
+describe("pinned point details", () => {
+	afterEach(cleanup);
+
+	const pinnedCard = (selected: ValuePoint | null, toggle = () => {}) =>
+		render(
+			<PointTooltip
+				shown={{ point, at: { x: 0, y: 0 } }}
+				selected={selected && { point: selected, at: { x: 0, y: 0 } }}
+				plot={{ left: 56, top: 28, width: 564, height: 520 }}
+				bounds={{ width: 800, height: 600 }}
+				pinned
+				onClose={() => {}}
+				compare={{ armed: false, toggle }}
+				view={BENCHMARK_VIEWS.intelligence}
+			/>,
+		);
+
+	it("says how to keep a comparison, and offers touch a button for it", () => {
+		const toggle = vi.fn();
+		pinnedCard(null, toggle);
+		expect(
+			screen.getByText(
+				"Shift-click or Shift+Enter another point to keep the comparison",
+			),
+		).toBeDefined();
+		fireEvent.click(screen.getByRole("button", { name: "Compare with…" }));
+		expect(toggle).toHaveBeenCalledOnce();
+	});
+
+	it("drops the hint once a comparison shows", () => {
+		pinnedCard({ ...point, lineKey: `${opus}@claude-max-20x` });
+		expect(
+			screen.queryByText(/Shift-click or Shift\+Enter another point/),
+		).toBeNull();
+		expect(screen.queryByRole("button", { name: "Compare with…" })).toBeNull();
 	});
 });

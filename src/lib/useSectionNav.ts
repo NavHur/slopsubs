@@ -320,8 +320,7 @@ function useInitialScroll<T extends string>(
 
 /**
  * Scroll-spy navigation between page sections whose element ids are `ids`.
- * Reports the section in view through `onChange` (undefined for the first,
- * which is the top of the page), scrolls to `current` once on load, and
+ * Reports the section in view through `onChange`, scrolls to `current` once on load, and
  * `scrollTo` jumps to a section without reporting the ones it passes. The page
  * must render #SCROLL_END_ID as the scroller's last child; it throws when the
  * marker is missing.
@@ -329,15 +328,14 @@ function useInitialScroll<T extends string>(
 export function useSectionNav<T extends string>(
 	ids: readonly T[],
 	current: T | undefined,
-	onChange: (id: T | undefined) => void,
+	onChange: (id: T) => void,
 ) {
 	// The page is prerendered at the top, so `current` takes over after mount.
 	const [active, setActive] = useState<T>(ids[0]);
 	const jump = useJumpWindow();
 	const select = (id: T) => {
 		setActive(id);
-		const next = id === ids[0] ? undefined : id;
-		if (next !== current) onChange(next);
+		if (id !== (current ?? ids[0])) onChange(id);
 	};
 
 	useScrollSpy(ids, (id) => {

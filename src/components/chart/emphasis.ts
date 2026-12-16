@@ -20,8 +20,8 @@ const FADED_TAG_OPACITY = 0.25;
 const FADED_LEGEND_OPACITY = 0.4;
 
 /**
- * The point whose details show and whether it is pinned. Previewing another
- * point over a pin weighs it against the pinned one, the `selected` point.
+ * The point whose details show and whether they stay open: it is pinned, or
+ * held against the pin. A held comparison stays visible through previews.
  */
 export type ShownDetails = {
 	point: ValuePoint;
@@ -36,11 +36,18 @@ export function shownDetails(
 	{ points: state }: FocusState,
 	points: readonly ValuePoint[],
 ): ShownDetails | null {
-	const pinned = points.find((p) => pointKey(p) === state.pinned) ?? null;
-	const point = previewPoint(state) ?? pinned;
+	const find = (key: string | null) =>
+		key === null ? null : (points.find((p) => pointKey(p) === key) ?? null);
+	const pinned = find(state.pinned);
+	const point = find(state.held) ?? previewPoint(state) ?? pinned;
 	if (!point) return null;
-	const isPinned = pointKey(point) === state.pinned;
-	return { point, pinned: isPinned, selected: isPinned ? null : pinned };
+	const key = pointKey(point);
+	const isPinned = key === state.pinned;
+	return {
+		point,
+		pinned: isPinned || key === state.held,
+		selected: isPinned ? null : pinned,
+	};
 }
 
 /** The pinned models, then the previewed one if it is not pinned already. */
@@ -105,6 +112,8 @@ export function emphasisOf(
 	resting: RestingEmphasis,
 ) {
 	const shown = shownPointsOf(details);
+	if (state.points.held && state.points.focused)
+		shown.push(state.points.focused);
 	const highlighted = highlightedModels(state);
 	const lit = litModels(shown, highlighted, resting.models);
 	const faded = (family: FamilyId) => lit.length > 0 && !lit.includes(family);

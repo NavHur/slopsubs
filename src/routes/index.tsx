@@ -41,11 +41,15 @@ import {
 	FIT_ONLY_PARAMS,
 	hiddenReasoning,
 	isDefaultModelsView,
+	initialSection,
+	sectionParam,
+	PIN_PARAMS,
 	planToggled,
 	SCROLL_ONLY_PARAMS,
 	type ViewSearch,
 	parseViewSearch,
 } from "#/lib/view";
+import { useViewUpdate } from "#/lib/viewRoute";
 
 export const Route = createFileRoute("/")({
 	validateSearch: parseViewSearch,
@@ -81,17 +85,6 @@ const COVERAGE: Record<BenchmarkId, Coverage> = Object.fromEntries(
 	BENCHMARK_IDS.map((id) => [id, coverageOf(id)]),
 ) as Record<BenchmarkId, Coverage>;
 
-/** Patches the page's search params in place: no history entry, no scroll. */
-function useViewUpdate() {
-	const navigate = Route.useNavigate();
-	return (patch: Partial<ViewSearch>) =>
-		navigate({
-			search: (prev) => ({ ...prev, ...patch }),
-			replace: true,
-			resetScroll: false,
-		});
-}
-
 /** Jumps to a section the way its nav link does. */
 type SectionJump = (id: ChartSectionId) => void;
 
@@ -108,12 +101,13 @@ function ChartNav({
 	jumpRef: Ref<SectionJump>;
 }) {
 	// The URL's section, not the rendered one: the jump to it is set up on mount.
-	const linkedChart = Route.useSearch({ select: (search) => search.chart });
+	const pin = Route.useSearch({ select: (search) => search.pin });
+	const linkedChart = Route.useSearch({ select: initialSection });
 	const fit = useRenderedFit();
 	const update = useViewUpdate();
 	const router = useRouter();
 	const nav = useSectionNav(CHART_SECTIONS, linkedChart, (chart) =>
-		update({ chart }),
+		update({ chart: sectionParam(chart, pin) }),
 	);
 	useImperativeHandle(jumpRef, () => nav.scrollTo);
 	const sectionHref = (id: ChartSectionId) =>
@@ -136,12 +130,17 @@ function ChartNav({
 }
 
 /**
- * What the charts draw: no scroll-only or fit params, so changing them skips
- * the charts and sidebar. ChartNav follows both, to keep fit in its links.
+ * What the charts draw: no scroll-only, fit or pin params, so changing them
+ * skips the charts and sidebar. ChartNav tracks scroll, fit and pin to build links.
+ * Each chart follows its own pins through useLinkedPins.
  */
 function toChartView(search: ViewSearch): ChartView {
 	const view = { ...search };
-	for (const key of [...SCROLL_ONLY_PARAMS, ...FIT_ONLY_PARAMS]) {
+	for (const key of [
+		...SCROLL_ONLY_PARAMS,
+		...FIT_ONLY_PARAMS,
+		...PIN_PARAMS,
+	]) {
 		delete view[key];
 	}
 	return view;

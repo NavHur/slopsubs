@@ -13,12 +13,22 @@ const SOURCE_SLOT = { hover: "hovered", focus: "focused" } as const;
  * What the visitor singled out on a chart. Clicking a model pins it beside
  * any already pinned (in pin order, never repeated); clicking a point pins it
  * alone, by key, so the pin survives the rebuild of every point. Hover and
- * focus preview one more of each over the pins.
+ * focus preview one more of each over the pins. With a point pinned, a
+ * Shift press holds another against it, and `holdNext` makes the next press
+ * hold the point it lands on, for touch, which has no Shift.
  */
 export type FocusState = {
 	models: Previews<FamilyId> & { pinned: readonly FamilyId[] };
-	points: Previews<ValuePoint> & { pinned: string | null };
+	points: Previews<ValuePoint> & {
+		pinned: string | null;
+		/** Held against the pin; never set without one. */
+		held: string | null;
+		holdNext: boolean;
+	};
 };
+
+/** The pinned point and the one held against it, by key. */
+export type PointPins = Pick<FocusState["points"], "pinned" | "held">;
 
 export type FocusTarget =
 	| { kind: "model"; modelId: FamilyId }
@@ -28,6 +38,9 @@ export type FocusChange =
 	| { type: "preview"; source: PreviewSource; target: FocusTarget }
 	| { type: "endPreview"; source: PreviewSource; target: FocusTarget }
 	| { type: "toggle"; target: FocusTarget }
+	| { type: "hold"; point: ValuePoint }
+	| { type: "toggleHoldNext" }
+	| ({ type: "link" } & PointPins)
 	| { type: "closeDetails" }
 	| { type: "clearModels" }
 	| { type: "prune"; points: readonly ValuePoint[] };
@@ -39,6 +52,8 @@ const NO_MODELS: FocusState["models"] = {
 };
 const NO_POINTS: FocusState["points"] = {
 	pinned: null,
+	held: null,
+	holdNext: false,
 	hovered: null,
 	focused: null,
 };
@@ -56,7 +71,16 @@ export function updateFocus(state: FocusState, event: FocusChange): FocusState {
 		case "toggle":
 			return event.target.kind === "model"
 				? { ...state, models: toggleModel(state.models, event.target.modelId) }
-				: { ...state, points: togglePoint(state.points, event.target.point) };
+				: { ...state, points: pressPoint(state.points, event.target.point) };
+		case "hold":
+			return { ...state, points: holdPoint(state.points, event.point) };
+		case "toggleHoldNext":
+			return {
+				...state,
+				points: { ...state.points, holdNext: !state.points.holdNext },
+			};
+		case "link":
+			return { ...state, points: applyLinkedPins(state.points, event) };
 		case "closeDetails":
 			return { ...state, points: NO_POINTS };
 		case "clearModels":
@@ -110,14 +134,49 @@ function toggleModel(
 	};
 }
 
-/** Pins the point in place of any other. Unpinning drops both previews too,
- * so the click visibly closes the details. */
+/** A press holds the point when `holdNext` asks it to, else toggles its pin. */
+function pressPoint(
+	points: FocusState["points"],
+	point: ValuePoint,
+): FocusState["points"] {
+	return points.holdNext
+		? holdPoint(points, point)
+		: togglePoint(points, point);
+}
+
+/** Pins the point in place of any other, dropping what was held against it.
+ * Unpinning drops both previews too, so the click visibly closes the details. */
 function togglePoint(
 	points: FocusState["points"],
 	point: ValuePoint,
 ): FocusState["points"] {
 	const key = pointKey(point);
-	return points.pinned === key ? NO_POINTS : { ...points, pinned: key };
+	if (points.pinned === key) return NO_POINTS;
+	return { ...points, pinned: key, held: null, holdNext: false };
+}
+
+/** Holds the point against the pin, or lets it go if already held. With no
+ * pin, or on the pin itself, there is nothing to hold it against, so the
+ * press toggles the pin as a plain one would. */
+function holdPoint(
+	points: FocusState["points"],
+	point: ValuePoint,
+): FocusState["points"] {
+	const key = pointKey(point);
+	if (points.pinned === null || points.pinned === key) {
+		return togglePoint(points, point);
+	}
+	const held = points.held === key ? null : key;
+	return { ...points, held, holdNext: false };
+}
+
+function applyLinkedPins(
+	points: FocusState["points"],
+	{ pinned, held }: PointPins,
+): FocusState["points"] {
+	if (pinned === points.pinned && held === points.held) return points;
+	if (pinned === null) return NO_POINTS;
+	return { ...points, pinned, held: held === pinned ? null : held };
 }
 
 /**
@@ -161,14 +220,25 @@ function plottedPoints(
 	const next = {
 		hovered: renewed(points.hovered),
 		focused: renewed(points.focused),
-		pinned:
-			points.pinned !== null && current.has(points.pinned)
-				? points.pinned
-				: null,
+		...plottedPins(points, current),
 	};
 	const unchanged =
 		next.hovered === points.hovered &&
 		next.focused === points.focused &&
-		next.pinned === points.pinned;
+		next.pinned === points.pinned &&
+		next.held === points.held &&
+		next.holdNext === points.holdNext;
 	return unchanged ? points : next;
+}
+
+/** The pins still plotted; a held point goes with its pin. */
+function plottedPins(
+	points: FocusState["points"],
+	current: ReadonlyMap<string, ValuePoint>,
+): Pick<FocusState["points"], "pinned" | "held" | "holdNext"> {
+	const plotted = (key: string | null) =>
+		key !== null && current.has(key) ? key : null;
+	const pinned = plotted(points.pinned);
+	if (pinned === null) return { pinned, held: null, holdNext: false };
+	return { pinned, held: plotted(points.held), holdNext: points.holdNext };
 }

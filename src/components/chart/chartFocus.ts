@@ -4,12 +4,14 @@ import {
 	type RefObject,
 	useEffect,
 	useEffectEvent,
+	useMemo,
 	useReducer,
 	useState,
 } from "react";
 import type { FamilyId } from "#/domain/model";
 import type { ValuePoint } from "#/domain/value";
 import { isTextEntryTarget } from "#/lib/textEntry";
+import { pointRef } from "#/lib/view";
 import {
 	type Emphasis,
 	emphasisOf,
@@ -26,6 +28,7 @@ import {
 	pointKey,
 	updateFocus,
 } from "./focusState";
+import { usePinLink } from "./pinLink";
 import { type RovingItemProps, useRovingFocus } from "./rovingFocus";
 
 /** What a part spreads on a point's or model's button so it can be singled out. */
@@ -34,7 +37,8 @@ type TargetHandlers = {
 	onMouseLeave: () => void;
 	onFocus: (event: FocusEvent) => void;
 	onBlur: () => void;
-	onClick: () => void;
+	/** Shift on a point holds it against the pin. */
+	onClick: (event?: { shiftKey: boolean }) => void;
 	onKeyDown: (event: ReactKeyboardEvent) => void;
 };
 
@@ -52,11 +56,15 @@ export type ChartFocus = Emphasis & {
 	/** The point whose details show, and the pinned one it is weighed against. */
 	details: ShownDetails | null;
 	closeDetails: () => void;
+	/** Toggles whether the next point pressed is held against the pin. */
+	toggleCompareNext: () => void;
+	comparingNext: boolean;
 	toggleModel: (modelId: FamilyId) => void;
 	/** Hover or focus previews the model; click, Enter or Space pins it. */
 	modelTarget: (modelId: FamilyId) => ModelTargetHandlers;
 	/** Hover or keyboard focus previews the point's details; click, Enter or
-	 * Space pins them. The points are one roving group, a line per model. */
+	 * Space pins them, and with Shift holds them against the pin. The points
+	 * are one roving group, a line per model. */
 	pointTarget: (
 		point: ValuePoint,
 	) => TargetHandlers & { roving: RovingItemProps };
@@ -85,6 +93,19 @@ export function useChartFocus(
 		dispatch(prune);
 		state = updateFocus(held, prune);
 	}
+	const refs = useMemo(
+		() =>
+			new Map(
+				points.map((p) => [pointKey(p), pointRef(p.lineKey, p.benchmark.id)]),
+			),
+		[points],
+	);
+	const incoming = usePinLink(state.points, refs);
+	if (incoming) {
+		const event = { type: "link", ...incoming } as const;
+		dispatch(event);
+		state = updateFocus(state, event);
+	}
 	const details = shownDetails(state, points);
 	const closeDetails = () => dispatch({ type: "closeDetails" });
 	useChartEscape(chart, [
@@ -100,6 +121,8 @@ export function useChartFocus(
 		...emphasisOf(state, details, resting),
 		details,
 		closeDetails,
+		toggleCompareNext: () => dispatch({ type: "toggleHoldNext" }),
+		comparingNext: state.points.holdNext,
 		toggleModel: (modelId) =>
 			dispatch({ type: "toggle", target: { kind: "model", modelId } }),
 		modelTarget,
@@ -144,7 +167,15 @@ function pointHandlers(dispatch: Dispatch, point: ValuePoint): TargetHandlers {
 		kind: "point",
 		point,
 	});
-	return { ...handlers, onFocus: onKeyboardFocus(preview("focus")) };
+	const hold = () => dispatch({ type: "hold", point });
+	const press = (event?: { shiftKey: boolean }) =>
+		event?.shiftKey ? hold() : handlers.onClick();
+	return {
+		...handlers,
+		onFocus: onKeyboardFocus(preview("focus")),
+		onClick: press,
+		onKeyDown: onActivationKey(press),
+	};
 }
 
 /**
@@ -173,11 +204,11 @@ function useModelTargets(dispatch: Dispatch) {
 }
 
 /** A key handler that runs `action` on Enter or Space, as a button does. */
-export function onActivationKey(action: () => void) {
+export function onActivationKey(action: (event: ReactKeyboardEvent) => void) {
 	return (event: ReactKeyboardEvent) => {
 		if (event.key !== "Enter" && event.key !== " ") return;
 		event.preventDefault();
-		action();
+		action(event);
 	};
 }
 
@@ -204,7 +235,7 @@ type Dismissable = { open: boolean; close: () => void };
 
 /** While any layer is open, Escape closes the first open one, so the layers
  * peel off in order. */
-function useChartEscape(
+export function useChartEscape(
 	chart: RefObject<HTMLElement | null>,
 	layers: readonly Dismissable[],
 ) {

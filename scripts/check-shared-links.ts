@@ -13,8 +13,10 @@ import {
 	siteOrigin,
 } from "./effects/browser.ts";
 
-/** Each link and the benchmark tab it must end on. */
-const LINKS: { search: string; benchmark: string }[] = [
+const PIN = "cost-vs-score.claude-max-20x.claude-fable-5-2-high";
+
+/** Each link, the benchmark tab it must end on, and what its pin must show. */
+const LINKS: { search: string; benchmark: string; shows?: string }[] = [
 	{ search: "", benchmark: "Intelligence Index" },
 	{ search: "?benchmark=omniscience", benchmark: "Omniscience" },
 	{ search: "?scale=linear&pareto=true", benchmark: "Intelligence Index" },
@@ -32,6 +34,22 @@ const LINKS: { search: string; benchmark: string }[] = [
 	{
 		search: '?fit={"amount":"lots"}&chart=plan-fit',
 		benchmark: "Intelligence Index",
+	},
+	{
+		search: `?pin=${PIN}&chart=cost-vs-score`,
+		benchmark: "Intelligence Index",
+		shows: '#cost-vs-score [aria-label="Close details"]',
+	},
+	{
+		search: `?pin=${PIN}&vs=chatgpt-pro-200.gpt-6-2-sol-xhigh&chart=cost-vs-score`,
+		benchmark: "Intelligence Index",
+		// A comparison's table has a column per point beside the labels.
+		shows: "#cost-vs-score table thead th:nth-child(3)",
+	},
+	{
+		search: "?pin=ranked-cost.api.claude-fable-5-2-high&chart=ranked-cost",
+		benchmark: "Intelligence Index",
+		shows: '#ranked-cost [role="button"][aria-pressed="true"]',
 	},
 ];
 
@@ -60,6 +78,7 @@ function recordLayoutShift() {
 const LinkState = Schema.Struct({
 	pending: Schema.Boolean,
 	pressed: Schema.UndefinedOr(Schema.NullOr(Schema.String)),
+	shown: Schema.Boolean,
 	layoutShift: Schema.Finite,
 });
 
@@ -68,7 +87,7 @@ const checkLink = Effect.fnUntraced(function* (
 	browser: Browser,
 	url: string,
 	viewport: (typeof VIEWPORTS)[number],
-	benchmark: string,
+	{ benchmark, shows }: Omit<(typeof LINKS)[number], "search">,
 ) {
 	const page = yield* openBrowserPage(browser, { viewport });
 	const problems: string[] = [];
@@ -86,16 +105,21 @@ const checkLink = Effect.fnUntraced(function* (
 		page.waitForTimeout(SETTLE_MS),
 	);
 	const state = yield* browserRead(LinkState, "Read link state", () =>
-		page.evaluate(() => ({
-			pending: "viewPending" in document.documentElement.dataset,
-			pressed: document
-				.querySelector('[aria-label="Benchmark that defines a task"]')
-				?.querySelector("[aria-pressed=true]")?.textContent,
-			layoutShift: (window as unknown as { layoutShift: number }).layoutShift,
-		})),
+		page.evaluate(
+			(shows) => ({
+				pending: "viewPending" in document.documentElement.dataset,
+				shown: shows === undefined || document.querySelector(shows) !== null,
+				pressed: document
+					.querySelector('[aria-label="Benchmark that defines a task"]')
+					?.querySelector("[aria-pressed=true]")?.textContent,
+				layoutShift: (window as unknown as { layoutShift: number }).layoutShift,
+			}),
+			shows,
+		),
 	);
 
 	if (state.pending) problems.push("the view is still hidden");
+	if (!state.shown) problems.push(`the pin does not show ${shows}`);
 	if (state.pressed !== benchmark)
 		problems.push(`benchmark is ${state.pressed}, not ${benchmark}`);
 	return { problems, layoutShift: state.layoutShift };
@@ -161,12 +185,12 @@ const checkViewport = Effect.fnUntraced(function* (
 	viewport: (typeof VIEWPORTS)[number],
 ) {
 	let failures = 0;
-	for (const { search, benchmark } of LINKS) {
+	for (const { search, ...expected } of LINKS) {
 		const result = yield* checkLink(
 			browser,
 			new URL(search, origin).href,
 			viewport,
-			benchmark,
+			expected,
 		);
 		if (!reportLink(viewport.width, search, result)) failures++;
 	}

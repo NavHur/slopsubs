@@ -1,17 +1,21 @@
 import { cn } from "cn";
 import type { NonEmptyReadonlyArray } from "effect/Array";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useEffectEvent } from "react";
 import { type ChartPng, exportChartPng } from "#/lib/chart-export";
-import type { ChartPlot, DrawnItem, PlottedChart } from "#/lib/pagePlot";
-import { DownloadPngButton } from "./HeaderActions";
+import type { ChartPlot, DrawnItem } from "#/lib/pagePlot";
+import { NO_LINKED_PINS, type PinnableChart, sectionLink } from "#/lib/view";
+import { useLinkedPins } from "#/lib/viewRoute";
+import { PinLinkContext } from "./chart/pinLink";
+import { CopyLinkButton, DownloadPngButton } from "./HeaderActions";
 
 /**
  * One plotted chart on the page, read from its page plot entry: an anchor
  * the section nav scrolls to, its title and controls, then what the entry
- * draws or why it is empty. Its PNG download (hidden on phones, which share
- * links instead) exports what the entry draws, and is off when it is empty.
+ * draws or why it is empty. Its link lands on the section with its pin. Its
+ * PNG download (hidden on phones, which share the link instead) exports what
+ * the entry draws, and is off when it is empty.
  */
-export function ChartSection<C extends PlottedChart>({
+export function ChartSection<C extends PinnableChart>({
 	id,
 	title,
 	plot,
@@ -34,6 +38,11 @@ export function ChartSection<C extends PlottedChart>({
 	lede?: ReactNode;
 	className?: string;
 }) {
+	const link = useLinkedPins(id);
+	const clearPins = useEffectEvent(() => link.onChange(NO_LINKED_PINS));
+	useEffect(() => {
+		if (plot.kind === "empty" && link.pinned) clearPins();
+	}, [plot.kind, link.pinned]);
 	const titleId = `${id}-title`;
 	const exportPng =
 		plot.kind === "draws" ? () => exportChartPng(png(plot.drawn)) : null;
@@ -54,16 +63,19 @@ export function ChartSection<C extends PlottedChart>({
 				>
 					{title}
 				</h2>
-				<div className="flex items-center gap-x-6 max-sm:w-full max-sm:justify-between">
+				<div className="flex flex-wrap items-center gap-x-6 max-sm:w-full max-sm:justify-between">
 					{controls}
-					<div className="-mr-2 max-sm:hidden">
-						<DownloadPngButton onDownload={exportPng} />
+					<div className="-mr-2 flex items-center gap-1 max-sm:ml-auto">
+						<CopyLinkButton link={() => sectionLink(location.href, id)} />
+						<div className="max-sm:hidden">
+							<DownloadPngButton onDownload={exportPng} />
+						</div>
 					</div>
 				</div>
 			</div>
 			{lede}
 			{plot.kind === "draws" ? (
-				draw(plot.drawn)
+				<PinLinkContext value={link}>{draw(plot.drawn)}</PinLinkContext>
 			) : (
 				<p className="grid flex-1 place-items-center py-10 text-center text-sm text-muted">
 					{plot.reason}

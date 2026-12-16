@@ -1,11 +1,15 @@
 // @vitest-environment happy-dom
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { CostRow } from "#/domain/ranges";
 import { familyName } from "#/lib/families";
 import { pagePlot } from "#/lib/pagePlot";
 import { parseViewSearch } from "#/lib/view";
 import { RankedSection } from "./RankedSection";
+
+vi.mock("#/lib/viewRoute", () => ({
+	useLinkedPins: () => ({ pinned: null, held: null, onChange: vi.fn() }),
+}));
 
 /** The default page's ranked rows, API prices on, and the section's markup. */
 function ranked() {

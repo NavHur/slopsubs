@@ -127,6 +127,10 @@ export function InteractivePlot({
 					bounds={bounds}
 					pinned={details.pinned}
 					onClose={focus.closeDetails}
+					compare={{
+						armed: focus.comparingNext,
+						toggle: focus.toggleCompareNext,
+					}}
 					view={view}
 				/>
 			)}

@@ -14,18 +14,17 @@ import { plans } from "#/data";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { exportChartPng } from "#/lib/chart-export";
 import { familyName } from "#/lib/families";
-import {
-	type ChartPlot,
-	type PagePlot,
-	type PlottedChart,
-	pagePlot,
-} from "#/lib/pagePlot";
+import { type ChartPlot, type PagePlot, pagePlot } from "#/lib/pagePlot";
 import {
 	type ChartView,
 	COVERED_FAMILIES,
+	type LinkedPins,
+	NO_LINKED_PINS,
+	type PinnableChart,
 	parseViewSearch,
 	type ViewSearch,
 } from "#/lib/view";
+import { useLinkedPins } from "#/lib/viewRoute";
 import type { ChartSection } from "./ChartSection";
 import { RankedSection } from "./RankedSection";
 import { TasksSection } from "./TasksSection";
@@ -37,7 +36,11 @@ vi.mock("#/lib/chart-export", async (importOriginal) => ({
 	exportChartPng: vi.fn(() => Effect.void),
 }));
 
+vi.mock("#/lib/viewRoute", () => ({
+	useLinkedPins: vi.fn(() => ({ ...NO_LINKED_PINS, onChange: ignoreChange })),
+}));
 afterEach(() => {
+	vi.mocked(useLinkedPins).mockReset();
 	cleanup();
 	vi.clearAllMocks();
 });
@@ -60,7 +63,7 @@ it("rejects a tasks plot for the ranked section", () => {
 /** Each chart's section as the page renders it, and the PNG it exports on
  * the default page, which plots the intelligence benchmark. */
 const SECTIONS: {
-	chart: PlottedChart;
+	chart: PinnableChart;
 	label: (plot: PagePlot) => string;
 	section: (plot: PagePlot, view: ChartView) => ReactElement;
 	/** A link on which the chart draws nothing. */
@@ -226,11 +229,17 @@ describe("the cost-vs-score section", () => {
 
 	it("forgets pinned models and point details once its chart empties and draws again", () => {
 		const [value] = SECTIONS;
+		let pins: LinkedPins = NO_LINKED_PINS;
+		const onChange = (next: LinkedPins) => {
+			pins = next;
+		};
 		const sectionOn = (search: Partial<ViewSearch>) => {
 			const view = parseViewSearch(search);
+			vi.mocked(useLinkedPins).mockReturnValue({ ...pins, onChange });
 			return value.section(pagePlot(view), view);
 		};
-		const { rerender } = render(sectionOn({}));
+		const selected = { plans: [plans[0].id] };
+		const { rerender } = render(sectionOn(selected));
 		const [tag] = screen.getAllByRole("button", { name: /^Highlight / });
 		const name = tag.getAttribute("aria-label") ?? "";
 		fireEvent.click(tag);
@@ -242,12 +251,14 @@ describe("the cost-vs-score section", () => {
 		fireEvent.click(point());
 		expect(screen.getByRole("button", details)).toBeTruthy();
 
+		expect(pins.pinned).toBeTruthy();
 		rerender(sectionOn(value.emptyOn));
+		expect(pins).toEqual(NO_LINKED_PINS);
 		expect(screen.queryAllByRole("button", { name: /^Highlight / })).toEqual(
 			[],
 		);
 
-		rerender(sectionOn({}));
+		rerender(sectionOn(selected));
 		const redrawn = screen.getByRole("button", { name });
 		expect(redrawn.getAttribute("aria-pressed")).toBe("false");
 		expect(screen.queryByRole("button", details)).toBeNull();
