@@ -209,10 +209,11 @@ export function pinsPatch(
 	};
 }
 
-/**
- * `href` with `chart` set to `section`, so the link lands on it. A pin on
- * another chart is dropped: the link is to this one.
- */
+export function initialSection({ chart, pin }: ViewSearch) {
+	if (chart || !pin) return chart;
+	const target = splitPin(pin).chart;
+	return isPinnableChart(target) ? target : undefined;
+}
 export function sectionLink(href: string, section: ChartSectionId): string {
 	const url = new URL(href);
 	url.searchParams.set("chart", section);
@@ -220,7 +221,7 @@ export function sectionLink(href: string, section: ChartSectionId): string {
 		pin: url.searchParams.get("pin"),
 		vs: url.searchParams.get("vs"),
 	});
-	if (pin === undefined || splitPin(pin).chart !== section) {
+	if (pin === undefined) {
 		url.searchParams.delete("pin");
 		url.searchParams.delete("vs");
 	} else if (vs === undefined) {

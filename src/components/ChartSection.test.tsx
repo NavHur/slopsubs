@@ -28,7 +28,7 @@ import {
 	parseViewSearch,
 	type ViewSearch,
 } from "#/lib/view";
-import { PinLinkContext } from "./chart/pinLink";
+import { useLinkedPins } from "#/lib/viewRoute";
 import type { ChartSection } from "./ChartSection";
 import { RankedSection } from "./RankedSection";
 import { TasksSection } from "./TasksSection";
@@ -40,7 +40,11 @@ vi.mock("#/lib/chart-export", async (importOriginal) => ({
 	exportChartPng: vi.fn(() => Effect.void),
 }));
 
+vi.mock("#/lib/viewRoute", () => ({
+	useLinkedPins: vi.fn(() => ({ ...NO_LINKED_PINS, onChange: ignoreChange })),
+}));
 afterEach(() => {
+	vi.mocked(useLinkedPins).mockReset();
 	cleanup();
 	vi.clearAllMocks();
 });
@@ -235,11 +239,8 @@ describe("the cost-vs-score section", () => {
 		};
 		const sectionOn = (search: Partial<ViewSearch>) => {
 			const view = parseViewSearch(search);
-			return (
-				<PinLinkContext value={{ ...pins, onChange }}>
-					{value.section(pagePlot(view), view)}
-				</PinLinkContext>
-			);
+			vi.mocked(useLinkedPins).mockReturnValue({ ...pins, onChange });
+			return value.section(pagePlot(view), view);
 		};
 		const selected = { plans: [plans[0].id] };
 		const { rerender } = render(sectionOn(selected));

@@ -1,6 +1,5 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import {
-	type ReactNode,
 	type Ref,
 	useCallback,
 	useImperativeHandle,
@@ -8,7 +7,6 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { PinLinkContext } from "#/components/chart/pinLink";
 import { PlanFitSection } from "#/components/fit/PlanFitSection";
 import { ChartSettingsMenu, ThemeToggle } from "#/components/HeaderActions";
 import { ReasoningFilter } from "#/components/ModelFilters";
@@ -43,16 +41,14 @@ import {
 	FIT_ONLY_PARAMS,
 	hiddenReasoning,
 	isDefaultModelsView,
-	linkedPinsOn,
-	NO_LINKED_PINS,
+	initialSection,
 	PIN_PARAMS,
-	type PinnableChart,
-	pinsPatch,
 	planToggled,
 	SCROLL_ONLY_PARAMS,
 	type ViewSearch,
 	parseViewSearch,
 } from "#/lib/view";
+import { useViewUpdate } from "#/lib/viewRoute";
 
 export const Route = createFileRoute("/")({
 	validateSearch: parseViewSearch,
@@ -88,17 +84,6 @@ const COVERAGE: Record<BenchmarkId, Coverage> = Object.fromEntries(
 	BENCHMARK_IDS.map((id) => [id, coverageOf(id)]),
 ) as Record<BenchmarkId, Coverage>;
 
-/** Patches the page's search params in place: no history entry, no scroll. */
-function useViewUpdate() {
-	const navigate = Route.useNavigate();
-	return (patch: Partial<ViewSearch>) =>
-		navigate({
-			search: (prev) => ({ ...prev, ...patch }),
-			replace: true,
-			resetScroll: false,
-		});
-}
-
 /** Jumps to a section the way its nav link does. */
 type SectionJump = (id: ChartSectionId) => void;
 
@@ -115,7 +100,7 @@ function ChartNav({
 	jumpRef: Ref<SectionJump>;
 }) {
 	// The URL's section, not the rendered one: the jump to it is set up on mount.
-	const linkedChart = Route.useSearch({ select: (search) => search.chart });
+	const linkedChart = Route.useSearch({ select: initialSection });
 	const fit = useRenderedFit();
 	const update = useViewUpdate();
 	const router = useRouter();
@@ -145,7 +130,7 @@ function ChartNav({
 /**
  * What the charts draw: no scroll-only, fit or pin params, so changing them
  * skips the charts and sidebar. ChartNav follows the first two, to keep fit
- * in its links; each chart follows its own pins through LinkedPins.
+ * in its links; each chart follows its own pins through useLinkedPins.
  */
 function toChartView(search: ViewSearch): ChartView {
 	const view = { ...search };
@@ -167,34 +152,6 @@ function useRenderedFit() {
 			structuralSharing: true,
 		}),
 		DEFAULT_VIEW.fit,
-	);
-}
-
-/**
- * Keeps the pins of the chart inside in the URL. Each chart has its own, so
- * a pin re-renders only the charts it lands on or leaves.
- */
-function LinkedPins({
-	chart,
-	children,
-}: {
-	chart: PinnableChart;
-	children: ReactNode;
-}) {
-	const pins = useRenderedView(
-		Route.useSearch({
-			select: (search) => linkedPinsOn(search, chart),
-			structuralSharing: true,
-		}),
-		NO_LINKED_PINS,
-	);
-	const update = useViewUpdate();
-	return (
-		<PinLinkContext
-			value={{ ...pins, onChange: (next) => update(pinsPatch(chart, next)) }}
-		>
-			{children}
-		</PinLinkContext>
 	);
 }
 
@@ -334,34 +291,23 @@ function ValueView() {
 						}}
 						jumpTo={(id) => sectionJump.current?.(id)}
 					/>
-					<LinkedPins chart="cost-vs-score">
-						<ValueSection
-							plot={charts["cost-vs-score"]}
-							pricings={pricingStyles}
-							view={view}
-							onViewChange={update}
-						/>
-					</LinkedPins>
-					<LinkedPins chart="tradeoffs">
-						<TradeoffSection
-							plot={charts.tradeoffs}
-							pricings={pricingStyles}
-							benchmark={benchmark}
-						/>
-					</LinkedPins>
-					<LinkedPins chart="tasks-per-week">
-						<TasksSection
-							plot={charts["tasks-per-week"]}
-							benchmark={benchmark}
-						/>
-					</LinkedPins>
-					<LinkedPins chart="ranked-cost">
-						<RankedSection
-							plot={charts["ranked-cost"]}
-							view={view}
-							onViewChange={update}
-						/>
-					</LinkedPins>
+					<ValueSection
+						plot={charts["cost-vs-score"]}
+						pricings={pricingStyles}
+						view={view}
+						onViewChange={update}
+					/>
+					<TradeoffSection
+						plot={charts.tradeoffs}
+						pricings={pricingStyles}
+						benchmark={benchmark}
+					/>
+					<TasksSection plot={charts["tasks-per-week"]} benchmark={benchmark} />
+					<RankedSection
+						plot={charts["ranked-cost"]}
+						view={view}
+						onViewChange={update}
+					/>
 					<PageFooter
 						benchmark={benchmark}
 						fetchedAt={leaderboards[view.benchmark].fetchedAt}

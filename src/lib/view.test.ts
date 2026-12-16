@@ -7,6 +7,7 @@ import {
 	frontierTier,
 	hiddenReasoning,
 	isDefaultModelsView,
+	initialSection,
 	linkedPinsOn,
 	NOTABLE_FAMILIES,
 	pinsPatch,
@@ -310,11 +311,18 @@ describe("sectionLink", () => {
 		);
 	});
 
-	it("keeps the section's own pin and drops another chart's", () => {
+	it("keeps the page pin and comparison across sections", () => {
 		const pinned = `${page}&pin=tradeoffs.api.gpt-6-1-sol-xhigh&vs=api.claude-fable-5-2`;
 		expect(sectionLink(pinned, "tradeoffs")).toBe(`${pinned}&chart=tradeoffs`);
 		expect(sectionLink(pinned, "ranked-cost")).toBe(
-			`${page}&chart=ranked-cost`,
+			`${pinned}&chart=ranked-cost`,
 		);
 	});
+});
+it("targets the pin unless a section is explicit", () => {
+	const pin = "tradeoffs.api.gpt-6-1-sol-xhigh";
+	expect(initialSection(view({ pin }))).toBe("tradeoffs");
+	expect(initialSection(view({ pin, chart: "ranked-cost" }))).toBe(
+		"ranked-cost",
+	);
 });

@@ -234,7 +234,7 @@ describe("point tooltip", () => {
 
 		it("heads each column with its point, selected first", () => {
 			expect(text()).toMatch(
-				/Per task Selected: Opus 5\.5 low · API Hovered: Opus 5\.5 max · API Change/,
+				/Per task Selected: Opus 5\.5 low · API Compared: Opus 5\.5 max · API Change/,
 			);
 		});
 

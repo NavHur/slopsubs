@@ -1,9 +1,10 @@
 import { cn } from "cn";
 import type { NonEmptyReadonlyArray } from "effect/Array";
-import { type ReactNode, useContext, useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 import { type ChartPng, exportChartPng } from "#/lib/chart-export";
 import type { ChartPlot, DrawnItem, PlottedChart } from "#/lib/pagePlot";
 import { NO_LINKED_PINS, sectionLink } from "#/lib/view";
+import { useLinkedPins } from "#/lib/viewRoute";
 import { PinLinkContext } from "./chart/pinLink";
 import { CopyLinkButton, DownloadPngButton } from "./HeaderActions";
 
@@ -37,9 +38,9 @@ export function ChartSection<C extends PlottedChart>({
 	lede?: ReactNode;
 	className?: string;
 }) {
-	const link = useContext(PinLinkContext);
+	const link = useLinkedPins(id);
 	useEffect(() => {
-		if (plot.kind === "empty" && link?.pinned) link.onChange(NO_LINKED_PINS);
+		if (plot.kind === "empty" && link.pinned) link.onChange(NO_LINKED_PINS);
 	}, [plot.kind, link]);
 	const titleId = `${id}-title`;
 	const exportPng =
@@ -73,7 +74,7 @@ export function ChartSection<C extends PlottedChart>({
 			</div>
 			{lede}
 			{plot.kind === "draws" ? (
-				draw(plot.drawn)
+				<PinLinkContext value={link}>{draw(plot.drawn)}</PinLinkContext>
 			) : (
 				<p className="grid flex-1 place-items-center py-10 text-center text-sm text-muted">
 					{plot.reason}

@@ -106,6 +106,9 @@ describe("a chart's pins in the page's link", () => {
 		function expectComparison() {
 			const [, pin, held] = screen.getAllByRole("columnheader");
 			expect(pin.textContent).toContain(familyName(first.benchmark.family));
+			expect(screen.getByRole("columnheader", { name: /^Compared/ })).toBe(
+				held,
+			);
 			expect(held.textContent).toContain(familyName(third.benchmark.family));
 			expect(card()).not.toBeNull();
 		}

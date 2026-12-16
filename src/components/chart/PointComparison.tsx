@@ -178,7 +178,7 @@ export function PointComparison({
 			heads={
 				<>
 					<ModelHead point={selected} side="Selected" />
-					<ModelHead point={hovered} side="Hovered" />
+					<ModelHead point={hovered} side="Compared" />
 					<th scope="col" className="pb-1 text-right">
 						<span className="sr-only">Change</span>
 					</th>
