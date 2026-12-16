@@ -4,6 +4,7 @@ import type { FamilyId } from "#/domain/model";
 import type { EffortValue } from "#/domain/ranges";
 import { familyColor, familyName } from "#/lib/families";
 import { useElementSize } from "#/lib/useElementSize";
+import { onActivationKey } from "./chartFocus";
 import { ColorDot } from "./ColorDot";
 import { FocusablePoint } from "./FocusablePoint";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
@@ -16,6 +17,7 @@ import {
 	rangeTicks,
 } from "./rangeGeometry";
 import { type RovingItemProps, useRovingFocus } from "./rovingFocus";
+import { RovingHint } from "./RovingHint";
 
 /** One effort's figure on a row. */
 type RangeDot = { id: string; label: string; value: number };
@@ -72,7 +74,7 @@ const DOT_RADIUS = 4.5;
 /** Touch-sized target around each dot. */
 const DOT_HIT_RADIUS = 11;
 
-type ActiveDot = { rowId: string; dotId: string } | null;
+type ActiveDot = string | null;
 
 /** A dot's key in the chart's roving group; a row may recur across groups. */
 const dotKey = (group: RangeGroup, row: RangeRow, dotId: string) =>
@@ -100,7 +102,13 @@ export function RangeChart({
 		layout.trackWidth,
 	);
 	const ticks = rangeTicks(x);
-	const rowProps = { layout, x, ticks, units, active, onActive: setActive };
+	const rowProps = {
+		layout,
+		x,
+		ticks,
+		units,
+		selection: { active, onActive: setActive },
+	};
 	const roving = useRovingFocus(
 		groups.flatMap((group) =>
 			group.rows.map((row) => row.dots.map((d) => dotKey(group, row, d.id))),
@@ -124,16 +132,15 @@ export function RangeChart({
 							<Row
 								key={row.id}
 								row={row}
-								roving={(dotId) => roving(dotKey(group, row, dotId))}
+								keyForDot={(id) => dotKey(group, row, id)}
+								roving={roving}
 								{...rowProps}
 							/>
 						))}
 					</div>
 				))}
 			</fieldset>
-			<p id={hintId} hidden>
-				Arrow keys move between points.
-			</p>
+			<RovingHint id={hintId} items="points" />
 		</div>
 	);
 }
@@ -192,8 +199,8 @@ function Row({
 	x,
 	ticks,
 	units,
-	active,
-	onActive,
+	selection: { active, onActive },
+	keyForDot,
 	roving,
 }: {
 	row: RangeRow;
@@ -201,15 +208,12 @@ function Row({
 	x: RangeScale;
 	ticks: number[];
 	units: RangeUnits;
-	active: ActiveDot;
-	onActive: (dot: ActiveDot) => void;
+	selection: { active: ActiveDot; onActive: (dot: ActiveDot) => void };
 	/** A dot's place in the chart's roving group. */
-	roving: (dotId: string) => RovingItemProps;
+	keyForDot: (id: string) => string;
+	roving: (key: string) => RovingItemProps;
 }) {
-	const shown =
-		active?.rowId === row.id
-			? row.dots.find((d) => d.id === active.dotId)
-			: null;
+	const shown = row.dots.find((d) => keyForDot(d.id) === active);
 	const value = shown
 		? `${shown.label} ${units.format(shown.value)}`
 		: rangeText(row.dots, units);
@@ -234,6 +238,7 @@ function Row({
 				ticks={ticks}
 				units={units}
 				onActive={onActive}
+				keyForDot={keyForDot}
 				roving={roving}
 			/>
 			<span
@@ -256,6 +261,7 @@ function Track({
 	ticks,
 	units,
 	onActive,
+	keyForDot,
 	roving,
 }: {
 	row: RangeRow;
@@ -264,12 +270,12 @@ function Track({
 	ticks: number[];
 	units: RangeUnits;
 	onActive: (dot: ActiveDot) => void;
-	roving: (dotId: string) => RovingItemProps;
+	keyForDot: (id: string) => string;
+	roving: (key: string) => RovingItemProps;
 }) {
 	const xs = row.dots.map((d) => x(d.value));
 	const mid = ROW_TRACK_PX / 2;
-	const show = (dot: RangeDot) => () =>
-		onActive({ rowId: row.id, dotId: dot.id });
+	const show = (dot: RangeDot) => () => onActive(keyForDot(dot.id));
 	const hide = () => onActive(null);
 	return (
 		<LabelledGroupSvg
@@ -310,7 +316,8 @@ function Track({
 					onFocus={show(dot)}
 					onBlur={hide}
 					onClick={show(dot)}
-					roving={roving(dot.id)}
+					onKeyDown={onActivationKey(show(dot))}
+					roving={roving(keyForDot(dot.id))}
 				>
 					<circle
 						cx={x(dot.value)}

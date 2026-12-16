@@ -66,8 +66,8 @@ export function rovingTarget(
 	return nearest(next, line.indexOf(from), centerOf(from), centerOf);
 }
 
-/** The item of `line` drawn closest to `origin`; on a tie, or without
- * positions, the one at the same place along its line. */
+/** Prefer the aligned item without positions or if tied for nearest.
+ * Otherwise take the first nearest item. */
 function nearest(
 	line: readonly string[],
 	at: number,
@@ -111,6 +111,11 @@ function moveFocus(
 	from: string,
 ) {
 	if (event.altKey || event.ctrlKey || event.metaKey) return;
+	if (
+		!Object.hasOwn(ALONG_LINE, event.key) &&
+		!Object.hasOwn(ACROSS_LINES, event.key)
+	)
+		return;
 	const items = groupItems(group, event.currentTarget);
 	const target = rovingTarget(lines, from, event.key, (key) =>
 		centerOfElement(items.get(key)),

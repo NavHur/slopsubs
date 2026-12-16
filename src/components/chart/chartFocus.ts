@@ -56,7 +56,7 @@ export type ChartFocus = Emphasis & {
 	/** Hover or focus previews the model; click, Enter or Space pins it. */
 	modelTarget: (modelId: FamilyId) => ModelTargetHandlers;
 	/** Hover or keyboard focus previews the point's details; click, Enter or
-	 * Space pins them. The points are one roving group, a line per series. */
+	 * Space pins them. The points are one roving group, a line per model. */
 	pointTarget: (
 		point: ValuePoint,
 	) => TargetHandlers & { roving: RovingItemProps };
@@ -110,9 +110,9 @@ export function useChartFocus(
 	};
 }
 
-/** The points' keys, a line per series in its own order. */
+/** The points' keys, a line per model in its own order. */
 const pointLines = (points: readonly ValuePoint[]) =>
-	Array.from(Map.groupBy(points, (p) => p.lineKey).values(), (line) =>
+	Array.from(Map.groupBy(points, (p) => p.benchmark.family).values(), (line) =>
 		line.map(pointKey),
 	);
 
@@ -173,7 +173,7 @@ function useModelTargets(dispatch: Dispatch) {
 }
 
 /** A key handler that runs `action` on Enter or Space, as a button does. */
-function onActivationKey(action: () => void) {
+export function onActivationKey(action: () => void) {
 	return (event: ReactKeyboardEvent) => {
 		if (event.key !== "Enter" && event.key !== " ") return;
 		event.preventDefault();

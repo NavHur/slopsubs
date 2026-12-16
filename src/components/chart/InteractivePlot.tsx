@@ -22,6 +22,7 @@ import {
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
 import { type AnchoredPoint, PointTooltip } from "./PointTooltip";
 import { useRovingFocus } from "./rovingFocus";
+import { RovingHint } from "./RovingHint";
 import { useChartRef } from "./useChartRef";
 
 /** Labels allow wide charts to use tags. The value chart follows the toggle,
@@ -87,7 +88,8 @@ export function InteractivePlot({
 	children: (focus: ChartFocus) => ReactNode;
 }) {
 	const focus = useChartFocus(element, points, resting);
-	const hints = { points: useId(), models: useId() };
+	const pointsHintId = useId();
+	const modelsHintId = useId();
 	const { details } = focus;
 	const bounds = { width: geometry.width, height: geometry.height };
 	const plot = insetRect(bounds, geometry.insets);
@@ -98,7 +100,7 @@ export function InteractivePlot({
 			place={geometry.place}
 			plot={plot}
 			focus={focus}
-			hintId={hints.models}
+			hintId={modelsHintId}
 		/>
 	);
 	return (
@@ -107,7 +109,7 @@ export function InteractivePlot({
 				<>
 					<LabelledGroupSvg
 						aria-label="Points"
-						aria-describedby={hints.points}
+						aria-describedby={pointsHintId}
 						className="overflow-visible"
 					>
 						{children(focus)}
@@ -115,12 +117,8 @@ export function InteractivePlot({
 					{tags}
 				</>,
 			)}
-			<p id={hints.points} hidden>
-				Arrow keys move between points.
-			</p>
-			<p id={hints.models} hidden>
-				Arrow keys move between models.
-			</p>
+			<RovingHint id={pointsHintId} items="points" />
+			<RovingHint id={modelsHintId} items="models" />
 			{details && (
 				<PointTooltip
 					shown={anchored(details.point)}
@@ -133,7 +131,7 @@ export function InteractivePlot({
 				/>
 			)}
 			{modelNaming === "legend" && (
-				<ModelLegend models={models} focus={focus} hintId={hints.models} />
+				<ModelLegend models={models} focus={focus} hintId={modelsHintId} />
 			)}
 		</>
 	);

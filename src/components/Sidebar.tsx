@@ -224,6 +224,7 @@ function ApiRow({
 	);
 }
 
+const SUBSCRIPTIONS_ID = "subscriptions";
 const PLANS_HEADING_ID = "plans-heading";
 
 /**
@@ -234,10 +235,10 @@ const PLANS_HEADING_ID = "plans-heading";
 export function SkipToPlans() {
 	return (
 		<a
-			href={`#${PLANS_HEADING_ID}`}
+			href={`#${SUBSCRIPTIONS_ID}`}
 			onClick={(event) => {
 				event.preventDefault();
-				document.getElementById(PLANS_HEADING_ID)?.focus();
+				document.getElementById(SUBSCRIPTIONS_ID)?.focus();
 			}}
 			className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-sm focus:border focus:border-line focus:bg-panel focus:px-3 focus:py-2 focus:text-[14px] focus:font-medium focus:text-fg max-lg:hidden"
 		>
@@ -267,12 +268,7 @@ export function PlanList({
 	return (
 		<section aria-labelledby={PLANS_HEADING_ID}>
 			<div className="flex items-baseline justify-between">
-				<h2
-					id={PLANS_HEADING_ID}
-					// The skip link focuses it, so the next Tab reaches the first plan.
-					tabIndex={-1}
-					className="text-[15px] font-semibold"
-				>
+				<h2 id={PLANS_HEADING_ID} className="text-[15px] font-semibold">
 					Plans
 				</h2>
 				<span className="text-[11px] text-subtle">value at full cap</span>
@@ -285,32 +281,43 @@ export function PlanList({
 				lineStyle={styles.get("api")}
 				onToggle={onToggleApi}
 			/>
-			{valued.length === 0 && (
-				<p className="mb-3 text-[12px] leading-5 text-muted">
-					No plan measured yet. Record <code>/usage</code> marks with{" "}
-					<code>bun run measure</code> to plot one.
-				</p>
-			)}
-			{[...Map.groupBy(valued, (v) => v.plan.vendor)].map(([vendor, group]) => (
-				<div key={vendor} className="mb-3">
-					<h3 className="mb-1 text-[12px] font-medium text-subtle">{vendor}</h3>
-					<ul>
-						{group.map((value) => (
-							<li key={value.plan.id}>
-								<PricingRow
-									label={value.plan.label}
-									checked={checked.has(value.plan.id)}
-									onChange={() => onToggle(value.plan.id)}
-									lineStyle={styles.get(value.plan.id)}
-									detail={<PlanPrice plan={value.plan} />}
-									value={<PlanMultiple value={value} />}
-								/>
-							</li>
-						))}
-					</ul>
-				</div>
-			))}
-			{unmeasured.length > 0 && <UnmeasuredPlans plans={unmeasured} />}
+			<fieldset
+				id={SUBSCRIPTIONS_ID}
+				tabIndex={-1}
+				className="min-w-0"
+				aria-labelledby={PLANS_HEADING_ID}
+			>
+				{valued.length === 0 && (
+					<p className="mb-3 text-[12px] leading-5 text-muted">
+						No plan measured yet. Record <code>/usage</code> marks with{" "}
+						<code>bun run measure</code> to plot one.
+					</p>
+				)}
+				{[...Map.groupBy(valued, (v) => v.plan.vendor)].map(
+					([vendor, group]) => (
+						<div key={vendor} className="mb-3">
+							<h3 className="mb-1 text-[12px] font-medium text-subtle">
+								{vendor}
+							</h3>
+							<ul>
+								{group.map((value) => (
+									<li key={value.plan.id}>
+										<PricingRow
+											label={value.plan.label}
+											checked={checked.has(value.plan.id)}
+											onChange={() => onToggle(value.plan.id)}
+											lineStyle={styles.get(value.plan.id)}
+											detail={<PlanPrice plan={value.plan} />}
+											value={<PlanMultiple value={value} />}
+										/>
+									</li>
+								))}
+							</ul>
+						</div>
+					),
+				)}
+				{unmeasured.length > 0 && <UnmeasuredPlans plans={unmeasured} />}
+			</fieldset>
 		</section>
 	);
 }
@@ -343,7 +350,7 @@ function UnmeasuredRow({ plan }: { plan: Plan }) {
 					href={plan.sourceUrl}
 					target="_blank"
 					rel="noreferrer"
-					className="block truncate text-muted hover:text-fg"
+					className="block min-h-6 truncate text-muted hover:text-fg"
 				>
 					{plan.label}
 				</a>
@@ -353,7 +360,7 @@ function UnmeasuredRow({ plan }: { plan: Plan }) {
 				<details className="text-[11px] leading-4 text-subtle">
 					<summary
 						aria-label={`Limits for ${plan.label}`}
-						className="cursor-pointer max-lg:py-2"
+						className="min-h-6 cursor-pointer max-lg:py-2"
 					>
 						Limits
 					</summary>

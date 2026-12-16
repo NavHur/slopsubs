@@ -1,5 +1,11 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { RangeChart, type RangeRow } from "./RangeChart";
@@ -61,3 +67,26 @@ describe("RangeChart, keyboard", () => {
 		expect(chart.textContent).toContain("e0 5");
 	});
 });
+
+it.each(["Enter", " "])(
+	"activates only the focused group's dot with %j",
+	async (key) => {
+		const user = userEvent.setup();
+		render(
+			<RangeChart
+				groups={[
+					{ id: "pro", rows: [row("Opus", [10, 20])] },
+					{ id: "max", rows: [row("Opus", [30, 40])] },
+				]}
+				units={units}
+			/>,
+		);
+		await user.tab();
+		const first = screen.getByRole("button", { name: "e0: 10 tasks a week" });
+		fireEvent.mouseLeave(first);
+		expect(screen.queryByText("e0 10")).toBeNull();
+		expect(fireEvent.keyDown(first, { key })).toBe(false);
+		expect(screen.getByText("e0 10")).toBeTruthy();
+		expect(screen.queryByText("e0 30")).toBeNull();
+	},
+);

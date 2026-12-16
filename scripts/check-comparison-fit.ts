@@ -201,6 +201,21 @@ const checkPinnedHitTesting = Effect.fnUntraced(function* (page: Page) {
 	});
 });
 
+const checkPlanTargets = (page: Page) =>
+	browserOperation("Check expanded plan targets", async () => {
+		const panel = page.getByRole("region", { name: "Plans", exact: true });
+		await panel.getByText(/^Not yet measured/).click();
+		const targets = panel.locator("a, summary");
+		await panel.locator('summary[aria-label^="Limits for"]').first().waitFor();
+		const small = await targets.evaluateAll((nodes) =>
+			nodes
+				.filter((node) => node.getBoundingClientRect().height < 24)
+				.map((node) => node.textContent),
+		);
+		if (small.length)
+			throw new Error("Plan targets below 24px: " + small.join(", "));
+	});
+
 const checkViewport = Effect.fnUntraced(function* (
 	browser: Browser,
 	origin: string,
@@ -225,7 +240,10 @@ const checkViewport = Effect.fnUntraced(function* (
 		if (!(yield* comparisonFits(page, labels, pair))) failures++;
 	}
 
-	if (viewport.width === 1440) yield* checkPinnedHitTesting(page);
+	if (viewport.width === 1440) {
+		yield* checkPinnedHitTesting(page);
+		yield* checkPlanTargets(page);
+	}
 	return failures;
 }, Effect.scoped);
 

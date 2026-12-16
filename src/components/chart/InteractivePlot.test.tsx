@@ -285,6 +285,19 @@ describe("InteractivePlot, details", () => {
 	});
 });
 
+function planPoint() {
+	const chart = pagePlot(
+		parseViewSearch({
+			plans: plans.map((p) => p.id),
+			families: COVERED_FAMILIES,
+		}),
+	).charts["cost-vs-score"];
+	if (chart.kind === "empty") throw new Error(chart.reason);
+	const plan = linePoints(chart.drawn).find((p) => p.pricing.kind === "plan");
+	if (!plan) throw new Error("fixture needs a plan point");
+	return plan;
+}
+
 describe("InteractivePlot, keyboard groups", () => {
 	// Two lines: the first model's two efforts, the second model's one.
 	const cheap = apiPoint(0, 40, 1);
@@ -312,6 +325,32 @@ describe("InteractivePlot, keyboard groups", () => {
 		);
 		await user.tab({ shift: true });
 		expect(document.activeElement).toBe(pointButton(pricier));
+	});
+
+	it("steps through API and plan points on one model line", async () => {
+		size.width = 960;
+		const user = userEvent.setup();
+		const plan = planPoint();
+		const api = {
+			...cheap,
+			benchmark: { ...cheap.benchmark, family: plan.benchmark.family },
+			lineKey: plan.benchmark.family + "@api",
+		};
+		const next = {
+			...api,
+			benchmark: { ...api.benchmark, id: "next", effortLabel: "next" },
+		};
+		render(valueChart([api, next, plan]));
+		pointButton(api).focus();
+		await user.keyboard("{ArrowDown}");
+		expect(document.activeElement).toBe(pointButton(next));
+		await user.keyboard("{End}");
+		const buttons = within(
+			screen.getByRole("group", { name: "Points" }),
+		).getAllByRole("button");
+		expect(document.activeElement).toBe(
+			buttons.find((b) => !b.getAttribute("aria-label")?.includes(" · API,")),
+		);
 	});
 
 	it("moves along a line with Left, Right, Home and End, and across lines with Up and Down", async () => {
@@ -373,6 +412,10 @@ describe("InteractivePlot, keyboard groups", () => {
 			0, -1,
 		]);
 		first.focus();
+		fireEvent.click(first);
+		const name = within(second).getByText(familyName(other.benchmark.family));
+		expect(name.closest("[style*=opacity]")).toBeNull();
+		expect(second.querySelector("span")?.style.opacity).toBe("0.4");
 		await user.keyboard("{ArrowDown}");
 		expect(document.activeElement).toBe(second);
 	});

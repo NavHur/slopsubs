@@ -2,12 +2,18 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vite-plus/test";
-import { plans } from "#/data";
+import { plans, samples } from "#/data";
+import { planValue } from "#/domain/value";
 import { PlanList, SkipToPlans } from "./Sidebar";
 
 afterEach(cleanup);
 
 it("takes the first Tab and moves focus to the plans, whose first checkbox is the next Tab", async () => {
+	const first = plans.find(
+		(plan) => planValue(plan, samples).capacity.kind !== "unmeasured",
+	);
+	if (!first) throw new Error("fixture needs a measured plan");
+	const toggled: string[] = [];
 	const user = userEvent.setup();
 	render(
 		<>
@@ -18,7 +24,7 @@ it("takes the first Tab and moves focus to the plans, whose first checkbox is th
 				selected={[]}
 				styles={new Map()}
 				showApi
-				onToggle={() => {}}
+				onToggle={(id) => toggled.push(id)}
 				onToggleApi={() => {}}
 			/>
 		</>,
@@ -29,9 +35,10 @@ it("takes the first Tab and moves focus to the plans, whose first checkbox is th
 	);
 	await user.keyboard("{Enter}");
 	expect(document.activeElement).toBe(
-		screen.getByRole("heading", { name: "Plans" }),
+		screen.getByRole("group", { name: "Plans" }),
 	);
 	await user.tab();
-	expect(document.activeElement).toBe(screen.getAllByRole("checkbox")[0]);
+	await user.keyboard(" ");
+	expect(toggled).toEqual([first.id]);
 	expect(window.location.hash).toBe("");
 });
