@@ -13,14 +13,17 @@ import { knownItems, optionalValid, withFallback } from "./search-schema";
 
 export type { ReasoningLevel };
 
-/** The page's sections, top to bottom. */
-export const CHART_SECTIONS = [
-	"plan-fit",
+/** The charts whose points can be pinned. */
+export const PINNABLE_CHARTS = [
 	"cost-vs-score",
 	"tradeoffs",
 	"tasks-per-week",
 	"ranked-cost",
 ] as const;
+export type PinnableChart = (typeof PINNABLE_CHARTS)[number];
+
+/** The page's sections, top to bottom. */
+export const CHART_SECTIONS = ["plan-fit", ...PINNABLE_CHARTS] as const;
 export type ChartSectionId = (typeof CHART_SECTIONS)[number];
 
 // SAFETY: frontier keys are family ids from the same dataset.
@@ -63,15 +66,6 @@ const Benchmark = Schema.Union([
 	Schema.Literals(BENCHMARK_IDS),
 	SupersededBenchmark,
 ]);
-
-/** The charts whose points can be pinned. */
-export const PINNABLE_CHARTS = [
-	"cost-vs-score",
-	"tradeoffs",
-	"tasks-per-week",
-	"ranked-cost",
-] as const satisfies readonly ChartSectionId[];
-export type PinnableChart = (typeof PINNABLE_CHARTS)[number];
 
 /** How a link names a pricing: a plan's ID, or `api`. */
 const LINKED_PRICINGS = new Set(["api", ...plans.map((p) => p.id)]);
@@ -148,7 +142,13 @@ const ViewSearch = Schema.Struct({
 	vs: optionalValid(PointRef),
 });
 export type ViewSearch = typeof ViewSearch.Type;
-export const parseViewSearch = Schema.decodeUnknownSync(ViewSearch);
+const decodeView = Schema.decodeUnknownSync(ViewSearch);
+export function parseViewSearch(input: unknown): ViewSearch {
+	const view = decodeView(input);
+	return view.pin === undefined && view.vs !== undefined
+		? { ...view, vs: undefined }
+		: view;
+}
 
 /** Params that only pick the section to scroll to, so they draw nothing. */
 export const SCROLL_ONLY_PARAMS = [
@@ -216,9 +216,14 @@ export function pinsPatch(
 export function sectionLink(href: string, section: ChartSectionId): string {
 	const url = new URL(href);
 	url.searchParams.set("chart", section);
-	const pin = url.searchParams.get("pin");
-	if (pin !== null && splitPin(pin).chart !== section) {
+	const { pin, vs } = parseViewSearch({
+		pin: url.searchParams.get("pin"),
+		vs: url.searchParams.get("vs"),
+	});
+	if (pin === undefined || splitPin(pin).chart !== section) {
 		url.searchParams.delete("pin");
+		url.searchParams.delete("vs");
+	} else if (vs === undefined) {
 		url.searchParams.delete("vs");
 	}
 	return url.href;

@@ -22,7 +22,7 @@ import {
 	timedSeries,
 } from "./series";
 import {
-	type ChartSectionId,
+	type PinnableChart,
 	type ChartView,
 	hiddenReasoning,
 	type ReasoningLevel,
@@ -31,7 +31,7 @@ import {
 } from "./view";
 
 /** The sections that plot the view's points; "Which plan fits" does not. */
-export type PlottedChart = Exclude<ChartSectionId, "plan-fit">;
+export type PlottedChart = PinnableChart;
 
 /** A chart that draws its items, never none, or draws nothing and says why. */
 export type ChartPlot<Item> =

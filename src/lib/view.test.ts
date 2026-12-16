@@ -258,7 +258,10 @@ describe("pinned points in a link", () => {
 			`ranked-cost.${fable}.extra`,
 			42,
 		]) {
-			expect(view({ pin, vs: sol })).toMatchObject({ pin: undefined });
+			expect(view({ pin, vs: sol })).toMatchObject({
+				pin: undefined,
+				vs: undefined,
+			});
 		}
 		expect(
 			view({ pin: `ranked-cost.${fable}`, vs: "api.retired-model" }).vs,
@@ -266,6 +269,7 @@ describe("pinned points in a link", () => {
 	});
 
 	it("hold nothing without a pin", () => {
+		expect(view({ vs: sol }).vs).toBeUndefined();
 		expect(linkedPinsOn(view({ vs: sol }), "cost-vs-score")).toEqual({
 			pinned: null,
 			held: null,
@@ -290,6 +294,19 @@ describe("sectionLink", () => {
 	it("lands on the section, keeping the rest of the view", () => {
 		expect(sectionLink(`${page}&chart=tradeoffs`, "ranked-cost")).toBe(
 			`${page}&chart=ranked-cost`,
+		);
+	});
+
+	it("removes retired points and orphan comparisons from copies", () => {
+		const pin = "tradeoffs.api.gpt-6-1-sol-xhigh";
+		const vs = "api.claude-fable-5-2";
+		for (const query of [`vs=${vs}`, `pin=tradeoffs.api.retired&vs=${vs}`]) {
+			expect(sectionLink(`${page}&${query}`, "tradeoffs")).toBe(
+				`${page}&chart=tradeoffs`,
+			);
+		}
+		expect(sectionLink(`${page}&pin=${pin}&vs=api.retired`, "tradeoffs")).toBe(
+			`${page}&pin=${pin}&chart=tradeoffs`,
 		);
 	});
 
