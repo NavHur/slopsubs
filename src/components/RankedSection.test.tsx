@@ -1,0 +1,78 @@
+// @vitest-environment happy-dom
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vite-plus/test";
+import type { CostRow } from "#/domain/ranges";
+import { familyName } from "#/lib/families";
+import { pagePlot } from "#/lib/pagePlot";
+import { parseViewSearch } from "#/lib/view";
+import { RankedSection } from "./RankedSection";
+
+/** The default page's ranked rows, API prices on, and the section's markup. */
+function ranked() {
+	const view = parseViewSearch({ api: true });
+	const plot = pagePlot(view).charts["ranked-cost"];
+	if (plot.kind === "empty") throw new Error(plot.reason);
+	const html = renderToStaticMarkup(
+		<RankedSection plot={plot} view={view} onViewChange={() => {}} />,
+	);
+	return { rows: plot.drawn, html };
+}
+
+type Mark = "solid" | "half" | "hollow";
+
+/** How each row's dots read, by the row's accessible name. */
+function marksByRow(html: string): Map<string, Set<Mark>> {
+	const document = new DOMParser().parseFromString(html, "text/html");
+	const rows = document.querySelectorAll('svg[role="group"][aria-label]');
+	return new Map(
+		Array.from(rows, (row) => [
+			row.getAttribute("aria-label") ?? "",
+			new Set(
+				Array.from(row.querySelectorAll('g[role="button"]'), (dot): Mark => {
+					if (dot.querySelector("path")) return "half";
+					const fill = dot
+						.querySelector("circle:last-of-type")
+						?.getAttribute("fill");
+					return fill === "var(--bg)" ? "hollow" : "solid";
+				}),
+			),
+		]),
+	);
+}
+
+/** What a row's dots should show: API hollow, an estimated cap half filled. */
+function expectedMark({ pricing }: CostRow): Mark {
+	if (pricing.kind === "api") return "hollow";
+	return pricing.allowance.basis === "estimated" ? "half" : "solid";
+}
+
+/** The row's accessible name: its model, then its plan or "API". */
+function rowName({ family, pricing }: CostRow): string {
+	const note = pricing.kind === "api" ? "API" : pricing.plan.label;
+	return `${familyName(family)}, ${note}`;
+}
+
+describe("RankedSection", () => {
+	it("draws API rows hollow, estimated caps half filled and the rest solid", () => {
+		const { rows, html } = ranked();
+		expect(new Set(rows.map(expectedMark))).toEqual(
+			new Set(["hollow", "half", "solid"]),
+		);
+		const marks = marksByRow(html);
+		expect(marks.size).toBe(rows.length);
+		for (const row of rows) {
+			expect(marks.get(rowName(row))).toEqual(new Set([expectedMark(row)]));
+		}
+	});
+
+	it("keys each of the three marks", () => {
+		const { html } = ranked();
+		for (const label of [
+			"Published or measured cap",
+			"Estimated cap",
+			"API price",
+		]) {
+			expect(html).toContain(`</svg>${label}</span>`);
+		}
+	});
+});

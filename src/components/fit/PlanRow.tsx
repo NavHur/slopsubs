@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { FootingMark } from "#/components/chart/FootingDot";
 import type { FamilyId, Plan, Promotion } from "#/domain/model";
 import type { CapBasis } from "#/domain/recommend";
 import { formatDay, formatUsd } from "#/lib/format";
@@ -108,20 +109,11 @@ function ShareBar({
 	);
 }
 
-/** The cap's footing, drawn as the charts draw it: hollow when estimated. */
+/** The cap's footing, drawn as the charts draw it: half filled when estimated. */
 function BasisMark({ basis }: { basis: CapBasis }) {
 	return (
 		<span className="flex items-center gap-1.5 text-[12px] text-subtle">
-			<svg aria-hidden="true" width={8} height={8}>
-				<circle
-					cx={4}
-					cy={4}
-					r={3.25}
-					fill={basis === "estimated" ? "none" : "currentColor"}
-					stroke="currentColor"
-					strokeWidth={1.5}
-				/>
-			</svg>
+			<FootingMark footing={basis === "estimated" ? "estimated" : "plan"} />
 			{`${basis} cap`}
 		</span>
 	);

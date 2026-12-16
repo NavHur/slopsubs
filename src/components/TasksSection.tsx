@@ -1,8 +1,12 @@
-import { CapBasisKey, TasksChart } from "#/components/chart/TasksChart";
+import { type Footing, FootingKey } from "#/components/chart/FootingDot";
+import { TasksChart } from "#/components/chart/TasksChart";
 import type { PlanTasks } from "#/domain/ranges";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import type { ChartPlot } from "#/lib/pagePlot";
 import { ChartSection } from "./ChartSection";
+
+/** Every row is on a plan, whose cap is firm or estimated. */
+const TASK_FOOTINGS: readonly Footing[] = ["plan", "estimated"];
 
 function chart(plans: readonly PlanTasks[]) {
 	return <TasksChart plans={plans} />;
@@ -30,13 +34,13 @@ export function TasksSection({
 						over the task's API price. A plan's rows are alternatives, not a
 						sum, and bundled API credit is left out.
 					</p>
-					<CapBasisKey className="mb-3" />
+					<FootingKey footings={TASK_FOOTINGS} className="mb-3" />
 				</>
 			}
 			draw={chart}
 			png={(plans) => ({
 				chart: chart(plans),
-				legend: <CapBasisKey className="justify-end" />,
+				legend: <FootingKey footings={TASK_FOOTINGS} className="justify-end" />,
 				title: `${benchmark.tabLabel} tasks per week on each plan`,
 				fileName: `slopsubs-tasks-per-week-${benchmark.id}.png`,
 				height: "content",

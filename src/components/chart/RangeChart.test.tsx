@@ -23,7 +23,7 @@ function row(id: string, values: number[]): RangeRow {
 		id,
 		label: id,
 		color: "red",
-		hollow: false,
+		footing: "plan",
 		dots: values.map((value, i) => ({ id: `e${i}`, label: `e${i}`, value })),
 	};
 }

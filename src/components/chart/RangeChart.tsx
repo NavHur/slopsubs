@@ -7,6 +7,7 @@ import { useElementSize } from "#/lib/useElementSize";
 import { onActivationKey } from "./chartFocus";
 import { ColorDot } from "./ColorDot";
 import { FocusablePoint } from "./FocusablePoint";
+import { type Footing, FootingDot } from "./FootingDot";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
 import {
 	COLUMN_GAP_PX,
@@ -29,8 +30,8 @@ export type RangeRow = {
 	/** Muted text after the label, such as the plan or a cap share. */
 	note?: string;
 	color: string;
-	/** Drawn hollow when its figure rests on an estimate. */
-	hollow: boolean;
+	/** What its figures rest on, which its dots' fill shows. */
+	footing: Footing;
 	/** Lowest effort first. */
 	dots: RangeDot[];
 };
@@ -42,14 +43,14 @@ export function modelRow(
 		family,
 		efforts,
 	}: { lineKey: string; family: FamilyId; efforts: EffortValue[] },
-	{ note, hollow }: Pick<RangeRow, "note" | "hollow">,
+	{ note, footing }: Pick<RangeRow, "note" | "footing">,
 ): RangeRow {
 	return {
 		id: lineKey,
 		label: familyName(family),
 		note,
 		color: familyColor(family),
-		hollow,
+		footing,
 		dots: efforts.map(({ benchmark, value }) => ({
 			id: benchmark.id,
 			label: benchmark.effortLabel,
@@ -325,13 +326,12 @@ function Track({
 						r={DOT_HIT_RADIUS}
 						fill="transparent"
 					/>
-					<circle
+					<FootingDot
+						footing={row.footing}
 						cx={x(dot.value)}
 						cy={mid}
 						r={DOT_RADIUS}
-						fill={row.hollow ? "var(--bg)" : row.color}
-						stroke={row.color}
-						strokeWidth={1.5}
+						color={row.color}
 						className="group-focus-visible:stroke-fg"
 					/>
 				</FocusablePoint>

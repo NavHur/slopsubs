@@ -1,4 +1,3 @@
-import { cn } from "cn";
 import type { PlanTasks, TaskRow } from "#/domain/ranges";
 import { unsampledNote, type WeeklyAllowance } from "#/domain/value";
 import { familyName } from "#/lib/families";
@@ -84,7 +83,7 @@ function taskRow(row: TaskRow): RangeRow {
 	const { allowance } = row;
 	return modelRow(row, {
 		note: formatCapShare(allowance.share),
-		hollow: allowance.basis === "estimated",
+		footing: allowance.basis === "estimated" ? "estimated" : "plan",
 	});
 }
 
@@ -99,44 +98,4 @@ function planGroup({ plan, rows }: PlanTasks): RangeGroup {
 /** Tasks each selected plan's weekly cap pays for, a group per plan. */
 export function TasksChart({ plans }: { plans: readonly PlanTasks[] }) {
 	return <RangeChart groups={plans.map(planGroup)} units={TASK_UNITS} />;
-}
-
-/** Tells hollow dots, which rest on estimated caps, from solid ones. */
-export function CapBasisKey({
-	solidLabel = "Published or measured cap",
-	className,
-}: {
-	/** What a solid dot rests on. */
-	solidLabel?: string;
-	className?: string;
-}) {
-	return (
-		<div
-			className={cn(
-				"flex flex-wrap items-center gap-x-4 text-[12px] text-muted",
-				className,
-			)}
-		>
-			<KeyDot hollow={false} label={solidLabel} />
-			<KeyDot hollow label="Estimated cap" />
-		</div>
-	);
-}
-
-function KeyDot({ hollow, label }: { hollow: boolean; label: string }) {
-	return (
-		<span className="flex items-center gap-1.5">
-			<svg aria-hidden="true" width={10} height={10} className="text-muted">
-				<circle
-					cx={5}
-					cy={5}
-					r={4}
-					fill={hollow ? "var(--bg)" : "currentColor"}
-					stroke="currentColor"
-					strokeWidth={1.5}
-				/>
-			</svg>
-			{label}
-		</span>
-	);
 }

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { OUR_GAUGE_READINGS } from "#/domain/enums";
@@ -105,6 +106,20 @@ describe("TasksChart", () => {
 		expect(html).toContain(
 			"Not measured by us yet. Fable 5.2 fills it 2.5× faster than Opus 5.5.",
 		);
+	});
+
+	it("half fills the dots of a plan whose cap is estimated, not hollow like API prices", () => {
+		const document = new DOMParser().parseFromString(markup(), "text/html");
+		const dots = document.querySelectorAll('g[role="button"]');
+		expect(dots.length).toBeGreaterThan(0);
+		for (const dot of dots) {
+			const half = dot.querySelector("path");
+			expect(half?.getAttribute("fill")).toBe(familyColor(opus));
+			const filled = Array.from(dot.querySelectorAll("circle"), (c) =>
+				c.getAttribute("fill"),
+			);
+			expect(filled).not.toContain(familyColor(opus));
+		}
 	});
 
 	it("names each model in the text colour, its brand on an SVG dot the PNG export draws", () => {

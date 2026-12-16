@@ -1,6 +1,7 @@
 import type { CostRow } from "#/domain/ranges";
 import type { Pricing } from "#/domain/value";
 import { formatUsd } from "#/lib/format";
+import type { Footing } from "./FootingDot";
 import {
 	modelRow,
 	RangeChart,
@@ -18,11 +19,16 @@ function pricingNote(pricing: Pricing): string {
 	return pricing.kind === "plan" ? pricing.plan.label : "API";
 }
 
+function footingOf(pricing: Pricing): Footing {
+	if (pricing.kind === "api") return "api";
+	return pricing.allowance.basis === "estimated" ? "estimated" : "plan";
+}
+
 function costRow(row: CostRow): RangeRow {
 	const { pricing } = row;
 	return modelRow(row, {
 		note: pricingNote(pricing),
-		hollow: pricing.kind === "plan" && pricing.allowance.basis === "estimated",
+		footing: footingOf(pricing),
 	});
 }
 
