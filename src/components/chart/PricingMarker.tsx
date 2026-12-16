@@ -1,13 +1,13 @@
 import { useId } from "react";
 import type { Footing } from "#/lib/footing";
 
+/** Stroke width of the marker outline. */
+export const MARKER_STROKE_PX = 1.5;
+
 /**
  * A pricing's point marker, filled to show its footing. An estimated cap clips
  * just the paint, so the full outline and opaque backing hide the line.
  */
-/** Stroke width of the marker outline. */
-export const MARKER_STROKE_PX = 1.5;
-
 export function PricingMarker({
 	d,
 	footing,

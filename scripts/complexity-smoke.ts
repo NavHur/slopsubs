@@ -5,6 +5,7 @@ import { parseArgs } from "node:util";
 import { Effect, Schema } from "effect";
 import { type Browser, type Locator, type Page } from "playwright-core";
 import plans from "../src/data/plans.json" with { type: "json" };
+import { PINNABLE_CHARTS } from "../src/lib/pinnable-charts.ts";
 import { commandOptions } from "./effects/arguments.ts";
 import {
 	browserOperation,
@@ -267,6 +268,111 @@ const overflow = Effect.fnUntraced(function* (page: Page) {
 	);
 });
 
+function headerFailures(id: string) {
+	const section = document.querySelector(`main section#${id}`);
+	if (!section) return [`${id}: missing section`];
+	const title = section.querySelector("h2");
+	const link = [...section.querySelectorAll("button")].find(
+		(button) =>
+			/^(Copy|Share) link$/i.test(button.innerText.trim()) &&
+			button.checkVisibility(),
+	);
+	if (!title?.checkVisibility()) return [`${id}: missing heading`];
+	if (!link) return [`${id}: missing link`];
+	const titleBox = title.getBoundingClientRect();
+	const linkBox = link.getBoundingClientRect();
+	return titleBox.top < linkBox.bottom && linkBox.top < titleBox.bottom
+		? []
+		: [`${id}: wrapped link`];
+}
+
+function axisHaloFailures() {
+	const labels = [
+		...document.querySelectorAll(
+			'#tradeoffs [aria-roledescription="3D chart"] text',
+		),
+	].filter((label) => !label.closest("[role=button]"));
+	if (!labels.length) return ["Missing axis labels"];
+	const background = getComputedStyle(document.body).backgroundColor;
+	return labels.flatMap((label) => {
+		const { stroke, strokeWidth, paintOrder } = getComputedStyle(label);
+		return stroke === background &&
+			strokeWidth === "4px" &&
+			paintOrder === "stroke"
+			? []
+			: [
+					`${label.textContent}: ${stroke} ${strokeWidth} ${paintOrder}, expected ${background} 4px stroke`,
+				];
+	});
+}
+
+/** Each chart section's link sits on its title's row, so no header spends
+ * a row of its own on it at any width. */
+const sectionHeaders = Effect.fnUntraced(function* (page: Page) {
+	for (const id of PINNABLE_CHARTS) {
+		const stray = yield* browserRead(
+			Schema.Array(Schema.String),
+			"Check section header rows",
+			() => page.evaluate(headerFailures, id),
+		);
+		yield* checkDeepEqual(stray, []);
+	}
+});
+
+function offCentreResultItems(change: Element, requireOneRow: boolean) {
+	const row = change.parentElement;
+	const summary = row?.querySelector(":scope > p");
+	const action = [...(row?.querySelectorAll(":scope > button") ?? [])].find(
+		(button) => button.textContent?.endsWith("in the charts"),
+	);
+	if (!summary?.checkVisibility() || !summary.textContent?.trim())
+		return ["Missing quiz summary"];
+	if (!action?.checkVisibility()) return ["Missing chart action"];
+	const items = [summary, change, action].map((item) => ({
+		name: item.textContent?.slice(0, 20) ?? "",
+		box: item.getBoundingClientRect(),
+	}));
+	const centre = (box: DOMRect) => box.top + box.height / 2;
+	const shareLine = (a: DOMRect, b: DOMRect) =>
+		a.top < b.bottom && b.top < a.bottom;
+	return items.flatMap((a, i) =>
+		items
+			.slice(i + 1)
+			.filter(
+				(b) =>
+					(requireOneRow || shareLine(a.box, b.box)) &&
+					Math.abs(centre(a.box) - centre(b.box)) > 1,
+			)
+			.map((b) => `${a.name} / ${b.name}`),
+	);
+}
+
+/** The quiz result's summary, "Change answers" and chart action sit
+ * centred on one another wherever they share a line. At desktop width all
+ * three must sit on one row. */
+const quizResultRow = Effect.fnUntraced(function* (
+	page: Page,
+	origin: string,
+	width: number,
+) {
+	const url = new URL(origin);
+	url.searchParams.set("fit", "{}");
+	yield* browserOperation("Load quiz result", () =>
+		page.goto(url.href, { waitUntil: "networkidle" }),
+	);
+	const change = page
+		.locator("#plan-fit")
+		.getByRole("button", { name: "Change answers" });
+	yield* browserOperation("waitFor", () => change.waitFor());
+	const offCentre = yield* browserRead(
+		Schema.Array(Schema.String),
+		"Check quiz result row",
+		() =>
+			change.evaluate(offCentreResultItems, width === VIEWPORTS.desktop.width),
+	);
+	yield* checkDeepEqual(offCentre, []);
+});
+
 const crowdedLegend = Effect.fnUntraced(function* (page: Page, origin: string) {
 	const url = new URL(origin);
 	url.searchParams.set("labels", "true");
@@ -348,14 +454,22 @@ const viewport = Effect.fnUntraced(function* (
 		yield* capture(page, `${width}-settings`, paths);
 		yield* browserOperation("press", () => page.keyboard.press("Escape"));
 	}
+	yield* sectionHeaders(page);
+	yield* checkDeepEqual(
+		yield* browserRead(Schema.Array(Schema.String), "Check axis halos", () =>
+			page.evaluate(axisHaloFailures),
+		),
+		[],
+	);
 	yield* points(page);
 	yield* overflow(page);
 	yield* navigation(page);
+	yield* quizResultRow(page, origin, width);
 	if (width === VIEWPORTS.desktop.width) yield* crowdedLegend(page, origin);
 	yield* checkDeepEqual(errors, []);
 
 	console.log(
-		`${width}px: point pinning, overflow arrows and section jumps passed, ${paths.baselineDir === undefined ? "screenshots recorded" : "screenshots matched"} (settings on desktop)`,
+		`${width}px: section header rows, axis halos, point pinning, overflow arrows, section jumps and the quiz result row passed, ${paths.baselineDir === undefined ? "screenshots recorded" : "screenshots matched"} (settings on desktop)`,
 	);
 }, Effect.scoped);
 

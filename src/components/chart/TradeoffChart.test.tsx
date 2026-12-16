@@ -137,3 +137,46 @@ describe("TradeoffChart, drop lines", () => {
 		expect(dropsLine(hovered)).toBe(false);
 	});
 });
+
+/** Each model tag's leader line. */
+const leaders = () =>
+	families.map((family) => {
+		const leader = tag(family).querySelector("line");
+		if (!leader) throw new Error(`no leader for ${family}`);
+		return leader;
+	});
+
+/** The axes' tick labels and titles: the chart's text outside its tags. */
+const axisLabels = () => {
+	const chart = tag(families[0]).closest('[aria-roledescription="3D chart"]');
+	return [...(chart?.querySelectorAll("text") ?? [])].filter(
+		(text) => !text.closest("[role=button]"),
+	);
+};
+
+const paintsAfter = (later: Node, earlier: Node) =>
+	Boolean(
+		earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING,
+	);
+
+describe("TradeoffChart, axis labels", () => {
+	it("draws every axis label over the model tags' leaders", () => {
+		render(
+			<TradeoffChart
+				series={series}
+				angles={VIEW_PRESETS.top}
+				onAnglesChange={() => {}}
+				view={BENCHMARK_VIEWS.intelligence}
+			/>,
+		);
+		const labels = axisLabels();
+		expect(labels.map((l) => l.textContent)).toEqual(
+			expect.arrayContaining(["50", "Time per task (min)"]),
+		);
+		for (const label of labels) {
+			expect(leaders().every((leader) => paintsAfter(label, leader))).toBe(
+				true,
+			);
+		}
+	});
+});
