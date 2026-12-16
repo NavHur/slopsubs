@@ -159,16 +159,8 @@ const paintsAfter = (later: Node, earlier: Node) =>
 		earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING,
 	);
 
-/** The page-coloured outline a label is drawn with, as its stroke width. */
-const haloWidth = (label: Element) => {
-	const halo = label.closest("[paint-order=stroke]");
-	return halo?.getAttribute("class")?.includes("stroke-bg")
-		? Number(halo.getAttribute("stroke-width"))
-		: 0;
-};
-
 describe("TradeoffChart, axis labels", () => {
-	it("draws every axis label over the model tags' leaders, outlined in the page colour, so a leader breaks round a label it passes", () => {
+	it("draws every axis label over the model tags' leaders", () => {
 		render(
 			<TradeoffChart
 				series={series}
@@ -185,7 +177,6 @@ describe("TradeoffChart, axis labels", () => {
 			expect(leaders().every((leader) => paintsAfter(label, leader))).toBe(
 				true,
 			);
-			expect(haloWidth(label)).toBeGreaterThan(0);
 		}
 	});
 });

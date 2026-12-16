@@ -5,6 +5,7 @@ import { parseArgs } from "node:util";
 import { Effect, Schema } from "effect";
 import { type Browser, type Locator, type Page } from "playwright-core";
 import plans from "../src/data/plans.json" with { type: "json" };
+import { PINNABLE_CHARTS } from "../src/lib/pinnable-charts.ts";
 import { commandOptions } from "./effects/arguments.ts";
 import {
 	browserOperation,
@@ -267,45 +268,65 @@ const overflow = Effect.fnUntraced(function* (page: Page) {
 	);
 });
 
-/** The chart sections whose link does not share its title's row, read in
- * the page. Runs in the browser, so it holds its own helpers. */
-function sectionsWithStrayLink() {
-	const shareRow = (a: DOMRect, b: DOMRect) =>
-		a.top < b.bottom && b.top < a.bottom;
-	const linkOf = (section: Element) =>
-		[...section.querySelectorAll("button")].find((button) =>
-			/link/i.test(button.textContent ?? ""),
-		);
-	return [...document.querySelectorAll("main section[id]")]
-		.filter((section) => {
-			const title = section.querySelector("h2");
-			const link = linkOf(section);
-			return (
-				title !== null &&
-				link !== undefined &&
-				!shareRow(title.getBoundingClientRect(), link.getBoundingClientRect())
-			);
-		})
-		.map((section) => section.id);
+function headerFailures(id: string) {
+	const section = document.querySelector(`main section#${id}`);
+	if (!section) return [`${id}: missing section`];
+	const title = section.querySelector("h2");
+	const link = [...section.querySelectorAll("button")].find(
+		(button) =>
+			/^(Copy|Share) link$/i.test(button.innerText.trim()) &&
+			button.checkVisibility(),
+	);
+	if (!title?.checkVisibility()) return [`${id}: missing heading`];
+	if (!link) return [`${id}: missing link`];
+	const a = title.getBoundingClientRect();
+	const b = link.getBoundingClientRect();
+	return a.top < b.bottom && b.top < a.bottom ? [] : [`${id}: wrapped link`];
+}
+
+function axisHaloFailures() {
+	const labels = [
+		...document.querySelectorAll(
+			'#tradeoffs [aria-roledescription="3D chart"] text',
+		),
+	].filter((label) => !label.closest("[role=button]"));
+	if (!labels.length) return ["Missing axis labels"];
+	const background = getComputedStyle(document.body).backgroundColor;
+	return labels.flatMap((label) => {
+		const { stroke, strokeWidth, paintOrder } = getComputedStyle(label);
+		return stroke === background &&
+			strokeWidth === "4px" &&
+			paintOrder === "stroke"
+			? []
+			: [
+					`${label.textContent}: ${stroke} ${strokeWidth} ${paintOrder}, expected ${background} 4px stroke`,
+				];
+	});
 }
 
 /** Each chart section's link sits on its title's row, so no header spends
  * a row of its own on it at any width. */
 const sectionHeaders = Effect.fnUntraced(function* (page: Page) {
-	const stray = yield* browserRead(
-		Schema.Array(Schema.String),
-		"Check section header rows",
-		() => page.evaluate(sectionsWithStrayLink),
-	);
-	yield* checkDeepEqual(stray, []);
+	for (const id of PINNABLE_CHARTS) {
+		const stray = yield* browserRead(
+			Schema.Array(Schema.String),
+			"Check section header rows",
+			() => page.evaluate(headerFailures, id),
+		);
+		yield* checkDeepEqual(stray, []);
+	}
 });
 
-/** Pairs of the quiz result's summary row items that share a line but not
- * a centre, read in the page. Runs in the browser, so it holds its own
- * helpers. */
-function offCentreResultItems() {
-	const row = document.querySelector("#plan-fit p")?.parentElement;
-	const items = [...(row?.children ?? [])].map((item) => ({
+function offCentreResultItems(change: Element, desktop: boolean) {
+	const row = change.parentElement;
+	const summary = row?.querySelector(":scope > p");
+	const action = [...(row?.querySelectorAll(":scope > button") ?? [])].find(
+		(button) => button.textContent?.endsWith("in the charts"),
+	);
+	if (!summary?.checkVisibility() || !summary.textContent?.trim())
+		return ["Missing quiz summary"];
+	if (!action?.checkVisibility()) return ["Missing chart action"];
+	const items = [summary, change, action].map((item) => ({
 		name: item.textContent?.slice(0, 20) ?? "",
 		box: item.getBoundingClientRect(),
 	}));
@@ -317,7 +338,7 @@ function offCentreResultItems() {
 			.slice(i + 1)
 			.filter(
 				(b) =>
-					shareLine(a.box, b.box) &&
+					(desktop || shareLine(a.box, b.box)) &&
 					Math.abs(centre(a.box) - centre(b.box)) > 1,
 			)
 			.map((b) => `${a.name} / ${b.name}`),
@@ -332,13 +353,18 @@ const quizResultRow = Effect.fnUntraced(function* (page: Page, origin: string) {
 	yield* browserOperation("Load quiz result", () =>
 		page.goto(url.href, { waitUntil: "networkidle" }),
 	);
-	yield* browserOperation("waitFor", () =>
-		page.getByRole("button", { name: "Change answers" }).waitFor(),
-	);
+	const change = page
+		.locator("#plan-fit")
+		.getByRole("button", { name: "Change answers" });
+	yield* browserOperation("waitFor", () => change.waitFor());
 	const offCentre = yield* browserRead(
 		Schema.Array(Schema.String),
 		"Check quiz result row",
-		() => page.evaluate(offCentreResultItems),
+		() =>
+			change.evaluate(
+				offCentreResultItems,
+				page.viewportSize()?.width === VIEWPORTS.desktop.width,
+			),
 	);
 	yield* checkDeepEqual(offCentre, []);
 });
@@ -425,6 +451,12 @@ const viewport = Effect.fnUntraced(function* (
 		yield* browserOperation("press", () => page.keyboard.press("Escape"));
 	}
 	yield* sectionHeaders(page);
+	yield* checkDeepEqual(
+		yield* browserRead(Schema.Array(Schema.String), "Check axis halos", () =>
+			page.evaluate(axisHaloFailures),
+		),
+		[],
+	);
 	yield* points(page);
 	yield* overflow(page);
 	yield* navigation(page);

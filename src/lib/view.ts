@@ -9,17 +9,12 @@ import {
 } from "#/domain/enums";
 import type { FamilyId, Frontier, PlanId } from "#/domain/model";
 import { FitSearch } from "./fit";
+import { PINNABLE_CHARTS } from "./pinnable-charts";
 import { knownItems, optionalValid, withFallback } from "./search-schema";
 
 export type { ReasoningLevel };
 
-/** The charts whose points can be pinned. */
-export const PINNABLE_CHARTS = [
-	"cost-vs-score",
-	"tradeoffs",
-	"tasks-per-week",
-	"ranked-cost",
-] as const;
+export { PINNABLE_CHARTS };
 export type PinnableChart = (typeof PINNABLE_CHARTS)[number];
 
 /** The page's sections, top to bottom. */
