@@ -55,7 +55,9 @@ widest change chip) and a spread of other pairs at 360px, 390px and desktop
 widths, and fails if a figure or chip breaks over two lines or the table spills
 out of its card. At desktop width it also pins a point whose card covers
 another point, and fails unless hovering the covered point still previews it
-while the card's link and close button stay clickable. Phones narrower than
+while the card's link and close button stay clickable. Also at desktop width
+it opens "Not yet measured" in the Plans panel and fails if any plan link or
+summary there is under 24px tall. Phones narrower than
 360px are out of scope.
 
 ## Complexity Smoke

@@ -11,7 +11,11 @@ import { type FocusState, pointKey } from "./focusState";
 const FADED_OPACITY = { value: 0.15, tradeoff: 0.12 } as const;
 /** An option another is no worse than on every measure and better than on one. */
 const BEATEN_OPACITY = 0.25;
-/** A faded model's tag beside the plot, and its entry in the legend below. */
+/**
+ * A faded model's swatch, logo and leader line, on its tag beside the plot
+ * and its entry in the legend below. Its name recolours instead, since it
+ * stays a button and must keep 4.5:1.
+ */
 const FADED_TAG_OPACITY = 0.25;
 const FADED_LEGEND_OPACITY = 0.4;
 
@@ -27,6 +31,9 @@ export type ShownDetails = {
 	selected: ValuePoint | null;
 };
 
+const previewPoint = (state: FocusState["points"]) =>
+	state.hovered ?? state.focused;
+
 export function shownDetails(
 	{ points: state }: FocusState,
 	points: readonly ValuePoint[],
@@ -34,7 +41,7 @@ export function shownDetails(
 	const find = (key: string | null) =>
 		points.find((p) => pointKey(p) === key) ?? null;
 	const pinned = find(state.pinned);
-	const point = state.hovered ?? state.focused ?? find(state.held) ?? pinned;
+	const point = previewPoint(state) ?? find(state.held) ?? pinned;
 	if (!point) return null;
 	const key = pointKey(point);
 	const isPinned = key === state.pinned;
@@ -69,6 +76,8 @@ export const NOTHING_RESTING: RestingEmphasis = { lit: new Set(), models: [] };
 /** How a model's tag and legend entry draw. */
 export type ModelEmphasis = {
 	pinned: boolean;
+	/** Its name draws in the subtle text colour. */
+	faded: boolean;
 	tagOpacity: number;
 	legendOpacity: number;
 };
@@ -111,6 +120,7 @@ export function emphasisOf(
 	const isShown = (point: ValuePoint) => shown.includes(point);
 	return {
 		isShown,
+		preview: previewPoint(state.points),
 		model: (id: FamilyId) =>
 			modelEmphasis(state.models.pinned.includes(id), faded(id)),
 		series: (series: Series) =>
@@ -129,9 +139,10 @@ export function emphasisOf(
 export type Emphasis = ReturnType<typeof emphasisOf>;
 
 function modelEmphasis(pinned: boolean, faded: boolean): ModelEmphasis {
-	if (!faded) return { pinned, tagOpacity: 1, legendOpacity: 1 };
+	if (!faded) return { pinned, faded, tagOpacity: 1, legendOpacity: 1 };
 	return {
 		pinned,
+		faded,
 		tagOpacity: FADED_TAG_OPACITY,
 		legendOpacity: FADED_LEGEND_OPACITY,
 	};

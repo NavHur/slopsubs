@@ -1,18 +1,39 @@
 import { cn } from "cn";
 import type { ComponentProps } from "react";
+import type { RovingItemProps } from "./rovingFocus";
 
 type FocusablePointProps = Omit<ComponentProps<"g">, "role" | "tabIndex"> & {
 	"aria-label": string;
+	/** Its place in the chart's roving group, which sets its Tab stop. */
+	roving: RovingItemProps;
 };
 
-/** A chart point or label the keyboard can reach; callers draw it and pass its handlers. */
-export function FocusablePoint({ className, ...props }: FocusablePointProps) {
+/**
+ * A chart point or label the keyboard can reach through its roving group;
+ * callers draw it and pass its handlers, which run after the group's own.
+ */
+export function FocusablePoint({
+	className,
+	roving,
+	onFocus,
+	onKeyDown,
+	...props
+}: FocusablePointProps) {
 	return (
 		<g
 			{...props}
+			{...roving}
 			// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- SVG has no native button; the point takes focus to expose its details or toggle its model
 			role="button"
-			tabIndex={0}
+			tabIndex={roving.tabIndex}
+			onFocus={(event) => {
+				roving.onFocus();
+				onFocus?.(event);
+			}}
+			onKeyDown={(event) => {
+				roving.onKeyDown(event);
+				if (!event.defaultPrevented) onKeyDown?.(event);
+			}}
 			className={cn("group cursor-pointer outline-none", className)}
 		/>
 	);

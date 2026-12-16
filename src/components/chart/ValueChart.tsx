@@ -12,8 +12,13 @@ import { Crosshair, pointReadouts, shownCrosshairs } from "./Crosshair";
 import {
 	type AxisScale,
 	type ChartLayout,
+	type CostScore,
 	chartLayout,
+	compactRightPx,
 	makeScales,
+	textWidth,
+	TITLE_ROW_RISE_PX,
+	TICK_LABEL_HEIGHT_PX,
 	valueTagHeight,
 	xTicks,
 } from "./geometry";
@@ -23,16 +28,24 @@ import {
 	usePlotFrame,
 } from "./InteractivePlot";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
+import {
+	type OnScale,
+	SHORTEST_NOTE,
+	offScaleNote,
+	onScale,
+	runsWithin,
+} from "./onScale";
 
 /**
- * The Pareto frontier's `vertices`, the plotted points on it (`lit`, which
- * includes points tied with a vertex), and their models, which stay lit while
- * nothing is singled out; all empty in NO_FRONTIER.
+ * The plotted points on the Pareto frontier (`lit`, which includes points
+ * tied with a vertex) and their models, which stay lit while nothing is
+ * singled out; both empty in NO_FRONTIER. No point past the cost axis's edge
+ * beats a plotted one, so the plotted points' frontier is the whole
+ * frontier's plotted part.
  */
-type Frontier = RestingEmphasis & { vertices: readonly ValuePoint[] };
+type Frontier = RestingEmphasis;
 
 const NO_FRONTIER: Frontier = {
-	vertices: [],
 	lit: new Set<ValuePoint>(),
 	models: [],
 };
@@ -44,7 +57,6 @@ function frontierOf(points: readonly ValuePoint[]): Frontier {
 	const vertexKeys = new Set(vertices.map(tieKey));
 	const lit = points.filter((p) => vertexKeys.has(tieKey(p)));
 	return {
-		vertices,
 		lit: new Set(lit),
 		models: [...new Set(lit.map((p) => p.benchmark.family))],
 	};
@@ -72,12 +84,21 @@ export function ValueChart({
 	/** The benchmark the points score on. */
 	benchmark: BenchmarkView;
 }) {
-	const frame = usePlotFrame(series, {
+	const view = useMemo(() => onScale(series, scale), [series, scale]);
+	const frame = usePlotFrame(view.series, {
 		labels: showLabels,
 		tagHeight: valueTagHeight,
 	});
 	const { ref, size, modelNaming } = frame;
-	const layout = chartLayout(size, modelNaming);
+	const base = chartLayout(size, modelNaming, compactRightPx[scale]);
+	const { margin } = base;
+	const noteY = margin.top - TITLE_ROW_RISE_PX;
+	const note = offScaleNote(
+		size.width - margin.left - margin.right - textWidth(benchmark.axisLabel),
+	);
+	// Without room for the note, the score title takes a row of its own.
+	const extraTop = view.offScale && !note ? TICK_LABEL_HEIGHT_PX : 0;
+	const layout = { ...base, margin: { ...margin, top: margin.top + extraTop } };
 
 	return (
 		<div
@@ -91,8 +112,9 @@ export function ValueChart({
 		>
 			<ValuePlot
 				frame={frame}
+				note={{ text: note ?? SHORTEST_NOTE, y: noteY }}
 				layout={layout}
-				scale={scale}
+				view={view}
 				showPareto={showPareto}
 				benchmark={benchmark}
 			/>
@@ -102,23 +124,27 @@ export function ValueChart({
 
 /** The plot itself, once there is a line to draw. */
 function ValuePlot({
+	note,
 	frame,
 	layout,
-	scale,
+	view,
 	showPareto,
 	benchmark,
 }: {
+	note: { text: string; y: number };
 	frame: PlotFrame;
 	layout: ChartLayout;
-	scale: AxisScale;
+	view: OnScale;
 	showPareto: boolean;
 	benchmark: BenchmarkView;
 }) {
 	const { points, series } = frame;
 	const frontier = useFrontier(points, showPareto);
+	const frontierLine = useFrontierLine(view, showPareto);
 	const { width } = frame.size;
 	const { height } = layout;
-	const { x, y, right } = makeScales(points, scale, width, layout);
+	const { scale } = view.cost;
+	const { x, y, right } = makeScales(view.points, view.cost, width, layout);
 	const place = (point: ValuePoint) => ({
 		x: x(point.costPerTaskUsd),
 		y: y(point.score),
@@ -160,8 +186,16 @@ function ValuePlot({
 							readouts={crosshairs.map((c) => c.readouts)}
 							axisLabel={benchmark.axisLabel}
 						/>
-						{showPareto && (
-							<ParetoLine points={frontier.vertices} x={x} y={y} />
+						{showPareto && <ParetoLine points={frontierLine} x={x} y={y} />}
+						{view.offScale && (
+							<text
+								x={right}
+								y={note.y}
+								textAnchor="end"
+								className="fill-subtle text-[12px]"
+							>
+								{note.text}
+							</text>
 						)}
 						{crosshairs.map((c) => (
 							<Crosshair
@@ -176,6 +210,7 @@ function ValuePlot({
 							<SeriesLine
 								key={s.id}
 								series={s}
+								line={view.cutLines.get(s.id)}
 								x={x}
 								y={y}
 								focus={focus}
@@ -186,5 +221,20 @@ function ValuePlot({
 				);
 			}}
 		</InteractivePlot>
+	);
+}
+
+/**
+ * The frontier over every point, plotted or not, up to the cost axis's edge:
+ * where it runs on past the edge, it ends there.
+ */
+function useFrontierLine(view: OnScale, showPareto: boolean) {
+	return useMemo(
+		(): readonly CostScore[] =>
+			showPareto
+				? (runsWithin(paretoFrontier(view.points), view.cost.domain[1])[0] ??
+					[])
+				: [],
+		[view, showPareto],
 	);
 }

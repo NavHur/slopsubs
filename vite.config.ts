@@ -43,16 +43,22 @@ const config = defineConfig({
 		},
 		jsPlugins: [
 			{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
-			{ name: "pbp", specifier: "./scripts/lint/cognitive-complexity.mjs" },
-			{ name: "props", specifier: "./scripts/lint/max-props.mjs" },
-			{ name: "nesting", specifier: "./scripts/lint/nested-ternary.mjs" },
+			{ name: "pbp", specifier: "@navhur/oxlint-rules/cognitive-complexity" },
+			{ name: "props", specifier: "@navhur/oxlint-rules/max-props" },
+			{
+				name: "nested-conditional",
+				specifier: "@navhur/oxlint-rules/nested-ternary",
+			},
 		],
 		rules: {
 			complexity: ["error", { max: 18 }],
 			"pbp/cognitive-complexity": ["error", { max: 6 }],
 			"props/max-props": ["error", { max: 8 }],
-			"eslint/no-nested-ternary": "error",
-			"nesting/no-indirect-nested-ternary": "error",
+			// Also a conditional inside a callback inside a conditional.
+			"nested-conditional/no-nested-ternary": [
+				"error",
+				{ acrossFunctions: true },
+			],
 			"vite-plus/prefer-vite-plus-imports": "error",
 			eqeqeq: "error",
 			"no-var": "error",

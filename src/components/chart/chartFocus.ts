@@ -29,6 +29,7 @@ import {
 	updateFocus,
 } from "./focusState";
 import { usePinLink } from "./pinLink";
+import { type RovingItemProps, useRovingFocus } from "./rovingFocus";
 
 /** What a part spreads on a point's or model's button so it can be singled out. */
 type TargetHandlers = {
@@ -62,8 +63,11 @@ export type ChartFocus = Emphasis & {
 	/** Hover or focus previews the model; click, Enter or Space pins it. */
 	modelTarget: (modelId: FamilyId) => ModelTargetHandlers;
 	/** Hover or keyboard focus previews the point's details; click, Enter or
-	 * Space pins them, and with Shift holds them against the pin. */
-	pointTarget: (point: ValuePoint) => TargetHandlers;
+	 * Space pins them, and with Shift holds them against the pin. The points
+	 * are one roving group, a line per model. */
+	pointTarget: (
+		point: ValuePoint,
+	) => TargetHandlers & { roving: RovingItemProps };
 };
 
 export type { RestingEmphasis, ShownDetails };
@@ -112,6 +116,7 @@ export function useChartFocus(
 		},
 	]);
 	const modelTarget = useModelTargets(dispatch);
+	const rovingPoint = useRovingFocus(pointLines(points));
 	return {
 		...emphasisOf(state, details, resting),
 		details,
@@ -121,9 +126,18 @@ export function useChartFocus(
 		toggleModel: (modelId) =>
 			dispatch({ type: "toggle", target: { kind: "model", modelId } }),
 		modelTarget,
-		pointTarget: (point) => pointHandlers(dispatch, point),
+		pointTarget: (point) => ({
+			...pointHandlers(dispatch, point),
+			roving: rovingPoint(pointKey(point)),
+		}),
 	};
 }
+
+/** The points' keys, a line per model in its own order. */
+const pointLines = (points: readonly ValuePoint[]) =>
+	Array.from(Map.groupBy(points, (p) => p.benchmark.family).values(), (line) =>
+		line.map(pointKey),
+	);
 
 type Dispatch = (event: FocusChange) => void;
 
@@ -190,7 +204,7 @@ function useModelTargets(dispatch: Dispatch) {
 }
 
 /** A key handler that runs `action` on Enter or Space, as a button does. */
-function onActivationKey(action: (event: ReactKeyboardEvent) => void) {
+export function onActivationKey(action: (event: ReactKeyboardEvent) => void) {
 	return (event: ReactKeyboardEvent) => {
 		if (event.key !== "Enter" && event.key !== " ") return;
 		event.preventDefault();

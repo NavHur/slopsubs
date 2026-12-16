@@ -92,7 +92,13 @@ describe("TradeoffChart, singling out", () => {
 		fireEvent.mouseLeave(tag(pinned));
 		expect(litFamilies()).toEqual(new Set([pinned]));
 		expect(tag(pinned).getAttribute("aria-pressed")).toBe("true");
-		expect(tag(other).getAttribute("opacity")).toBe("0.25");
+		// A faded tag dims its logo and leader but keeps its name readable.
+		expect(tag(other).querySelector("g")?.getAttribute("opacity")).toBe("0.25");
+		const name = tag(other).querySelector("text");
+		expect(name).toBeTruthy();
+		expect(
+			name?.closest('[opacity]:not([opacity="1"]), [style*=opacity]'),
+		).toBeNull();
 
 		fireEvent.click(otherOption());
 		expect(litFamilies()).toEqual(new Set([other]));
@@ -103,5 +109,31 @@ describe("TradeoffChart, singling out", () => {
 		escape();
 		expect(litFamilies()).toEqual(new Set(families));
 		expect(tag(pinned).getAttribute("aria-pressed")).toBe("false");
+	});
+});
+
+/** Whether an option draws a line down to the floor beside its button. */
+const dropsLine = (button: Element) =>
+	Boolean(button.parentElement?.querySelector(":scope > line"));
+
+describe("TradeoffChart, drop lines", () => {
+	it("drops a line from each option worth weighing, and from a beaten one only during preview", () => {
+		mountChart();
+		const beaten = (b: Element) =>
+			b.getAttribute("aria-label")?.endsWith("beaten by another option");
+		const worth = optionButtons().filter((b) => !beaten(b));
+		const [hovered, ...rest] = optionButtons().filter(beaten);
+		if (!hovered) throw new Error("the default plot has a beaten option");
+		expect(worth.length).toBeGreaterThan(0);
+		expect(worth.every(dropsLine)).toBe(true);
+		expect([hovered, ...rest].some(dropsLine)).toBe(false);
+		fireEvent.mouseEnter(hovered);
+		expect(dropsLine(hovered)).toBe(true);
+		fireEvent.click(hovered);
+		fireEvent.mouseLeave(hovered);
+		expect(dropsLine(hovered)).toBe(false);
+		fireEvent.mouseEnter(rest[0]);
+		expect(dropsLine(rest[0])).toBe(true);
+		expect(dropsLine(hovered)).toBe(false);
 	});
 });

@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import type { ScaleLinear } from "d3-scale";
 import type { ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
@@ -12,17 +13,20 @@ import {
 	type AxisReadouts,
 	type AxisScale,
 	type ChartLayout,
+	type CostScore,
 	markerPath,
 	overlaps,
 	pathOf,
 	px,
 	type Rect,
+	TITLE_ROW_RISE_PX,
 	X_TICK_LABEL_DROP_PX,
 	type XScale,
 	xTickLabelBox,
 	Y_TICK_LABEL_GAP_PX,
 	yTickLabelBox,
 } from "./geometry";
+import { type RovingItemProps, useRovingFocus } from "./rovingFocus";
 
 export function Axes({
 	x,
@@ -91,7 +95,11 @@ export function Axes({
 						{formatUsd(t)}
 					</text>
 				))}
-			<text x={margin.left} y={margin.top - 12} className="fill-subtle">
+			<text
+				x={margin.left}
+				y={margin.top - TITLE_ROW_RISE_PX}
+				className="fill-subtle"
+			>
 				{axisLabel}
 			</text>
 			<text
@@ -111,7 +119,7 @@ export function ParetoLine({
 	x,
 	y,
 }: {
-	points: readonly ValuePoint[];
+	points: readonly CostScore[];
 	x: XScale;
 	y: ScaleLinear<number, number>;
 }) {
@@ -143,12 +151,16 @@ function pointLabel(
  */
 export function SeriesLine({
 	series,
+	line = [series.points],
 	x,
 	y,
 	focus,
 	benchmark,
 }: {
 	series: Series;
+	/** The runs its line draws: through its points, unless the plot's edge
+	 * cuts it. */
+	line?: readonly (readonly CostScore[])[];
 	x: XScale;
 	y: ScaleLinear<number, number>;
 	focus: ChartFocus;
@@ -161,7 +173,7 @@ export function SeriesLine({
 		<g opacity={emphasis.opacity} className="transition-opacity">
 			<g opacity={emphasis.lineOpacity} className="transition-opacity">
 				<path
-					d={pathOf(series.points, x, y)}
+					d={line.map((run) => pathOf(run, x, y)).join("")}
 					fill="none"
 					stroke={series.color}
 					strokeWidth={lineWidth}
@@ -240,42 +252,49 @@ export function ModelTag({
 	from,
 	at,
 	focus,
+	roving,
 }: {
 	model: ModelGroup;
 	from: [number, number];
 	at: [number, number];
 	focus: ChartFocus;
+	/** Its place among the chart's tags, one roving group. */
+	roving: RovingItemProps;
 }) {
-	const { pinned, tagOpacity } = focus.model(model.id);
+	const { pinned, faded, tagOpacity } = focus.model(model.id);
 	return (
 		<FocusablePoint
 			aria-pressed={pinned}
 			aria-label={`Highlight ${model.name}`}
-			opacity={tagOpacity}
 			{...focus.modelTarget(model.id)}
+			roving={roving}
 			// A press on a label pins it rather than starting a camera turn.
 			onPointerDown={(event) => event.stopPropagation()}
-			className="transition-opacity"
 			style={{ color: model.color }}
 		>
-			<line
-				x1={from[0] + 6}
-				y1={from[1]}
-				x2={at[0] - 6}
-				y2={at[1]}
-				className="stroke-grid"
-			/>
-			<ProviderLogo
-				lab={familyLabId(model.id)}
-				x={at[0]}
-				y={at[1] - TAG_LOGO_SIZE / 2}
-				size={TAG_LOGO_SIZE}
-			/>
+			<g opacity={tagOpacity} className="transition-opacity">
+				<line
+					x1={from[0] + 6}
+					y1={from[1]}
+					x2={at[0] - 6}
+					y2={at[1]}
+					className="stroke-grid"
+				/>
+				<ProviderLogo
+					lab={familyLabId(model.id)}
+					x={at[0]}
+					y={at[1] - TAG_LOGO_SIZE / 2}
+					size={TAG_LOGO_SIZE}
+				/>
+			</g>
 			<text
 				x={at[0] + TAG_LOGO_SIZE + 5}
 				y={at[1]}
 				dy="0.32em"
-				className="fill-fg text-[13px] font-medium group-focus-visible:underline"
+				className={cn(
+					"text-[13px] font-medium transition-colors group-focus-visible:underline",
+					faded ? "fill-subtle" : "fill-fg",
+				)}
 			>
 				{model.name}
 			</text>
@@ -283,22 +302,30 @@ export function ModelTag({
 	);
 }
 
-/** Below-chart legend when tags are hidden: one entry per model. */
+/**
+ * Below-chart legend when tags are hidden: one entry per model, the entries
+ * one roving group that `hintId` tells how to move through.
+ */
 export function ModelLegend({
 	models,
 	focus,
+	hintId,
 }: {
 	models: readonly ModelGroup[];
 	focus: ChartFocus;
+	hintId: string;
 }) {
+	const roving = useRovingFocus([models.map((model) => model.id)]);
 	return (
 		<ul
+			aria-label="Models"
+			aria-describedby={hintId}
 			data-model-legend=""
 			className="mt-3 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[14px] font-medium"
 		>
 			{models.map((model) => (
 				<li key={model.id} className="min-w-0">
-					<LegendButton model={model} focus={focus} />
+					<LegendButton model={model} focus={focus} roving={roving(model.id)} />
 				</li>
 			))}
 		</ul>
@@ -308,22 +335,36 @@ export function ModelLegend({
 function LegendButton({
 	model,
 	focus,
+	roving,
 }: {
 	model: ModelGroup;
 	focus: ChartFocus;
+	roving: RovingItemProps;
 }) {
-	const { pinned, legendOpacity } = focus.model(model.id);
+	const { pinned, faded, legendOpacity } = focus.model(model.id);
 	return (
 		<button
+			{...roving}
 			type="button"
 			aria-pressed={pinned}
 			onClick={() => focus.toggleModel(model.id)}
-			className="flex min-h-8 w-full items-center gap-2 text-left text-fg transition-opacity"
-			style={{ opacity: legendOpacity }}
+			className="flex min-h-8 w-full items-center gap-2 text-left"
 		>
-			<ColorDot color={model.color} />
-			<ProviderLogo lab={familyLabId(model.id)} />
-			<span className="truncate">{model.name}</span>
+			<span
+				className="flex items-center gap-2 transition-opacity"
+				style={{ opacity: legendOpacity }}
+			>
+				<ColorDot color={model.color} />
+				<ProviderLogo lab={familyLabId(model.id)} />
+			</span>
+			<span
+				className={cn(
+					"truncate transition-colors",
+					faded ? "text-subtle" : "text-fg",
+				)}
+			>
+				{model.name}
+			</span>
 		</button>
 	);
 }

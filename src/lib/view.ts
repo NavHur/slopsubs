@@ -306,7 +306,8 @@ export function isDefaultModelsView(view: ViewSearch): boolean {
 	);
 }
 
-function sameMembers<T>(a: readonly T[], b: readonly T[]): boolean {
+/** Both selections must contain distinct IDs. */
+export function sameMembers<T>(a: readonly T[], b: readonly T[]): boolean {
 	const members = new Set(b);
 	return a.length === b.length && a.every((x) => members.has(x));
 }

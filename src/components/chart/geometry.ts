@@ -50,6 +50,10 @@ const COMPACT_HEIGHT_RATIO = 1.15;
 export const LABEL_COLUMN_PX = 180;
 /** Right margin without tags: room for half the last x-axis tick label. */
 const PLOT_EDGE_PX = 24;
+export const compactRightPx: Record<AxisScale, number> = {
+	log: 12,
+	linear: PLOT_EDGE_PX,
+};
 
 /**
  * Sizes the plot to its container: narrow screens get a squarer plot; wide
@@ -61,6 +65,7 @@ const PLOT_EDGE_PX = 24;
 export function chartLayout(
 	{ width, height }: Size,
 	modelNaming: ModelNaming,
+	compactRight = compactRightPx.log,
 ): ChartLayout {
 	if (width < COMPACT_WIDTH) {
 		return {
@@ -70,7 +75,12 @@ export function chartLayout(
 					Math.max(COMPACT_MIN_HEIGHT, width * COMPACT_HEIGHT_RATIO),
 				),
 			),
-			margin: { top: 28, right: 12, bottom: 48, left: 36 },
+			margin: {
+				top: 28,
+				right: compactRight,
+				bottom: 48,
+				left: 36,
+			},
 			compact: true,
 		};
 	}
@@ -92,20 +102,37 @@ export type XScale =
 
 export type AxisScale = "log" | "linear";
 
-export function makeScales(
+/** The cost axis: its scale and the span of costs it shows. */
+export type CostAxis = {
+	scale: AxisScale;
+	domain: readonly [number, number];
+};
+
+/** The cost axis that shows every one of `points`. */
+export function costAxis(
 	points: readonly ValuePoint[],
 	scale: AxisScale,
+): CostAxis {
+	const costs = points.map((p) => p.costPerTaskUsd);
+	const domain: [number, number] =
+		scale === "log"
+			? [Math.min(...costs) * 0.7, Math.max(...costs) * 1.4]
+			: [0, Math.max(...costs) * 1.05];
+	return { scale, domain };
+}
+
+/** The scales for `points` scored up the y axis, on the cost axis `cost`. */
+export function makeScales(
+	points: readonly ValuePoint[],
+	cost: CostAxis,
 	width: number,
 	{ height, margin }: ChartLayout,
 ) {
-	const costs = points.map((p) => p.costPerTaskUsd);
 	const scores = points.map((p) => p.score);
 	const right = Math.max(margin.left + 100, width - margin.right);
-	const x: XScale =
-		scale === "log"
-			? scaleLog().domain([Math.min(...costs) * 0.7, Math.max(...costs) * 1.4])
-			: scaleLinear().domain([0, Math.max(...costs) * 1.05]);
-	x.range([margin.left, right]);
+	const x: XScale = (cost.scale === "log" ? scaleLog() : scaleLinear())
+		.domain(cost.domain)
+		.range([margin.left, right]);
 	const y = scaleLinear()
 		.domain([
 			Math.floor(Math.min(...scores) / 10) * 10,
@@ -189,8 +216,11 @@ function labelsFit(ticks: readonly number[], x: XScale): boolean {
 /** Tenth-pixel precision; also keeps SSR and client floats identical. */
 export const px = (value: number) => Math.round(value * 10) / 10;
 
+/** Where a line runs: a cost and a score, on a point or between two. */
+export type CostScore = Pick<ValuePoint, "costPerTaskUsd" | "score">;
+
 export function pathOf(
-	points: readonly ValuePoint[],
+	points: readonly CostScore[],
 	x: XScale,
 	y: (v: number) => number,
 ): string {
@@ -435,12 +465,14 @@ export function overlaps(a: Rect, b: Rect, gap = 2): boolean {
 /**
  * Width of a short tabular label at the axis font size.
  * ceiling: estimated, not measured; measure the text if labels grow longer
- * than a price or a score, or the axis font changes.
+ * than a price or a score, or the axis font changes. The off-scale note
+ * leans on it too; it overestimates prose, so the note errs short.
  */
-const textWidth = (text: string) => text.length * 7;
-const TICK_LABEL_HEIGHT_PX = 16;
+export const textWidth = (text: string) => text.length * 7;
+export const TITLE_ROW_RISE_PX = 12;
+export const TICK_LABEL_HEIGHT_PX = 16;
 /** Height of the axis text above its baseline; tracks the 12px axis font. */
-const TICK_LABEL_ASCENT_PX = 12;
+export const TICK_LABEL_ASCENT_PX = 12;
 /** Baseline of the x-axis tick labels below the plot. */
 export const X_TICK_LABEL_DROP_PX = 22;
 /** Gap between the y-axis tick labels and the plot. */

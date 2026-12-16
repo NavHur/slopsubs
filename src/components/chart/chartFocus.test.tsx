@@ -104,6 +104,7 @@ describe("useChartFocus, model labels", () => {
 		expect(litTags(chart.focus(), all)).toEqual([opus]);
 		expect(chart.focus().model(gpt)).toEqual({
 			pinned: false,
+			faded: true,
 			tagOpacity: 0.25,
 			legendOpacity: 0.4,
 		});

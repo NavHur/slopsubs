@@ -1,15 +1,10 @@
 import { cn } from "cn";
-import {
-	type KeyboardEvent,
-	type ReactNode,
-	type RefObject,
-	useState,
-} from "react";
+import { type ReactNode, type RefObject, useId, useState } from "react";
 import type { FamilyId } from "#/domain/model";
 import type { EffortValue } from "#/domain/ranges";
 import { familyColor, familyName } from "#/lib/families";
 import { pointRef } from "#/lib/view";
-import { useChartEscape } from "./chartFocus";
+import { onActivationKey, useChartEscape } from "./chartFocus";
 import { ColorDot } from "./ColorDot";
 import { FocusablePoint } from "./FocusablePoint";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
@@ -22,6 +17,8 @@ import {
 	rangeScale,
 	rangeTicks,
 } from "./rangeGeometry";
+import { type RovingItemProps, useRovingFocus } from "./rovingFocus";
+import { RovingHint } from "./RovingHint";
 import { useChartRef } from "./useChartRef";
 
 /** One effort's figure on a row. */
@@ -79,25 +76,37 @@ const DOT_RADIUS = 4.5;
 /** Touch-sized target around each dot. */
 const DOT_HIT_RADIUS = 11;
 
-/** A dot's key, as a point's on the other charts: its row is its line. */
-const dotKey = (row: RangeRow, dot: RangeDot) => `${row.id}/${dot.id}`;
+/**
+ * A dot's key, for the chart's roving group and its pin; a row may recur
+ * across groups.
+ */
+const dotKey = (group: RangeGroup, row: RangeRow, dotId: string) =>
+	`${group.id}/${row.id}/${dotId}`;
 
 /** The dot hovered or focused, and the one pinned, by key. */
 type ActiveDots = { preview: string | null; pinned: string | null };
+
+/** The active dots, and how a row's dots change them. */
+type DotSelection = {
+	active: ActiveDots;
+	onPreview: (key: string | null) => void;
+	onPin: (key: string) => void;
+};
 
 /** The pin after a press on `key`: that dot, or none if it was pinned. */
 const toggled = (pinned: string | null, key: string) =>
 	pinned === key ? null : key;
 
-/** Each dot's key, and its ref in a link. */
+/** Each dot's key, and its ref in a link, which names its row and effort. */
 function dotRefs(groups: readonly RangeGroup[]): Map<string, string> {
-	const dots = groups
-		.flatMap((g) => g.rows)
-		.flatMap((row) =>
+	const dots = groups.flatMap((group) =>
+		group.rows.flatMap((row) =>
 			row.dots.map(
-				(dot) => [dotKey(row, dot), pointRef(row.id, dot.id)] as const,
+				(dot) =>
+					[dotKey(group, row, dot.id), pointRef(row.id, dot.id)] as const,
 			),
-		);
+		),
+	);
 	return new Map(dots);
 }
 
@@ -128,7 +137,8 @@ function useRangePin(
 /**
  * Rows of dots on a shared log axis, one per effort from lowest to highest,
  * joined by a line. Hovering or focusing a dot reads its effort and figure in
- * place of the row's range; clicking or tapping it pins that reading.
+ * place of the row's range; clicking or tapping it pins that reading. The
+ * dots are one roving group, a line per row, so the keyboard enters them once.
  */
 export function RangeChart({
 	groups,
@@ -156,23 +166,44 @@ export function RangeChart({
 		x,
 		ticks,
 		units,
-		active: { preview, pinned: pin.pinned },
-		onPreview: setPreview,
-		onPin: pin.toggle,
+		selection: {
+			active: { preview, pinned: pin.pinned },
+			onPreview: setPreview,
+			onPin: pin.toggle,
+		},
 	};
+	const roving = useRovingFocus(
+		groups.flatMap((group) =>
+			group.rows.map((row) => row.dots.map((d) => dotKey(group, row, d.id))),
+		),
+	);
+	const hintId = useId();
 	return (
 		<div ref={ref} data-chart-width={width} className="flex flex-col">
 			<Axis layout={layout} x={x} ticks={ticks} units={units} />
-			{groups.map((group) => (
-				<div key={group.id} className="flex flex-col">
-					{group.heading && (
-						<div className="pt-4 pb-1 text-[13px]">{group.heading}</div>
-					)}
-					{group.rows.map((row) => (
-						<Row key={row.id} row={row} {...rowProps} />
-					))}
-				</div>
-			))}
+			<fieldset
+				aria-label={units.axisLabel}
+				aria-describedby={hintId}
+				className="flex min-w-0 flex-col"
+			>
+				{groups.map((group) => (
+					<div key={group.id} className="flex flex-col">
+						{group.heading && (
+							<div className="pt-4 pb-1 text-[13px]">{group.heading}</div>
+						)}
+						{group.rows.map((row) => (
+							<Row
+								key={row.id}
+								row={row}
+								keyForDot={(id) => dotKey(group, row, id)}
+								roving={roving}
+								{...rowProps}
+							/>
+						))}
+					</div>
+				))}
+			</fieldset>
+			<RovingHint id={hintId} items="points" />
 		</div>
 	);
 }
@@ -231,22 +262,24 @@ function Row({
 	x,
 	ticks,
 	units,
-	active,
-	onPreview,
-	onPin,
+	selection,
+	keyForDot,
+	roving,
 }: {
 	row: RangeRow;
 	layout: RangeLayout;
 	x: RangeScale;
 	ticks: number[];
 	units: RangeUnits;
-	active: ActiveDots;
-	onPreview: (key: string | null) => void;
-	onPin: (key: string) => void;
+	selection: DotSelection;
+	/** A dot's key in the chart's roving group and its pin. */
+	keyForDot: (id: string) => string;
+	roving: (key: string) => RovingItemProps;
 }) {
 	const dotAt = (key: string | null) =>
-		row.dots.find((d) => dotKey(row, d) === key);
-	const shown = dotAt(active.preview) ?? dotAt(active.pinned);
+		row.dots.find((d) => keyForDot(d.id) === key);
+	const shown =
+		dotAt(selection.active.preview) ?? dotAt(selection.active.pinned);
 	const value = shown
 		? `${shown.label} ${units.format(shown.value)}`
 		: rangeText(row.dots, units);
@@ -270,9 +303,9 @@ function Row({
 				x={x}
 				ticks={ticks}
 				units={units}
-				pinned={active.pinned}
-				onPreview={onPreview}
-				onPin={onPin}
+				selection={selection}
+				keyForDot={keyForDot}
+				roving={roving}
 			/>
 			<span
 				className={cn(
@@ -293,24 +326,24 @@ function Track({
 	x,
 	ticks,
 	units,
-	pinned,
-	onPreview,
-	onPin,
+	selection: { active, onPreview, onPin },
+	keyForDot,
+	roving,
 }: {
 	row: RangeRow;
 	layout: RangeLayout;
 	x: RangeScale;
 	ticks: number[];
 	units: RangeUnits;
-	pinned: string | null;
-	onPreview: (key: string | null) => void;
-	onPin: (key: string) => void;
+	selection: DotSelection;
+	keyForDot: (id: string) => string;
+	roving: (key: string) => RovingItemProps;
 }) {
 	const xs = row.dots.map((d) => x(d.value));
 	const mid = ROW_TRACK_PX / 2;
-	const show = (dot: RangeDot) => () => onPreview(dotKey(row, dot));
+	const show = (dot: RangeDot) => () => onPreview(keyForDot(dot.id));
 	const hide = () => onPreview(null);
-	const pin = (dot: RangeDot) => () => onPin(dotKey(row, dot));
+	const pin = (dot: RangeDot) => () => onPin(keyForDot(dot.id));
 	return (
 		<LabelledGroupSvg
 			width={layout.trackWidth}
@@ -351,7 +384,8 @@ function Track({
 					onBlur={hide}
 					onClick={pin(dot)}
 					onKeyDown={onActivationKey(pin(dot))}
-					aria-pressed={pinned === dotKey(row, dot)}
+					aria-pressed={active.pinned === keyForDot(dot.id)}
+					roving={roving(keyForDot(dot.id))}
 				>
 					<circle
 						cx={x(dot.value)}
@@ -372,13 +406,4 @@ function Track({
 			))}
 		</LabelledGroupSvg>
 	);
-}
-
-/** Enter or Space presses a dot, as they press a button. */
-function onActivationKey(action: () => void) {
-	return (event: KeyboardEvent) => {
-		if (event.key !== "Enter" && event.key !== " ") return;
-		event.preventDefault();
-		action();
-	};
 }

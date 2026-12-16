@@ -5,6 +5,13 @@ import type { QuestionScreen } from "#/lib/fitQuiz";
 import { parseViewSearch } from "#/lib/view";
 import { PlanFitSection } from "./PlanFitSection";
 import { QuizQuestion } from "./QuizQuestion";
+import type { ChartsAction } from "./QuizResult";
+
+/** Charts with nothing checked; these tests leave them alone. */
+const NO_CHARTS: ChartsAction = {
+	shown: { plans: [], families: [], api: true, hiddenReasoning: [] },
+	onShow: () => {},
+};
 
 /** The section's text for a `fit` param, parsed the way the page parses it. */
 function text(fit?: unknown): string {
@@ -14,6 +21,7 @@ function text(fit?: unknown): string {
 			benchmark="intelligence"
 			fit={parsed satisfies FitSearch | undefined}
 			onChange={() => {}}
+			charts={NO_CHARTS}
 		/>,
 	);
 	return html
