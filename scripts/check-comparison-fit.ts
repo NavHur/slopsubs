@@ -3,6 +3,8 @@
 
 import { Effect, Schema } from "effect";
 import { type Browser, type Page } from "playwright-core";
+import { plans, samples } from "../src/data/index.ts";
+import { planValue } from "../src/domain/value.ts";
 import {
 	browserOperation,
 	browserRead,
@@ -201,12 +203,22 @@ const checkPinnedHitTesting = Effect.fnUntraced(function* (page: Page) {
 	});
 });
 
-const checkPlanTargets = (page: Page) =>
+export const checkPlanTargets = (page: Page, catalog = plans) =>
 	browserOperation("Check expanded plan targets", async () => {
 		const panel = page.getByRole("region", { name: "Plans", exact: true });
-		await panel.getByText(/^Not yet measured/).click();
+		if (
+			catalog.some(
+				(plan) => planValue(plan, samples).capacity.kind === "unmeasured",
+			)
+		) {
+			await panel.getByText(/^Not yet measured/).click();
+			await panel
+				.locator('summary[aria-label^="Limits for"]')
+				.first()
+				.waitFor();
+		}
 		const targets = panel.locator("a, summary");
-		await panel.locator('summary[aria-label^="Limits for"]').first().waitFor();
+		await targets.first().waitFor();
 		const small = await targets.evaluateAll((nodes) =>
 			nodes
 				.filter((node) => node.getBoundingClientRect().height < 24)
@@ -261,4 +273,4 @@ const main = Effect.gen(function* () {
 		});
 });
 
-await Effect.runPromise(Effect.scoped(main));
+if (import.meta.main) await Effect.runPromise(Effect.scoped(main));
