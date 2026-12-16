@@ -10,6 +10,12 @@ vp install
 vp dev
 ```
 
+After a Dependabot bump rewrites `bun.lock`, run
+`bun scripts/restore-lockfile-libc.ts` to put back the `libc` filters bun drops
+from Linux binary entries. It copies each from `origin/main`'s lockfile, or a
+`-gnu`/`-musl` name suffix. Without them, bun installs both the glibc and musl
+builds on Linux x64.
+
 # Building For Production
 
 To build this application for production:
