@@ -1,0 +1,111 @@
+import { Effect } from "effect";
+import { describe, expect, it } from "vite-plus/test";
+import { leaderboards } from "#/data";
+import type { FamilyId, PlanId } from "#/domain/model";
+import { recommendPlans } from "#/domain/recommend";
+import { type FitSearch, fitInputs, fitWorkload, PLAN_VALUES } from "./fit";
+import { type ChartPick, chartPick, isPickShown, pickPatch } from "./fitCharts";
+import { showInChartsLabel } from "./fitCopy";
+import { parseViewSearch, selectedFamilies, selectedPlans } from "./view";
+
+const opus = "claude-opus-5-5" as FamilyId;
+const fable = "claude-fable-5-2" as FamilyId;
+
+/** The pick for quiz answers, on the default benchmark. */
+function pickFor(fit: FitSearch): ChartPick | null {
+	const inputs = fitInputs(fit);
+	const result = Effect.runSync(
+		recommendPlans({
+			plans: PLAN_VALUES,
+			points: leaderboards.intelligence.models,
+			workload: fitWorkload(inputs),
+		}),
+	);
+	return chartPick(result, inputs);
+}
+
+function required(pick: ChartPick | null): ChartPick {
+	if (!pick) throw new Error("expected plans to fit");
+	return pick;
+}
+
+/** What the side panel shows once the pick's patch is in the URL. */
+function shownAfter(pick: ChartPick, search: Record<string, unknown> = {}) {
+	const view = parseViewSearch({ ...search, ...pickPatch(pick) });
+	return {
+		plans: selectedPlans(view),
+		families: selectedFamilies(view),
+		api: view.api,
+	};
+}
+
+describe("chartPick", () => {
+	it("takes the three cheapest plans that fit and the chosen model", () => {
+		// $250 a week of Opus: five plans fit, Claude Pro cheapest.
+		const pick = required(pickFor({}));
+		expect(pick).toEqual({
+			plans: ["claude-pro", "google-ai-ultra-5x", "claude-max-5x"],
+			fitCount: 5,
+			families: [opus],
+		});
+		expect(showInChartsLabel(pick, false)).toBe(
+			"Show the 3 cheapest in the charts",
+		);
+	});
+
+	it("names no cap when every plan that fits is shown", () => {
+		const pick = required(pickFor({ budget: 100 }));
+		expect(pick.fitCount).toBeLessThanOrEqual(3);
+		expect(pick.plans).toHaveLength(pick.fitCount);
+		expect(showInChartsLabel(pick, false)).toBe("Show these in the charts");
+	});
+
+	it("keeps the shown models when any flagship will do", () => {
+		expect(required(pickFor({ any: true })).families).toBe("kept");
+	});
+
+	it("offers nothing when no plan fits", () => {
+		expect(pickFor({ models: [fable], amount: 5000 })).toBeNull();
+	});
+});
+
+describe("isPickShown", () => {
+	it("holds once the pick is in the URL, over any earlier view", () => {
+		const pick = required(pickFor({ models: [opus, fable] }));
+		const earlier = { families: ["gpt-6-3-astra"], api: false };
+		expect(isPickShown(pick, shownAfter(pick, earlier))).toBe(true);
+		expect(showInChartsLabel(pick, true)).toBe("Shown in the charts");
+	});
+
+	it("lapses when a plan, a model or API prices change", () => {
+		const pick = required(pickFor({}));
+		const shown = shownAfter(pick);
+		const otherPlan = "opencode-go" as PlanId;
+		expect(
+			isPickShown(pick, { ...shown, plans: [...shown.plans, otherPlan] }),
+		).toBe(false);
+		expect(isPickShown(pick, { ...shown, families: [opus, fable] })).toBe(
+			false,
+		);
+		expect(isPickShown(pick, { ...shown, api: false })).toBe(false);
+	});
+
+	it("ignores the shown models when any flagship will do", () => {
+		const pick = required(pickFor({ any: true }));
+		const shown = shownAfter(pick, { families: [fable] });
+		expect(shown.families).toEqual([fable]);
+		expect(isPickShown(pick, shown)).toBe(true);
+	});
+
+	it("does not hold for the page's default view", () => {
+		const view = parseViewSearch({});
+		const pick = required(pickFor({}));
+		expect(
+			isPickShown(pick, {
+				plans: selectedPlans(view),
+				families: selectedFamilies(view),
+				api: view.api,
+			}),
+		).toBe(false);
+	});
+});
