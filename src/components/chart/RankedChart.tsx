@@ -1,5 +1,6 @@
 import type { CostRow } from "#/domain/ranges";
 import type { Pricing } from "#/domain/value";
+import { capFooting } from "#/lib/footing";
 import { formatUsd } from "#/lib/format";
 import type { Footing } from "./FootingDot";
 import {
@@ -21,7 +22,7 @@ function pricingNote(pricing: Pricing): string {
 
 function footingOf(pricing: Pricing): Footing {
 	if (pricing.kind === "api") return "api";
-	return pricing.allowance.basis === "estimated" ? "estimated" : "plan";
+	return capFooting[pricing.allowance.basis];
 }
 
 function costRow(row: CostRow): RangeRow {

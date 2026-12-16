@@ -422,14 +422,15 @@ describe("SeriesLine", () => {
 		expect(pointOpacities(html, [point])).toEqual([1]);
 		expect(lineOpacities(html, [point])).toEqual([1]);
 	});
-	it.each([true, false])(
-		"keeps marker style and shown size for API=%s",
-		(isApi) => {
+	it.each(["api", "plan", "estimated"] as const)(
+		"keeps marker style and shown size for %s",
+		(footing) => {
+			const isApi = footing === "api";
 			const built = seriesThrough([point])[0];
 			const marker = isApi ? built.pricing.marker : "diamond";
 			const series = {
 				...built,
-				pricing: { ...built.pricing, isApi, marker },
+				pricing: { ...built.pricing, footing, marker },
 			} as typeof built;
 			const x = scaleLinear().domain([0, 2]).range([0, 200]);
 			const y = scaleLinear().domain([0, 80]).range([400, 0]);
@@ -440,7 +441,16 @@ describe("SeriesLine", () => {
 			expect(html).toContain(
 				`d="${markerPath(series.pricing.marker, x(1), y(40), 6)}"`,
 			);
-			expect(html).toContain(`fill="${isApi ? "var(--bg)" : series.color}"`);
+			const button = view.getByRole("button");
+			expect(button.querySelector("path[stroke]")?.getAttribute("fill")).toBe(
+				{ api: "var(--bg)", plan: series.color, estimated: "none" }[footing],
+			);
+			if (footing === "estimated") {
+				expect(
+					button.querySelector("path[clip-path]")?.getAttribute("fill"),
+				).toBe(series.color);
+				expect(button.querySelector("rect")?.getAttribute("width")).toBe("0.5");
+			}
 			expect(html.includes('stroke-dasharray="3 4"')).toBe(isApi);
 		},
 	);

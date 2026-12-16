@@ -1,5 +1,5 @@
 import type { NonEmptyReadonlyArray } from "effect/Array";
-import type { AxisScale } from "#/components/chart/geometry";
+import { type AxisScale, MIN_FILL_HEIGHT } from "#/components/chart/geometry";
 import { PricingKey } from "#/components/chart/PricingKey";
 import { ValueChart } from "#/components/chart/ValueChart";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
@@ -70,8 +70,15 @@ export function ValueSection({
 			}
 			draw={(series) => (
 				<>
-					{/* A tagged chart fills this band, past the 420px it needs to fill; a legend needs room below. */}
-					<div className="flex flex-col lg:h-[436px] lg:has-[[data-model-legend]]:h-auto">
+					{/* Keep 16px of headroom above the fill threshold. A legend needs room below. */}
+					<div
+						style={
+							{
+								"--chart-band": `${MIN_FILL_HEIGHT + 16}px`,
+							} as React.CSSProperties
+						}
+						className="flex flex-col lg:h-(--chart-band) lg:has-[[data-model-legend]]:h-auto"
+					>
 						{chart(series, view.labels)}
 					</div>
 					{/* At every width: the side panel's swatches are mostly out of sight. The PNG draws its own key. */}

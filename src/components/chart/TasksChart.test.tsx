@@ -114,6 +114,14 @@ describe("TasksChart", () => {
 		expect(dots.length).toBeGreaterThan(0);
 		for (const dot of dots) {
 			const half = dot.querySelector("path");
+			const outline = dot.querySelector("circle[stroke]");
+			const x = Number(outline?.getAttribute("cx"));
+			const y = Number(outline?.getAttribute("cy"));
+			const r = Number(outline?.getAttribute("r"));
+			expect(r).toBeGreaterThan(0);
+			expect(half?.getAttribute("d")).toBe(
+				`M${x} ${y - r}A${r} ${r} 0 0 0 ${x} ${y + r}Z`,
+			);
 			expect(half?.getAttribute("fill")).toBe(familyColor(opus));
 			const filled = Array.from(dot.querySelectorAll("circle"), (c) =>
 				c.getAttribute("fill"),

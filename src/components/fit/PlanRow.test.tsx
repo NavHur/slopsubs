@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import type { FamilyId, Plan } from "#/domain/model";
@@ -121,3 +122,20 @@ describe("PlanRow", () => {
 		expect(row).not.toContain(promotionUrl);
 	});
 });
+
+it.each(["estimated", "published", "measured"] as const)(
+	"shows the %s cap footing",
+	(basis) => {
+		const doc = new DOMParser().parseFromString(
+			html(plan(), [opus], basis),
+			"text/html",
+		);
+		const mark = Array.from(doc.querySelectorAll("span"))
+			.find((el) => el.textContent.trim() === `${basis} cap`)
+			?.querySelector("svg");
+		expect(mark?.querySelector("circle[stroke]")?.getAttribute("fill")).toBe(
+			basis === "estimated" ? "none" : "currentColor",
+		);
+		expect(Boolean(mark?.querySelector("path"))).toBe(basis === "estimated");
+	},
+);

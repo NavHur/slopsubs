@@ -67,12 +67,19 @@ describe("RankedSection", () => {
 
 	it("keys each of the three marks", () => {
 		const { html } = ranked();
-		for (const label of [
-			"Published or measured cap",
-			"Estimated cap",
-			"API price",
-		]) {
-			expect(html).toContain(`</svg>${label}</span>`);
+		const doc = new DOMParser().parseFromString(html, "text/html");
+		for (const [label, fill] of Object.entries({
+			"Published or measured cap": "currentColor",
+			"Estimated cap": "none",
+			"API price": "var(--bg)",
+		})) {
+			const entry = Array.from(doc.querySelectorAll("span")).find(
+				(el) => el.textContent.trim() === label && el.querySelector("svg"),
+			);
+			expect(entry?.querySelector("circle[stroke]")?.getAttribute("fill")).toBe(
+				fill,
+			);
+			expect(Boolean(entry?.querySelector("path"))).toBe(fill === "none");
 		}
 	});
 });

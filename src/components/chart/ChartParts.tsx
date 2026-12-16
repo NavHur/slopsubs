@@ -26,6 +26,7 @@ import {
 	Y_TICK_LABEL_GAP_PX,
 	yTickLabelBox,
 } from "./geometry";
+import { PricingMarker } from "./PricingMarker";
 import { type RovingItemProps, useRovingFocus } from "./rovingFocus";
 
 export function Axes({
@@ -167,7 +168,7 @@ export function SeriesLine({
 	/** Names and formats the points' scores for screen readers. */
 	benchmark: BenchmarkView;
 }) {
-	const { isApi, lineWidth } = series.pricing;
+	const { footing, lineWidth } = series.pricing;
 	const emphasis = focus.series(series);
 	return (
 		<g opacity={emphasis.opacity} className="transition-opacity">
@@ -177,8 +178,8 @@ export function SeriesLine({
 					fill="none"
 					stroke={series.color}
 					strokeWidth={lineWidth}
-					strokeDasharray={isApi ? API_DASH : undefined}
-					opacity={isApi ? 0.6 : 1}
+					strokeDasharray={footing === "api" ? API_DASH : undefined}
+					opacity={footing === "api" ? 0.6 : 1}
 				/>
 			</g>
 			{series.points.map((p) => (
@@ -216,7 +217,7 @@ function SeriesPoint({
 	focus: ChartFocus;
 	benchmark: BenchmarkView;
 }) {
-	const { isApi, marker } = series.pricing;
+	const { marker } = series.pricing;
 	return (
 		<FocusablePoint
 			aria-label={pointLabel(series, point, benchmark)}
@@ -228,16 +229,15 @@ function SeriesPoint({
 				r={POINT_HIT_RADIUS}
 				fill="transparent"
 			/>
-			<path
+			<PricingMarker
 				d={markerPath(
 					marker,
 					x(point.costPerTaskUsd),
 					y(point.score),
 					focus.isShown(point) ? 6 : 4,
 				)}
-				fill={isApi ? "var(--bg)" : series.color}
+				footing={series.pricing.footing}
 				stroke={series.color}
-				strokeWidth={1.5}
 				className="group-focus-visible:stroke-fg"
 			/>
 		</FocusablePoint>

@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { API_DASH, type PricingStyle } from "#/lib/series";
 import { markerPath } from "./geometry";
+import { PricingMarker } from "./PricingMarker";
 
 const SWATCH_WIDTH_PX = 22;
 const SWATCH_HEIGHT_PX = 12;
@@ -25,14 +26,15 @@ export function PricingSwatch({ pricing }: { pricing: PricingStyle }) {
 				y2={middle}
 				stroke="currentColor"
 				strokeWidth={pricing.lineWidth}
-				strokeDasharray={pricing.isApi ? API_DASH : undefined}
-				strokeDashoffset={pricing.isApi ? API_DASH_OFFSET : undefined}
+				strokeDasharray={pricing.footing === "api" ? API_DASH : undefined}
+				strokeDashoffset={
+					pricing.footing === "api" ? API_DASH_OFFSET : undefined
+				}
 			/>
-			<path
+			<PricingMarker
 				d={markerPath(pricing.marker, SWATCH_WIDTH_PX / 2, middle, 3.5)}
-				fill={pricing.isApi ? "var(--bg)" : "currentColor"}
+				footing={pricing.footing}
 				stroke="currentColor"
-				strokeWidth={1.5}
 			/>
 		</svg>
 	);
@@ -75,6 +77,7 @@ export function PricingKey({
 				<li key={pricing.id} className="flex items-center gap-1.5">
 					<PricingSwatch pricing={pricing} />
 					{pricing.label}
+					{pricing.footing === "estimated" && " (estimated cap)"}
 				</li>
 			))}
 		</ul>

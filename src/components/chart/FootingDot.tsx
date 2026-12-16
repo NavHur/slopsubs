@@ -1,11 +1,7 @@
 import { cn } from "cn";
 
-/**
- * What a figure rests on, which its dot's fill shows: a plan's published or
- * measured cap solid, an estimated cap half filled, and an API price hollow,
- * as every chart draws API markers.
- */
-export type Footing = "plan" | "estimated" | "api";
+import type { Footing } from "#/lib/footing";
+export type { Footing } from "#/lib/footing";
 
 const FOOTING_LABEL: Record<Footing, string> = {
 	plan: "Published or measured cap",
@@ -69,7 +65,7 @@ export function FootingDot({
 	);
 }
 
-/** Size of a key's dot, a little larger than the charts' so its half reads. */
+/** Key dot diameter in pixels, including the stroke. */
 const KEY_DOT_PX = 10;
 
 /** The dot for one footing, sized for text, with nothing beside it. */

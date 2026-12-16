@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { FootingMark } from "#/components/chart/FootingDot";
 import type { FamilyId, Plan, Promotion } from "#/domain/model";
 import type { CapBasis } from "#/domain/recommend";
+import { capFooting } from "#/lib/footing";
 import { formatDay, formatUsd } from "#/lib/format";
 import { UnverifiedPrice } from "../UnverifiedPrice";
 
@@ -113,7 +114,7 @@ function ShareBar({
 function BasisMark({ basis }: { basis: CapBasis }) {
 	return (
 		<span className="flex items-center gap-1.5 text-[12px] text-subtle">
-			<FootingMark footing={basis === "estimated" ? "estimated" : "plan"} />
+			<FootingMark footing={capFooting[basis]} />
 			{`${basis} cap`}
 		</span>
 	);

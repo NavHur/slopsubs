@@ -110,10 +110,10 @@ const lines = [
 describe("buildSeries", () => {
 	it("gives each plan its own marker and keeps API lines apart", () => {
 		const key = [...pricingStyles(buildSeries(lines)).values()];
-		expect(key.map((s) => [s.label, s.isApi, s.marker])).toEqual([
-			["API", true, "circle"],
-			["Max 20x", false, "square"],
-			["OpenCode Go", false, "diamond"],
+		expect(key.map((s) => [s.label, s.footing, s.marker])).toEqual([
+			["API", "api", "circle"],
+			["Max 20x", "estimated", "square"],
+			["OpenCode Go", "estimated", "diamond"],
 		]);
 	});
 
@@ -156,7 +156,7 @@ describe("buildSeries", () => {
 describe("pricingStyles", () => {
 	it("finds each plan's line style by plan id, and the API's by api", () => {
 		const styles = pricingStyles(buildSeries(lines));
-		expect(styles.get("api")?.isApi).toBe(true);
+		expect(styles.get("api")?.footing).toBe("api");
 		expect(styles.get("opencode-go" as PlanId)?.marker).toBe("diamond");
 	});
 

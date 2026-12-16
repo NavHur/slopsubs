@@ -7,6 +7,7 @@ import type { ChartFocus } from "./chartFocus";
 import { FocusablePoint } from "./FocusablePoint";
 import { markerPath } from "./geometry";
 import type { AxisId } from "./plotSpace";
+import { PricingMarker } from "./PricingMarker";
 import {
 	type AxisTitle,
 	type EffortStep,
@@ -105,7 +106,7 @@ export function EffortLines({
 
 function EffortLine({ step, focus }: { step: EffortStep; focus: ChartFocus }) {
 	const { family, worthWeighing } = step;
-	const { isApi, lineWidth } = step.pricing;
+	const { footing, lineWidth } = step.pricing;
 	return (
 		<line
 			x1={step.x1}
@@ -114,7 +115,7 @@ function EffortLine({ step, focus }: { step: EffortStep; focus: ChartFocus }) {
 			y2={step.y2}
 			stroke={worthWeighing ? strongColor(family) : familyColor(family)}
 			strokeWidth={worthWeighing ? lineWidth + 0.5 : lineWidth}
-			strokeDasharray={isApi ? API_DASH : undefined}
+			strokeDasharray={footing === "api" ? API_DASH : undefined}
 			opacity={focus.effortLine(family, worthWeighing)}
 			className="transition-opacity"
 		/>
@@ -175,11 +176,10 @@ export function TradeoffPoint({
 				onPointerDown={(event) => event.stopPropagation()}
 			>
 				<circle cx={at.x} cy={at.y} r={HIT_RADIUS_PX} fill="transparent" />
-				<path
+				<PricingMarker
 					d={markerPath(pricing.marker, at.x, at.y, radius)}
-					fill={pricing.isApi ? "var(--bg)" : color}
+					footing={pricing.footing}
 					stroke={color}
-					strokeWidth={1.5}
 					className="group-focus-visible:stroke-fg"
 				/>
 			</FocusablePoint>

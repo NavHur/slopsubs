@@ -154,7 +154,9 @@ describe("TradeoffSection", () => {
 		expect(lines).toContain(`${worth} of ${all.length} options worth weighing`);
 		expect(lines.join(" ")).toMatch(/Full strength/);
 		expect(lines.join(" ")).toMatch(/Faded/);
-		const names = pricings.map((p) => p.label);
+		const names = pricings.map((p) =>
+			p.footing === "estimated" ? `${p.label} (estimated cap)` : p.label,
+		);
 		expect(lines).toEqual(expect.arrayContaining(names));
 	});
 
@@ -183,7 +185,7 @@ describe("TradeoffSection", () => {
 		expect(lines.join(" ")).not.toMatch(stale);
 	});
 
-	it("draws API options hollow and plan options filled, worth weighing or beaten", () => {
+	it("draws all three pricing fills, worth weighing or beaten", () => {
 		const document = new DOMParser().parseFromString(
 			markup("intelligence"),
 			"text/html",
@@ -195,14 +197,24 @@ describe("TradeoffSection", () => {
 			(point) => ({
 				api: (point.getAttribute("aria-label") ?? "").includes(", API, "),
 				beaten: (point.getAttribute("aria-label") ?? "").includes("beaten"),
+				estimated: point
+					.getAttribute("aria-label")
+					?.includes(", Claude Ultra, "),
+				half: Boolean(point.querySelector("path[clip-path]")),
 				hollow:
-					point.querySelector("path")?.getAttribute("fill") === "var(--bg)",
+					point.querySelector("path[stroke]")?.getAttribute("fill") ===
+					"var(--bg)",
 			}),
 		);
 		expect(new Set(points.map((p) => p.beaten))).toEqual(
 			new Set([true, false]),
 		);
 		expect(new Set(points.map((p) => p.api))).toEqual(new Set([true, false]));
+		expect(points.some((p) => p.estimated && p.half)).toBe(true);
+		const key = Array.from(document.querySelectorAll("li")).find((li) =>
+			li.textContent.includes("Claude Ultra (estimated cap)"),
+		);
+		expect(key?.querySelector("path[clip-path]")).toBeTruthy();
 		expect(points.filter((p) => p.hollow !== p.api)).toEqual([]);
 	});
 

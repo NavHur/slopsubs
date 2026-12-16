@@ -1,6 +1,7 @@
 import type { PlanTasks, TaskRow } from "#/domain/ranges";
 import { unsampledNote, type WeeklyAllowance } from "#/domain/value";
 import { familyName } from "#/lib/families";
+import { capFooting } from "#/lib/footing";
 import {
 	formatCapShare,
 	formatCount,
@@ -83,7 +84,7 @@ function taskRow(row: TaskRow): RangeRow {
 	const { allowance } = row;
 	return modelRow(row, {
 		note: formatCapShare(allowance.share),
-		footing: allowance.basis === "estimated" ? "estimated" : "plan",
+		footing: capFooting[allowance.basis],
 	});
 }
 
