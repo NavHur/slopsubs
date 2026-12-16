@@ -31,10 +31,11 @@ const rules = Object.fromEntries(
 	ruleIds.map((id) => [id, config.lint?.rules?.[id]]),
 );
 
-function messages(file: string, source: string) {
+function messages(file: string, source: string, expectedStatus: 0 | 1) {
 	const path = join(directory, file);
 	writeFileSync(path, source);
 	const result = runOxlint(directory, plugins, rules, path);
+	expect(result.status).toBe(expectedStatus);
 	return JSON.parse(result.stdout).diagnostics.map(
 		({ message }: { message: string }) => message,
 	);
@@ -43,16 +44,16 @@ function messages(file: string, source: string) {
 describe("repository lint limits", () => {
 	it("allows cognitive complexity 6 and reports 7", () => {
 		const checks = (count: number) => "if (x) x--;".repeat(count);
-		expect(messages("ok.ts", `function f(x) { ${checks(6)} }`)).toEqual([]);
-		expect(messages("bad.ts", `function f(x) { ${checks(7)} }`)).toEqual([
+		expect(messages("ok.ts", `function f(x) { ${checks(6)} }`, 0)).toEqual([]);
+		expect(messages("bad.ts", `function f(x) { ${checks(7)} }`, 1)).toEqual([
 			expect.stringContaining("cognitive complexity 7"),
 		]);
 	});
 	it("allows cyclomatic complexity 18 and reports 19", () => {
 		const coalesce = (count: number) =>
 			`function f(x) { return ${Array(count).fill("x").join(" ?? ")}; }`;
-		expect(messages("ok.ts", coalesce(18))).toEqual([]);
-		expect(messages("bad.ts", coalesce(19))).toEqual([
+		expect(messages("ok.ts", coalesce(18), 0)).toEqual([]);
+		expect(messages("bad.ts", coalesce(19), 1)).toEqual([
 			expect.stringContaining("complexity of 19"),
 		]);
 	});
@@ -61,8 +62,8 @@ describe("repository lint limits", () => {
 			const names = Array.from({ length: count }, (_, i) => `p${i}`);
 			return `export function C({ ${names.join(", ")} }: { ${names.map((name) => `${name}: string`).join("; ")} }) { return <p>{${names.join(" + ")}}</p>; }`;
 		};
-		expect(messages("ok.tsx", component(8))).toEqual([]);
-		expect(messages("bad.tsx", component(9))).toEqual([
+		expect(messages("ok.tsx", component(8), 0)).toEqual([]);
+		expect(messages("bad.tsx", component(9), 1)).toEqual([
 			expect.stringContaining("9 application-defined props"),
 		]);
 	});
@@ -73,7 +74,7 @@ describe("repository lint limits", () => {
 		"a ? [b].map((x) => (x ? 1 : 2)) : 3",
 	])("reports the nested conditional in %s", (expression) => {
 		const source = `export const f = (a, b, c) => (${expression});\nexport const g = (a, b) => (a ? 1 : 2) + (b ? 3 : 4);\n`;
-		expect(messages("ternary.ts", source)).toEqual([
+		expect(messages("ternary.ts", source, 1)).toEqual([
 			expect.stringMatching(/nest/i),
 		]);
 	});
