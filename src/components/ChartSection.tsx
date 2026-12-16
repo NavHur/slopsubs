@@ -55,17 +55,22 @@ export function ChartSection<C extends PinnableChart>({
 				className,
 			)}
 		>
+			{/* On phones the link stays beside the title, which wraps first, and the controls take a row of their own below. */}
 			<div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
 				<h2
 					id={titleId}
 					tabIndex={-1}
-					className="text-[17px] font-semibold outline-none"
+					className="text-[17px] font-semibold outline-none max-sm:min-w-0 max-sm:flex-1"
 				>
 					{title}
 				</h2>
-				<div className="flex flex-wrap items-center gap-x-6 max-sm:w-full max-sm:justify-between">
-					{controls}
-					<div className="-mr-2 flex items-center gap-1 max-sm:ml-auto">
+				<div className="flex flex-wrap items-center gap-x-6 max-sm:contents">
+					{controls && (
+						<div className="flex flex-wrap items-center gap-x-6 max-sm:order-last max-sm:w-full max-sm:justify-between">
+							{controls}
+						</div>
+					)}
+					<div className="-mr-2 flex items-center gap-1">
 						<CopyLinkButton link={() => sectionLink(location.href, id)} />
 						<div className="max-sm:hidden">
 							<DownloadPngButton onDownload={exportPng} />

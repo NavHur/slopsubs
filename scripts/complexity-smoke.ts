@@ -267,6 +267,39 @@ const overflow = Effect.fnUntraced(function* (page: Page) {
 	);
 });
 
+/** The chart sections whose link does not share its title's row, read in
+ * the page. Runs in the browser, so it holds its own helpers. */
+function sectionsWithStrayLink() {
+	const shareRow = (a: DOMRect, b: DOMRect) =>
+		a.top < b.bottom && b.top < a.bottom;
+	const linkOf = (section: Element) =>
+		[...section.querySelectorAll("button")].find((button) =>
+			/link/i.test(button.textContent ?? ""),
+		);
+	return [...document.querySelectorAll("main section[id]")]
+		.filter((section) => {
+			const title = section.querySelector("h2");
+			const link = linkOf(section);
+			return (
+				title !== null &&
+				link !== undefined &&
+				!shareRow(title.getBoundingClientRect(), link.getBoundingClientRect())
+			);
+		})
+		.map((section) => section.id);
+}
+
+/** Each chart section's link sits on its title's row, so no header spends
+ * a row of its own on it at any width. */
+const sectionHeaders = Effect.fnUntraced(function* (page: Page) {
+	const stray = yield* browserRead(
+		Schema.Array(Schema.String),
+		"Check section header rows",
+		() => page.evaluate(sectionsWithStrayLink),
+	);
+	yield* checkDeepEqual(stray, []);
+});
+
 const crowdedLegend = Effect.fnUntraced(function* (page: Page, origin: string) {
 	const url = new URL(origin);
 	url.searchParams.set("labels", "true");
@@ -348,6 +381,7 @@ const viewport = Effect.fnUntraced(function* (
 		yield* capture(page, `${width}-settings`, paths);
 		yield* browserOperation("press", () => page.keyboard.press("Escape"));
 	}
+	yield* sectionHeaders(page);
 	yield* points(page);
 	yield* overflow(page);
 	yield* navigation(page);
@@ -355,7 +389,7 @@ const viewport = Effect.fnUntraced(function* (
 	yield* checkDeepEqual(errors, []);
 
 	console.log(
-		`${width}px: point pinning, overflow arrows and section jumps passed, ${paths.baselineDir === undefined ? "screenshots recorded" : "screenshots matched"} (settings on desktop)`,
+		`${width}px: section header rows, point pinning, overflow arrows and section jumps passed, ${paths.baselineDir === undefined ? "screenshots recorded" : "screenshots matched"} (settings on desktop)`,
 	);
 }, Effect.scoped);
 
