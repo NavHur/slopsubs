@@ -92,7 +92,11 @@ describe("TradeoffChart, singling out", () => {
 		fireEvent.mouseLeave(tag(pinned));
 		expect(litFamilies()).toEqual(new Set([pinned]));
 		expect(tag(pinned).getAttribute("aria-pressed")).toBe("true");
-		expect(tag(other).getAttribute("opacity")).toBe("0.25");
+		// A faded tag dims its logo and leader but keeps its name readable.
+		expect(tag(other).querySelector("g")?.getAttribute("opacity")).toBe("0.25");
+		expect(tag(other).querySelector("text")?.getAttribute("class")).toContain(
+			"fill-subtle",
+		);
 
 		fireEvent.click(otherOption());
 		expect(litFamilies()).toEqual(new Set([other]));

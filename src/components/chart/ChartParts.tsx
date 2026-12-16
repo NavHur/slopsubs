@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import type { ScaleLinear } from "d3-scale";
 import type { ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
@@ -250,37 +251,40 @@ export function ModelTag({
 	/** Its place among the chart's tags, one roving group. */
 	roving: RovingItemProps;
 }) {
-	const { pinned, tagOpacity } = focus.model(model.id);
+	const { pinned, faded, tagOpacity } = focus.model(model.id);
 	return (
 		<FocusablePoint
 			aria-pressed={pinned}
 			aria-label={`Highlight ${model.name}`}
-			opacity={tagOpacity}
 			{...focus.modelTarget(model.id)}
 			roving={roving}
 			// A press on a label pins it rather than starting a camera turn.
 			onPointerDown={(event) => event.stopPropagation()}
-			className="transition-opacity"
 			style={{ color: model.color }}
 		>
-			<line
-				x1={from[0] + 6}
-				y1={from[1]}
-				x2={at[0] - 6}
-				y2={at[1]}
-				className="stroke-grid"
-			/>
-			<ProviderLogo
-				lab={familyLabId(model.id)}
-				x={at[0]}
-				y={at[1] - TAG_LOGO_SIZE / 2}
-				size={TAG_LOGO_SIZE}
-			/>
+			<g opacity={tagOpacity} className="transition-opacity">
+				<line
+					x1={from[0] + 6}
+					y1={from[1]}
+					x2={at[0] - 6}
+					y2={at[1]}
+					className="stroke-grid"
+				/>
+				<ProviderLogo
+					lab={familyLabId(model.id)}
+					x={at[0]}
+					y={at[1] - TAG_LOGO_SIZE / 2}
+					size={TAG_LOGO_SIZE}
+				/>
+			</g>
 			<text
 				x={at[0] + TAG_LOGO_SIZE + 5}
 				y={at[1]}
 				dy="0.32em"
-				className="fill-fg text-[13px] font-medium group-focus-visible:underline"
+				className={cn(
+					"text-[13px] font-medium transition-colors group-focus-visible:underline",
+					faded ? "fill-subtle" : "fill-fg",
+				)}
 			>
 				{model.name}
 			</text>
@@ -327,19 +331,30 @@ function LegendButton({
 	focus: ChartFocus;
 	roving: RovingItemProps;
 }) {
-	const { pinned, legendOpacity } = focus.model(model.id);
+	const { pinned, faded, legendOpacity } = focus.model(model.id);
 	return (
 		<button
 			{...roving}
 			type="button"
 			aria-pressed={pinned}
 			onClick={() => focus.toggleModel(model.id)}
-			className="flex min-h-8 w-full items-center gap-2 text-left text-fg transition-opacity"
-			style={{ opacity: legendOpacity }}
+			className="flex min-h-8 w-full items-center gap-2 text-left"
 		>
-			<ColorDot color={model.color} />
-			<ProviderLogo lab={familyLabId(model.id)} />
-			<span className="truncate">{model.name}</span>
+			<span
+				className="flex items-center gap-2 transition-opacity"
+				style={{ opacity: legendOpacity }}
+			>
+				<ColorDot color={model.color} />
+				<ProviderLogo lab={familyLabId(model.id)} />
+			</span>
+			<span
+				className={cn(
+					"truncate transition-colors",
+					faded ? "text-subtle" : "text-fg",
+				)}
+			>
+				{model.name}
+			</span>
 		</button>
 	);
 }
