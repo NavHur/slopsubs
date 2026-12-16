@@ -12,6 +12,7 @@ import {
 	type AxisReadouts,
 	type AxisScale,
 	type ChartLayout,
+	type CostScore,
 	markerPath,
 	overlaps,
 	pathOf,
@@ -111,7 +112,7 @@ export function ParetoLine({
 	x,
 	y,
 }: {
-	points: readonly ValuePoint[];
+	points: readonly CostScore[];
 	x: XScale;
 	y: ScaleLinear<number, number>;
 }) {
@@ -143,12 +144,16 @@ function pointLabel(
  */
 export function SeriesLine({
 	series,
+	line = [series.points],
 	x,
 	y,
 	focus,
 	benchmark,
 }: {
 	series: Series;
+	/** The runs its line draws: through its points, unless the plot's edge
+	 * cuts it. */
+	line?: readonly (readonly CostScore[])[];
 	x: XScale;
 	y: ScaleLinear<number, number>;
 	focus: ChartFocus;
@@ -161,7 +166,7 @@ export function SeriesLine({
 		<g opacity={emphasis.opacity} className="transition-opacity">
 			<g opacity={emphasis.lineOpacity} className="transition-opacity">
 				<path
-					d={pathOf(series.points, x, y)}
+					d={line.map((run) => pathOf(run, x, y)).join("")}
 					fill="none"
 					stroke={series.color}
 					strokeWidth={lineWidth}

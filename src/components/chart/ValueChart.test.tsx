@@ -4,7 +4,7 @@ import { scaleLinear } from "d3-scale";
 import type { NonEmptyReadonlyArray } from "effect/Array";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { leaderboards } from "#/data";
+import { leaderboards, plans } from "#/data";
 import type { ValueLine, ValuePoint } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
@@ -194,6 +194,85 @@ describe("ValueChart", () => {
 		const html = chart(points, true, true);
 		expect(pointOpacities(html, points)).toEqual([1, 1, 0.15]);
 		expect(tagOpacities(html, points)).toEqual([1, 1, 0.25]);
+	});
+});
+
+/** `p` on a subscription plan's line instead of its API line. */
+function onPlan(p: ValuePoint): ValuePoint {
+	const [plan] = plans;
+	if (!plan) throw new Error("fixture needs a plan");
+	return {
+		...p,
+		lineKey: `${p.benchmark.family}@${plan.id}`,
+		pricing: {
+			kind: "plan",
+			plan,
+			allowance: {
+				apiUsd: 50,
+				capApiUsd: 100,
+				basis: "estimated",
+				source: "estimate",
+				by: "Theo",
+				share: 0.5,
+				fillsFaster: null,
+			},
+			valueMultiple: 30,
+		},
+	};
+}
+
+describe("ValueChart, linear scale", () => {
+	const plan = [onPlan(apiPoint(0, 30, 0.1)), onPlan(apiPoint(0, 50, 0.6))];
+	const near = apiPoint(0, 35, 0.5);
+	const far: ValuePoint = {
+		...apiPoint(0, 60, 20),
+		benchmark: {
+			...near.benchmark,
+			id: `${near.benchmark.id}-far`,
+			effortLabel: "Far effort",
+		},
+	};
+	const points = [...plan, near, far];
+	const OFF_SCALE = "API prices continue off scale →";
+	const mount = (scale: "log" | "linear") =>
+		render(
+			<ValueChart
+				series={drawnThrough(points)}
+				scale={scale}
+				showPareto
+				showLabels
+				benchmark={benchmark}
+			/>,
+		);
+
+	it("leaves API points past the plan lines' span out of reach, and says so once", () => {
+		size.width = 960;
+		const view = mount("linear");
+		const html = view.container.innerHTML;
+		expect(html.split(OFF_SCALE)).toHaveLength(2);
+		expect(screen.getAllByRole("button", { name: /· API,/ })).toHaveLength(1);
+		expect(
+			screen.queryByRole("button", {
+				name: new RegExp(`^${pointLabelOf(far)}`),
+			}),
+		).toBeNull();
+	});
+
+	it("starts each model's tag line inside the plot", () => {
+		size.width = 960;
+		mount("linear");
+		const plotRight = 960 - 180;
+		const leader = tag(near).querySelector("line");
+		expect(Number(leader?.getAttribute("x1"))).toBeLessThanOrEqual(
+			plotRight + 6,
+		);
+	});
+
+	it("shows every point on the log scale, with no note", () => {
+		size.width = 960;
+		const view = mount("log");
+		expect(view.container.innerHTML).not.toContain(OFF_SCALE);
+		expect(screen.getAllByRole("button", { name: /· API,/ })).toHaveLength(2);
 	});
 });
 

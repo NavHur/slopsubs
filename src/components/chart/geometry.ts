@@ -206,8 +206,11 @@ function labelsFit(ticks: readonly number[], x: XScale): boolean {
 /** Tenth-pixel precision; also keeps SSR and client floats identical. */
 export const px = (value: number) => Math.round(value * 10) / 10;
 
+/** Where a line runs: a cost and a score, on a point or between two. */
+export type CostScore = Pick<ValuePoint, "costPerTaskUsd" | "score">;
+
 export function pathOf(
-	points: readonly ValuePoint[],
+	points: readonly CostScore[],
 	x: XScale,
 	y: (v: number) => number,
 ): string {
@@ -452,9 +455,10 @@ export function overlaps(a: Rect, b: Rect, gap = 2): boolean {
 /**
  * Width of a short tabular label at the axis font size.
  * ceiling: estimated, not measured; measure the text if labels grow longer
- * than a price or a score, or the axis font changes.
+ * than a price or a score, or the axis font changes. The off-scale note
+ * leans on it too; it overestimates prose, so the note errs short.
  */
-const textWidth = (text: string) => text.length * 7;
+export const textWidth = (text: string) => text.length * 7;
 const TICK_LABEL_HEIGHT_PX = 16;
 /** Height of the axis text above its baseline; tracks the 12px axis font. */
 const TICK_LABEL_ASCENT_PX = 12;
