@@ -154,6 +154,13 @@ function tagOpacities(html: string, points: readonly ValuePoint[]) {
 }
 
 describe("ValueChart", () => {
+	it("keeps intermediate log prices on a narrow phone", () => {
+		size.width = 345;
+		const html = chart([apiPoint(0, 30, 0.014), apiPoint(1, 50, 7.2)]);
+		expect(
+			[...html.matchAll(/>(\$[\d.]+)</g)].map((match) => match[1]),
+		).toEqual(["$0.01", "$0.03", "$0.1", "$0.3", "$1", "$3", "$10"]);
+	});
 	it.each([390, 960])("names the model and benchmark at width %s", (width) => {
 		size.width = width;
 		const html = chart([point]);

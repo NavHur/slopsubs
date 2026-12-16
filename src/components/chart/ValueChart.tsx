@@ -89,7 +89,7 @@ export function ValueChart({
 		tagHeight: valueTagHeight,
 	});
 	const { ref, size, modelNaming } = frame;
-	const layout = chartLayout(size, modelNaming);
+	const layout = chartLayout(size, modelNaming, scale);
 	const { margin } = layout;
 	const noteY = margin.top - TITLE_ROW_RISE_PX;
 	const note = offScaleNote(

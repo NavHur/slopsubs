@@ -134,10 +134,16 @@ export function tradeoffScene(
 	};
 	const scoreBase = leftCorner(angles);
 	const scoreTop: Vec3 = [scoreBase[0], scoreBase[1], AXES.score[1][2]];
+	const oppositeTop: Vec3 = [scoreTop[0], -scoreTop[1], scoreTop[2]];
 	// The points too: a high one over the far corner rises above the frame.
 	const camera = fitCamera(
 		angles,
-		[...FRAME_ANCHORS, scoreTop, ...placements.flat().map((p) => p.position)],
+		[
+			...FRAME_ANCHORS,
+			scoreTop,
+			oppositeTop,
+			...placements.flat().map((p) => p.position),
+		],
 		labelViewport(viewport, sides, space.ticks),
 	);
 	const frontier = tradeoffFrontier(points);

@@ -133,6 +133,18 @@ describe("tradeoffScene", () => {
 		expect(scene.points.filter((p) => p.worthWeighing)).toHaveLength(3);
 	});
 
+	it("keeps both ends of the rotated score wall in view", () => {
+		const { wallGrid } = tradeoffScene(
+			[line(point("opus@api", 1, [1, 600, 60]))],
+			{ yaw: -135, pitch: 35 },
+			tradeoffViewport(1440, "tags"),
+		);
+		expect(wallGrid.some((tick) => tick.key === "score-60")).toBe(true);
+		for (const { y1, y2 } of wallGrid) {
+			expect(Math.min(y1, y2)).toBeGreaterThanOrEqual(0);
+		}
+	});
+
 	it("keys each gridline by its axis tick, whatever the angle", () => {
 		const free = point("haiku@api", 3, [0, 30, 15]);
 		const keys = (angles: typeof VIEW_PRESETS.perspective) => {

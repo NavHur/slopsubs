@@ -61,6 +61,7 @@ const PLOT_EDGE_PX = 24;
 export function chartLayout(
 	{ width, height }: Size,
 	modelNaming: ModelNaming,
+	scale: AxisScale = "log",
 ): ChartLayout {
 	if (width < COMPACT_WIDTH) {
 		return {
@@ -70,7 +71,12 @@ export function chartLayout(
 					Math.max(COMPACT_MIN_HEIGHT, width * COMPACT_HEIGHT_RATIO),
 				),
 			),
-			margin: { top: 28, right: PLOT_EDGE_PX, bottom: 48, left: 36 },
+			margin: {
+				top: 28,
+				right: scale === "linear" ? PLOT_EDGE_PX : 12,
+				bottom: 48,
+				left: 36,
+			},
 			compact: true,
 		};
 	}
