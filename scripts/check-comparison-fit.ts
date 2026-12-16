@@ -3,8 +3,6 @@
 
 import { Effect, Schema } from "effect";
 import { type Browser, type Page } from "playwright-core";
-import { plans, samples } from "../src/data/index.ts";
-import { planValue } from "../src/domain/value.ts";
 import {
 	browserOperation,
 	browserRead,
@@ -203,15 +201,12 @@ const checkPinnedHitTesting = Effect.fnUntraced(function* (page: Page) {
 	});
 });
 
-export const checkPlanTargets = (page: Page, catalog = plans) =>
+export const checkPlanTargets = (page: Page) =>
 	browserOperation("Check expanded plan targets", async () => {
 		const panel = page.getByRole("region", { name: "Plans", exact: true });
-		if (
-			catalog.some(
-				(plan) => planValue(plan, samples).capacity.kind === "unmeasured",
-			)
-		) {
-			await panel.getByText(/^Not yet measured/).click();
+		const unmeasured = panel.getByText(/^Not yet measured/);
+		if (await unmeasured.count()) {
+			await unmeasured.click();
 			await panel
 				.locator('summary[aria-label^="Limits for"]')
 				.first()

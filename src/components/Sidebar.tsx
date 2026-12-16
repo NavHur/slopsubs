@@ -224,7 +224,7 @@ function ApiRow({
 	);
 }
 
-const SUBSCRIPTIONS_ID = "subscriptions";
+const PLAN_LIST_ID = "plans";
 const PLANS_HEADING_ID = "plans-heading";
 
 /**
@@ -235,10 +235,10 @@ const PLANS_HEADING_ID = "plans-heading";
 export function SkipToPlans() {
 	return (
 		<a
-			href={`#${SUBSCRIPTIONS_ID}`}
+			href={`#${PLAN_LIST_ID}`}
 			onClick={(event) => {
 				event.preventDefault();
-				document.getElementById(SUBSCRIPTIONS_ID)?.focus();
+				document.getElementById(PLAN_LIST_ID)?.focus();
 			}}
 			className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-sm focus:border focus:border-line focus:bg-panel focus:px-3 focus:py-2 focus:text-[14px] focus:font-medium focus:text-fg max-lg:hidden"
 		>
@@ -282,7 +282,7 @@ export function PlanList({
 				onToggle={onToggleApi}
 			/>
 			<fieldset
-				id={SUBSCRIPTIONS_ID}
+				id={PLAN_LIST_ID}
 				tabIndex={-1}
 				className="min-w-0"
 				aria-labelledby={PLANS_HEADING_ID}

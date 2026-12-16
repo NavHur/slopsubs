@@ -1,4 +1,4 @@
-import { EFFORTS, OUR_GAUGE_READINGS } from "./enums.ts";
+import { EFFORTS, OUR_GAUGE_READINGS } from "./enums";
 import type {
 	BenchmarkPoint,
 	Effort,
