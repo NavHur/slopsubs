@@ -139,8 +139,9 @@ function pointLabel(
 export const MARKER_RADIUS_PX = { worth: 5, beaten: 4, active: 7 };
 
 /**
- * One option: the pricing's marker, filled when it is worth weighing and
- * hollow when another beats it. Hover or focus previews its details; click,
+ * One option: the pricing's marker, filled on a plan and hollow at API
+ * prices as on the value chart, smaller and faded when another beats it.
+ * Hover or focus previews its details; click,
  * Enter or Space pins them.
  */
 export function TradeoffPoint({
@@ -177,7 +178,7 @@ export function TradeoffPoint({
 				<circle cx={at.x} cy={at.y} r={HIT_RADIUS_PX} fill="transparent" />
 				<path
 					d={markerPath(pricing.marker, at.x, at.y, radius)}
-					fill={worthWeighing ? color : "var(--bg)"}
+					fill={pricing.isApi ? "var(--bg)" : color}
 					stroke={color}
 					strokeWidth={1.5}
 					className="group-focus-visible:stroke-fg"

@@ -152,8 +152,8 @@ describe("TradeoffSection", () => {
 		expect(lines.length).toBeGreaterThan(1);
 		expect(lines.filter((line) => line.length > 60)).toEqual([]);
 		expect(lines).toContain(`${worth} of ${all.length} options worth weighing`);
-		expect(lines.join(" ")).toMatch(/Filled/);
-		expect(lines.join(" ")).toMatch(/Hollow/);
+		expect(lines.join(" ")).toMatch(/Full strength/);
+		expect(lines.join(" ")).toMatch(/Faded/);
 		const names = pricings.map((p) => p.label);
 		expect(lines).toEqual(expect.arrayContaining(names));
 	});
@@ -169,20 +169,41 @@ describe("TradeoffSection", () => {
 		expect(labelOf(labels, other)).toContain(`, ${pricingName(other)}, `);
 	});
 
-	it("says a hollow point has another option no worse on every measure and better on one", () => {
+	it("says a faded point has another option no worse on every measure and better on one", () => {
 		const label = labelOf(pointLabels(markup("intelligence")), beatenPoint());
 		expect(label).toContain("beaten by another option");
 		expect(label).not.toContain("beaten on cost, time and score");
 		const stale = /all three|cost, time and score by another/;
 		const wording = "no worse on cost, time and score, and better on one";
 		const html = markup("intelligence");
-		expect(html).toContain(`Hollow ones have another option ${wording}.`);
+		expect(html).toContain(`Faded ones have another option ${wording}.`);
 		expect(html).not.toMatch(stale);
 		const { lines } = exportLegend();
-		expect(lines).toContain(
-			"Hollow: another is no worse on all, better on one",
-		);
+		expect(lines).toContain("Faded: another is no worse on all, better on one");
 		expect(lines.join(" ")).not.toMatch(stale);
+	});
+
+	it("draws API options hollow and plan options filled, worth weighing or beaten", () => {
+		const document = new DOMParser().parseFromString(
+			markup("intelligence"),
+			"text/html",
+		);
+		const points = Array.from(
+			document.querySelectorAll(
+				'g[role="button"][aria-label]:not([aria-pressed])',
+			),
+			(point) => ({
+				api: (point.getAttribute("aria-label") ?? "").includes(", API, "),
+				beaten: (point.getAttribute("aria-label") ?? "").includes("beaten"),
+				hollow:
+					point.querySelector("path")?.getAttribute("fill") === "var(--bg)",
+			}),
+		);
+		expect(new Set(points.map((p) => p.beaten))).toEqual(
+			new Set([true, false]),
+		);
+		expect(new Set(points.map((p) => p.api))).toEqual(new Set([true, false]));
+		expect(points.filter((p) => p.hollow !== p.api)).toEqual([]);
 	});
 
 	it("explains an empty chart on a benchmark that never times its tasks", () => {
