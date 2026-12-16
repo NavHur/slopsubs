@@ -7,17 +7,16 @@ import type { ChartFocus } from "./chartFocus";
 import { FocusablePoint } from "./FocusablePoint";
 import { markerPath } from "./geometry";
 import type { AxisId } from "./plotSpace";
-import type {
-	AxisTitle,
-	EffortStep,
-	ScenePoint,
-	TradeoffScene,
+import {
+	type AxisTitle,
+	type EffortStep,
+	FLOOR_TITLE,
+	type ScenePoint,
+	type TradeoffScene,
 } from "./tradeoffScene";
 
 function axisTitle(id: AxisId, view: BenchmarkView): string {
-	if (id === "minutes") return "Time per task (min)";
-	if (id === "cost") return "Cost per task (log)";
-	return view.axisLabel;
+	return id === "score" ? view.axisLabel : FLOOR_TITLE[id];
 }
 
 /** The gridlines, axes and their labels: everything behind the points. */

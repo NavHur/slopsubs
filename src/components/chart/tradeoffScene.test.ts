@@ -274,6 +274,72 @@ function cornersOf(tick: {
 	];
 }
 
+const FLOOR_TITLES = {
+	minutes: "Time per task (min)",
+	cost: "Cost per task (log)",
+} as const;
+
+/** The corners of a title's box, turned about its anchor. */
+function titleCorners(
+	id: keyof typeof FLOOR_TITLES,
+	t: { x: number; y: number; anchor: keyof typeof START_OF; angle: number },
+) {
+	const w = widthOf(FLOOR_TITLES[id]);
+	const turn = (t.angle * Math.PI) / 180;
+	const start = START_OF[t.anchor] * w;
+	const downs = [-ASCENT_PX, LABEL_HEIGHT_PX - ASCENT_PX];
+	return [start, start + w].flatMap((a) =>
+		downs.map((d) => ({
+			x: t.x + a * Math.cos(turn) - d * Math.sin(turn),
+			y: t.y + a * Math.sin(turn) + d * Math.cos(turn),
+		})),
+	);
+}
+
+function outsideViewport(
+	scene: ReturnType<typeof tradeoffScene>,
+	viewport: { width: number; height: number },
+) {
+	const floorTicks = scene.tickLabels.filter((t) => !t.key.startsWith("score"));
+	const titles = Object.entries(scene.axisTitles).filter(
+		([id]) => id in FLOOR_TITLES,
+	) as [keyof typeof FLOOR_TITLES, (typeof scene.axisTitles)["cost"] & {}][];
+	const corners = [
+		...floorTicks.flatMap(cornersOf),
+		...titles.flatMap(([id, t]) => titleCorners(id, t)),
+	];
+	return corners.filter(
+		(c) =>
+			c.x < -0.5 ||
+			c.x > viewport.width + 0.5 ||
+			c.y < -0.5 ||
+			c.y > viewport.height + 0.5,
+	);
+}
+
+describe("tradeoffScene labels in the viewport", () => {
+	const yaws = Array.from({ length: 24 }, (_, i) => -180 + i * 15);
+	const pitches = Array.from({ length: 17 }, (_, i) => -80 + i * 10);
+	it.each([288, 358, 390])(
+		"keeps floor tick labels and titles inside a %s px chart when dragged",
+		(width) => {
+			const viewport = tradeoffViewport(width, "legend");
+			const misses = yaws.flatMap((yaw) =>
+				pitches
+					.filter(
+						(pitch) =>
+							outsideViewport(
+								tradeoffScene(GRID, { yaw, pitch }, viewport),
+								viewport,
+							).length > 0,
+					)
+					.map((pitch) => `yaw ${yaw} pitch ${pitch}`),
+			);
+			expect(misses).toEqual([]);
+		},
+	);
+});
+
 describe("tradeoffScene labels", () => {
 	const view = BENCHMARK_VIEWS.intelligence;
 	const titleText = {

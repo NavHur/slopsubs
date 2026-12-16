@@ -1,5 +1,12 @@
 import type { AxisId } from "./plotSpace";
-import { type Angles, type Camera, project, type Vec3 } from "./projection";
+import {
+	type Angles,
+	DEGREES_PER_RADIAN,
+	HALF_TURN_DEG,
+	project,
+	unitCamera,
+	type Vec3,
+} from "./projection";
 
 /** The axes that run along the floor; the score axis rises from it. */
 export type FloorAxisId = Exclude<AxisId, "score">;
@@ -26,7 +33,6 @@ export type FloorAxisSide = {
 /** Below this, a length on screen counts as none: the camera sees the floor
  * edge-on and every floor edge lies on one line. */
 const EDGE_ON = 1e-6;
-const DEGREES_PER_RADIAN = 180 / Math.PI;
 
 /** A point on the floor, `along` the axis and `across` it, each -1..1. */
 function floorPoint(id: FloorAxisId, along: number, across: number): Vec3 {
@@ -35,7 +41,7 @@ function floorPoint(id: FloorAxisId, along: number, across: number): Vec3 {
 
 export function floorAxisSide(id: FloorAxisId, angles: Angles): FloorAxisSide {
 	// Directions only, so a unit camera at the origin will do.
-	const camera: Camera = { ...angles, scale: 1, x: 0, y: 0 };
+	const camera = unitCamera(angles);
 	const toward = (v: Vec3) => project(v, camera);
 	const run = toward(floorPoint(id, 1, 0));
 	const outward = downAcross({ x: run.x, y: run.y });
@@ -66,7 +72,6 @@ function downAcross(run: ScreenVector): ScreenVector {
 	return flip ? { x: -across.x, y: -across.y } : across;
 }
 
-const HALF_TURN_DEG = 180;
 const QUARTER_TURN_DEG = 90;
 
 /** `degrees` turned by a half turn if needed to lie in [-90, 90), so text

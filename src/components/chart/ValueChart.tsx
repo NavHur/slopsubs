@@ -90,13 +90,15 @@ export function ValueChart({
 		tagHeight: valueTagHeight,
 	});
 	const { ref, size, modelNaming } = frame;
-	const layout = chartLayout(size, modelNaming, compactRightPx[scale]);
-	const { margin } = layout;
+	const base = chartLayout(size, modelNaming, compactRightPx[scale]);
+	const { margin } = base;
 	const noteY = margin.top - TITLE_ROW_RISE_PX;
 	const note = offScaleNote(
 		size.width - margin.left - margin.right - textWidth(benchmark.axisLabel),
 	);
-	if (view.offScale && !note) margin.top += TICK_LABEL_HEIGHT_PX;
+	// Without room for the note, the score title takes a row of its own.
+	const extraTop = view.offScale && !note ? TICK_LABEL_HEIGHT_PX : 0;
+	const layout = { ...base, margin: { ...margin, top: margin.top + extraTop } };
 
 	return (
 		<div

@@ -26,9 +26,17 @@ import {
 	type Projected,
 	project,
 	projectedLength,
+	RADIANS_PER_DEGREE,
+	unitCamera,
 	type Vec3,
 	type Viewport,
 } from "./projection";
+
+/** What each floor axis's title says. */
+export const FLOOR_TITLE: Record<FloorAxisId, string> = {
+	minutes: "Time per task (min)",
+	cost: "Cost per task (log)",
+};
 
 /** Room around the cube for tick labels and the axis titles (px). */
 const PADDING = { top: 36, right: 48, bottom: 46, left: 56 };
@@ -245,7 +253,6 @@ const TICK_GAP_PX = 7;
 const TITLE_GAP_PX = 6;
 /** Drop from a 12px label's middle to its baseline (px). */
 const MIDDLE_TO_BASELINE_PX = 4;
-const RADIANS_PER_DEGREE = Math.PI / 180;
 
 function scoreTickLabels(
 	ticks: Ticks,
@@ -265,9 +272,16 @@ function scoreTickLabels(
 }
 
 function leftCorner(angles: Angles): Vec3 {
-	const camera = { ...angles, scale: 1, x: 0, y: 0 };
+	const camera = unitCamera(angles);
 	return FRAME_ANCHORS.filter((p) => p[2] === 0).reduce((left, p) =>
 		project(p, camera).x < project(left, camera).x ? p : left,
+	);
+}
+
+function widestTickLabel(id: AxisId, ticks: Ticks): number {
+	return Math.max(
+		0,
+		...ticks[id].map((t) => textWidth(TICK_TEXT[id](t.value))),
 	);
 }
 
@@ -279,10 +293,7 @@ function scoreTitle(
 ): AxisTitle {
 	const base = project(bottom, camera);
 	const top = project(upper, camera);
-	const widest = Math.max(
-		0,
-		...ticks.score.map((t) => textWidth(TICK_TEXT.score(t.value))),
-	);
+	const widest = widestTickLabel("score", ticks);
 	const ticksLeft = base.x + SCORE_TICK_OFFSET.dx - widest;
 	// Turned a quarter turn back, the text's foot faces the tick labels.
 	const foot = TICK_LABEL_HEIGHT_PX / 2 - MIDDLE_TO_BASELINE_PX;
@@ -331,10 +342,7 @@ function floorTickLabels(
 }
 
 function titleDistance(id: FloorAxisId, side: FloorAxisSide, ticks: Ticks) {
-	const widest = Math.max(
-		0,
-		...ticks[id].map((t) => textWidth(TICK_TEXT[id](t.value))),
-	);
+	const widest = widestTickLabel(id, ticks);
 	// A tick label's middle sits one reach off the gap, so its far side is two.
 	return (
 		TICK_GAP_PX +
@@ -354,9 +362,15 @@ function labelViewport(
 		const side = sides[id];
 		const extent = titleDistance(id, side, ticks) + TICK_LABEL_HEIGHT_PX / 2;
 		const dx = side.outward.x * extent;
-		padding.left = Math.max(padding.left, -dx);
-		padding.right = Math.max(padding.right, dx);
-		padding.bottom = Math.max(padding.bottom, side.outward.y * extent);
+		// The title is centred on the edge and turned with it, so half its
+		// length runs along the slope.
+		const turn = side.angle * RADIANS_PER_DEGREE;
+		const half = textWidth(FLOOR_TITLE[id]) / 2;
+		const alongX = Math.abs(Math.cos(turn)) * half;
+		const alongY = Math.abs(Math.sin(turn)) * half;
+		padding.left = Math.max(padding.left, alongX - dx);
+		padding.right = Math.max(padding.right, alongX + dx);
+		padding.bottom = Math.max(padding.bottom, alongY + side.outward.y * extent);
 	}
 	return { ...viewport, padding };
 }

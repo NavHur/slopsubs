@@ -47,7 +47,7 @@ export function presetAt(angles: Angles): ViewPreset | null {
 }
 
 const FULL_TURN_DEG = 360;
-const HALF_TURN_DEG = 180;
+export const HALF_TURN_DEG = 180;
 
 /** The same direction as `yaw`, within -180 (exclusive) to 180 degrees. */
 export function normalizedYaw(yaw: number): number {
@@ -98,7 +98,13 @@ export function keyedAngles(angles: Angles, key: string): Angles | null {
  * and toward the viewer. */
 type Rotated = { horizontal: number; vertical: number; depth: number };
 
-const RADIANS_PER_DEGREE = Math.PI / HALF_TURN_DEG;
+export const RADIANS_PER_DEGREE = Math.PI / HALF_TURN_DEG;
+export const DEGREES_PER_RADIAN = HALF_TURN_DEG / Math.PI;
+
+/** A camera at the origin and unit scale, enough to read directions. */
+export function unitCamera(angles: Angles): Camera {
+	return { ...angles, scale: 1, x: 0, y: 0 };
+}
 
 function rotate([x, y, z]: Vec3, { yaw, pitch }: Angles): Rotated {
 	const yawRad = yaw * RADIANS_PER_DEGREE;
