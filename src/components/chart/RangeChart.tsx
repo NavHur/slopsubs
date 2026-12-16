@@ -1,12 +1,19 @@
 import { cn } from "cn";
-import { type ReactNode, useState } from "react";
+import {
+	type KeyboardEvent,
+	type ReactNode,
+	type RefObject,
+	useState,
+} from "react";
 import type { FamilyId } from "#/domain/model";
 import type { EffortValue } from "#/domain/ranges";
 import { familyColor, familyName } from "#/lib/families";
-import { useElementSize } from "#/lib/useElementSize";
+import { pointRef } from "#/lib/view";
+import { useChartEscape } from "./chartFocus";
 import { ColorDot } from "./ColorDot";
 import { FocusablePoint } from "./FocusablePoint";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
+import { usePinLink } from "./pinLink";
 import {
 	COLUMN_GAP_PX,
 	type RangeLayout,
@@ -15,6 +22,7 @@ import {
 	rangeScale,
 	rangeTicks,
 } from "./rangeGeometry";
+import { useChartRef } from "./useChartRef";
 
 /** One effort's figure on a row. */
 type RangeDot = { id: string; label: string; value: number };
@@ -71,12 +79,56 @@ const DOT_RADIUS = 4.5;
 /** Touch-sized target around each dot. */
 const DOT_HIT_RADIUS = 11;
 
-type ActiveDot = { rowId: string; dotId: string } | null;
+/** A dot's key, as a point's on the other charts: its row is its line. */
+const dotKey = (row: RangeRow, dot: RangeDot) => `${row.id}/${dot.id}`;
+
+/** The dot hovered or focused, and the one pinned, by key. */
+type ActiveDots = { preview: string | null; pinned: string | null };
+
+/** The pin after a press on `key`: that dot, or none if it was pinned. */
+const toggled = (pinned: string | null, key: string) =>
+	pinned === key ? null : key;
+
+/** Each dot's key, and its ref in a link. */
+function dotRefs(groups: readonly RangeGroup[]): Map<string, string> {
+	const dots = groups
+		.flatMap((g) => g.rows)
+		.flatMap((row) =>
+			row.dots.map(
+				(dot) => [dotKey(row, dot), pointRef(row.id, dot.id)] as const,
+			),
+		);
+	return new Map(dots);
+}
+
+/**
+ * The pinned dot, kept in the page's link; it is forgotten when it leaves
+ * the chart, and Escape meant for `chart` unpins it.
+ */
+function useRangePin(
+	groups: readonly RangeGroup[],
+	chart: RefObject<HTMLElement | null>,
+) {
+	const [stored, setPinned] = useState<string | null>(null);
+	const refs = dotRefs(groups);
+	let pinned = stored !== null && refs.has(stored) ? stored : null;
+	if (pinned !== stored) setPinned(pinned);
+	const linked = usePinLink({ pinned, held: null }, refs);
+	if (linked) {
+		pinned = linked.pinned;
+		setPinned(pinned);
+	}
+	useChartEscape(chart, [
+		{ open: pinned !== null, close: () => setPinned(null) },
+	]);
+	const toggle = (key: string) => setPinned((current) => toggled(current, key));
+	return { pinned, toggle };
+}
 
 /**
  * Rows of dots on a shared log axis, one per effort from lowest to highest,
- * joined by a line. Hovering, focusing or tapping a dot reads its effort and
- * figure in place of the row's range.
+ * joined by a line. Hovering or focusing a dot reads its effort and figure in
+ * place of the row's range; clicking or tapping it pins that reading.
  */
 export function RangeChart({
 	groups,
@@ -85,8 +137,13 @@ export function RangeChart({
 	groups: readonly RangeGroup[];
 	units: RangeUnits;
 }) {
-	const [ref, { width }] = useElementSize<HTMLDivElement>();
-	const [active, setActive] = useState<ActiveDot>(null);
+	const {
+		ref,
+		element,
+		size: { width },
+	} = useChartRef();
+	const [preview, setPreview] = useState<string | null>(null);
+	const pin = useRangePin(groups, element);
 	const layout = rangeLayout(width);
 	const values = groups.flatMap((g) => g.rows.flatMap((r) => r.dots));
 	const x = rangeScale(
@@ -94,7 +151,15 @@ export function RangeChart({
 		layout.trackWidth,
 	);
 	const ticks = rangeTicks(x);
-	const rowProps = { layout, x, ticks, units, active, onActive: setActive };
+	const rowProps = {
+		layout,
+		x,
+		ticks,
+		units,
+		active: { preview, pinned: pin.pinned },
+		onPreview: setPreview,
+		onPin: pin.toggle,
+	};
 	return (
 		<div ref={ref} data-chart-width={width} className="flex flex-col">
 			<Axis layout={layout} x={x} ticks={ticks} units={units} />
@@ -167,20 +232,21 @@ function Row({
 	ticks,
 	units,
 	active,
-	onActive,
+	onPreview,
+	onPin,
 }: {
 	row: RangeRow;
 	layout: RangeLayout;
 	x: RangeScale;
 	ticks: number[];
 	units: RangeUnits;
-	active: ActiveDot;
-	onActive: (dot: ActiveDot) => void;
+	active: ActiveDots;
+	onPreview: (key: string | null) => void;
+	onPin: (key: string) => void;
 }) {
-	const shown =
-		active?.rowId === row.id
-			? row.dots.find((d) => d.id === active.dotId)
-			: null;
+	const dotAt = (key: string | null) =>
+		row.dots.find((d) => dotKey(row, d) === key);
+	const shown = dotAt(active.preview) ?? dotAt(active.pinned);
 	const value = shown
 		? `${shown.label} ${units.format(shown.value)}`
 		: rangeText(row.dots, units);
@@ -204,7 +270,9 @@ function Row({
 				x={x}
 				ticks={ticks}
 				units={units}
-				onActive={onActive}
+				pinned={active.pinned}
+				onPreview={onPreview}
+				onPin={onPin}
 			/>
 			<span
 				className={cn(
@@ -225,20 +293,24 @@ function Track({
 	x,
 	ticks,
 	units,
-	onActive,
+	pinned,
+	onPreview,
+	onPin,
 }: {
 	row: RangeRow;
 	layout: RangeLayout;
 	x: RangeScale;
 	ticks: number[];
 	units: RangeUnits;
-	onActive: (dot: ActiveDot) => void;
+	pinned: string | null;
+	onPreview: (key: string | null) => void;
+	onPin: (key: string) => void;
 }) {
 	const xs = row.dots.map((d) => x(d.value));
 	const mid = ROW_TRACK_PX / 2;
-	const show = (dot: RangeDot) => () =>
-		onActive({ rowId: row.id, dotId: dot.id });
-	const hide = () => onActive(null);
+	const show = (dot: RangeDot) => () => onPreview(dotKey(row, dot));
+	const hide = () => onPreview(null);
+	const pin = (dot: RangeDot) => () => onPin(dotKey(row, dot));
 	return (
 		<LabelledGroupSvg
 			width={layout.trackWidth}
@@ -277,7 +349,9 @@ function Track({
 					onMouseLeave={hide}
 					onFocus={show(dot)}
 					onBlur={hide}
-					onClick={show(dot)}
+					onClick={pin(dot)}
+					onKeyDown={onActivationKey(pin(dot))}
+					aria-pressed={pinned === dotKey(row, dot)}
 				>
 					<circle
 						cx={x(dot.value)}
@@ -292,10 +366,19 @@ function Track({
 						fill={row.hollow ? "var(--bg)" : row.color}
 						stroke={row.color}
 						strokeWidth={1.5}
-						className="group-focus-visible:stroke-fg"
+						className="group-focus-visible:stroke-fg group-aria-pressed:stroke-fg"
 					/>
 				</FocusablePoint>
 			))}
 		</LabelledGroupSvg>
 	);
+}
+
+/** Enter or Space presses a dot, as they press a button. */
+function onActivationKey(action: () => void) {
+	return (event: KeyboardEvent) => {
+		if (event.key !== "Enter" && event.key !== " ") return;
+		event.preventDefault();
+		action();
+	};
 }

@@ -4,12 +4,14 @@ import {
 	type RefObject,
 	useEffect,
 	useEffectEvent,
+	useMemo,
 	useReducer,
 	useState,
 } from "react";
 import type { FamilyId } from "#/domain/model";
 import type { ValuePoint } from "#/domain/value";
 import { isTextEntryTarget } from "#/lib/textEntry";
+import { pointRef } from "#/lib/view";
 import {
 	type Emphasis,
 	emphasisOf,
@@ -23,8 +25,10 @@ import {
 	type FocusTarget,
 	NO_FOCUS,
 	type PreviewSource,
+	pointKey,
 	updateFocus,
 } from "./focusState";
+import { usePinLink } from "./pinLink";
 
 /** What a part spreads on a point's or model's button so it can be singled out. */
 type TargetHandlers = {
@@ -84,6 +88,19 @@ export function useChartFocus(
 		setPrunedFor(points);
 		dispatch(prune);
 		state = updateFocus(held, prune);
+	}
+	const refs = useMemo(
+		() =>
+			new Map(
+				points.map((p) => [pointKey(p), pointRef(p.lineKey, p.benchmark.id)]),
+			),
+		[points],
+	);
+	const linked = usePinLink(state.points, refs);
+	if (linked) {
+		const link = { type: "link", ...linked } as const;
+		dispatch(link);
+		state = updateFocus(state, link);
 	}
 	const details = shownDetails(state, points);
 	const closeDetails = () => dispatch({ type: "closeDetails" });
@@ -204,7 +221,7 @@ type Dismissable = { open: boolean; close: () => void };
 
 /** While any layer is open, Escape closes the first open one, so the layers
  * peel off in order. */
-function useChartEscape(
+export function useChartEscape(
 	chart: RefObject<HTMLElement | null>,
 	layers: readonly Dismissable[],
 ) {
