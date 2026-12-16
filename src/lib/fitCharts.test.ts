@@ -31,7 +31,11 @@ function required(pick: ChartPick | null): ChartPick {
 
 /** What the side panel shows once the pick's patch is in the URL. */
 function shownAfter(pick: ChartPick, search: Record<string, unknown> = {}) {
-	const view = parseViewSearch({ ...search, ...pickPatch(pick) });
+	return selection({ ...search, ...pickPatch(pick, selection(search)) });
+}
+
+function selection(search: Record<string, unknown>) {
+	const view = parseViewSearch(search);
 	return {
 		plans: selectedPlans(view),
 		families: selectedFamilies(view),
@@ -88,6 +92,14 @@ describe("isPickShown", () => {
 			false,
 		);
 		expect(isPickShown(pick, { ...shown, api: false })).toBe(false);
+	});
+
+	it("keeps implicit Muse models when Any flagship replaces Muse Everyday", () => {
+		const search = { plans: ["muse-code-everyday"] };
+		const pick = required(pickFor({ any: true }));
+		expect(shownAfter(pick, search).families).toEqual(
+			selection(search).families,
+		);
 	});
 
 	it("ignores the shown models when any flagship will do", () => {

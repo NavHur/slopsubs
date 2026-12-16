@@ -176,7 +176,9 @@ function LinkedPlanFit({
 				shown,
 				// After the write, so the jump's own `chart` write starts from it.
 				onShow: (pick) =>
-					void update(pickPatch(pick)).then(() => jumpTo("cost-vs-score")),
+					void update(pickPatch(pick, shown)).then(() =>
+						jumpTo("cost-vs-score"),
+					),
 			}}
 		/>
 	);

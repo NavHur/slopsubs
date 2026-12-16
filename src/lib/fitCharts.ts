@@ -16,7 +16,7 @@ export type ChartPick = {
 	plans: readonly PlanId[];
 	/** How many plans fit in all: more than `plans` holds when capped. */
 	fitCount: number;
-	/** The chosen models, or "kept" for "Any flagship", which leaves them as shown. */
+	/** "Any flagship" keeps the visible models, including plan defaults. */
 	families: readonly FamilyId[] | "kept";
 };
 
@@ -50,9 +50,10 @@ export function isPickShown(pick: ChartPick, shown: ChartSelection): boolean {
 }
 
 /** The URL patch that shows the pick, written like the side panel's own. */
-export function pickPatch(pick: ChartPick): Partial<ViewSearch> {
-	const plans = [...pick.plans];
-	return pick.families === "kept"
-		? { plans, api: true }
-		: { plans, families: [...pick.families], api: true };
+export function pickPatch(
+	pick: ChartPick,
+	shown: ChartSelection,
+): Partial<ViewSearch> {
+	const families = pick.families === "kept" ? shown.families : pick.families;
+	return { plans: [...pick.plans], families: [...families], api: true };
 }
