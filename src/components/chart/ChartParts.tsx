@@ -23,6 +23,7 @@ import {
 	Y_TICK_LABEL_GAP_PX,
 	yTickLabelBox,
 } from "./geometry";
+import { type RovingItemProps, useRovingFocus } from "./rovingFocus";
 
 export function Axes({
 	x,
@@ -240,11 +241,14 @@ export function ModelTag({
 	from,
 	at,
 	focus,
+	roving,
 }: {
 	model: ModelGroup;
 	from: [number, number];
 	at: [number, number];
 	focus: ChartFocus;
+	/** Its place among the chart's tags, one roving group. */
+	roving: RovingItemProps;
 }) {
 	const { pinned, tagOpacity } = focus.model(model.id);
 	return (
@@ -253,6 +257,7 @@ export function ModelTag({
 			aria-label={`Highlight ${model.name}`}
 			opacity={tagOpacity}
 			{...focus.modelTarget(model.id)}
+			roving={roving}
 			// A press on a label pins it rather than starting a camera turn.
 			onPointerDown={(event) => event.stopPropagation()}
 			className="transition-opacity"
@@ -283,22 +288,30 @@ export function ModelTag({
 	);
 }
 
-/** Below-chart legend when tags are hidden: one entry per model. */
+/**
+ * Below-chart legend when tags are hidden: one entry per model, the entries
+ * one roving group that `hintId` tells how to move through.
+ */
 export function ModelLegend({
 	models,
 	focus,
+	hintId,
 }: {
 	models: readonly ModelGroup[];
 	focus: ChartFocus;
+	hintId: string;
 }) {
+	const roving = useRovingFocus([models.map((model) => model.id)]);
 	return (
 		<ul
+			aria-label="Models"
+			aria-describedby={hintId}
 			data-model-legend=""
 			className="mt-3 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[14px] font-medium"
 		>
 			{models.map((model) => (
 				<li key={model.id} className="min-w-0">
-					<LegendButton model={model} focus={focus} />
+					<LegendButton model={model} focus={focus} roving={roving(model.id)} />
 				</li>
 			))}
 		</ul>
@@ -308,13 +321,16 @@ export function ModelLegend({
 function LegendButton({
 	model,
 	focus,
+	roving,
 }: {
 	model: ModelGroup;
 	focus: ChartFocus;
+	roving: RovingItemProps;
 }) {
 	const { pinned, legendOpacity } = focus.model(model.id);
 	return (
 		<button
+			{...roving}
 			type="button"
 			aria-pressed={pinned}
 			onClick={() => focus.toggleModel(model.id)}

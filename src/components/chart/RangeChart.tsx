@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import type { FamilyId } from "#/domain/model";
 import type { EffortValue } from "#/domain/ranges";
 import { familyColor, familyName } from "#/lib/families";
@@ -15,6 +15,7 @@ import {
 	rangeScale,
 	rangeTicks,
 } from "./rangeGeometry";
+import { type RovingItemProps, useRovingFocus } from "./rovingFocus";
 
 /** One effort's figure on a row. */
 type RangeDot = { id: string; label: string; value: number };
@@ -73,10 +74,15 @@ const DOT_HIT_RADIUS = 11;
 
 type ActiveDot = { rowId: string; dotId: string } | null;
 
+/** A dot's key in the chart's roving group; a row may recur across groups. */
+const dotKey = (group: RangeGroup, row: RangeRow, dotId: string) =>
+	`${group.id}/${row.id}/${dotId}`;
+
 /**
  * Rows of dots on a shared log axis, one per effort from lowest to highest,
  * joined by a line. Hovering, focusing or tapping a dot reads its effort and
- * figure in place of the row's range.
+ * figure in place of the row's range. The dots are one roving group, a
+ * line per row, so the keyboard enters them once.
  */
 export function RangeChart({
 	groups,
@@ -95,19 +101,39 @@ export function RangeChart({
 	);
 	const ticks = rangeTicks(x);
 	const rowProps = { layout, x, ticks, units, active, onActive: setActive };
+	const roving = useRovingFocus(
+		groups.flatMap((group) =>
+			group.rows.map((row) => row.dots.map((d) => dotKey(group, row, d.id))),
+		),
+	);
+	const hintId = useId();
 	return (
 		<div ref={ref} data-chart-width={width} className="flex flex-col">
 			<Axis layout={layout} x={x} ticks={ticks} units={units} />
-			{groups.map((group) => (
-				<div key={group.id} className="flex flex-col">
-					{group.heading && (
-						<div className="pt-4 pb-1 text-[13px]">{group.heading}</div>
-					)}
-					{group.rows.map((row) => (
-						<Row key={row.id} row={row} {...rowProps} />
-					))}
-				</div>
-			))}
+			<fieldset
+				aria-label={units.axisLabel}
+				aria-describedby={hintId}
+				className="flex min-w-0 flex-col"
+			>
+				{groups.map((group) => (
+					<div key={group.id} className="flex flex-col">
+						{group.heading && (
+							<div className="pt-4 pb-1 text-[13px]">{group.heading}</div>
+						)}
+						{group.rows.map((row) => (
+							<Row
+								key={row.id}
+								row={row}
+								roving={(dotId) => roving(dotKey(group, row, dotId))}
+								{...rowProps}
+							/>
+						))}
+					</div>
+				))}
+			</fieldset>
+			<p id={hintId} hidden>
+				Arrow keys move between points.
+			</p>
 		</div>
 	);
 }
@@ -168,6 +194,7 @@ function Row({
 	units,
 	active,
 	onActive,
+	roving,
 }: {
 	row: RangeRow;
 	layout: RangeLayout;
@@ -176,6 +203,8 @@ function Row({
 	units: RangeUnits;
 	active: ActiveDot;
 	onActive: (dot: ActiveDot) => void;
+	/** A dot's place in the chart's roving group. */
+	roving: (dotId: string) => RovingItemProps;
 }) {
 	const shown =
 		active?.rowId === row.id
@@ -205,6 +234,7 @@ function Row({
 				ticks={ticks}
 				units={units}
 				onActive={onActive}
+				roving={roving}
 			/>
 			<span
 				className={cn(
@@ -226,6 +256,7 @@ function Track({
 	ticks,
 	units,
 	onActive,
+	roving,
 }: {
 	row: RangeRow;
 	layout: RangeLayout;
@@ -233,6 +264,7 @@ function Track({
 	ticks: number[];
 	units: RangeUnits;
 	onActive: (dot: ActiveDot) => void;
+	roving: (dotId: string) => RovingItemProps;
 }) {
 	const xs = row.dots.map((d) => x(d.value));
 	const mid = ROW_TRACK_PX / 2;
@@ -278,6 +310,7 @@ function Track({
 					onFocus={show(dot)}
 					onBlur={hide}
 					onClick={show(dot)}
+					roving={roving(dot.id)}
 				>
 					<circle
 						cx={x(dot.value)}

@@ -1,5 +1,5 @@
 import type { NonEmptyReadonlyArray } from "effect/Array";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useId, useMemo } from "react";
 import { linePoints, type ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { spreadLabels } from "#/lib/chart";
@@ -19,7 +19,9 @@ import {
 	type Point,
 	type Rect,
 } from "./geometry";
+import { LabelledGroupSvg } from "./LabelledGroupSvg";
 import { type AnchoredPoint, PointTooltip } from "./PointTooltip";
+import { useRovingFocus } from "./rovingFocus";
 import { useChartRef } from "./useChartRef";
 
 /** Labels allow wide charts to use tags. The value chart follows the toggle,
@@ -62,7 +64,8 @@ const TAG_COLUMN_GAP_PX = 24;
  * A plot the visitor singles models and points out on. The chart hands over
  * its styled series, where it draws each point, its SVG root and its marks;
  * this adds the model tags or legend, and the details of the shown point,
- * weighed against the pinned one, docked beside them.
+ * weighed against the pinned one, docked beside them. The points, and the
+ * tags or legend, are each a named group the keyboard enters once.
  */
 export function InteractivePlot({
 	frame: { element, modelNaming, models, points },
@@ -84,6 +87,7 @@ export function InteractivePlot({
 	children: (focus: ChartFocus) => ReactNode;
 }) {
 	const focus = useChartFocus(element, points, resting);
+	const hints = { points: useId(), models: useId() };
 	const { details } = focus;
 	const bounds = { width: geometry.width, height: geometry.height };
 	const plot = insetRect(bounds, geometry.insets);
@@ -94,16 +98,29 @@ export function InteractivePlot({
 			place={geometry.place}
 			plot={plot}
 			focus={focus}
+			hintId={hints.models}
 		/>
 	);
 	return (
 		<>
 			{svg(
 				<>
-					{children(focus)}
+					<LabelledGroupSvg
+						aria-label="Points"
+						aria-describedby={hints.points}
+						className="overflow-visible"
+					>
+						{children(focus)}
+					</LabelledGroupSvg>
 					{tags}
 				</>,
 			)}
+			<p id={hints.points} hidden>
+				Arrow keys move between points.
+			</p>
+			<p id={hints.models} hidden>
+				Arrow keys move between models.
+			</p>
 			{details && (
 				<PointTooltip
 					shown={anchored(details.point)}
@@ -116,7 +133,7 @@ export function InteractivePlot({
 				/>
 			)}
 			{modelNaming === "legend" && (
-				<ModelLegend models={models} focus={focus} />
+				<ModelLegend models={models} focus={focus} hintId={hints.models} />
 			)}
 		</>
 	);
@@ -143,17 +160,22 @@ function tagAnchor(model: ModelGroup, place: PlotGeometry["place"]): Point {
 	return placed.reduce((a, b) => (b.x > a.x ? b : a));
 }
 
-/** Each model's tag right of the plot, spread so none overlap. */
+/**
+ * Each model's tag right of the plot, spread so none overlap: one roving
+ * group, top to bottom, that `hintId` tells how to move through.
+ */
 function ModelTags({
 	models,
 	place,
 	plot,
 	focus,
+	hintId,
 }: {
 	models: readonly ModelGroup[];
 	place: PlotGeometry["place"];
 	plot: Rect;
 	focus: ChartFocus;
+	hintId: string;
 }) {
 	const x = plot.left + plot.width + TAG_COLUMN_GAP_PX;
 	const spread = spreadLabels({
@@ -165,13 +187,23 @@ function ModelTags({
 		top: plot.top,
 		bottom: plot.top + plot.height,
 	});
-	return spread.map(({ model, end, y }) => (
-		<ModelTag
-			key={model.id}
-			model={model}
-			from={[end.x, end.y]}
-			at={[x, y]}
-			focus={focus}
-		/>
-	));
+	const roving = useRovingFocus([spread.map(({ model }) => model.id)]);
+	return (
+		<LabelledGroupSvg
+			aria-label="Models"
+			aria-describedby={hintId}
+			className="overflow-visible"
+		>
+			{spread.map(({ model, end, y }) => (
+				<ModelTag
+					key={model.id}
+					model={model}
+					from={[end.x, end.y]}
+					at={[x, y]}
+					focus={focus}
+					roving={roving(model.id)}
+				/>
+			))}
+		</LabelledGroupSvg>
+	);
 }
