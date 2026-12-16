@@ -15,7 +15,12 @@ import { RankedSection } from "#/components/RankedSection";
 import { ScrollRow } from "#/components/ScrollRow";
 import { SectionNav } from "#/components/SectionNav";
 import { Segmented } from "#/components/Segmented";
-import { type Coverage, FamilyList, PlanList } from "#/components/Sidebar";
+import {
+	type Coverage,
+	FamilyList,
+	PlanList,
+	SkipToPlans,
+} from "#/components/Sidebar";
 import { SidePanel } from "#/components/SidePanel";
 import { TasksSection } from "#/components/TasksSection";
 import { TradeoffSection } from "#/components/TradeoffSection";
@@ -205,6 +210,7 @@ function ValueView() {
 
 	return (
 		<div className="flex min-h-dvh flex-col bg-bg text-fg lg:h-dvh">
+			<SkipToPlans />
 			<header
 				inert={panelOpen}
 				className="flex h-(--header-h) shrink-0 items-center gap-8 border-b border-line px-4 sm:px-7"

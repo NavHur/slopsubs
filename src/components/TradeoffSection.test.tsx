@@ -57,7 +57,7 @@ function pointLabels(html: string): string[] {
 	const document = new DOMParser().parseFromString(html, "text/html");
 	return Array.from(
 		document.querySelectorAll(
-			'g[role="button"][tabindex="0"][aria-label]:not([aria-pressed])',
+			'g[role="button"][aria-label]:not([aria-pressed])',
 		),
 		(point) => point.getAttribute("aria-label") ?? "",
 	);

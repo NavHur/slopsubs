@@ -6,6 +6,7 @@ import {
 	screen,
 	within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { leaderboards, plans } from "#/data";
 import type { TimedPoint } from "#/domain/tradeoffs";
@@ -281,5 +282,166 @@ describe("InteractivePlot, details", () => {
 		expect(screen.queryByRole("table")).not.toBeNull();
 		view.rerender(tradeoffChart([kept, ...others]));
 		expect(screen.queryByRole("table")).toBeNull();
+	});
+});
+
+function planPoint() {
+	const chart = pagePlot(
+		parseViewSearch({
+			plans: plans.map((p) => p.id),
+			families: COVERED_FAMILIES,
+		}),
+	).charts["cost-vs-score"];
+	if (chart.kind === "empty") throw new Error(chart.reason);
+	const plan = linePoints(chart.drawn).find((p) => p.pricing.kind === "plan");
+	if (!plan) throw new Error("fixture needs a plan point");
+	return plan;
+}
+
+describe("InteractivePlot, keyboard groups", () => {
+	// Two lines: the first model's two efforts, the second model's one.
+	const cheap = apiPoint(0, 40, 1);
+	const pricier = apiPoint(0, 50, 3, "-pricier");
+	const other = apiPoint(1, 30, 2);
+	const tabStops = (group: string) =>
+		within(screen.getByRole("group", { name: group }))
+			.getAllByRole("button")
+			.filter((b) => b.getAttribute("tabindex") === "0");
+
+	it("makes the points one Tab stop and the tags another, entered where focus last was", async () => {
+		size.width = 960;
+		const user = userEvent.setup();
+		render(valueChart([cheap, pricier, other]));
+		expect(tabStops("Points")).toEqual([pointButton(cheap)]);
+		expect(tabStops("Models")).toHaveLength(1);
+
+		await user.tab();
+		expect(document.activeElement).toBe(pointButton(cheap));
+		await user.keyboard("{ArrowRight}");
+		expect(document.activeElement).toBe(pointButton(pricier));
+		await user.tab();
+		expect(screen.getByRole("group", { name: "Models" })).toContain(
+			document.activeElement,
+		);
+		await user.tab({ shift: true });
+		expect(document.activeElement).toBe(pointButton(pricier));
+	});
+
+	it("steps through API and plan points on one model line", async () => {
+		size.width = 960;
+		const user = userEvent.setup();
+		const plan = planPoint();
+		const api = {
+			...cheap,
+			benchmark: { ...cheap.benchmark, family: plan.benchmark.family },
+			lineKey: plan.benchmark.family + "@api",
+		};
+		const next = {
+			...api,
+			benchmark: { ...api.benchmark, id: "next", effortLabel: "next" },
+		};
+		render(valueChart([api, next, plan]));
+		pointButton(api).focus();
+		await user.keyboard("{ArrowDown}");
+		expect(document.activeElement).toBe(pointButton(next));
+		await user.keyboard("{End}");
+		const buttons = within(
+			screen.getByRole("group", { name: "Points" }),
+		).getAllByRole("button");
+		expect(document.activeElement).toBe(
+			buttons.find((b) => !b.getAttribute("aria-label")?.includes(" · API,")),
+		);
+	});
+
+	it("moves along a line with Left, Right, Home and End, and across lines with Up and Down", async () => {
+		size.width = 960;
+		const user = userEvent.setup();
+		render(valueChart([cheap, pricier, other]));
+		pointButton(cheap).focus();
+		await user.keyboard("{End}");
+		expect(document.activeElement).toBe(pointButton(pricier));
+		await user.keyboard("{ArrowRight}");
+		expect(document.activeElement).toBe(pointButton(pricier));
+		await user.keyboard("{Home}");
+		expect(document.activeElement).toBe(pointButton(cheap));
+		await user.keyboard("{ArrowDown}");
+		expect(document.activeElement).toBe(pointButton(other));
+		await user.keyboard("{ArrowUp}");
+		expect(document.activeElement).toBe(pointButton(cheap));
+	});
+
+	it("previews the details of the point the arrow keys reach", async () => {
+		size.width = 960;
+		const user = userEvent.setup();
+		render(valueChart([cheap, pricier, other]));
+		await user.tab();
+		await user.keyboard("{ArrowRight}");
+		// The pricier effort scores 50 at $3 a task.
+		expect(screen.getByRole("table").textContent).toContain("Score50.0Cost$3");
+	});
+
+	it("still pins a point with Enter after arrowing to it", async () => {
+		size.width = 960;
+		const user = userEvent.setup();
+		render(valueChart([cheap, pricier, other]));
+		pointButton(cheap).focus();
+		await user.keyboard("{ArrowRight}{Enter}");
+		expect(screen.getByRole("button", { name: "Close details" })).toBeTruthy();
+	});
+
+	it("tells each group how to move through it", () => {
+		size.width = 960;
+		render(valueChart([cheap, pricier, other]));
+		const described = (group: string) => {
+			const id = screen
+				.getByRole("group", { name: group })
+				.getAttribute("aria-describedby");
+			return id && document.getElementById(id)?.textContent;
+		};
+		expect(described("Points")).toBe("Arrow keys move between points.");
+		expect(described("Models")).toBe("Arrow keys move between models.");
+	});
+
+	it("moves between legend entries with the arrow keys", async () => {
+		size.width = 390;
+		const user = userEvent.setup();
+		render(valueChart([cheap, other]));
+		const legend = within(screen.getByRole("list", { name: "Models" }));
+		const [first, second] = legend.getAllByRole("button");
+		expect(legend.getAllByRole("button").map((b) => b.tabIndex)).toEqual([
+			0, -1,
+		]);
+		first.focus();
+		fireEvent.click(first);
+		const name = within(second).getByText(familyName(other.benchmark.family));
+		expect(name.closest("[style*=opacity]")).toBeNull();
+		expect(second.querySelector("span")?.style.opacity).toBe("0.4");
+		await user.keyboard("{ArrowDown}");
+		expect(document.activeElement).toBe(second);
+	});
+
+	it("turns the 3D chart with the arrow keys only while the chart itself has focus", async () => {
+		size.width = 960;
+		const user = userEvent.setup();
+		const onAnglesChange = vi.fn();
+		render(
+			<TradeoffChart
+				series={timedSeries}
+				angles={VIEW_PRESETS.perspective}
+				onAnglesChange={onAnglesChange}
+				view={view}
+			/>,
+		);
+		const [line] = timedSeries;
+		const [first, second] = line.points;
+		if (!second) throw new Error("fixture needs a line of two efforts");
+		optionButton(line, first).focus();
+		await user.keyboard("{ArrowRight}");
+		expect(document.activeElement).toBe(optionButton(line, second));
+		expect(onAnglesChange).not.toHaveBeenCalled();
+
+		screen.getByRole("group", { name: /Arrow keys turn the chart/ }).focus();
+		await user.keyboard("{ArrowRight}");
+		expect(onAnglesChange).toHaveBeenCalledOnce();
 	});
 });

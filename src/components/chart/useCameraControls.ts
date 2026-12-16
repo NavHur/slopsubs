@@ -3,7 +3,15 @@ import { type Angles, draggedAngles, keyedAngles } from "./projection";
 
 type DragStart = { x: number; y: number; angles: Angles };
 
-/** Turns the camera while a pointer drags across the chart or arrow keys press. */
+/** Where a key turns the camera: nowhere for a key pressed on a point or tag
+ * inside the chart, whose arrow keys move focus between them instead. */
+function keyedTurn(event: KeyboardEvent, angles: Angles) {
+	if (event.target !== event.currentTarget) return null;
+	return keyedAngles(angles, event.key);
+}
+
+/** Turns the camera while a pointer drags across the chart, or arrow keys
+ * press while the chart itself has focus. */
 export function useCameraControls(
 	angles: Angles,
 	onTurn: (angles: Angles) => void,
@@ -33,7 +41,7 @@ export function useCameraControls(
 			onPointerUp: stop,
 			onPointerCancel: stop,
 			onKeyDown(event: KeyboardEvent) {
-				const turned = keyedAngles(angles, event.key);
+				const turned = keyedTurn(event, angles);
 				if (!turned) return;
 				event.preventDefault();
 				onTurn(turned);
