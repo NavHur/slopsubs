@@ -13,6 +13,7 @@ import {
 	type AxisScale,
 	type ChartLayout,
 	chartLayout,
+	costAxis,
 	makeScales,
 	valueTagHeight,
 	xTicks,
@@ -118,7 +119,12 @@ function ValuePlot({
 	const frontier = useFrontier(points, showPareto);
 	const { width } = frame.size;
 	const { height } = layout;
-	const { x, y, right } = makeScales(points, scale, width, layout);
+	const { x, y, right } = makeScales(
+		points,
+		costAxis(points, scale),
+		width,
+		layout,
+	);
 	const place = (point: ValuePoint) => ({
 		x: x(point.costPerTaskUsd),
 		y: y(point.score),

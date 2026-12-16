@@ -92,20 +92,37 @@ export type XScale =
 
 export type AxisScale = "log" | "linear";
 
-export function makeScales(
+/** The cost axis: its scale and the span of costs it shows. */
+export type CostAxis = {
+	scale: AxisScale;
+	domain: readonly [number, number];
+};
+
+/** The cost axis that shows every one of `points`. */
+export function costAxis(
 	points: readonly ValuePoint[],
 	scale: AxisScale,
+): CostAxis {
+	const costs = points.map((p) => p.costPerTaskUsd);
+	const domain: [number, number] =
+		scale === "log"
+			? [Math.min(...costs) * 0.7, Math.max(...costs) * 1.4]
+			: [0, Math.max(...costs) * 1.05];
+	return { scale, domain };
+}
+
+/** The scales for `points` scored up the y axis, on the cost axis `cost`. */
+export function makeScales(
+	points: readonly ValuePoint[],
+	cost: CostAxis,
 	width: number,
 	{ height, margin }: ChartLayout,
 ) {
-	const costs = points.map((p) => p.costPerTaskUsd);
 	const scores = points.map((p) => p.score);
 	const right = Math.max(margin.left + 100, width - margin.right);
-	const x: XScale =
-		scale === "log"
-			? scaleLog().domain([Math.min(...costs) * 0.7, Math.max(...costs) * 1.4])
-			: scaleLinear().domain([0, Math.max(...costs) * 1.05]);
-	x.range([margin.left, right]);
+	const x: XScale = (cost.scale === "log" ? scaleLog() : scaleLinear())
+		.domain(cost.domain)
+		.range([margin.left, right]);
 	const y = scaleLinear()
 		.domain([
 			Math.floor(Math.min(...scores) / 10) * 10,
