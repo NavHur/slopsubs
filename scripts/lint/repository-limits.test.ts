@@ -35,7 +35,7 @@ function messages(file: string, source: string, expectedStatus: 0 | 1) {
 	const path = join(directory, file);
 	writeFileSync(path, source);
 	const result = runOxlint(directory, plugins, rules, path);
-	expect(result.status).toBe(expectedStatus);
+	expect(result.status, result.stderr).toBe(expectedStatus);
 	return JSON.parse(result.stdout).diagnostics.map(
 		({ message }: { message: string }) => message,
 	);
