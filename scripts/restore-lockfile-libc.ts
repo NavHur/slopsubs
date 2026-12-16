@@ -1,8 +1,8 @@
-// Bun drops `libc` from bumped Linux binaries. Restore it from the package's
-// entry in a reference lockfile (default: origin/main's), else from a -gnu/-musl
-// name suffix. Without it, bun installs both glibc and musl builds on Linux.
-import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+// Bun drops libc on upgrades, causing both Linux builds to install.
+import { Effect, Schema } from "effect";
+import { decodeArgument } from "./effects/arguments.ts";
+import { Commands } from "./effects/commands.ts";
+import { TextFiles } from "./effects/files.ts";
 
 const LOCKFILE = "bun.lock";
 const DEFAULT_REFERENCE = "origin/main";
@@ -42,14 +42,26 @@ export function restoreLibc(lockfile: string, reference = ""): string {
 		.join("\n");
 }
 
+const GitReference = Schema.String.check(Schema.isPattern(/^[^-\s:][^\s:]*$/));
+
 if (import.meta.main) {
-	const ref = process.argv[2] ?? DEFAULT_REFERENCE;
-	const reference = execFileSync("git", ["show", `${ref}:${LOCKFILE}`], {
-		encoding: "utf8",
-		maxBuffer: 64 * 1024 * 1024,
-	});
-	writeFileSync(
-		LOCKFILE,
-		restoreLibc(readFileSync(LOCKFILE, "utf8"), reference),
+	const args = process.argv.slice(2);
+	await Effect.runPromise(
+		Effect.gen(function* () {
+			const ref = yield* decodeArgument(
+				GitReference,
+				args.length > 1 ? undefined : (args[0] ?? DEFAULT_REFERENCE),
+				"Expected at most one non-empty Git reference",
+			);
+			const commands = yield* Commands;
+			const files = yield* TextFiles;
+			const reference = yield* commands.capture(
+				"git",
+				["show", `${ref}:${LOCKFILE}`],
+				{ maxBuffer: 64 * 1024 * 1024 },
+			);
+			const lockfile = yield* files.read(LOCKFILE);
+			yield* files.write(LOCKFILE, restoreLibc(lockfile, reference));
+		}).pipe(Effect.provide([Commands.layer, TextFiles.layer])),
 	);
 }
