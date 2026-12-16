@@ -7,7 +7,7 @@ import { useElementSize } from "#/lib/useElementSize";
 import { onActivationKey } from "./chartFocus";
 import { ColorDot } from "./ColorDot";
 import { FocusablePoint } from "./FocusablePoint";
-import { type Footing, FootingDot } from "./FootingDot";
+import { FOOTING_LABEL, type Footing, FootingDot } from "./FootingDot";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
 import {
 	COLUMN_GAP_PX,
@@ -282,7 +282,13 @@ function Track({
 		<LabelledGroupSvg
 			width={layout.trackWidth}
 			height={ROW_TRACK_PX}
-			aria-label={`${row.label}${row.note ? `, ${row.note}` : ""}`}
+			aria-label={[
+				row.label,
+				row.note,
+				row.note && row.footing !== "api" && FOOTING_LABEL[row.footing],
+			]
+				.filter(Boolean)
+				.join(", ")}
 			className={cn(
 				"block overflow-visible",
 				layout.compact && "col-span-full",

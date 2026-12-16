@@ -46,10 +46,13 @@ function expectedMark({ pricing }: CostRow): Mark {
 	return pricing.allowance.basis === "estimated" ? "half" : "solid";
 }
 
-/** The row's accessible name: its model, then its plan or "API". */
 function rowName({ family, pricing }: CostRow): string {
-	const note = pricing.kind === "api" ? "API" : pricing.plan.label;
-	return `${familyName(family)}, ${note}`;
+	if (pricing.kind === "api") return `${familyName(family)}, API`;
+	const footing =
+		pricing.allowance.basis === "estimated"
+			? "Estimated cap"
+			: "Published or measured cap";
+	return `${familyName(family)}, ${pricing.plan.label}, ${footing}`;
 }
 
 describe("RankedSection", () => {

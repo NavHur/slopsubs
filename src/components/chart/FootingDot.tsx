@@ -3,7 +3,7 @@ import { cn } from "cn";
 import type { Footing } from "#/lib/footing";
 export type { Footing } from "#/lib/footing";
 
-const FOOTING_LABEL: Record<Footing, string> = {
+export const FOOTING_LABEL: Record<Footing, string> = {
 	plan: "Published or measured cap",
 	estimated: "Estimated cap",
 	api: "API price",

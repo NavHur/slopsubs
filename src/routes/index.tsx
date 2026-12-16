@@ -261,7 +261,7 @@ function ValueView() {
 							slopsubs compares AI coding subscriptions by effective cost per
 							task: a benchmark task's API price divided by the plan's value
 							multiple, the API-priced dollars each subscription dollar buys at
-							the plan's weekly cap.
+							the plan's weekly cap, including any bundled API credit.
 						</p>
 					</div>
 					<div className="@container sticky top-0 z-10 flex min-h-(--section-nav-h) shrink-0 flex-wrap items-center gap-x-6 border-b border-line bg-bg px-4 sm:px-7">
