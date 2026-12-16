@@ -3,11 +3,12 @@ import { type ReactNode, useId, useState } from "react";
 import type { FamilyId } from "#/domain/model";
 import type { EffortValue } from "#/domain/ranges";
 import { familyColor, familyName } from "#/lib/families";
+import type { Footing } from "#/lib/footing";
 import { useElementSize } from "#/lib/useElementSize";
 import { onActivationKey } from "./chartFocus";
 import { ColorDot } from "./ColorDot";
 import { FocusablePoint } from "./FocusablePoint";
-import { FOOTING_LABEL, type Footing, FootingDot } from "./FootingDot";
+import { FOOTING_LABEL, FootingDot } from "./FootingDot";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
 import {
 	COLUMN_GAP_PX,
@@ -285,7 +286,7 @@ function Track({
 			aria-label={[
 				row.label,
 				row.note,
-				row.note && row.footing !== "api" && FOOTING_LABEL[row.footing],
+				row.footing !== "api" && FOOTING_LABEL[row.footing],
 			]
 				.filter(Boolean)
 				.join(", ")}

@@ -113,21 +113,18 @@ describe("TasksChart", () => {
 		const dots = document.querySelectorAll('g[role="button"]');
 		expect(dots.length).toBeGreaterThan(0);
 		for (const dot of dots) {
-			const half = dot.querySelector("path");
-			const outline = dot.querySelector("circle[stroke]");
-			const x = Number(outline?.getAttribute("cx"));
-			const y = Number(outline?.getAttribute("cy"));
-			const r = Number(outline?.getAttribute("r"));
-			expect(r).toBeGreaterThan(0);
-			expect(half?.getAttribute("d")).toBe(
-				`M${x} ${y - r}A${r} ${r} 0 0 0 ${x} ${y + r}Z`,
-			);
+			const paths = Array.from(dot.querySelectorAll("path"));
+			const half = paths.find((p) => p.hasAttribute("clip-path"));
+			const outline = paths.find((p) => p.getAttribute("stroke"));
 			expect(half?.getAttribute("fill")).toBe(familyColor(opus));
-			const filled = Array.from(dot.querySelectorAll("circle"), (c) =>
-				c.getAttribute("fill"),
-			);
-			expect(filled).not.toContain(familyColor(opus));
+			expect(dot.querySelector("clipPath")).not.toBeNull();
+			expect(outline?.getAttribute("fill")).toBe("none");
 		}
+	});
+
+	it("names the estimated footing of a row that holds the full cap", () => {
+		const html = markup().replaceAll("&#x27;", "'");
+		expect(html).toMatch(/aria-label="[^"]*Opus[^"]*Estimated cap"/);
 	});
 
 	it("names each model in the text colour, its brand on an SVG dot the PNG export draws", () => {

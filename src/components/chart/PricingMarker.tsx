@@ -1,7 +1,10 @@
 import { useId } from "react";
 import type { Footing } from "#/lib/footing";
 
-/** Clip just the paint so the full outline and opaque backing hide the line. */
+/**
+ * A pricing's point marker, filled to show its footing. An estimated cap clips
+ * just the paint, so the full outline and opaque backing hide the line.
+ */
 export function PricingMarker({
 	d,
 	footing,

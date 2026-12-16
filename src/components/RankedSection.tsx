@@ -1,7 +1,8 @@
-import { type Footing, FootingKey } from "#/components/chart/FootingDot";
+import { FootingKey } from "#/components/chart/FootingDot";
 import { RankedChart } from "#/components/chart/RankedChart";
 import type { CostRow } from "#/domain/ranges";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
+import type { Footing } from "#/lib/footing";
 import type { ChartPlot } from "#/lib/pagePlot";
 import type { ChartView } from "#/lib/view";
 import { ChartSection } from "./ChartSection";

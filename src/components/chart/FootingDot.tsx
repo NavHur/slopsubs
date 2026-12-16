@@ -1,20 +1,14 @@
 import { cn } from "cn";
 
 import type { Footing } from "#/lib/footing";
-export type { Footing } from "#/lib/footing";
+import { markerPath } from "./geometry";
+import { PricingMarker } from "./PricingMarker";
 
 export const FOOTING_LABEL: Record<Footing, string> = {
 	plan: "Published or measured cap",
 	estimated: "Estimated cap",
 	api: "API price",
 };
-
-const STROKE_WIDTH = 1.5;
-
-/** The left half of the disc at (cx, cy): top to bottom, counterclockwise. */
-function leftHalf(cx: number, cy: number, r: number): string {
-	return `M${cx} ${cy - r}A${r} ${r} 0 0 0 ${cx} ${cy + r}Z`;
-}
 
 /**
  * A dot filled to show its footing, over the page background so a line
@@ -35,38 +29,21 @@ export function FootingDot({
 	color: string;
 	className?: string;
 }) {
-	if (footing !== "estimated") {
-		return (
-			<circle
-				cx={cx}
-				cy={cy}
-				r={r}
-				fill={footing === "plan" ? color : "var(--bg)"}
-				stroke={color}
-				strokeWidth={STROKE_WIDTH}
-				className={className}
-			/>
-		);
-	}
 	return (
-		<>
-			<circle cx={cx} cy={cy} r={r} fill="var(--bg)" />
-			<path d={leftHalf(cx, cy, r)} fill={color} />
-			<circle
-				cx={cx}
-				cy={cy}
-				r={r}
-				fill="none"
-				stroke={color}
-				strokeWidth={STROKE_WIDTH}
-				className={className}
-			/>
-		</>
+		<PricingMarker
+			d={markerPath("circle", cx, cy, r)}
+			footing={footing}
+			stroke={color}
+			className={className}
+		/>
 	);
 }
 
 /** Key dot diameter in pixels, including the stroke. */
 const KEY_DOT_PX = 10;
+
+/** Stroke width PricingMarker draws, so the key dot fits its box. */
+const KEY_DOT_STROKE_PX = 1.5;
 
 /** The dot for one footing, sized for text, with nothing beside it. */
 export function FootingMark({ footing }: { footing: Footing }) {
@@ -82,7 +59,7 @@ export function FootingMark({ footing }: { footing: Footing }) {
 				footing={footing}
 				cx={middle}
 				cy={middle}
-				r={middle - STROKE_WIDTH / 2}
+				r={middle - KEY_DOT_STROKE_PX / 2}
 				color="currentColor"
 			/>
 		</svg>

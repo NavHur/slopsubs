@@ -29,7 +29,9 @@ function row(id: string, values: number[]): RangeRow {
 }
 
 const dot = (rowLabel: string, name: string) =>
-	within(screen.getByRole("group", { name: rowLabel })).getByRole("button", {
+	within(
+		screen.getByRole("group", { name: new RegExp(`^${rowLabel}`) }),
+	).getByRole("button", {
 		name: new RegExp(`^${name}:`),
 	});
 
@@ -57,7 +59,7 @@ describe("RangeChart, keyboard", () => {
 		await user.keyboard("{ArrowDown}");
 		expect(chart).toContain(document.activeElement);
 		expect(
-			within(screen.getByRole("group", { name: "Fable" })).getAllByRole(
+			within(screen.getByRole("group", { name: /^Fable/ })).getAllByRole(
 				"button",
 			),
 		).toContain(document.activeElement);

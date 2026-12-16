@@ -133,9 +133,11 @@ it.each(["estimated", "published", "measured"] as const)(
 		const mark = Array.from(doc.querySelectorAll("span"))
 			.find((el) => el.textContent.trim() === `${basis} cap`)
 			?.querySelector("svg");
-		expect(mark?.querySelector("circle[stroke]")?.getAttribute("fill")).toBe(
+		expect(mark?.querySelector("path[stroke]")?.getAttribute("fill")).toBe(
 			basis === "estimated" ? "none" : "currentColor",
 		);
-		expect(Boolean(mark?.querySelector("path"))).toBe(basis === "estimated");
+		expect(Boolean(mark?.querySelector("path[clip-path]"))).toBe(
+			basis === "estimated",
+		);
 	},
 );

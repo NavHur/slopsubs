@@ -1,8 +1,8 @@
 import type { CostRow } from "#/domain/ranges";
 import type { Pricing } from "#/domain/value";
 import { capFooting } from "#/lib/footing";
+import type { Footing } from "#/lib/footing";
 import { formatUsd } from "#/lib/format";
-import type { Footing } from "./FootingDot";
 import {
 	modelRow,
 	RangeChart,

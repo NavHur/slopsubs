@@ -29,9 +29,9 @@ function marksByRow(html: string): Map<string, Set<Mark>> {
 			row.getAttribute("aria-label") ?? "",
 			new Set(
 				Array.from(row.querySelectorAll('g[role="button"]'), (dot): Mark => {
-					if (dot.querySelector("path")) return "half";
+					if (dot.querySelector("path[clip-path]")) return "half";
 					const fill = dot
-						.querySelector("circle:last-of-type")
+						.querySelector("path:last-of-type")
 						?.getAttribute("fill");
 					return fill === "var(--bg)" ? "hollow" : "solid";
 				}),
@@ -79,10 +79,12 @@ describe("RankedSection", () => {
 			const entry = Array.from(doc.querySelectorAll("span")).find(
 				(el) => el.textContent.trim() === label && el.querySelector("svg"),
 			);
-			expect(entry?.querySelector("circle[stroke]")?.getAttribute("fill")).toBe(
+			expect(entry?.querySelector("path[stroke]")?.getAttribute("fill")).toBe(
 				fill,
 			);
-			expect(Boolean(entry?.querySelector("path"))).toBe(fill === "none");
+			expect(Boolean(entry?.querySelector("path[clip-path]"))).toBe(
+				fill === "none",
+			);
 		}
 	});
 });
