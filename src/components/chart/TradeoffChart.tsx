@@ -77,7 +77,7 @@ export function TradeoffChart({
 						tabIndex={0}
 						{...camera.handlers}
 						className={cn(
-							"block touch-pan-y select-none outline-none focus-visible:outline-1 focus-visible:outline-line",
+							"block touch-pan-y select-none",
 							camera.dragging ? "cursor-grabbing" : "cursor-grab",
 						)}
 					>
