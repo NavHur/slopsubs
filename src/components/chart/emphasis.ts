@@ -16,8 +16,10 @@ const FADED_TAG_OPACITY = 0.25;
 const FADED_LEGEND_OPACITY = 0.4;
 
 /**
- * The point whose details show and whether it is pinned. Previewing another
- * point over a pin weighs it against the pinned one, the `selected` point.
+ * The point whose details show and whether they stay open: it is pinned, or
+ * held against the pin. Previewing or holding another point over a pin
+ * weighs it against the pinned one, the `selected` point; a preview ends
+ * back on the held one.
  */
 export type ShownDetails = {
 	point: ValuePoint;
@@ -29,11 +31,18 @@ export function shownDetails(
 	{ points: state }: FocusState,
 	points: readonly ValuePoint[],
 ): ShownDetails | null {
-	const pinned = points.find((p) => pointKey(p) === state.pinned) ?? null;
-	const point = state.hovered ?? state.focused ?? pinned;
+	const find = (key: string | null) =>
+		points.find((p) => pointKey(p) === key) ?? null;
+	const pinned = find(state.pinned);
+	const point = state.hovered ?? state.focused ?? find(state.held) ?? pinned;
 	if (!point) return null;
-	const isPinned = pointKey(point) === state.pinned;
-	return { point, pinned: isPinned, selected: isPinned ? null : pinned };
+	const key = pointKey(point);
+	const isPinned = key === state.pinned;
+	return {
+		point,
+		pinned: isPinned || key === state.held,
+		selected: isPinned ? null : pinned,
+	};
 }
 
 /** The pinned models, then the previewed one if it is not pinned already. */

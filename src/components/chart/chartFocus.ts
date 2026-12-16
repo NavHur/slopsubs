@@ -32,7 +32,8 @@ type TargetHandlers = {
 	onMouseLeave: () => void;
 	onFocus: (event: FocusEvent) => void;
 	onBlur: () => void;
-	onClick: () => void;
+	/** Shift on a point holds it against the pin. */
+	onClick: (event?: { shiftKey: boolean }) => void;
 	onKeyDown: (event: ReactKeyboardEvent) => void;
 };
 
@@ -50,11 +51,14 @@ export type ChartFocus = Emphasis & {
 	/** The point whose details show, and the pinned one it is weighed against. */
 	details: ShownDetails | null;
 	closeDetails: () => void;
+	/** Makes the next point pressed the one held against the pin. */
+	compareNext: () => void;
+	comparingNext: boolean;
 	toggleModel: (modelId: FamilyId) => void;
 	/** Hover or focus previews the model; click, Enter or Space pins it. */
 	modelTarget: (modelId: FamilyId) => ModelTargetHandlers;
 	/** Hover or keyboard focus previews the point's details; click, Enter or
-	 * Space pins them. */
+	 * Space pins them, and with Shift holds them against the pin. */
 	pointTarget: (point: ValuePoint) => TargetHandlers;
 };
 
@@ -95,6 +99,8 @@ export function useChartFocus(
 		...emphasisOf(state, details, resting),
 		details,
 		closeDetails,
+		compareNext: () => dispatch({ type: "holdNext" }),
+		comparingNext: state.points.holdNext,
 		toggleModel: (modelId) =>
 			dispatch({ type: "toggle", target: { kind: "model", modelId } }),
 		modelTarget,
@@ -130,7 +136,15 @@ function pointHandlers(dispatch: Dispatch, point: ValuePoint): TargetHandlers {
 		kind: "point",
 		point,
 	});
-	return { ...handlers, onFocus: onKeyboardFocus(preview("focus")) };
+	const hold = () => dispatch({ type: "hold", point });
+	const press = (event?: { shiftKey: boolean }) =>
+		event?.shiftKey ? hold() : handlers.onClick();
+	return {
+		...handlers,
+		onFocus: onKeyboardFocus(preview("focus")),
+		onClick: press,
+		onKeyDown: onActivationKey(press),
+	};
 }
 
 /**
@@ -159,11 +173,11 @@ function useModelTargets(dispatch: Dispatch) {
 }
 
 /** A key handler that runs `action` on Enter or Space, as a button does. */
-function onActivationKey(action: () => void) {
+function onActivationKey(action: (event: ReactKeyboardEvent) => void) {
 	return (event: ReactKeyboardEvent) => {
 		if (event.key !== "Enter" && event.key !== " ") return;
 		event.preventDefault();
-		action();
+		action(event);
 	};
 }
 
