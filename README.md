@@ -12,7 +12,7 @@ vp dev
 
 After a Dependabot bump rewrites `bun.lock`, run
 `bun scripts/restore-lockfile-libc.ts` to put back the `libc` filters bun drops
-from Linux binary entries. It copies each from `origin/main`'s lockfile, or a
+from Linux binary entries. It copies each from `origin/main`'s lockfile (pass another ref to copy from it instead), or a
 `-gnu`/`-musl` name suffix. Without them, bun installs both the glibc and musl
 builds on Linux x64.
 

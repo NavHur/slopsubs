@@ -9,15 +9,17 @@ const DEFAULT_REFERENCE = "origin/main";
 const LINUX_ENTRY_WITHOUT_LIBC =
 	/^(\s+"([^"]+)": \[.*"os": "linux", "cpu": "[a-z0-9]+")( \},)/;
 const ENTRY_LIBC = /^\s+"([^"]+)": \[.*"libc": "(glibc|musl)"/;
+const LIBC_NAMES = { glibc: "glibc", musl: "musl" } as const;
+const LOCKFILE_MAX_BYTES = 64 * 1024 * 1024;
 const LIBC_SUFFIX = /-(gnu|musl)$/;
 
-type Libc = "glibc" | "musl";
+type Libc = keyof typeof LIBC_NAMES;
 
 function libcByPackage(reference: string): Map<string, Libc> {
 	const known = new Map<string, Libc>();
 	for (const line of reference.split("\n")) {
 		const match = ENTRY_LIBC.exec(line);
-		if (match) known.set(match[1], match[2] as Libc);
+		if (match) known.set(match[1], LIBC_NAMES[match[2] as Libc]);
 	}
 	return known;
 }
@@ -51,14 +53,14 @@ if (import.meta.main) {
 			const ref = yield* decodeArgument(
 				GitReference,
 				args.length > 1 ? undefined : (args[0] ?? DEFAULT_REFERENCE),
-				"Expected at most one non-empty Git reference",
+				"Expected at most one Git reference without a leading '-', spaces or ':'",
 			);
 			const commands = yield* Commands;
 			const files = yield* TextFiles;
 			const reference = yield* commands.capture(
 				"git",
 				["show", `${ref}:${LOCKFILE}`],
-				{ maxBuffer: 64 * 1024 * 1024 },
+				{ maxBuffer: LOCKFILE_MAX_BYTES },
 			);
 			const lockfile = yield* files.read(LOCKFILE);
 			yield* files.write(LOCKFILE, restoreLibc(lockfile, reference));
