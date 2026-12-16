@@ -68,7 +68,7 @@ function tooltipHtml(
 			bounds={{ width: 800, height: 600 }}
 			pinned={false}
 			onClose={() => {}}
-			compare={{ armed: false, arm: () => {} }}
+			compare={{ armed: false, toggle: () => {} }}
 			view={view}
 		/>,
 	);
@@ -272,7 +272,7 @@ describe("point tooltip", () => {
 describe("pinned point details", () => {
 	afterEach(cleanup);
 
-	const pinnedCard = (selected: ValuePoint | null, arm = () => {}) =>
+	const pinnedCard = (selected: ValuePoint | null, toggle = () => {}) =>
 		render(
 			<PointTooltip
 				shown={{ point, at: { x: 0, y: 0 } }}
@@ -281,19 +281,19 @@ describe("pinned point details", () => {
 				bounds={{ width: 800, height: 600 }}
 				pinned
 				onClose={() => {}}
-				compare={{ armed: false, arm }}
+				compare={{ armed: false, toggle }}
 				view={BENCHMARK_VIEWS.intelligence}
 			/>,
 		);
 
 	it("says how to keep a comparison, and offers touch a button for it", () => {
-		const arm = vi.fn();
-		pinnedCard(null, arm);
+		const toggle = vi.fn();
+		pinnedCard(null, toggle);
 		expect(
 			screen.getByText("Shift-click another point to keep the comparison"),
 		).toBeDefined();
 		fireEvent.click(screen.getByRole("button", { name: "Compare with…" }));
-		expect(arm).toHaveBeenCalledOnce();
+		expect(toggle).toHaveBeenCalledOnce();
 	});
 
 	it("drops the hint once a comparison shows", () => {

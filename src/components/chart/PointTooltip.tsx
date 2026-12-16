@@ -279,7 +279,7 @@ function PointMetrics({
 
 /** Whether the next point pressed is held against the pin, and the action
  * that makes it so. */
-export type CompareNext = { armed: boolean; arm: () => void };
+export type CompareNext = { armed: boolean; toggle: () => void };
 
 /**
  * How to hold another point against the pin: Shift-click with a mouse, or,
@@ -294,7 +294,7 @@ function CompareHint({ compare }: { compare: CompareNext }) {
 			<button
 				type="button"
 				aria-pressed={compare.armed}
-				onClick={compare.arm}
+				onClick={compare.toggle}
 				className="pointer-events-auto mt-1 -mb-1.5 hidden min-h-11 items-center text-muted underline decoration-dotted underline-offset-2 hover:text-fg aria-pressed:text-fg aria-pressed:no-underline pointer-coarse:flex"
 			>
 				{compare.armed ? "Tap another point to compare" : "Compare with…"}

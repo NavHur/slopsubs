@@ -46,13 +46,16 @@ export function usePinLink(
 	refs: ReadonlyMap<string, string>,
 ): PointPins | null {
 	const link = useContext(PinLinkContext);
-	const [adopted, setAdopted] = useState(NO_LINKED_PINS);
-	let adopt: PointPins | null = null;
-	if (link && !sameRefs(adopted, link)) {
-		setAdopted({ pinned: link.pinned, held: link.held });
-		adopt = { pinned: keyOf(refs, link.pinned), held: keyOf(refs, link.held) };
+	const [seenLink, setSeenLink] = useState(NO_LINKED_PINS);
+	let incoming: PointPins | null = null;
+	if (link && !sameRefs(seenLink, link)) {
+		setSeenLink({ pinned: link.pinned, held: link.held });
+		incoming = {
+			pinned: keyOf(refs, link.pinned),
+			held: keyOf(refs, link.held),
+		};
 	}
-	const current = adopt ?? pins;
+	const current = incoming ?? pins;
 	const pinned = refOf(refs, current.pinned);
 	const written: LinkedPins = {
 		pinned,
@@ -65,5 +68,5 @@ export function usePinLink(
 		() => write(),
 		[written.pinned, written.held, link?.pinned, link?.held],
 	);
-	return adopt;
+	return incoming;
 }

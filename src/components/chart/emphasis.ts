@@ -21,9 +21,7 @@ const FADED_LEGEND_OPACITY = 0.4;
 
 /**
  * The point whose details show and whether they stay open: it is pinned, or
- * held against the pin. Previewing or holding another point over a pin
- * weighs it against the pinned one, the `selected` point; a preview ends
- * back on the held one.
+ * held against the pin. A held comparison stays visible through previews.
  */
 export type ShownDetails = {
 	point: ValuePoint;
@@ -39,9 +37,9 @@ export function shownDetails(
 	points: readonly ValuePoint[],
 ): ShownDetails | null {
 	const find = (key: string | null) =>
-		points.find((p) => pointKey(p) === key) ?? null;
+		key === null ? null : (points.find((p) => pointKey(p) === key) ?? null);
 	const pinned = find(state.pinned);
-	const point = previewPoint(state) ?? find(state.held) ?? pinned;
+	const point = find(state.held) ?? previewPoint(state) ?? pinned;
 	if (!point) return null;
 	const key = pointKey(point);
 	const isPinned = key === state.pinned;

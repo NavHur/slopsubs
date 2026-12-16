@@ -56,8 +56,8 @@ export type ChartFocus = Emphasis & {
 	/** The point whose details show, and the pinned one it is weighed against. */
 	details: ShownDetails | null;
 	closeDetails: () => void;
-	/** Makes the next point pressed the one held against the pin. */
-	compareNext: () => void;
+	/** Toggles whether the next point pressed is held against the pin. */
+	toggleCompareNext: () => void;
 	comparingNext: boolean;
 	toggleModel: (modelId: FamilyId) => void;
 	/** Hover or focus previews the model; click, Enter or Space pins it. */
@@ -100,11 +100,11 @@ export function useChartFocus(
 			),
 		[points],
 	);
-	const linked = usePinLink(state.points, refs);
-	if (linked) {
-		const link = { type: "link", ...linked } as const;
-		dispatch(link);
-		state = updateFocus(state, link);
+	const incoming = usePinLink(state.points, refs);
+	if (incoming) {
+		const event = { type: "link", ...incoming } as const;
+		dispatch(event);
+		state = updateFocus(state, event);
 	}
 	const details = shownDetails(state, points);
 	const closeDetails = () => dispatch({ type: "closeDetails" });
@@ -121,7 +121,7 @@ export function useChartFocus(
 		...emphasisOf(state, details, resting),
 		details,
 		closeDetails,
-		compareNext: () => dispatch({ type: "holdNext" }),
+		toggleCompareNext: () => dispatch({ type: "toggleHoldNext" }),
 		comparingNext: state.points.holdNext,
 		toggleModel: (modelId) =>
 			dispatch({ type: "toggle", target: { kind: "model", modelId } }),

@@ -1,5 +1,11 @@
 import { cn } from "cn";
-import { type ReactNode, type RefObject, useId, useState } from "react";
+import {
+	type ReactNode,
+	type RefObject,
+	useId,
+	useMemo,
+	useState,
+} from "react";
 import type { FamilyId } from "#/domain/model";
 import type { EffortValue } from "#/domain/ranges";
 import { familyColor, familyName } from "#/lib/families";
@@ -121,12 +127,12 @@ function useRangePin(
 	chart: RefObject<HTMLElement | null>,
 ) {
 	const [stored, setPinned] = useState<string | null>(null);
-	const refs = dotRefs(groups);
+	const refs = useMemo(() => dotRefs(groups), [groups]);
 	let pinned = stored !== null && refs.has(stored) ? stored : null;
 	if (pinned !== stored) setPinned(pinned);
-	const linked = usePinLink({ pinned, held: null }, refs);
-	if (linked) {
-		pinned = linked.pinned;
+	const incoming = usePinLink({ pinned, held: null }, refs);
+	if (incoming) {
+		pinned = incoming.pinned;
 		setPinned(pinned);
 	}
 	useChartEscape(chart, [
@@ -279,7 +285,7 @@ function Row({
 	roving: (key: string) => RovingItemProps;
 }) {
 	const dotAt = (key: string | null) =>
-		row.dots.find((d) => keyForDot(d.id) === key);
+		key === null ? undefined : row.dots.find((d) => keyForDot(d.id) === key);
 	const shown =
 		dotAt(selection.active.preview) ?? dotAt(selection.active.pinned);
 	const value = shown
@@ -399,6 +405,7 @@ function Track({
 						cx={x(dot.value)}
 						cy={mid}
 						r={DOT_HIT_RADIUS}
+						className="group-focus-visible:stroke-fg"
 						fill="transparent"
 					/>
 					<FootingDot
@@ -407,7 +414,7 @@ function Track({
 						cy={mid}
 						r={DOT_RADIUS}
 						color={row.color}
-						className="group-focus-visible:stroke-fg group-aria-pressed:stroke-fg"
+						className="group-aria-pressed:stroke-fg"
 					/>
 				</FocusablePoint>
 			))}

@@ -50,6 +50,8 @@ _Avoid_: Slug (Artificial Analysis moves slugs between releases)
 
 **Pinned point**: The one chart point whose details the visitor has clicked to keep open.
 
+**Held point**: The second point in a held comparison, kept alongside the pinned point through hover and keyboard focus. Shift-click, Shift+Enter or “Compare with…” followed by a tap holds it. A link carries it in `vs`. Closing or moving the pin releases it.
+
 **Preview**: A hover or keyboard focus that singles out a model or point until it ends, without pinning it.
 
 **Faded**: Drawn dimmed because something else is singled out: a pinned or previewed model or point, or, on the value chart while the Pareto frontier is shown, every series line, every point off the frontier, and the tags of models with no point on it. The trade-off chart's gentler fade for options not worth weighing, which also draws them smaller, is a different thing.

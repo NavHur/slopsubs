@@ -39,7 +39,7 @@ export type FocusChange =
 	| { type: "endPreview"; source: PreviewSource; target: FocusTarget }
 	| { type: "toggle"; target: FocusTarget }
 	| { type: "hold"; point: ValuePoint }
-	| { type: "holdNext" }
+	| { type: "toggleHoldNext" }
 	| ({ type: "link" } & PointPins)
 	| { type: "closeDetails" }
 	| { type: "clearModels" }
@@ -74,10 +74,13 @@ export function updateFocus(state: FocusState, event: FocusChange): FocusState {
 				: { ...state, points: pressPoint(state.points, event.target.point) };
 		case "hold":
 			return { ...state, points: holdPoint(state.points, event.point) };
-		case "holdNext":
-			return { ...state, points: { ...state.points, holdNext: true } };
+		case "toggleHoldNext":
+			return {
+				...state,
+				points: { ...state.points, holdNext: !state.points.holdNext },
+			};
 		case "link":
-			return { ...state, points: linked(state.points, event) };
+			return { ...state, points: applyLinkedPins(state.points, event) };
 		case "closeDetails":
 			return { ...state, points: NO_POINTS };
 		case "clearModels":
@@ -167,8 +170,7 @@ function holdPoint(
 	return { ...points, held, holdNext: false };
 }
 
-/** The pins a link names; the next prune drops any the chart lacks. */
-function linked(
+function applyLinkedPins(
 	points: FocusState["points"],
 	{ pinned, held }: PointPins,
 ): FocusState["points"] {

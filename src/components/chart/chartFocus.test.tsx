@@ -309,19 +309,18 @@ describe("useChartFocus, a held comparison", () => {
 		selected: atOpus,
 	});
 
-	it("holds a Shift-clicked point against the pin, and returns to it after a preview", () => {
+	it("cancels Compare with on a second press", () => {
 		const chart = mount(points);
 		chart.act((f) => f.pointTarget(atOpus).onClick());
-		chart.act((f) => f.pointTarget(atHaiku).onClick(shift));
-		expect(chart.focus().details).toEqual(compared(atHaiku));
-		chart.act((f) => f.pointTarget(atGpt).onMouseEnter());
+		chart.act((f) => f.toggleCompareNext());
+		chart.act((f) => f.toggleCompareNext());
+		expect(chart.focus().comparingNext).toBe(false);
+		chart.act((f) => f.pointTarget(atHaiku).onClick());
 		expect(chart.focus().details).toEqual({
-			point: atGpt,
-			pinned: false,
-			selected: atOpus,
+			point: atHaiku,
+			pinned: true,
+			selected: null,
 		});
-		chart.act((f) => f.pointTarget(atGpt).onMouseLeave());
-		expect(chart.focus().details).toEqual(compared(atHaiku));
 	});
 
 	it("holds with Shift+Enter, and swaps the held point for another", () => {
@@ -367,7 +366,7 @@ describe("useChartFocus, a held comparison", () => {
 	it("holds the next point pressed after Compare with, for touch", () => {
 		const chart = mount(points);
 		chart.act((f) => f.pointTarget(atOpus).onClick());
-		chart.act((f) => f.compareNext());
+		chart.act((f) => f.toggleCompareNext());
 		expect(chart.focus().comparingNext).toBe(true);
 		chart.act((f) => f.pointTarget(atHaiku).onClick());
 		expect(chart.focus().details).toEqual(compared(atHaiku));

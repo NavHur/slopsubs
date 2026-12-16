@@ -103,10 +103,18 @@ describe("a chart's pins in the page's link", () => {
 
 	it("opens the linked comparison of the held point against the pin", () => {
 		valueChart({ pinned: refOf(first), held: refOf(third) });
-		expect(screen.getByRole("table").textContent).toContain(
-			familyName(first.benchmark.family),
-		);
-		expect(card()).not.toBeNull();
+		function expectComparison() {
+			const [, pin, held] = screen.getAllByRole("columnheader");
+			expect(pin.textContent).toContain(familyName(first.benchmark.family));
+			expect(held.textContent).toContain(familyName(third.benchmark.family));
+			expect(card()).not.toBeNull();
+		}
+		expectComparison();
+		for (const point of [first, second]) {
+			fireEvent.mouseEnter(pointButton(point));
+			expectComparison();
+			fireEvent.mouseLeave(pointButton(point));
+		}
 	});
 
 	it("writes a pin, a hold and an unpin to the link", () => {
@@ -163,6 +171,10 @@ describe("a range chart's pin in the page's link", () => {
 	it("pins the linked dot and reads its figure in the row", () => {
 		rangeChart({ pinned: "api.opus-high", held: null });
 		expect(dot("high").getAttribute("aria-pressed")).toBe("true");
+		const ring = dot("high").querySelector('circle[fill="transparent"]');
+		expect(ring?.classList.contains("group-focus-visible:stroke-fg")).toBe(
+			true,
+		);
 		expect(screen.getByText("high 4")).toBeDefined();
 	});
 
