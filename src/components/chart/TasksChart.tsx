@@ -57,7 +57,9 @@ function fasterFillNotes(rows: readonly TaskRow[]): string[] {
 	);
 }
 
-function PlanHeading({ plan, rows }: PlanTasks) {
+type PlanHeadingProps = { plan: PlanTasks["plan"]; rows: readonly TaskRow[] };
+
+function PlanHeading({ plan, rows }: PlanHeadingProps) {
 	const { allowance } = rows[0];
 	return (
 		<>
