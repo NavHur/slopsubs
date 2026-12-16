@@ -209,6 +209,10 @@ export function pinsPatch(
 	};
 }
 
+export function sectionParam(id: ChartSectionId, pin: ViewSearch["pin"]) {
+	return id === CHART_SECTIONS[0] && !pin ? undefined : id;
+}
+
 export function initialSection({ chart, pin }: ViewSearch) {
 	if (chart || !pin) return chart;
 	const target = splitPin(pin).chart;

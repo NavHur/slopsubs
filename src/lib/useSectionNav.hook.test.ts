@@ -140,6 +140,12 @@ describe("useSectionNav", () => {
 		vi.unstubAllGlobals();
 	});
 
+	it("reports the first section when returning from another section", () => {
+		const nav = runner.mount(() => useSectionNav(ids, "ranked", onChange));
+		nav.scrollTo("cost");
+		expect(onChange).toHaveBeenCalledWith("cost");
+	});
+
 	it("leaves the URL alone on load until the reader scrolls", () => {
 		const nav = runner.mount(() => useSectionNav(ids, undefined, onChange));
 		expect(nav.active).toBe("cost");

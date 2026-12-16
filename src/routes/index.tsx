@@ -42,6 +42,7 @@ import {
 	hiddenReasoning,
 	isDefaultModelsView,
 	initialSection,
+	sectionParam,
 	PIN_PARAMS,
 	planToggled,
 	SCROLL_ONLY_PARAMS,
@@ -100,12 +101,13 @@ function ChartNav({
 	jumpRef: Ref<SectionJump>;
 }) {
 	// The URL's section, not the rendered one: the jump to it is set up on mount.
+	const pin = Route.useSearch({ select: (search) => search.pin });
 	const linkedChart = Route.useSearch({ select: initialSection });
 	const fit = useRenderedFit();
 	const update = useViewUpdate();
 	const router = useRouter();
 	const nav = useSectionNav(CHART_SECTIONS, linkedChart, (chart) =>
-		update({ chart }),
+		update({ chart: sectionParam(chart, pin) }),
 	);
 	useImperativeHandle(jumpRef, () => nav.scrollTo);
 	const sectionHref = (id: ChartSectionId) =>

@@ -166,6 +166,24 @@ describe("useChartFocus, points", () => {
 	const seriesOpacities = (focus: ChartFocus) =>
 		series.map((s) => focus.series(s).opacity);
 
+	it("keeps keyboard focus visible on both charts during a hold", () => {
+		const chart = mount(points);
+		chart.act((f) => f.pointTarget(atOpus).onKeyDown(enter));
+		chart.act((f) =>
+			f
+				.pointTarget(atHaiku)
+				.onKeyDown({ ...enter, shiftKey: true } as KeyboardEvent),
+		);
+		chart.act((f) => f.pointTarget(atGpt).onFocus(keyboard));
+		expect(chart.focus().details).toEqual({
+			point: atHaiku,
+			selected: atOpus,
+			pinned: true,
+		});
+		expect(seriesOpacities(chart.focus())).toEqual([1, 1, 1]);
+		expect(chart.focus().option(atGpt, false)).toBe(1);
+	});
+
 	it("previews a hovered point's details and lights only its series", () => {
 		const chart = mount(points);
 		chart.act((f) => f.pointTarget(atOpus).onMouseEnter());

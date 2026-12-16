@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import type { NonEmptyReadonlyArray } from "effect/Array";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useEffectEvent } from "react";
 import { type ChartPng, exportChartPng } from "#/lib/chart-export";
 import type { ChartPlot, DrawnItem, PlottedChart } from "#/lib/pagePlot";
 import { NO_LINKED_PINS, sectionLink } from "#/lib/view";
@@ -39,9 +39,10 @@ export function ChartSection<C extends PlottedChart>({
 	className?: string;
 }) {
 	const link = useLinkedPins(id);
+	const clearPins = useEffectEvent(() => link.onChange(NO_LINKED_PINS));
 	useEffect(() => {
-		if (plot.kind === "empty" && link.pinned) link.onChange(NO_LINKED_PINS);
-	}, [plot.kind, link]);
+		if (plot.kind === "empty" && link.pinned) clearPins();
+	}, [plot.kind, link.pinned]);
 	const titleId = `${id}-title`;
 	const exportPng =
 		plot.kind === "draws" ? () => exportChartPng(png(plot.drawn)) : null;

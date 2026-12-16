@@ -112,6 +112,8 @@ export function emphasisOf(
 	resting: RestingEmphasis,
 ) {
 	const shown = shownPointsOf(details);
+	if (state.points.held && state.points.focused)
+		shown.push(state.points.focused);
 	const highlighted = highlightedModels(state);
 	const lit = litModels(shown, highlighted, resting.models);
 	const faded = (family: FamilyId) => lit.length > 0 && !lit.includes(family);
