@@ -1,5 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
+import { PinLinkContext } from "#/components/chart/pinLink";
 import { PlanFitSection } from "#/components/fit/PlanFitSection";
 import { ChartSettingsMenu, ThemeToggle } from "#/components/HeaderActions";
 import { ReasoningFilter } from "#/components/ModelFilters";
@@ -27,6 +28,11 @@ import {
 	DEFAULT_VIEW,
 	FIT_ONLY_PARAMS,
 	isDefaultModelsView,
+	linkedPinsOn,
+	NO_LINKED_PINS,
+	PIN_PARAMS,
+	type PinnableChart,
+	pinsPatch,
 	planToggled,
 	SCROLL_ONLY_PARAMS,
 	type ViewSearch,
@@ -111,12 +117,17 @@ function ChartNav({ view }: { view: ChartView }) {
 }
 
 /**
- * What the charts draw: no scroll-only or fit params, so changing them skips
- * the charts and sidebar. ChartNav follows both, to keep fit in its links.
+ * What the charts draw: no scroll-only, fit or pin params, so changing them
+ * skips the charts and sidebar. ChartNav follows the first two, to keep fit
+ * in its links; each chart follows its own pins through LinkedPins.
  */
 function toChartView(search: ViewSearch): ChartView {
 	const view = { ...search };
-	for (const key of [...SCROLL_ONLY_PARAMS, ...FIT_ONLY_PARAMS]) {
+	for (const key of [
+		...SCROLL_ONLY_PARAMS,
+		...FIT_ONLY_PARAMS,
+		...PIN_PARAMS,
+	]) {
 		delete view[key];
 	}
 	return view;
@@ -130,6 +141,34 @@ function useRenderedFit() {
 			structuralSharing: true,
 		}),
 		DEFAULT_VIEW.fit,
+	);
+}
+
+/**
+ * Keeps the pins of the chart inside in the URL. Each chart has its own, so
+ * a pin re-renders only the charts it lands on or leaves.
+ */
+function LinkedPins({
+	chart,
+	children,
+}: {
+	chart: PinnableChart;
+	children: ReactNode;
+}) {
+	const pins = useRenderedView(
+		Route.useSearch({
+			select: (search) => linkedPinsOn(search, chart),
+			structuralSharing: true,
+		}),
+		NO_LINKED_PINS,
+	);
+	const update = useViewUpdate();
+	return (
+		<PinLinkContext
+			value={{ ...pins, onChange: (next) => update(pinsPatch(chart, next)) }}
+		>
+			{children}
+		</PinLinkContext>
 	);
 }
 
@@ -233,23 +272,34 @@ function ValueView() {
 						</div>
 					</div>
 					<LinkedPlanFit benchmark={view.benchmark} />
-					<ValueSection
-						plot={charts["cost-vs-score"]}
-						pricings={pricingStyles}
-						view={view}
-						onViewChange={update}
-					/>
-					<TradeoffSection
-						plot={charts.tradeoffs}
-						pricings={pricingStyles}
-						benchmark={benchmark}
-					/>
-					<TasksSection plot={charts["tasks-per-week"]} benchmark={benchmark} />
-					<RankedSection
-						plot={charts["ranked-cost"]}
-						view={view}
-						onViewChange={update}
-					/>
+					<LinkedPins chart="cost-vs-score">
+						<ValueSection
+							plot={charts["cost-vs-score"]}
+							pricings={pricingStyles}
+							view={view}
+							onViewChange={update}
+						/>
+					</LinkedPins>
+					<LinkedPins chart="tradeoffs">
+						<TradeoffSection
+							plot={charts.tradeoffs}
+							pricings={pricingStyles}
+							benchmark={benchmark}
+						/>
+					</LinkedPins>
+					<LinkedPins chart="tasks-per-week">
+						<TasksSection
+							plot={charts["tasks-per-week"]}
+							benchmark={benchmark}
+						/>
+					</LinkedPins>
+					<LinkedPins chart="ranked-cost">
+						<RankedSection
+							plot={charts["ranked-cost"]}
+							view={view}
+							onViewChange={update}
+						/>
+					</LinkedPins>
 					<PageFooter
 						benchmark={benchmark}
 						fetchedAt={leaderboards[view.benchmark].fetchedAt}
