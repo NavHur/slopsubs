@@ -300,6 +300,49 @@ const sectionHeaders = Effect.fnUntraced(function* (page: Page) {
 	yield* checkDeepEqual(stray, []);
 });
 
+/** Pairs of the quiz result's summary row items that share a line but not
+ * a centre, read in the page. Runs in the browser, so it holds its own
+ * helpers. */
+function offCentreResultItems() {
+	const row = document.querySelector("#plan-fit p")?.parentElement;
+	const items = [...(row?.children ?? [])].map((item) => ({
+		name: item.textContent?.slice(0, 20) ?? "",
+		box: item.getBoundingClientRect(),
+	}));
+	const centre = (box: DOMRect) => box.top + box.height / 2;
+	const shareLine = (a: DOMRect, b: DOMRect) =>
+		a.top < b.bottom && b.top < a.bottom;
+	return items.flatMap((a, i) =>
+		items
+			.slice(i + 1)
+			.filter(
+				(b) =>
+					shareLine(a.box, b.box) &&
+					Math.abs(centre(a.box) - centre(b.box)) > 1,
+			)
+			.map((b) => `${a.name} / ${b.name}`),
+	);
+}
+
+/** The quiz result's summary, "Change answers" and chart action sit
+ * centred on one another wherever they share a line. */
+const quizResultRow = Effect.fnUntraced(function* (page: Page, origin: string) {
+	const url = new URL(origin);
+	url.searchParams.set("fit", "{}");
+	yield* browserOperation("Load quiz result", () =>
+		page.goto(url.href, { waitUntil: "networkidle" }),
+	);
+	yield* browserOperation("waitFor", () =>
+		page.getByRole("button", { name: "Change answers" }).waitFor(),
+	);
+	const offCentre = yield* browserRead(
+		Schema.Array(Schema.String),
+		"Check quiz result row",
+		() => page.evaluate(offCentreResultItems),
+	);
+	yield* checkDeepEqual(offCentre, []);
+});
+
 const crowdedLegend = Effect.fnUntraced(function* (page: Page, origin: string) {
 	const url = new URL(origin);
 	url.searchParams.set("labels", "true");
@@ -385,11 +428,12 @@ const viewport = Effect.fnUntraced(function* (
 	yield* points(page);
 	yield* overflow(page);
 	yield* navigation(page);
+	yield* quizResultRow(page, origin);
 	if (width === VIEWPORTS.desktop.width) yield* crowdedLegend(page, origin);
 	yield* checkDeepEqual(errors, []);
 
 	console.log(
-		`${width}px: section header rows, point pinning, overflow arrows and section jumps passed, ${paths.baselineDir === undefined ? "screenshots recorded" : "screenshots matched"} (settings on desktop)`,
+		`${width}px: section header rows, point pinning, overflow arrows, section jumps and the quiz result row passed, ${paths.baselineDir === undefined ? "screenshots recorded" : "screenshots matched"} (settings on desktop)`,
 	);
 }, Effect.scoped);
 
