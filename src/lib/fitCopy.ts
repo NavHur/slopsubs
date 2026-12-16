@@ -7,6 +7,7 @@ import type {
 } from "#/domain/recommend";
 import { familyName } from "./families";
 import type { FitInputs } from "./fit";
+import type { ChartPick } from "./fitCharts";
 import { formatCount, formatUsd } from "./format";
 
 /** "40%", rounded the way a gauge reads; "<1%" and ">99%" for a share that
@@ -192,4 +193,15 @@ export function unpricedLine(
 ): string {
 	const names = result.families.map(familyName).join(", ");
 	return `${benchmarkName} has no ${effortAdjective(inputs.effort)} cost for ${names}, so a week of its tasks can't be priced. Try another effort or benchmark, or enter API dollars.`;
+}
+
+/**
+ * The action that puts the result in the charts, named for what it sets:
+ * "Show the 3 cheapest in the charts" when more plans fit than it checks.
+ */
+export function showInChartsLabel(pick: ChartPick, shown: boolean): string {
+	if (shown) return "Shown in the charts";
+	return pick.fitCount > pick.plans.length
+		? `Show the ${pick.plans.length} cheapest in the charts`
+		: "Show these in the charts";
 }
