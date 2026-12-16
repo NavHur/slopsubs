@@ -10,6 +10,10 @@ vp install
 vp dev
 ```
 
+After a Dependabot bump rewrites `bun.lock`, check that Linux binary entries
+(`@tailwindcss/oxide-linux-*`, `lightningcss-linux-*`) still carry their `libc`
+filter. Without it, bun installs both the glibc and musl builds on Linux x64.
+
 # Building For Production
 
 To build this application for production:
