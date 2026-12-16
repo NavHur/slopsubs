@@ -56,6 +56,7 @@ describe("chartPick", () => {
 		expect(pick).toEqual({
 			plans: ["claude-pro", "google-ai-ultra-5x", "claude-max-5x"],
 			fitCount: 5,
+			effort: "high",
 			families: [opus],
 		});
 		expect(showInChartsLabel(pick, false)).toBe(
