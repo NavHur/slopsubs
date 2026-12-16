@@ -7,7 +7,9 @@ trap 'rm -rf "$tmp"' EXIT
 cp package.json bun.lock bunfig.toml "$tmp"
 cd "$tmp"
 bun install --frozen-lockfile --ignore-scripts --offline
-for package in @tailwindcss/oxide lightningcss; do
+for package in @tailwindcss/oxide lightningcss @voidzero-dev/vite-plus @oxfmt/binding; do
     test -d "node_modules/$package-linux-x64-gnu"
     test ! -d "node_modules/$package-linux-x64-musl"
 done
+test -d node_modules/@tsrs/linux-x64-gnu
+test ! -d node_modules/@tsrs/linux-x64-musl
