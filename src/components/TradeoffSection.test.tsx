@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { VIEW_PRESETS } from "#/components/chart/projection";
 import type { BenchmarkId } from "#/domain/enums";
@@ -116,11 +116,26 @@ function exportLegend() {
 		BENCHMARK_VIEWS.intelligence,
 	);
 	// The exporter draws each text node as one unwrapped line.
-	const lines = renderToStaticMarkup(legend)
+	const lines = renderToString(legend)
 		.split(/<[^>]*>/)
 		.map((text) => text.trim())
 		.filter(Boolean);
 	return { all: linePoints(shown), pricings, lines };
+}
+
+function checkFill(point: Element, label: string, timed: TimedPoint[]) {
+	const match = timed.find((p) => label.startsWith(labelPrefix(p)));
+	if (!match) throw new Error(label);
+	const { pricing } = match;
+	const hollow =
+		point.querySelector("path[stroke]")?.getAttribute("fill") === "var(--bg)";
+	const half = Boolean(point.querySelector("path[clip-path]"));
+	expect(hollow, label).toBe(pricing.kind === "api");
+	expect(half, label).toBe(
+		pricing.kind === "plan" && pricing.allowance.basis === "estimated",
+	);
+	if (hollow) return "hollow";
+	return half ? "half" : "solid";
 }
 
 describe("TradeoffSection", () => {
@@ -152,9 +167,11 @@ describe("TradeoffSection", () => {
 		expect(lines.length).toBeGreaterThan(1);
 		expect(lines.filter((line) => line.length > 60)).toEqual([]);
 		expect(lines).toContain(`${worth} of ${all.length} options worth weighing`);
-		expect(lines.join(" ")).toMatch(/Filled/);
-		expect(lines.join(" ")).toMatch(/Hollow/);
-		const names = pricings.map((p) => p.label);
+		expect(lines.join(" ")).toMatch(/Full strength/);
+		expect(lines.join(" ")).toMatch(/Faded/);
+		const names = pricings.map((p) =>
+			p.footing === "estimated" ? `${p.label} (estimated cap)` : p.label,
+		);
 		expect(lines).toEqual(expect.arrayContaining(names));
 	});
 
@@ -169,20 +186,41 @@ describe("TradeoffSection", () => {
 		expect(labelOf(labels, other)).toContain(`, ${pricingName(other)}, `);
 	});
 
-	it("says a hollow point has another option no worse on every measure and better on one", () => {
+	it("says a faded point has another option no worse on every measure and better on one", () => {
 		const label = labelOf(pointLabels(markup("intelligence")), beatenPoint());
 		expect(label).toContain("beaten by another option");
 		expect(label).not.toContain("beaten on cost, time and score");
 		const stale = /all three|cost, time and score by another/;
 		const wording = "no worse on cost, time and score, and better on one";
 		const html = markup("intelligence");
-		expect(html).toContain(`Hollow ones have another option ${wording}.`);
+		expect(html).toContain(`Faded ones have another option ${wording}.`);
 		expect(html).not.toMatch(stale);
 		const { lines } = exportLegend();
-		expect(lines).toContain(
-			"Hollow: another is no worse on all, better on one",
-		);
+		expect(lines).toContain("Faded: another is no worse on all, better on one");
 		expect(lines.join(" ")).not.toMatch(stale);
+	});
+
+	it("draws all three pricing fills, worth weighing or beaten", () => {
+		const document = new DOMParser().parseFromString(
+			markup("intelligence"),
+			"text/html",
+		);
+		const timed = timedOf(plotOf({}));
+		const fills = new Set<string>();
+		const beaten = new Set<boolean>();
+		for (const point of document.querySelectorAll(
+			'g[role="button"][aria-label]:not([aria-pressed])',
+		)) {
+			const label = point.getAttribute("aria-label") ?? "";
+			fills.add(checkFill(point, label, timed));
+			beaten.add(label.includes("beaten"));
+		}
+		expect(fills).toEqual(new Set(["hollow", "half", "solid"]));
+		expect(beaten).toEqual(new Set([true, false]));
+		const key = Array.from(document.querySelectorAll("li")).find((li) =>
+			li.textContent.includes("Claude Ultra (estimated cap)"),
+		);
+		expect(key?.querySelector("path[clip-path]")).toBeTruthy();
 	});
 
 	it("explains an empty chart on a benchmark that never times its tasks", () => {

@@ -1,7 +1,8 @@
+import { FootingKey } from "#/components/chart/FootingDot";
 import { RankedChart } from "#/components/chart/RankedChart";
-import { CapBasisKey } from "#/components/chart/TasksChart";
 import type { CostRow } from "#/domain/ranges";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
+import type { Footing } from "#/lib/footing";
 import type { ChartPlot } from "#/lib/pagePlot";
 import type { ChartView } from "#/lib/view";
 import { ChartSection } from "./ChartSection";
@@ -11,8 +12,8 @@ function chart(rows: readonly CostRow[]) {
 	return <RankedChart rows={rows} />;
 }
 
-/** On the ranked chart, solid dots cover API prices too. */
-const RANKED_KEY = "API price, or a published or measured cap";
+/** Rows on a plan, firm or estimated, and rows at API prices. */
+const RANKED_FOOTINGS: readonly Footing[] = ["plan", "estimated", "api"];
 
 /** Every model on every checked plan, and at API prices, cheapest first. */
 export function RankedSection({
@@ -46,13 +47,15 @@ export function RankedSection({
 						cheapest effort, so the top rows are the cheapest way to run a task
 						at all.
 					</p>
-					<CapBasisKey solidLabel={RANKED_KEY} className="mb-3" />
+					<FootingKey footings={RANKED_FOOTINGS} className="mb-3" />
 				</>
 			}
 			draw={chart}
 			png={(rows) => ({
 				chart: chart(rows),
-				legend: <CapBasisKey solidLabel={RANKED_KEY} className="justify-end" />,
+				legend: (
+					<FootingKey footings={RANKED_FOOTINGS} className="justify-end" />
+				),
 				title: `Effective cost per ${benchmark.tabLabel} task, cheapest first`,
 				fileName: `slopsubs-ranked-cost-${benchmark.id}.png`,
 				height: "content",

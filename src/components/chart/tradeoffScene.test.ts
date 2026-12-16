@@ -52,7 +52,7 @@ function line(...points: [TimedPoint, ...TimedPoint[]]): Series<TimedPoint> {
 		pricing: {
 			id: "api",
 			label: "API",
-			isApi: true,
+			footing: "api",
 			marker: "circle",
 			lineWidth: 1.25,
 		},
@@ -71,7 +71,7 @@ describe("tradeoffScene pricing", () => {
 		): PricingStyle => ({
 			id: label as PlanId,
 			label,
-			isApi: false,
+			footing: "plan",
 			marker,
 			lineWidth: 2,
 		});
