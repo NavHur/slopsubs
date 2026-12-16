@@ -3,13 +3,15 @@ import type { NonEmptyReadonlyArray } from "effect/Array";
 import type { ReactNode } from "react";
 import { type ChartPng, exportChartPng } from "#/lib/chart-export";
 import type { ChartPlot, DrawnItem, PlottedChart } from "#/lib/pagePlot";
-import { DownloadPngButton } from "./HeaderActions";
+import { sectionLink } from "#/lib/view";
+import { CopyLinkButton, DownloadPngButton } from "./HeaderActions";
 
 /**
  * One plotted chart on the page, read from its page plot entry: an anchor
  * the section nav scrolls to, its title and controls, then what the entry
- * draws or why it is empty. Its PNG download (hidden on phones, which share
- * links instead) exports what the entry draws, and is off when it is empty.
+ * draws or why it is empty. Its link lands on the section with its pin. Its
+ * PNG download (hidden on phones, which share the link instead) exports what
+ * the entry draws, and is off when it is empty.
  */
 export function ChartSection<C extends PlottedChart>({
 	id,
@@ -54,10 +56,13 @@ export function ChartSection<C extends PlottedChart>({
 				>
 					{title}
 				</h2>
-				<div className="flex items-center gap-x-6 max-sm:w-full max-sm:justify-between">
+				<div className="flex flex-wrap items-center gap-x-6 max-sm:w-full max-sm:justify-between">
 					{controls}
-					<div className="-mr-2 max-sm:hidden">
-						<DownloadPngButton onDownload={exportPng} />
+					<div className="-mr-2 flex items-center gap-1 max-sm:ml-auto">
+						<CopyLinkButton link={() => sectionLink(location.href, id)} />
+						<div className="max-sm:hidden">
+							<DownloadPngButton onDownload={exportPng} />
+						</div>
 					</div>
 				</div>
 			</div>
