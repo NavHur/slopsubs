@@ -69,6 +69,10 @@ function multipleText(value: PlanValue): string {
 	return `${formatMultiple(low).replace("×", "")}–${formatMultiple(high)}`;
 }
 
+/**
+ * A source's link beside a plan's figure: a 24px tall target whose negative
+ * margins give back all but its 18px line of text, so a row keeps its height.
+ */
 function SourceLink({
 	href,
 	title,
@@ -86,7 +90,7 @@ function SourceLink({
 			target="_blank"
 			rel="noreferrer"
 			onClick={(event) => event.stopPropagation()}
-			className={`whitespace-nowrap underline decoration-dotted underline-offset-2 hover:text-fg ${className}`.trimEnd()}
+			className={`-my-[3px] inline-flex min-h-6 items-center whitespace-nowrap underline decoration-dotted underline-offset-2 hover:text-fg ${className}`.trimEnd()}
 			title={title}
 		>
 			{children}
@@ -114,7 +118,8 @@ function PlanMultiple({ value }: { value: ValuedPlan }) {
 	const boosts =
 		capacity.kind === "reported" ? capacity.report.boostByFamily : undefined;
 	return (
-		<span className="flex flex-col items-end text-[12px] text-muted">
+		// Stacked links keep their 24px targets apart.
+		<span className="flex flex-col items-end gap-1.5 text-[12px] text-muted">
 			<SourceLink
 				href={source.url}
 				title={`${source.basis}. ${unsampledNote(by)}`}
