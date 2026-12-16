@@ -59,15 +59,38 @@ describe("CopyLinkButton", () => {
 		await screen.findByRole("button", { name: "Copy failed" });
 	});
 
-	it("hands the link to the share sheet on a touch screen", async () => {
-		const share = vi.fn(() => Promise.resolve());
-		const clipboard = { writeText: vi.fn() };
+	function touchShare(share: () => Promise<void>) {
+		const clipboard = { writeText: vi.fn(() => Promise.resolve()) };
 		vi.stubGlobal("navigator", { share, clipboard });
 		vi.stubGlobal("matchMedia", (query: string) => ({
 			matches: query === "(pointer: coarse)",
 		}));
 		render(<CopyLinkButton link={() => LINK} />);
 		fireEvent.click(button(/Share link/));
+		return clipboard;
+	}
+
+	it("copies when the share sheet fails", async () => {
+		const clipboard = touchShare(() =>
+			Promise.reject(new DOMException("Unavailable", "NotSupportedError")),
+		);
+		await screen.findByRole("button", { name: "Link copied" });
+		expect(clipboard.writeText).toHaveBeenCalledWith(LINK);
+	});
+
+	it("returns to idle without copying when the sheet is dismissed", async () => {
+		const share = vi.fn(() =>
+			Promise.reject(new DOMException("Cancelled", "AbortError")),
+		);
+		const clipboard = touchShare(share);
+		await waitFor(() => expect(share).toHaveBeenCalledWith({ url: LINK }));
+		expect(button(/Share link/)).toBeDefined();
+		expect(clipboard.writeText).not.toHaveBeenCalled();
+	});
+
+	it("hands the link to the share sheet on a touch screen", async () => {
+		const share = vi.fn(() => Promise.resolve());
+		const clipboard = touchShare(share);
 		await waitFor(() => expect(share).toHaveBeenCalledWith({ url: LINK }));
 		expect(clipboard.writeText).not.toHaveBeenCalled();
 	});
