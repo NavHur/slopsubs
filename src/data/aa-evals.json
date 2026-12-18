@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-17T16:24:21.027Z",
+  "fetchedAt": "2026-12-18T04:24:16.184Z",
   "source": "Artificial Analysis website (model and eval page flight payloads)",
   "evals": [
     "aa-briefcase",
@@ -17,10 +17,10 @@
       "family": "claude-fable-5-2",
       "effort": "max",
       "eval": "aa-briefcase",
-      "score": 1775.81,
+      "score": 1776.06,
       "costPerTaskUsd": 59.35153,
       "tokensPerTask": 550380,
-      "secondsPerTask": 5084.7
+      "secondsPerTask": 5066.3
     },
     {
       "family": "claude-fable-5-2",
@@ -29,7 +29,7 @@
       "score": 0.7642233832611831,
       "costPerTaskUsd": 4.44832,
       "tokensPerTask": 68932,
-      "secondsPerTask": 636.8
+      "secondsPerTask": 634.5
     },
     {
       "family": "claude-fable-5-2",
@@ -38,7 +38,7 @@
       "score": 0.616161616161616,
       "costPerTaskUsd": 31.58977,
       "tokensPerTask": 376804,
-      "secondsPerTask": 3481.1
+      "secondsPerTask": 3468.5
     },
     {
       "family": "claude-fable-5-2",
@@ -47,7 +47,7 @@
       "score": 0.487597222222222,
       "costPerTaskUsd": 43.37407,
       "tokensPerTask": 419818,
-      "secondsPerTask": 3878.5
+      "secondsPerTask": 3864.4
     },
     {
       "family": "claude-fable-5-2",
@@ -56,7 +56,7 @@
       "score": 66.76666666666667,
       "costPerTaskUsd": 0.21898,
       "tokensPerTask": 5440,
-      "secondsPerTask": 50.3
+      "secondsPerTask": 50.1
     },
     {
       "family": "claude-fable-5-2",
@@ -65,7 +65,7 @@
       "score": 0.242,
       "costPerTaskUsd": 2.5179,
       "tokensPerTask": 27840,
-      "secondsPerTask": 257.2
+      "secondsPerTask": 256.3
     },
     {
       "family": "claude-fable-5-2",
@@ -74,7 +74,7 @@
       "score": 0.802,
       "costPerTaskUsd": 1.73388,
       "tokensPerTask": 43214,
-      "secondsPerTask": 399.2
+      "secondsPerTask": 397.8
     },
     {
       "family": "claude-fable-5-2",
@@ -83,7 +83,7 @@
       "score": 0.765,
       "costPerTaskUsd": 6.35304,
       "tokensPerTask": 123348,
-      "secondsPerTask": 1139.5
+      "secondsPerTask": 1135.4
     },
     {
       "family": "claude-fable-5-2",
@@ -92,7 +92,7 @@
       "score": 0.733333333333333,
       "costPerTaskUsd": 45.20593,
       "tokensPerTask": 455033,
-      "secondsPerTask": 4203.8
+      "secondsPerTask": 4188.6
     },
     {
       "family": "claude-fable-5-2",
@@ -422,10 +422,10 @@
       "family": "minimax-m4",
       "effort": "max",
       "eval": "aa-briefcase",
-      "score": 1626.61,
+      "score": 1625.49,
       "costPerTaskUsd": 2.19372,
       "tokensPerTask": 180373,
-      "secondsPerTask": 2192.1
+      "secondsPerTask": 2201.7
     },
     {
       "family": "minimax-m4",
@@ -434,7 +434,7 @@
       "score": 0.7058990724387026,
       "costPerTaskUsd": 0.14146,
       "tokensPerTask": 20052,
-      "secondsPerTask": 243.7
+      "secondsPerTask": 244.8
     },
     {
       "family": "minimax-m4",
@@ -443,7 +443,7 @@
       "score": 0.560606060606061,
       "costPerTaskUsd": 3.65348,
       "tokensPerTask": 269850,
-      "secondsPerTask": 3279.6
+      "secondsPerTask": 3293.9
     },
     {
       "family": "minimax-m4",
@@ -452,7 +452,7 @@
       "score": 0.329196212121212,
       "costPerTaskUsd": 1.69576,
       "tokensPerTask": 108911,
-      "secondsPerTask": 1323.6
+      "secondsPerTask": 1329.4
     },
     {
       "family": "minimax-m4",
@@ -461,7 +461,7 @@
       "score": 16.4,
       "costPerTaskUsd": 0.0166,
       "tokensPerTask": 5277,
-      "secondsPerTask": 64.1
+      "secondsPerTask": 64.4
     },
     {
       "family": "minimax-m4",
@@ -470,7 +470,7 @@
       "score": 0.274,
       "costPerTaskUsd": 0.22783,
       "tokensPerTask": 32408,
-      "secondsPerTask": 393.9
+      "secondsPerTask": 395.6
     },
     {
       "family": "minimax-m4",
@@ -479,7 +479,7 @@
       "score": 0.437,
       "costPerTaskUsd": 0.09173,
       "tokensPerTask": 29398,
-      "secondsPerTask": 357.3
+      "secondsPerTask": 358.8
     },
     {
       "family": "minimax-m4",
@@ -488,7 +488,7 @@
       "score": 0.49,
       "costPerTaskUsd": 0.57301,
       "tokensPerTask": 125718,
-      "secondsPerTask": 1527.9
+      "secondsPerTask": 1534.5
     },
     {
       "family": "minimax-m4",
@@ -497,16 +497,16 @@
       "score": 0.433333333333333,
       "costPerTaskUsd": 4.67385,
       "tokensPerTask": 395970,
-      "secondsPerTask": 4812.4
+      "secondsPerTask": 4833.3
     },
     {
       "family": "gpt-6-3-astra",
       "effort": "max",
       "eval": "aa-briefcase",
-      "score": 1751.67,
+      "score": 1751.22,
       "costPerTaskUsd": 14.42603,
       "tokensPerTask": 88164,
-      "secondsPerTask": 1463.8
+      "secondsPerTask": 1508.4
     },
     {
       "family": "gpt-6-3-astra",
@@ -515,7 +515,7 @@
       "score": 0.7616766210177293,
       "costPerTaskUsd": 1.22414,
       "tokensPerTask": 13095,
-      "secondsPerTask": 217.4
+      "secondsPerTask": 224
     },
     {
       "family": "gpt-6-3-astra",
@@ -524,7 +524,7 @@
       "score": 0.661616161616162,
       "costPerTaskUsd": 5.30263,
       "tokensPerTask": 52924,
-      "secondsPerTask": 878.7
+      "secondsPerTask": 905.5
     },
     {
       "family": "gpt-6-3-astra",
@@ -533,7 +533,7 @@
       "score": 0.483619949494949,
       "costPerTaskUsd": 7.78128,
       "tokensPerTask": 58291,
-      "secondsPerTask": 967.8
+      "secondsPerTask": 997.3
     },
     {
       "family": "gpt-6-3-astra",
@@ -542,7 +542,7 @@
       "score": 43.2,
       "costPerTaskUsd": 0.20589,
       "tokensPerTask": 5123,
-      "secondsPerTask": 85.1
+      "secondsPerTask": 87.6
     },
     {
       "family": "gpt-6-3-astra",
@@ -551,7 +551,7 @@
       "score": 0.316,
       "costPerTaskUsd": 1.60663,
       "tokensPerTask": 7896,
-      "secondsPerTask": 131.1
+      "secondsPerTask": 135.1
     },
     {
       "family": "gpt-6-3-astra",
@@ -560,7 +560,7 @@
       "score": 0.739,
       "costPerTaskUsd": 0.58356,
       "tokensPerTask": 14459,
-      "secondsPerTask": 240.1
+      "secondsPerTask": 247.4
     },
     {
       "family": "gpt-6-3-astra",
@@ -569,7 +569,7 @@
       "score": 0.72,
       "costPerTaskUsd": 1.14881,
       "tokensPerTask": 22005,
-      "secondsPerTask": 365.4
+      "secondsPerTask": 376.5
     },
     {
       "family": "gpt-6-3-astra",
@@ -578,16 +578,16 @@
       "score": 0.828571428571429,
       "costPerTaskUsd": 12.82612,
       "tokensPerTask": 79386,
-      "secondsPerTask": 1318.1
+      "secondsPerTask": 1358.2
     },
     {
       "family": "claude-opus-5-5",
       "effort": "max",
       "eval": "aa-briefcase",
-      "score": 1790.34,
+      "score": 1789.47,
       "costPerTaskUsd": 21.04597,
       "tokensPerTask": 338099,
-      "secondsPerTask": 2998.1
+      "secondsPerTask": 2914.3
     },
     {
       "family": "claude-opus-5-5",
@@ -596,7 +596,7 @@
       "score": 0.6953868128636069,
       "costPerTaskUsd": 1.42876,
       "tokensPerTask": 41105,
-      "secondsPerTask": 364.5
+      "secondsPerTask": 354.3
     },
     {
       "family": "claude-opus-5-5",
@@ -605,7 +605,7 @@
       "score": 0.590909090909091,
       "costPerTaskUsd": 13.10928,
       "tokensPerTask": 252948,
-      "secondsPerTask": 2243
+      "secondsPerTask": 2180.3
     },
     {
       "family": "claude-opus-5-5",
@@ -614,7 +614,7 @@
       "score": 0.468989141414141,
       "costPerTaskUsd": 13.45516,
       "tokensPerTask": 199997,
-      "secondsPerTask": 1773.5
+      "secondsPerTask": 1723.9
     },
     {
       "family": "claude-opus-5-5",
@@ -623,7 +623,7 @@
       "score": 48.13333333333333,
       "costPerTaskUsd": 0.18738,
       "tokensPerTask": 9329,
-      "secondsPerTask": 82.7
+      "secondsPerTask": 80.4
     },
     {
       "family": "claude-opus-5-5",
@@ -632,7 +632,7 @@
       "score": 0.262,
       "costPerTaskUsd": 1.55234,
       "tokensPerTask": 42319,
-      "secondsPerTask": 375.3
+      "secondsPerTask": 364.8
     },
     {
       "family": "claude-opus-5-5",
@@ -641,7 +641,7 @@
       "score": 0.679,
       "costPerTaskUsd": 1.19831,
       "tokensPerTask": 59682,
-      "secondsPerTask": 529.2
+      "secondsPerTask": 514.4
     },
     {
       "family": "claude-opus-5-5",
@@ -650,7 +650,7 @@
       "score": 0.68,
       "costPerTaskUsd": 2.57671,
       "tokensPerTask": 97157,
-      "secondsPerTask": 861.5
+      "secondsPerTask": 837.5
     },
     {
       "family": "claude-opus-5-5",
@@ -659,16 +659,16 @@
       "score": 0.59047619047619,
       "costPerTaskUsd": 19.97098,
       "tokensPerTask": 306993,
-      "secondsPerTask": 2722.2
+      "secondsPerTask": 2646.2
     },
     {
       "family": "grok-4-7",
       "effort": "xhigh",
       "eval": "aa-briefcase",
-      "score": 1630.02,
+      "score": 1629.4,
       "costPerTaskUsd": 12.77113,
       "tokensPerTask": 161224,
-      "secondsPerTask": 1635.7
+      "secondsPerTask": 1656.4
     },
     {
       "family": "grok-4-7",
@@ -677,7 +677,7 @@
       "score": 0.6555835148969458,
       "costPerTaskUsd": 0.95497,
       "tokensPerTask": 31607,
-      "secondsPerTask": 320.7
+      "secondsPerTask": 324.7
     },
     {
       "family": "grok-4-7",
@@ -686,7 +686,7 @@
       "score": 0.242424242424242,
       "costPerTaskUsd": 20.44227,
       "tokensPerTask": 158098,
-      "secondsPerTask": 1604
+      "secondsPerTask": 1624.3
     },
     {
       "family": "grok-4-7",
@@ -695,7 +695,7 @@
       "score": 0.288764141414141,
       "costPerTaskUsd": 20.33262,
       "tokensPerTask": 118103,
-      "secondsPerTask": 1198.2
+      "secondsPerTask": 1213.4
     },
     {
       "family": "grok-4-7",
@@ -704,7 +704,7 @@
       "score": 31.233333333333334,
       "costPerTaskUsd": 0.02834,
       "tokensPerTask": 4458,
-      "secondsPerTask": 45.2
+      "secondsPerTask": 45.8
     },
     {
       "family": "grok-4-7",
@@ -713,7 +713,7 @@
       "score": 0.2,
       "costPerTaskUsd": 0.44375,
       "tokensPerTask": 17045,
-      "secondsPerTask": 172.9
+      "secondsPerTask": 175.1
     },
     {
       "family": "grok-4-7",
@@ -722,7 +722,7 @@
       "score": 0.232,
       "costPerTaskUsd": 0.32951,
       "tokensPerTask": 54306,
-      "secondsPerTask": 551
+      "secondsPerTask": 557.9
     },
     {
       "family": "grok-4-7",
@@ -731,7 +731,7 @@
       "score": 0.335,
       "costPerTaskUsd": 2.23692,
       "tokensPerTask": 107423,
-      "secondsPerTask": 1089.9
+      "secondsPerTask": 1103.6
     },
     {
       "family": "grok-4-7",
@@ -740,16 +740,16 @@
       "score": 0.114285714285714,
       "costPerTaskUsd": 33.89834,
       "tokensPerTask": 183651,
-      "secondsPerTask": 1863.3
+      "secondsPerTask": 1886.8
     },
     {
       "family": "kimi-k3-1-pro",
       "effort": "max",
       "eval": "aa-briefcase",
-      "score": 1664.39,
+      "score": 1663.2,
       "costPerTaskUsd": 7.22064,
       "tokensPerTask": 144268,
-      "secondsPerTask": 4380.3
+      "secondsPerTask": 4037.7
     },
     {
       "family": "kimi-k3-1-pro",
@@ -758,7 +758,7 @@
       "score": 0.7329771090921112,
       "costPerTaskUsd": 0.82876,
       "tokensPerTask": 36826,
-      "secondsPerTask": 1118.1
+      "secondsPerTask": 1030.7
     },
     {
       "family": "kimi-k3-1-pro",
@@ -767,7 +767,7 @@
       "score": 0.681818181818182,
       "costPerTaskUsd": 5.26556,
       "tokensPerTask": 115723,
-      "secondsPerTask": 3513.6
+      "secondsPerTask": 3238.8
     },
     {
       "family": "kimi-k3-1-pro",
@@ -776,7 +776,7 @@
       "score": 0.254519444444444,
       "costPerTaskUsd": 2.37936,
       "tokensPerTask": 42487,
-      "secondsPerTask": 1290
+      "secondsPerTask": 1189.1
     },
     {
       "family": "kimi-k3-1-pro",
@@ -785,7 +785,7 @@
       "score": 29.866666666666667,
       "costPerTaskUsd": 0.04292,
       "tokensPerTask": 4250,
-      "secondsPerTask": 129
+      "secondsPerTask": 118.9
     },
     {
       "family": "kimi-k3-1-pro",
@@ -794,7 +794,7 @@
       "score": 0.314,
       "costPerTaskUsd": 0.52184,
       "tokensPerTask": 19104,
-      "secondsPerTask": 580
+      "secondsPerTask": 534.7
     },
     {
       "family": "kimi-k3-1-pro",
@@ -803,7 +803,7 @@
       "score": 0.373,
       "costPerTaskUsd": 0.36473,
       "tokensPerTask": 36327,
-      "secondsPerTask": 1103
+      "secondsPerTask": 1016.7
     },
     {
       "family": "kimi-k3-1-pro",
@@ -812,7 +812,7 @@
       "score": 0.495,
       "costPerTaskUsd": 0.70172,
       "tokensPerTask": 47830,
-      "secondsPerTask": 1452.2
+      "secondsPerTask": 1338.6
     },
     {
       "family": "kimi-k3-1-pro",
@@ -821,7 +821,7 @@
       "score": 0.342857142857143,
       "costPerTaskUsd": 10.22687,
       "tokensPerTask": 138692,
-      "secondsPerTask": 4211
+      "secondsPerTask": 3881.6
     },
     {
       "family": "reflection-beam",
@@ -830,7 +830,7 @@
       "score": 976.2,
       "costPerTaskUsd": 0.20231,
       "tokensPerTask": 34082,
-      "secondsPerTask": 94.1
+      "secondsPerTask": 93.6
     },
     {
       "family": "reflection-beam",
@@ -839,7 +839,7 @@
       "score": 0.4845786522065588,
       "costPerTaskUsd": 0.09231,
       "tokensPerTask": 23486,
-      "secondsPerTask": 64.8
+      "secondsPerTask": 64.5
     },
     {
       "family": "reflection-beam",
@@ -848,7 +848,7 @@
       "score": 0.0303030303030303,
       "costPerTaskUsd": 0.62543,
       "tokensPerTask": 69385,
-      "secondsPerTask": 191.5
+      "secondsPerTask": 190.6
     },
     {
       "family": "reflection-beam",
@@ -857,7 +857,7 @@
       "score": 0.0508005050505051,
       "costPerTaskUsd": 0.29629,
       "tokensPerTask": 30807,
-      "secondsPerTask": 85
+      "secondsPerTask": 84.6
     },
     {
       "family": "reflection-beam",
@@ -866,7 +866,7 @@
       "score": 2.3333333333333335,
       "costPerTaskUsd": 0.00161,
       "tokensPerTask": 1289,
-      "secondsPerTask": 3.6
+      "secondsPerTask": 3.5
     },
     {
       "family": "reflection-beam",
@@ -875,7 +875,7 @@
       "score": 0.116,
       "costPerTaskUsd": 0.02814,
       "tokensPerTask": 11109,
-      "secondsPerTask": 30.7
+      "secondsPerTask": 30.5
     },
     {
       "family": "reflection-beam",
@@ -884,7 +884,7 @@
       "score": 0.128,
       "costPerTaskUsd": 0.01847,
       "tokensPerTask": 15284,
-      "secondsPerTask": 42.2
+      "secondsPerTask": 42
     },
     {
       "family": "reflection-beam",
@@ -893,7 +893,7 @@
       "score": 0.265,
       "costPerTaskUsd": 0.08867,
       "tokensPerTask": 43582,
-      "secondsPerTask": 120.3
+      "secondsPerTask": 119.7
     },
     {
       "family": "reflection-beam",
@@ -902,7 +902,7 @@
       "score": 0.00476190476190476,
       "costPerTaskUsd": 0.86729,
       "tokensPerTask": 65071,
-      "secondsPerTask": 179.6
+      "secondsPerTask": 178.7
     },
     {
       "family": "gpt-6-luna",
@@ -911,7 +911,7 @@
       "score": 1334.86,
       "costPerTaskUsd": 0.19451,
       "tokensPerTask": 110019,
-      "secondsPerTask": 745.9
+      "secondsPerTask": 775.5
     },
     {
       "family": "gpt-6-luna",
@@ -920,7 +920,7 @@
       "score": 0.5316814034483175,
       "costPerTaskUsd": 0.0364,
       "tokensPerTask": 34034,
-      "secondsPerTask": 230.8
+      "secondsPerTask": 239.9
     },
     {
       "family": "gpt-6-luna",
@@ -929,7 +929,7 @@
       "score": 0.126262626262626,
       "costPerTaskUsd": 0.30819,
       "tokensPerTask": 140974,
-      "secondsPerTask": 955.8
+      "secondsPerTask": 993.7
     },
     {
       "family": "gpt-6-luna",
@@ -938,7 +938,7 @@
       "score": 0.251747727272727,
       "costPerTaskUsd": 0.22413,
       "tokensPerTask": 69839,
-      "secondsPerTask": 473.5
+      "secondsPerTask": 492.3
     },
     {
       "family": "gpt-6-luna",
@@ -947,7 +947,7 @@
       "score": -8.266666666666667,
       "costPerTaskUsd": 0.00234,
       "tokensPerTask": 4663,
-      "secondsPerTask": 31.6
+      "secondsPerTask": 32.9
     },
     {
       "family": "gpt-6-luna",
@@ -956,7 +956,7 @@
       "score": 0.228,
       "costPerTaskUsd": 0.03886,
       "tokensPerTask": 24831,
-      "secondsPerTask": 168.4
+      "secondsPerTask": 175
     },
     {
       "family": "gpt-6-luna",
@@ -965,7 +965,7 @@
       "score": 0.222,
       "costPerTaskUsd": 0.01489,
       "tokensPerTask": 29661,
-      "secondsPerTask": 201.1
+      "secondsPerTask": 209.1
     },
     {
       "family": "gpt-6-luna",
@@ -974,7 +974,7 @@
       "score": 0.425,
       "costPerTaskUsd": 0.03246,
       "tokensPerTask": 48777,
-      "secondsPerTask": 330.7
+      "secondsPerTask": 343.8
     },
     {
       "family": "gpt-6-luna",
@@ -983,16 +983,16 @@
       "score": 0.0857142857142857,
       "costPerTaskUsd": 0.67537,
       "tokensPerTask": 151556,
-      "secondsPerTask": 1027.6
+      "secondsPerTask": 1068.3
     },
     {
       "family": "ling-3-2-flash",
       "effort": "default",
       "eval": "aa-briefcase",
-      "score": 1533.09,
+      "score": 1532.63,
       "costPerTaskUsd": 1.39235,
       "tokensPerTask": 347667,
-      "secondsPerTask": 3432.6
+      "secondsPerTask": 3515.3
     },
     {
       "family": "ling-3-2-flash",
@@ -1001,7 +1001,7 @@
       "score": 0.6438027414631128,
       "costPerTaskUsd": 0.03603,
       "tokensPerTask": 43051,
-      "secondsPerTask": 425.1
+      "secondsPerTask": 435.3
     },
     {
       "family": "ling-3-2-flash",
@@ -1010,7 +1010,7 @@
       "score": 0.353535353535354,
       "costPerTaskUsd": 1.44949,
       "tokensPerTask": 353280,
-      "secondsPerTask": 3488
+      "secondsPerTask": 3572.1
     },
     {
       "family": "ling-3-2-flash",
@@ -1019,7 +1019,7 @@
       "score": 0.173890909090909,
       "costPerTaskUsd": 0.57506,
       "tokensPerTask": 152003,
-      "secondsPerTask": 1500.8
+      "secondsPerTask": 1536.9
     },
     {
       "family": "ling-3-2-flash",
@@ -1028,7 +1028,7 @@
       "score": 8.166666666666666,
       "costPerTaskUsd": 0.00049,
       "tokensPerTask": 2186,
-      "secondsPerTask": 21.6
+      "secondsPerTask": 22.1
     },
     {
       "family": "ling-3-2-flash",
@@ -1037,7 +1037,7 @@
       "score": 0.248,
       "costPerTaskUsd": 0.01456,
       "tokensPerTask": 21230,
-      "secondsPerTask": 209.6
+      "secondsPerTask": 214.7
     },
     {
       "family": "ling-3-2-flash",
@@ -1046,7 +1046,7 @@
       "score": 0.185,
       "costPerTaskUsd": 0.00744,
       "tokensPerTask": 33638,
-      "secondsPerTask": 332.1
+      "secondsPerTask": 340.1
     },
     {
       "family": "ling-3-2-flash",
@@ -1055,7 +1055,7 @@
       "score": 0.315,
       "costPerTaskUsd": 0.1165,
       "tokensPerTask": 200225,
-      "secondsPerTask": 1976.9
+      "secondsPerTask": 2024.5
     },
     {
       "family": "ling-3-2-flash",
@@ -1064,7 +1064,7 @@
       "score": 0.19047619047619,
       "costPerTaskUsd": 2.05115,
       "tokensPerTask": 343068,
-      "secondsPerTask": 3387.2
+      "secondsPerTask": 3468.8
     },
     {
       "family": "muse-ember-1-1",
@@ -1073,7 +1073,7 @@
       "score": 1568.3,
       "costPerTaskUsd": 0.0756,
       "tokensPerTask": 82911,
-      "secondsPerTask": 441.6
+      "secondsPerTask": 386.2
     },
     {
       "family": "muse-ember-1-1",
@@ -1082,7 +1082,7 @@
       "score": 0.7159383396642525,
       "costPerTaskUsd": 0.01182,
       "tokensPerTask": 19434,
-      "secondsPerTask": 103.5
+      "secondsPerTask": 90.5
     },
     {
       "family": "muse-ember-1-1",
@@ -1091,7 +1091,7 @@
       "score": 0.54040404040404,
       "costPerTaskUsd": 0.13915,
       "tokensPerTask": 166843,
-      "secondsPerTask": 888.7
+      "secondsPerTask": 777.2
     },
     {
       "family": "muse-ember-1-1",
@@ -1100,7 +1100,7 @@
       "score": 0.297312878787879,
       "costPerTaskUsd": 0.06324,
       "tokensPerTask": 62764,
-      "secondsPerTask": 334.3
+      "secondsPerTask": 292.4
     },
     {
       "family": "muse-ember-1-1",
@@ -1109,7 +1109,7 @@
       "score": 6.833333333333333,
       "costPerTaskUsd": 0.0016,
       "tokensPerTask": 4536,
-      "secondsPerTask": 24.2
+      "secondsPerTask": 21.1
     },
     {
       "family": "muse-ember-1-1",
@@ -1118,7 +1118,7 @@
       "score": 0.274,
       "costPerTaskUsd": 0.01273,
       "tokensPerTask": 11349,
-      "secondsPerTask": 60.5
+      "secondsPerTask": 52.9
     },
     {
       "family": "muse-ember-1-1",
@@ -1127,7 +1127,7 @@
       "score": 0.29,
       "costPerTaskUsd": 0.01736,
       "tokensPerTask": 49482,
-      "secondsPerTask": 263.6
+      "secondsPerTask": 230.5
     },
     {
       "family": "muse-ember-1-1",
@@ -1136,7 +1136,7 @@
       "score": 0.465,
       "costPerTaskUsd": 0.03407,
       "tokensPerTask": 76624,
-      "secondsPerTask": 408.2
+      "secondsPerTask": 356.9
     },
     {
       "family": "muse-ember-1-1",
@@ -1145,16 +1145,16 @@
       "score": 0.271428571428571,
       "costPerTaskUsd": 0.23948,
       "tokensPerTask": 283698,
-      "secondsPerTask": 1511.2
+      "secondsPerTask": 1321.5
     },
     {
       "family": "gemini-4-neon",
       "effort": "xhigh",
       "eval": "aa-briefcase",
-      "score": 1691.39,
+      "score": 1691.62,
       "costPerTaskUsd": 6.69133,
       "tokensPerTask": 168681,
-      "secondsPerTask": 1400.7
+      "secondsPerTask": 1383.4
     },
     {
       "family": "gemini-4-neon",
@@ -1163,7 +1163,7 @@
       "score": 0.7933804374911678,
       "costPerTaskUsd": 1.4492,
       "tokensPerTask": 49507,
-      "secondsPerTask": 411.1
+      "secondsPerTask": 406
     },
     {
       "family": "gemini-4-neon",
@@ -1172,7 +1172,7 @@
       "score": 0.651515151515151,
       "costPerTaskUsd": 6.69652,
       "tokensPerTask": 167131,
-      "secondsPerTask": 1387.8
+      "secondsPerTask": 1370.7
     },
     {
       "family": "gemini-4-neon",
@@ -1181,7 +1181,7 @@
       "score": 0.444105303030303,
       "costPerTaskUsd": 8.64813,
       "tokensPerTask": 136984,
-      "secondsPerTask": 1137.5
+      "secondsPerTask": 1123.5
     },
     {
       "family": "gemini-4-neon",
@@ -1190,7 +1190,7 @@
       "score": 54.766666666666666,
       "costPerTaskUsd": 0.39458,
       "tokensPerTask": 24577,
-      "secondsPerTask": 204.1
+      "secondsPerTask": 201.6
     },
     {
       "family": "gemini-4-neon",
@@ -1199,7 +1199,7 @@
       "score": 0.28,
       "costPerTaskUsd": 0.87498,
       "tokensPerTask": 35134,
-      "secondsPerTask": 291.7
+      "secondsPerTask": 288.2
     },
     {
       "family": "gemini-4-neon",
@@ -1208,7 +1208,7 @@
       "score": 0.713,
       "costPerTaskUsd": 1.94657,
       "tokensPerTask": 101012,
-      "secondsPerTask": 838.8
+      "secondsPerTask": 828.5
     },
     {
       "family": "gemini-4-neon",
@@ -1217,7 +1217,7 @@
       "score": 0.605,
       "costPerTaskUsd": 3.46489,
       "tokensPerTask": 153391,
-      "secondsPerTask": 1273.7
+      "secondsPerTask": 1258
     },
     {
       "family": "gemini-4-neon",
@@ -1226,7 +1226,7 @@
       "score": 0.7,
       "costPerTaskUsd": 18.38483,
       "tokensPerTask": 304727,
-      "secondsPerTask": 2530.3
+      "secondsPerTask": 2499.2
     },
     {
       "family": "claude-haiku-5-5",
@@ -1235,7 +1235,7 @@
       "score": 1567.27,
       "costPerTaskUsd": 3.19755,
       "tokensPerTask": 425446,
-      "secondsPerTask": 1652.7
+      "secondsPerTask": 1633.6
     },
     {
       "family": "claude-haiku-5-5",
@@ -1244,7 +1244,7 @@
       "score": 0.35411015132783624,
       "costPerTaskUsd": 0.08496,
       "tokensPerTask": 51001,
-      "secondsPerTask": 198.1
+      "secondsPerTask": 195.8
     },
     {
       "family": "claude-haiku-5-5",
@@ -1253,7 +1253,7 @@
       "score": 0.333333333333333,
       "costPerTaskUsd": 2.99048,
       "tokensPerTask": 346826,
-      "secondsPerTask": 1347.3
+      "secondsPerTask": 1331.7
     },
     {
       "family": "claude-haiku-5-5",
@@ -1262,7 +1262,7 @@
       "score": 0.349325505050505,
       "costPerTaskUsd": 2.11804,
       "tokensPerTask": 254933,
-      "secondsPerTask": 990.3
+      "secondsPerTask": 978.9
     },
     {
       "family": "claude-haiku-5-5",
@@ -1271,7 +1271,7 @@
       "score": 12.3,
       "costPerTaskUsd": 0.00601,
       "tokensPerTask": 11992,
-      "secondsPerTask": 46.6
+      "secondsPerTask": 46
     },
     {
       "family": "claude-haiku-5-5",
@@ -1280,7 +1280,7 @@
       "score": 0.208,
       "costPerTaskUsd": 0.19003,
       "tokensPerTask": 70228,
-      "secondsPerTask": 272.8
+      "secondsPerTask": 269.7
     },
     {
       "family": "claude-haiku-5-5",
@@ -1289,7 +1289,7 @@
       "score": 0.296,
       "costPerTaskUsd": 0.04673,
       "tokensPerTask": 93329,
-      "secondsPerTask": 362.5
+      "secondsPerTask": 358.4
     },
     {
       "family": "claude-haiku-5-5",
@@ -1298,7 +1298,7 @@
       "score": 0.435,
       "costPerTaskUsd": 0.10132,
       "tokensPerTask": 147938,
-      "secondsPerTask": 574.7
+      "secondsPerTask": 568
     },
     {
       "family": "claude-haiku-5-5",
@@ -1307,16 +1307,16 @@
       "score": 0.2,
       "costPerTaskUsd": 4.92897,
       "tokensPerTask": 381597,
-      "secondsPerTask": 1482.3
+      "secondsPerTask": 1465.2
     },
     {
       "family": "deepseek-v4-1-flash",
       "effort": "max",
       "eval": "aa-briefcase",
-      "score": 1635.82,
+      "score": 1634.73,
       "costPerTaskUsd": 1.17507,
       "tokensPerTask": 287002,
-      "secondsPerTask": 1237.2
+      "secondsPerTask": 1253.1
     },
     {
       "family": "deepseek-v4-1-flash",
@@ -1325,7 +1325,7 @@
       "score": 0.7342189568949864,
       "costPerTaskUsd": 0.15307,
       "tokensPerTask": 59021,
-      "secondsPerTask": 254.4
+      "secondsPerTask": 257.7
     },
     {
       "family": "deepseek-v4-1-flash",
@@ -1334,7 +1334,7 @@
       "score": 0.53030303030303,
       "costPerTaskUsd": 1.25748,
       "tokensPerTask": 346294,
-      "secondsPerTask": 1492.8
+      "secondsPerTask": 1512
     },
     {
       "family": "deepseek-v4-1-flash",
@@ -1343,7 +1343,7 @@
       "score": 0.284044444444444,
       "costPerTaskUsd": 0.45713,
       "tokensPerTask": 110477,
-      "secondsPerTask": 476.2
+      "secondsPerTask": 482.4
     },
     {
       "family": "deepseek-v4-1-flash",
@@ -1352,7 +1352,7 @@
       "score": -0.5333333333333333,
       "costPerTaskUsd": 0.00159,
       "tokensPerTask": 1286,
-      "secondsPerTask": 5.5
+      "secondsPerTask": 5.6
     },
     {
       "family": "deepseek-v4-1-flash",
@@ -1361,7 +1361,7 @@
       "score": 0.228,
       "costPerTaskUsd": 0.04923,
       "tokensPerTask": 22114,
-      "secondsPerTask": 95.3
+      "secondsPerTask": 96.6
     },
     {
       "family": "deepseek-v4-1-flash",
@@ -1370,7 +1370,7 @@
       "score": 0.331,
       "costPerTaskUsd": 0.04307,
       "tokensPerTask": 35791,
-      "secondsPerTask": 154.3
+      "secondsPerTask": 156.3
     },
     {
       "family": "deepseek-v4-1-flash",
@@ -1379,7 +1379,7 @@
       "score": 0.42,
       "costPerTaskUsd": 0.1347,
       "tokensPerTask": 82886,
-      "secondsPerTask": 357.3
+      "secondsPerTask": 361.9
     },
     {
       "family": "deepseek-v4-1-flash",
@@ -1388,7 +1388,7 @@
       "score": 0.304761904761905,
       "costPerTaskUsd": 3.05847,
       "tokensPerTask": 650203,
-      "secondsPerTask": 2802.8
+      "secondsPerTask": 2838.9
     },
     {
       "family": "gemini-4-carbon",
@@ -1397,7 +1397,7 @@
       "score": 1610.63,
       "costPerTaskUsd": 8.16128,
       "tokensPerTask": 137925,
-      "secondsPerTask": 1650.2
+      "secondsPerTask": 1703.6
     },
     {
       "family": "gemini-4-carbon",
@@ -1406,7 +1406,7 @@
       "score": 0.7781660572624064,
       "costPerTaskUsd": 1.88951,
       "tokensPerTask": 52006,
-      "secondsPerTask": 622.2
+      "secondsPerTask": 642.3
     },
     {
       "family": "gemini-4-carbon",
@@ -1415,7 +1415,7 @@
       "score": 0.661616161616162,
       "costPerTaskUsd": 10.05298,
       "tokensPerTask": 160695,
-      "secondsPerTask": 1922.6
+      "secondsPerTask": 1984.8
     },
     {
       "family": "gemini-4-carbon",
@@ -1424,7 +1424,7 @@
       "score": 0.405606060606061,
       "costPerTaskUsd": 12.01823,
       "tokensPerTask": 127768,
-      "secondsPerTask": 1528.7
+      "secondsPerTask": 1578.1
     },
     {
       "family": "gemini-4-carbon",
@@ -1433,7 +1433,7 @@
       "score": 53.5,
       "costPerTaskUsd": 0.24631,
       "tokensPerTask": 11900,
-      "secondsPerTask": 142.4
+      "secondsPerTask": 147
     },
     {
       "family": "gemini-4-carbon",
@@ -1442,7 +1442,7 @@
       "score": 0.284,
       "costPerTaskUsd": 0.84705,
       "tokensPerTask": 23384,
-      "secondsPerTask": 279.8
+      "secondsPerTask": 288.8
     },
     {
       "family": "gemini-4-carbon",
@@ -1451,7 +1451,7 @@
       "score": 0.691,
       "costPerTaskUsd": 1.6276,
       "tokensPerTask": 67974,
-      "secondsPerTask": 813.3
+      "secondsPerTask": 839.6
     },
     {
       "family": "gemini-4-carbon",
@@ -1460,7 +1460,7 @@
       "score": 0.69,
       "costPerTaskUsd": 3.90705,
       "tokensPerTask": 130898,
-      "secondsPerTask": 1566.1
+      "secondsPerTask": 1616.8
     },
     {
       "family": "gemini-4-carbon",
@@ -1469,16 +1469,16 @@
       "score": 0.647619047619048,
       "costPerTaskUsd": 19.97387,
       "tokensPerTask": 276017,
-      "secondsPerTask": 3302.4
+      "secondsPerTask": 3409.2
     },
     {
       "family": "gpt-6-2-sol",
       "effort": "max",
       "eval": "aa-briefcase",
-      "score": 1608.3,
+      "score": 1607.74,
       "costPerTaskUsd": 1.56554,
       "tokensPerTask": 58767,
-      "secondsPerTask": 885.3
+      "secondsPerTask": 932.1
     },
     {
       "family": "gpt-6-2-sol",
@@ -1487,7 +1487,7 @@
       "score": 0.7127833267998683,
       "costPerTaskUsd": 0.27068,
       "tokensPerTask": 11636,
-      "secondsPerTask": 175.3
+      "secondsPerTask": 184.6
     },
     {
       "family": "gpt-6-2-sol",
@@ -1496,7 +1496,7 @@
       "score": 0.601010101010101,
       "costPerTaskUsd": 1.29354,
       "tokensPerTask": 54725,
-      "secondsPerTask": 824.4
+      "secondsPerTask": 868
     },
     {
       "family": "gpt-6-2-sol",
@@ -1505,7 +1505,7 @@
       "score": 0.443797727272727,
       "costPerTaskUsd": 1.29775,
       "tokensPerTask": 40543,
-      "secondsPerTask": 610.8
+      "secondsPerTask": 643.1
     },
     {
       "family": "gpt-6-2-sol",
@@ -1514,7 +1514,7 @@
       "score": 40.36666666666667,
       "costPerTaskUsd": 0.05284,
       "tokensPerTask": 5259,
-      "secondsPerTask": 79.2
+      "secondsPerTask": 83.4
     },
     {
       "family": "gpt-6-2-sol",
@@ -1523,7 +1523,7 @@
       "score": 0.3,
       "costPerTaskUsd": 0.3964,
       "tokensPerTask": 7371,
-      "secondsPerTask": 111
+      "secondsPerTask": 116.9
     },
     {
       "family": "gpt-6-2-sol",
@@ -1532,7 +1532,7 @@
       "score": 0.64,
       "costPerTaskUsd": 0.14888,
       "tokensPerTask": 14759,
-      "secondsPerTask": 222.3
+      "secondsPerTask": 234.1
     },
     {
       "family": "gpt-6-2-sol",
@@ -1541,7 +1541,7 @@
       "score": 0.625,
       "costPerTaskUsd": 0.31372,
       "tokensPerTask": 24351,
-      "secondsPerTask": 366.8
+      "secondsPerTask": 386.2
     },
     {
       "family": "gpt-6-2-sol",
@@ -1550,7 +1550,7 @@
       "score": 0.676190476190476,
       "costPerTaskUsd": 2.45328,
       "tokensPerTask": 95609,
-      "secondsPerTask": 1440.3
+      "secondsPerTask": 1516.5
     },
     {
       "family": "gpt-6-1-terra",
@@ -1559,7 +1559,7 @@
       "score": 1396.21,
       "costPerTaskUsd": 0.80778,
       "tokensPerTask": 61442,
-      "secondsPerTask": 1059.8
+      "secondsPerTask": 1127.2
     },
     {
       "family": "gpt-6-1-terra",
@@ -1568,7 +1568,7 @@
       "score": 0.6016762327257726,
       "costPerTaskUsd": 0.18529,
       "tokensPerTask": 16470,
-      "secondsPerTask": 284.1
+      "secondsPerTask": 302.1
     },
     {
       "family": "gpt-6-1-terra",
@@ -1577,7 +1577,7 @@
       "score": 0.565656565656566,
       "costPerTaskUsd": 1.48531,
       "tokensPerTask": 101430,
-      "secondsPerTask": 1749.6
+      "secondsPerTask": 1860.8
     },
     {
       "family": "gpt-6-1-terra",
@@ -1586,7 +1586,7 @@
       "score": 0.42075101010101,
       "costPerTaskUsd": 1.29251,
       "tokensPerTask": 68142,
-      "secondsPerTask": 1175.4
+      "secondsPerTask": 1250.1
     },
     {
       "family": "gpt-6-1-terra",
@@ -1595,7 +1595,7 @@
       "score": 29.566666666666666,
       "costPerTaskUsd": 0.04251,
       "tokensPerTask": 8478,
-      "secondsPerTask": 146.2
+      "secondsPerTask": 155.5
     },
     {
       "family": "gpt-6-1-terra",
@@ -1604,7 +1604,7 @@
       "score": 0.286,
       "costPerTaskUsd": 0.23518,
       "tokensPerTask": 14767,
-      "secondsPerTask": 254.7
+      "secondsPerTask": 270.9
     },
     {
       "family": "gpt-6-1-terra",
@@ -1613,7 +1613,7 @@
       "score": 0.473,
       "costPerTaskUsd": 0.1465,
       "tokensPerTask": 29171,
-      "secondsPerTask": 503.2
+      "secondsPerTask": 535.2
     },
     {
       "family": "gpt-6-1-terra",
@@ -1622,7 +1622,7 @@
       "score": 0.68,
       "costPerTaskUsd": 0.25052,
       "tokensPerTask": 38380,
-      "secondsPerTask": 662
+      "secondsPerTask": 704.1
     },
     {
       "family": "gpt-6-1-terra",
@@ -1631,16 +1631,16 @@
       "score": 0.576190476190476,
       "costPerTaskUsd": 2.86953,
       "tokensPerTask": 138092,
-      "secondsPerTask": 2382
+      "secondsPerTask": 2533.4
     },
     {
       "family": "claude-sonnet-5-5",
       "effort": "max",
       "eval": "aa-briefcase",
-      "score": 1804.35,
+      "score": 1804.28,
       "costPerTaskUsd": 20.47391,
       "tokensPerTask": 625176,
-      "secondsPerTask": 4260.1
+      "secondsPerTask": 4205.9
     },
     {
       "family": "claude-sonnet-5-5",
@@ -1649,7 +1649,7 @@
       "score": 0.7176882128193995,
       "costPerTaskUsd": 1.03244,
       "tokensPerTask": 60911,
-      "secondsPerTask": 415.1
+      "secondsPerTask": 409.8
     },
     {
       "family": "claude-sonnet-5-5",
@@ -1658,7 +1658,7 @@
       "score": 0.651515151515151,
       "costPerTaskUsd": 12.64644,
       "tokensPerTask": 382429,
-      "secondsPerTask": 2606
+      "secondsPerTask": 2572.8
     },
     {
       "family": "claude-sonnet-5-5",
@@ -1667,7 +1667,7 @@
       "score": 0.419350252525253,
       "costPerTaskUsd": 11.55752,
       "tokensPerTask": 315985,
-      "secondsPerTask": 2153.2
+      "secondsPerTask": 2125.8
     },
     {
       "family": "claude-sonnet-5-5",
@@ -1676,7 +1676,7 @@
       "score": 30.466666666666665,
       "costPerTaskUsd": 0.15182,
       "tokensPerTask": 15148,
-      "secondsPerTask": 103.2
+      "secondsPerTask": 101.9
     },
     {
       "family": "claude-sonnet-5-5",
@@ -1685,7 +1685,7 @@
       "score": 0.258,
       "costPerTaskUsd": 0.79433,
       "tokensPerTask": 44189,
-      "secondsPerTask": 301.1
+      "secondsPerTask": 297.3
     },
     {
       "family": "claude-sonnet-5-5",
@@ -1694,7 +1694,7 @@
       "score": 0.533,
       "costPerTaskUsd": 0.80372,
       "tokensPerTask": 80244,
-      "secondsPerTask": 546.8
+      "secondsPerTask": 539.9
     },
     {
       "family": "claude-sonnet-5-5",
@@ -1703,7 +1703,7 @@
       "score": 0.59,
       "costPerTaskUsd": 1.92674,
       "tokensPerTask": 140930,
-      "secondsPerTask": 960.3
+      "secondsPerTask": 948.1
     },
     {
       "family": "claude-sonnet-5-5",
@@ -1712,16 +1712,16 @@
       "score": 0.533333333333333,
       "costPerTaskUsd": 23.76071,
       "tokensPerTask": 508836,
-      "secondsPerTask": 3467.3
+      "secondsPerTask": 3423.2
     },
     {
       "family": "k2-horizon-375b-a23b",
       "effort": "high",
       "eval": "aa-briefcase",
-      "score": 1288.79,
+      "score": 1288.83,
       "costPerTaskUsd": 0,
       "tokensPerTask": 107382,
-      "secondsPerTask": 626.8
+      "secondsPerTask": 771.1
     },
     {
       "family": "k2-horizon-375b-a23b",
@@ -1730,7 +1730,7 @@
       "score": 0.3720802754388014,
       "costPerTaskUsd": 0,
       "tokensPerTask": 31381,
-      "secondsPerTask": 183.2
+      "secondsPerTask": 225.3
     },
     {
       "family": "k2-horizon-375b-a23b",
@@ -1739,7 +1739,7 @@
       "score": 0.0151515151515152,
       "costPerTaskUsd": 0,
       "tokensPerTask": 178922,
-      "secondsPerTask": 1044.4
+      "secondsPerTask": 1284.8
     },
     {
       "family": "k2-horizon-375b-a23b",
@@ -1748,7 +1748,7 @@
       "score": 0.116441666666667,
       "costPerTaskUsd": 0,
       "tokensPerTask": 84898,
-      "secondsPerTask": 495.6
+      "secondsPerTask": 609.6
     },
     {
       "family": "k2-horizon-375b-a23b",
@@ -1757,7 +1757,7 @@
       "score": -5,
       "costPerTaskUsd": 0,
       "tokensPerTask": 2360,
-      "secondsPerTask": 13.8
+      "secondsPerTask": 16.9
     },
     {
       "family": "k2-horizon-375b-a23b",
@@ -1766,7 +1766,7 @@
       "score": 0.074,
       "costPerTaskUsd": 0,
       "tokensPerTask": 8919,
-      "secondsPerTask": 52.1
+      "secondsPerTask": 64
     },
     {
       "family": "k2-horizon-375b-a23b",
@@ -1775,7 +1775,7 @@
       "score": 0.102,
       "costPerTaskUsd": 0,
       "tokensPerTask": 28281,
-      "secondsPerTask": 165.1
+      "secondsPerTask": 203.1
     },
     {
       "family": "k2-horizon-375b-a23b",
@@ -1784,7 +1784,7 @@
       "score": 0.12,
       "costPerTaskUsd": 0,
       "tokensPerTask": 101613,
-      "secondsPerTask": 593.1
+      "secondsPerTask": 729.6
     },
     {
       "family": "k2-horizon-375b-a23b",
@@ -1793,16 +1793,16 @@
       "score": 0,
       "costPerTaskUsd": 0,
       "tokensPerTask": 13552,
-      "secondsPerTask": 79.1
+      "secondsPerTask": 97.3
     },
     {
       "family": "solar-mini-4-5",
       "effort": "default",
       "eval": "aa-briefcase",
-      "score": 1319.81,
+      "score": 1320.01,
       "costPerTaskUsd": 1.01848,
       "tokensPerTask": 256721,
-      "secondsPerTask": 1080.6
+      "secondsPerTask": 1154.7
     },
     {
       "family": "solar-mini-4-5",
@@ -1811,7 +1811,7 @@
       "score": 0.6367007213934791,
       "costPerTaskUsd": 0.13296,
       "tokensPerTask": 83287,
-      "secondsPerTask": 350.6
+      "secondsPerTask": 374.6
     },
     {
       "family": "solar-mini-4-5",
@@ -1820,7 +1820,7 @@
       "score": 0.116161616161616,
       "costPerTaskUsd": 1.87061,
       "tokensPerTask": 459480,
-      "secondsPerTask": 1934.1
+      "secondsPerTask": 2066.6
     },
     {
       "family": "solar-mini-4-5",
@@ -1829,7 +1829,7 @@
       "score": 0.167753535353535,
       "costPerTaskUsd": 1.21841,
       "tokensPerTask": 161962,
-      "secondsPerTask": 681.7
+      "secondsPerTask": 728.5
     },
     {
       "family": "solar-mini-4-5",
@@ -1838,7 +1838,7 @@
       "score": 4.966666666666667,
       "costPerTaskUsd": 0.00068,
       "tokensPerTask": 1670,
-      "secondsPerTask": 7
+      "secondsPerTask": 7.5
     },
     {
       "family": "solar-mini-4-5",
@@ -1847,7 +1847,7 @@
       "score": 0.13,
       "costPerTaskUsd": 0.01231,
       "tokensPerTask": 21727,
-      "secondsPerTask": 91.5
+      "secondsPerTask": 97.7
     },
     {
       "family": "solar-mini-4-5",
@@ -1856,7 +1856,7 @@
       "score": 0.164,
       "costPerTaskUsd": 0.01196,
       "tokensPerTask": 29837,
-      "secondsPerTask": 125.6
+      "secondsPerTask": 134.2
     },
     {
       "family": "solar-mini-4-5",
@@ -1865,7 +1865,7 @@
       "score": 0.255,
       "costPerTaskUsd": 0.0987,
       "tokensPerTask": 118996,
-      "secondsPerTask": 500.9
+      "secondsPerTask": 535.2
     },
     {
       "family": "solar-mini-4-5",
@@ -1874,7 +1874,7 @@
       "score": 0.0333333333333333,
       "costPerTaskUsd": 3.16836,
       "tokensPerTask": 436663,
-      "secondsPerTask": 1838
+      "secondsPerTask": 1964
     },
     {
       "family": "amazon-ergo",
@@ -1883,7 +1883,7 @@
       "score": 1629.69,
       "costPerTaskUsd": 1.98391,
       "tokensPerTask": 180474,
-      "secondsPerTask": 525.4
+      "secondsPerTask": 541.3
     },
     {
       "family": "amazon-ergo",
@@ -1892,7 +1892,7 @@
       "score": 0.6904749317975004,
       "costPerTaskUsd": 0.39844,
       "tokensPerTask": 55405,
-      "secondsPerTask": 161.3
+      "secondsPerTask": 166.2
     },
     {
       "family": "amazon-ergo",
@@ -1901,7 +1901,7 @@
       "score": 0.48989898989899,
       "costPerTaskUsd": 2.78014,
       "tokensPerTask": 231503,
-      "secondsPerTask": 674
+      "secondsPerTask": 694.3
     },
     {
       "family": "amazon-ergo",
@@ -1910,7 +1910,7 @@
       "score": 0.287524747474747,
       "costPerTaskUsd": 2.30829,
       "tokensPerTask": 241106,
-      "secondsPerTask": 702
+      "secondsPerTask": 723.1
     },
     {
       "family": "amazon-ergo",
@@ -1919,7 +1919,7 @@
       "score": 19.066666666666666,
       "costPerTaskUsd": 0.016,
       "tokensPerTask": 5291,
-      "secondsPerTask": 15.4
+      "secondsPerTask": 15.9
     },
     {
       "family": "amazon-ergo",
@@ -1928,7 +1928,7 @@
       "score": 0.162,
       "costPerTaskUsd": 0.09507,
       "tokensPerTask": 19480,
-      "secondsPerTask": 56.7
+      "secondsPerTask": 58.4
     },
     {
       "family": "amazon-ergo",
@@ -1937,7 +1937,7 @@
       "score": 0.205,
       "costPerTaskUsd": 0.09721,
       "tokensPerTask": 32312,
-      "secondsPerTask": 94.1
+      "secondsPerTask": 96.9
     },
     {
       "family": "amazon-ergo",
@@ -1946,7 +1946,7 @@
       "score": 0.38,
       "costPerTaskUsd": 0.3463,
       "tokensPerTask": 71004,
-      "secondsPerTask": 206.7
+      "secondsPerTask": 213
     },
     {
       "family": "amazon-ergo",
@@ -1955,16 +1955,16 @@
       "score": 0.195238095238095,
       "costPerTaskUsd": 4.54189,
       "tokensPerTask": 265530,
-      "secondsPerTask": 773.1
+      "secondsPerTask": 796.4
     },
     {
       "family": "tencent-hy4",
       "effort": "default",
       "eval": "aa-briefcase",
-      "score": 1442.73,
+      "score": 1442.32,
       "costPerTaskUsd": 1.31185,
       "tokensPerTask": 88966,
-      "secondsPerTask": 945.7
+      "secondsPerTask": 931.1
     },
     {
       "family": "tencent-hy4",
@@ -1973,7 +1973,7 @@
       "score": 0.6561018180201071,
       "costPerTaskUsd": 0.25313,
       "tokensPerTask": 36984,
-      "secondsPerTask": 393.1
+      "secondsPerTask": 387.1
     },
     {
       "family": "tencent-hy4",
@@ -1982,7 +1982,7 @@
       "score": 0.378787878787879,
       "costPerTaskUsd": 1.63697,
       "tokensPerTask": 123352,
-      "secondsPerTask": 1311.2
+      "secondsPerTask": 1290.9
     },
     {
       "family": "tencent-hy4",
@@ -1991,7 +1991,7 @@
       "score": 0.312183838383838,
       "costPerTaskUsd": 1.38567,
       "tokensPerTask": 79659,
-      "secondsPerTask": 846.7
+      "secondsPerTask": 833.7
     },
     {
       "family": "tencent-hy4",
@@ -2000,7 +2000,7 @@
       "score": 5.4,
       "costPerTaskUsd": 0.04027,
       "tokensPerTask": 16056,
-      "secondsPerTask": 170.7
+      "secondsPerTask": 168
     },
     {
       "family": "tencent-hy4",
@@ -2009,7 +2009,7 @@
       "score": 0.216,
       "costPerTaskUsd": 0.17253,
       "tokensPerTask": 24835,
-      "secondsPerTask": 264
+      "secondsPerTask": 259.9
     },
     {
       "family": "tencent-hy4",
@@ -2018,7 +2018,7 @@
       "score": 0.327,
       "costPerTaskUsd": 0.11078,
       "tokensPerTask": 44118,
-      "secondsPerTask": 468.9
+      "secondsPerTask": 461.7
     },
     {
       "family": "tencent-hy4",
@@ -2027,7 +2027,7 @@
       "score": 0.39,
       "costPerTaskUsd": 0.30763,
       "tokensPerTask": 78566,
-      "secondsPerTask": 835.1
+      "secondsPerTask": 822.2
     },
     {
       "family": "tencent-hy4",
@@ -2036,7 +2036,7 @@
       "score": 0.128571428571429,
       "costPerTaskUsd": 2.62411,
       "tokensPerTask": 151075,
-      "secondsPerTask": 1605.8
+      "secondsPerTask": 1581.1
     },
     {
       "family": "gemini-4-hydrogen",
@@ -2045,7 +2045,7 @@
       "score": 1562.77,
       "costPerTaskUsd": 3.18822,
       "tokensPerTask": 155636,
-      "secondsPerTask": 793.7
+      "secondsPerTask": 827.7
     },
     {
       "family": "gemini-4-hydrogen",
@@ -2054,7 +2054,7 @@
       "score": 0.7614416852922641,
       "costPerTaskUsd": 0.71616,
       "tokensPerTask": 52597,
-      "secondsPerTask": 268.2
+      "secondsPerTask": 279.7
     },
     {
       "family": "gemini-4-hydrogen",
@@ -2063,7 +2063,7 @@
       "score": 0.55050505050505,
       "costPerTaskUsd": 3.65717,
       "tokensPerTask": 187067,
-      "secondsPerTask": 954
+      "secondsPerTask": 994.9
     },
     {
       "family": "gemini-4-hydrogen",
@@ -2072,7 +2072,7 @@
       "score": 0.389591919191919,
       "costPerTaskUsd": 4.46516,
       "tokensPerTask": 155994,
-      "secondsPerTask": 795.6
+      "secondsPerTask": 829.6
     },
     {
       "family": "gemini-4-hydrogen",
@@ -2081,7 +2081,7 @@
       "score": 46.266666666666666,
       "costPerTaskUsd": 0.1675,
       "tokensPerTask": 21078,
-      "secondsPerTask": 107.5
+      "secondsPerTask": 112.1
     },
     {
       "family": "gemini-4-hydrogen",
@@ -2090,7 +2090,7 @@
       "score": 0.276,
       "costPerTaskUsd": 0.43681,
       "tokensPerTask": 36022,
-      "secondsPerTask": 183.7
+      "secondsPerTask": 191.6
     },
     {
       "family": "gemini-4-hydrogen",
@@ -2099,7 +2099,7 @@
       "score": 0.588,
       "costPerTaskUsd": 1.29132,
       "tokensPerTask": 124096,
-      "secondsPerTask": 632.9
+      "secondsPerTask": 660
     },
     {
       "family": "gemini-4-hydrogen",
@@ -2108,7 +2108,7 @@
       "score": 0.66,
       "costPerTaskUsd": 1.89947,
       "tokensPerTask": 176976,
-      "secondsPerTask": 902.6
+      "secondsPerTask": 941.2
     },
     {
       "family": "gemini-4-hydrogen",
@@ -2117,7 +2117,7 @@
       "score": 0.495238095238095,
       "costPerTaskUsd": 8.29721,
       "tokensPerTask": 341698,
-      "secondsPerTask": 1742.6
+      "secondsPerTask": 1817.2
     },
     {
       "family": "qwen4-35b-a3b",
@@ -2126,7 +2126,7 @@
       "score": 1487.63,
       "costPerTaskUsd": 0.80081,
       "tokensPerTask": 235004,
-      "secondsPerTask": 2185
+      "secondsPerTask": 2314.5
     },
     {
       "family": "qwen4-35b-a3b",
@@ -2135,7 +2135,7 @@
       "score": 0.5788816256657089,
       "costPerTaskUsd": 0.02342,
       "tokensPerTask": 23465,
-      "secondsPerTask": 218.2
+      "secondsPerTask": 231.1
     },
     {
       "family": "qwen4-35b-a3b",
@@ -2144,7 +2144,7 @@
       "score": 0.212121212121212,
       "costPerTaskUsd": 1.00992,
       "tokensPerTask": 345472,
-      "secondsPerTask": 3212
+      "secondsPerTask": 3402.5
     },
     {
       "family": "qwen4-35b-a3b",
@@ -2153,7 +2153,7 @@
       "score": 0.16055404040404,
       "costPerTaskUsd": 0.54717,
       "tokensPerTask": 267379,
-      "secondsPerTask": 2486
+      "secondsPerTask": 2633.4
     },
     {
       "family": "qwen4-35b-a3b",
@@ -2162,7 +2162,7 @@
       "score": 2.3666666666666667,
       "costPerTaskUsd": 0.00077,
       "tokensPerTask": 2106,
-      "secondsPerTask": 19.6
+      "secondsPerTask": 20.7
     },
     {
       "family": "qwen4-35b-a3b",
@@ -2171,7 +2171,7 @@
       "score": 0.156,
       "costPerTaskUsd": 0.01308,
       "tokensPerTask": 13026,
-      "secondsPerTask": 121.1
+      "secondsPerTask": 128.3
     },
     {
       "family": "qwen4-35b-a3b",
@@ -2180,7 +2180,7 @@
       "score": 0.111,
       "costPerTaskUsd": 0.01159,
       "tokensPerTask": 32099,
-      "secondsPerTask": 298.4
+      "secondsPerTask": 316.1
     },
     {
       "family": "qwen4-35b-a3b",
@@ -2189,7 +2189,7 @@
       "score": 0.135,
       "costPerTaskUsd": 0.16062,
       "tokensPerTask": 294787,
-      "secondsPerTask": 2740.8
+      "secondsPerTask": 2903.4
     },
     {
       "family": "qwen4-35b-a3b",
@@ -2198,7 +2198,7 @@
       "score": 0.0523809523809524,
       "costPerTaskUsd": 1.53314,
       "tokensPerTask": 402275,
-      "secondsPerTask": 3740.2
+      "secondsPerTask": 3962
     },
     {
       "family": "nemotron-3-5-super-vl",
@@ -2207,7 +2207,7 @@
       "score": 998.76,
       "costPerTaskUsd": 0.45988,
       "tokensPerTask": 89426,
-      "secondsPerTask": 262
+      "secondsPerTask": 254.5
     },
     {
       "family": "nemotron-3-5-super-vl",
@@ -2216,7 +2216,7 @@
       "score": 0.14818345798643587,
       "costPerTaskUsd": 0.11047,
       "tokensPerTask": 31277,
-      "secondsPerTask": 91.6
+      "secondsPerTask": 89
     },
     {
       "family": "nemotron-3-5-super-vl",
@@ -2225,7 +2225,7 @@
       "score": 0,
       "costPerTaskUsd": 0.71745,
       "tokensPerTask": 149259,
-      "secondsPerTask": 437.3
+      "secondsPerTask": 424.8
     },
     {
       "family": "nemotron-3-5-super-vl",
@@ -2234,7 +2234,7 @@
       "score": 0.0610914141414141,
       "costPerTaskUsd": 1.29786,
       "tokensPerTask": 93590,
-      "secondsPerTask": 274.2
+      "secondsPerTask": 266.4
     },
     {
       "family": "nemotron-3-5-super-vl",
@@ -2243,7 +2243,7 @@
       "score": -2.8666666666666667,
       "costPerTaskUsd": 0.00184,
       "tokensPerTask": 3636,
-      "secondsPerTask": 10.7
+      "secondsPerTask": 10.3
     },
     {
       "family": "nemotron-3-5-super-vl",
@@ -2252,7 +2252,7 @@
       "score": 0.08,
       "costPerTaskUsd": 0.01606,
       "tokensPerTask": 7222,
-      "secondsPerTask": 21.2
+      "secondsPerTask": 20.6
     },
     {
       "family": "nemotron-3-5-super-vl",
@@ -2261,7 +2261,7 @@
       "score": 0.088,
       "costPerTaskUsd": 0.02132,
       "tokensPerTask": 42484,
-      "secondsPerTask": 124.5
+      "secondsPerTask": 120.9
     },
     {
       "family": "nemotron-3-5-super-vl",
@@ -2270,7 +2270,7 @@
       "score": 0.135,
       "costPerTaskUsd": 0.11414,
       "tokensPerTask": 104750,
-      "secondsPerTask": 306.9
+      "secondsPerTask": 298.2
     },
     {
       "family": "nemotron-3-5-super-vl",
@@ -2279,7 +2279,7 @@
       "score": 0,
       "costPerTaskUsd": 1.02179,
       "tokensPerTask": 145751,
-      "secondsPerTask": 427
+      "secondsPerTask": 414.9
     },
     {
       "family": "inkling-2-small",
@@ -2288,7 +2288,7 @@
       "score": 1526.86,
       "costPerTaskUsd": 1.02263,
       "tokensPerTask": 162347,
-      "secondsPerTask": 1214.9
+      "secondsPerTask": 1180.4
     },
     {
       "family": "inkling-2-small",
@@ -2297,7 +2297,7 @@
       "score": 0.45621320178972646,
       "costPerTaskUsd": 0.0581,
       "tokensPerTask": 18917,
-      "secondsPerTask": 141.6
+      "secondsPerTask": 137.5
     },
     {
       "family": "inkling-2-small",
@@ -2306,7 +2306,7 @@
       "score": 0.136363636363636,
       "costPerTaskUsd": 2.47665,
       "tokensPerTask": 289846,
-      "secondsPerTask": 2169
+      "secondsPerTask": 2107.5
     },
     {
       "family": "inkling-2-small",
@@ -2315,7 +2315,7 @@
       "score": 0.25352601010101,
       "costPerTaskUsd": 1.26312,
       "tokensPerTask": 131668,
-      "secondsPerTask": 985.3
+      "secondsPerTask": 957.3
     },
     {
       "family": "inkling-2-small",
@@ -2324,7 +2324,7 @@
       "score": 16.1,
       "costPerTaskUsd": 0.0013,
       "tokensPerTask": 1256,
-      "secondsPerTask": 9.4
+      "secondsPerTask": 9.1
     },
     {
       "family": "inkling-2-small",
@@ -2333,7 +2333,7 @@
       "score": 0.252,
       "costPerTaskUsd": 0.05694,
       "tokensPerTask": 23984,
-      "secondsPerTask": 179.5
+      "secondsPerTask": 174.4
     },
     {
       "family": "inkling-2-small",
@@ -2342,7 +2342,7 @@
       "score": 0.287,
       "costPerTaskUsd": 0.05337,
       "tokensPerTask": 53221,
-      "secondsPerTask": 398.3
+      "secondsPerTask": 387
     },
     {
       "family": "inkling-2-small",
@@ -2351,7 +2351,7 @@
       "score": 0.35,
       "costPerTaskUsd": 0.24873,
       "tokensPerTask": 135740,
-      "secondsPerTask": 1015.8
+      "secondsPerTask": 987
     },
     {
       "family": "inkling-2-small",
@@ -2360,7 +2360,7 @@
       "score": 0.0571428571428571,
       "costPerTaskUsd": 3.6783,
       "tokensPerTask": 369744,
-      "secondsPerTask": 2766.9
+      "secondsPerTask": 2688.4
     },
     {
       "family": "muse-wonder-full",
@@ -2444,94 +2444,13 @@
       "secondsPerTask": null
     },
     {
-      "family": "mistral-large-4",
-      "effort": "high",
-      "eval": "aa-briefcase",
-      "score": 1344.09,
-      "costPerTaskUsd": 1.12447,
-      "tokensPerTask": 83357,
-      "secondsPerTask": 849
-    },
-    {
-      "family": "mistral-large-4",
-      "effort": "high",
-      "eval": "automationbench-aa",
-      "score": 0.5783010541628066,
-      "costPerTaskUsd": 0.18149,
-      "tokensPerTask": 24150,
-      "secondsPerTask": 246
-    },
-    {
-      "family": "mistral-large-4",
-      "effort": "high",
-      "eval": "terminalbench-4-1",
-      "score": 0.247474747474747,
-      "costPerTaskUsd": 4.59245,
-      "tokensPerTask": 171100,
-      "secondsPerTask": 1742.7
-    },
-    {
-      "family": "mistral-large-4",
-      "effort": "high",
-      "eval": "frontiercode-2-0",
-      "score": 0.149581313131313,
-      "costPerTaskUsd": 1.09231,
-      "tokensPerTask": 45840,
-      "secondsPerTask": 466.9
-    },
-    {
-      "family": "mistral-large-4",
-      "effort": "high",
-      "eval": "omniscience",
-      "score": 5.133333333333334,
-      "costPerTaskUsd": 0.0066,
-      "tokensPerTask": 3097,
-      "secondsPerTask": 31.5
-    },
-    {
-      "family": "mistral-large-4",
-      "effort": "high",
-      "eval": "gdp-pdf",
-      "score": 0.176,
-      "costPerTaskUsd": 0.10515,
-      "tokensPerTask": 7684,
-      "secondsPerTask": 78.3
-    },
-    {
-      "family": "mistral-large-4",
-      "effort": "high",
-      "eval": "hle-diamond",
-      "score": 0.173,
-      "costPerTaskUsd": 0.08083,
-      "tokensPerTask": 38317,
-      "secondsPerTask": 390.3
-    },
-    {
-      "family": "mistral-large-4",
-      "effort": "high",
-      "eval": "critpt-v2-hard",
-      "score": 0.27,
-      "costPerTaskUsd": 0.31575,
-      "tokensPerTask": 82274,
-      "secondsPerTask": 838
-    },
-    {
-      "family": "mistral-large-4",
-      "effort": "high",
-      "eval": "terminal-bench-science",
-      "score": 0.0428571428571429,
-      "costPerTaskUsd": 8.09993,
-      "tokensPerTask": 208973,
-      "secondsPerTask": 2128.5
-    },
-    {
       "family": "glm-5-4",
       "effort": "max",
       "eval": "aa-briefcase",
-      "score": 1652.29,
+      "score": 1651.81,
       "costPerTaskUsd": 12.81961,
       "tokensPerTask": 214207,
-      "secondsPerTask": 2164.6
+      "secondsPerTask": 2272
     },
     {
       "family": "glm-5-4",
@@ -2540,7 +2459,7 @@
       "score": 0.6937384086152067,
       "costPerTaskUsd": 0.52139,
       "tokensPerTask": 51003,
-      "secondsPerTask": 515.4
+      "secondsPerTask": 541
     },
     {
       "family": "glm-5-4",
@@ -2549,7 +2468,7 @@
       "score": 0.464646464646465,
       "costPerTaskUsd": 5.77468,
       "tokensPerTask": 93125,
-      "secondsPerTask": 941
+      "secondsPerTask": 987.7
     },
     {
       "family": "glm-5-4",
@@ -2558,7 +2477,7 @@
       "score": 0.282369191919192,
       "costPerTaskUsd": 3.2523,
       "tokensPerTask": 41225,
-      "secondsPerTask": 416.6
+      "secondsPerTask": 437.3
     },
     {
       "family": "glm-5-4",
@@ -2567,7 +2486,7 @@
       "score": 17.2,
       "costPerTaskUsd": 0.00851,
       "tokensPerTask": 1893,
-      "secondsPerTask": 19.1
+      "secondsPerTask": 20.1
     },
     {
       "family": "glm-5-4",
@@ -2576,7 +2495,7 @@
       "score": 0.216,
       "costPerTaskUsd": 0.3171,
       "tokensPerTask": 22554,
-      "secondsPerTask": 227.9
+      "secondsPerTask": 239.2
     },
     {
       "family": "glm-5-4",
@@ -2585,7 +2504,7 @@
       "score": 0.369,
       "costPerTaskUsd": 0.17471,
       "tokensPerTask": 39507,
-      "secondsPerTask": 399.2
+      "secondsPerTask": 419
     },
     {
       "family": "glm-5-4",
@@ -2594,7 +2513,7 @@
       "score": 0.52,
       "costPerTaskUsd": 0.50315,
       "tokensPerTask": 55682,
-      "secondsPerTask": 562.7
+      "secondsPerTask": 590.6
     },
     {
       "family": "glm-5-4",
@@ -2603,7 +2522,7 @@
       "score": 0.247619047619048,
       "costPerTaskUsd": 13.22163,
       "tokensPerTask": 121766,
-      "secondsPerTask": 1230.5
+      "secondsPerTask": 1291.5
     },
     {
       "family": "qwen4-max",
@@ -2612,7 +2531,7 @@
       "score": 1678.79,
       "costPerTaskUsd": 5.91317,
       "tokensPerTask": 176120,
-      "secondsPerTask": 1991.4
+      "secondsPerTask": 2049.7
     },
     {
       "family": "qwen4-max",
@@ -2621,7 +2540,7 @@
       "score": 0.7256119376604481,
       "costPerTaskUsd": 0.51378,
       "tokensPerTask": 56435,
-      "secondsPerTask": 638.1
+      "secondsPerTask": 656.8
     },
     {
       "family": "qwen4-max",
@@ -2630,7 +2549,7 @@
       "score": 0.474747474747475,
       "costPerTaskUsd": 6.4251,
       "tokensPerTask": 166840,
-      "secondsPerTask": 1886.4
+      "secondsPerTask": 1941.7
     },
     {
       "family": "qwen4-max",
@@ -2639,7 +2558,7 @@
       "score": 0.264534595959596,
       "costPerTaskUsd": 2.23976,
       "tokensPerTask": 69640,
-      "secondsPerTask": 787.4
+      "secondsPerTask": 810.5
     },
     {
       "family": "qwen4-max",
@@ -2648,7 +2567,7 @@
       "score": 27.7,
       "costPerTaskUsd": 0.00788,
       "tokensPerTask": 1702,
-      "secondsPerTask": 19.2
+      "secondsPerTask": 19.8
     },
     {
       "family": "qwen4-max",
@@ -2657,7 +2576,7 @@
       "score": 0.262,
       "costPerTaskUsd": 0.25664,
       "tokensPerTask": 10411,
-      "secondsPerTask": 117.7
+      "secondsPerTask": 121.2
     },
     {
       "family": "qwen4-max",
@@ -2666,7 +2585,7 @@
       "score": 0.449,
       "costPerTaskUsd": 0.12253,
       "tokensPerTask": 27025,
-      "secondsPerTask": 305.6
+      "secondsPerTask": 314.5
     },
     {
       "family": "qwen4-max",
@@ -2675,7 +2594,7 @@
       "score": 0.43,
       "costPerTaskUsd": 0.48148,
       "tokensPerTask": 56809,
-      "secondsPerTask": 642.3
+      "secondsPerTask": 661.2
     },
     {
       "family": "qwen4-max",
@@ -2684,7 +2603,7 @@
       "score": 0.233333333333333,
       "costPerTaskUsd": 8.68386,
       "tokensPerTask": 262739,
-      "secondsPerTask": 2970.7
+      "secondsPerTask": 3057.8
     },
     {
       "family": "muse-wonder",
@@ -2693,7 +2612,7 @@
       "score": 1658.65,
       "costPerTaskUsd": 8.68367,
       "tokensPerTask": 111829,
-      "secondsPerTask": 876.6
+      "secondsPerTask": 868.4
     },
     {
       "family": "muse-wonder",
@@ -2702,7 +2621,7 @@
       "score": 0.6809455131207758,
       "costPerTaskUsd": 0.71653,
       "tokensPerTask": 18317,
-      "secondsPerTask": 143.6
+      "secondsPerTask": 142.2
     },
     {
       "family": "muse-wonder",
@@ -2711,7 +2630,7 @@
       "score": 0.535353535353535,
       "costPerTaskUsd": 12.2132,
       "tokensPerTask": 167270,
-      "secondsPerTask": 1311.2
+      "secondsPerTask": 1298.9
     },
     {
       "family": "muse-wonder",
@@ -2720,7 +2639,7 @@
       "score": 0.27875303030303,
       "costPerTaskUsd": 5.04207,
       "tokensPerTask": 65384,
-      "secondsPerTask": 512.5
+      "secondsPerTask": 507.7
     },
     {
       "family": "muse-wonder",
@@ -2729,7 +2648,7 @@
       "score": 25.1,
       "costPerTaskUsd": 0.04751,
       "tokensPerTask": 2351,
-      "secondsPerTask": 18.4
+      "secondsPerTask": 18.3
     },
     {
       "family": "muse-wonder",
@@ -2738,7 +2657,7 @@
       "score": 0.306,
       "costPerTaskUsd": 0.72264,
       "tokensPerTask": 11099,
-      "secondsPerTask": 87
+      "secondsPerTask": 86.2
     },
     {
       "family": "muse-wonder",
@@ -2747,7 +2666,7 @@
       "score": 0.39,
       "costPerTaskUsd": 0.8418,
       "tokensPerTask": 41978,
-      "secondsPerTask": 329.1
+      "secondsPerTask": 326
     },
     {
       "family": "muse-wonder",
@@ -2756,7 +2675,7 @@
       "score": 0.505,
       "costPerTaskUsd": 1.81356,
       "tokensPerTask": 66386,
-      "secondsPerTask": 520.4
+      "secondsPerTask": 515.5
     },
     {
       "family": "muse-wonder",
@@ -2765,7 +2684,7 @@
       "score": 0.257142857142857,
       "costPerTaskUsd": 22.18155,
       "tokensPerTask": 267295,
-      "secondsPerTask": 2095.3
+      "secondsPerTask": 2075.7
     },
     {
       "family": "claude-haiku-5-5",
@@ -4484,7 +4403,7 @@
       "score": 0.7751346945899195,
       "costPerTaskUsd": 1.0977,
       "tokensPerTask": 32595,
-      "secondsPerTask": 408.1
+      "secondsPerTask": 382.5
     },
     {
       "family": "gemini-4-argon",
@@ -6707,7 +6626,7 @@
       "score": 0.722,
       "costPerTaskUsd": 0.65673,
       "tokensPerTask": 16289,
-      "secondsPerTask": 313.9
+      "secondsPerTask": 298.2
     },
     {
       "family": "gpt-6-2-astra",
@@ -6752,7 +6671,7 @@
       "score": 0.661616161616162,
       "costPerTaskUsd": 2.88079,
       "tokensPerTask": 29643,
-      "secondsPerTask": 568.7
+      "secondsPerTask": 579.2
     },
     {
       "family": "gpt-6-2-astra",
@@ -6761,7 +6680,7 @@
       "score": 0.489513383838384,
       "costPerTaskUsd": 3.74829,
       "tokensPerTask": 26536,
-      "secondsPerTask": 509.1
+      "secondsPerTask": 518.5
     },
     {
       "family": "gpt-6-2-astra",
@@ -6806,7 +6725,7 @@
       "score": 0.785714285714286,
       "costPerTaskUsd": 6.26758,
       "tokensPerTask": 55685,
-      "secondsPerTask": 1068.4
+      "secondsPerTask": 1088
     },
     {
       "family": "gpt-6-2-astra",
@@ -8093,7 +8012,7 @@
       "score": 0.72,
       "costPerTaskUsd": 0.40671,
       "tokensPerTask": 6266,
-      "secondsPerTask": 106.3
+      "secondsPerTask": 110.1
     },
     {
       "family": "gpt-6-astra",
@@ -9314,7 +9233,7 @@
       "family": "mimo-v2-6-pro",
       "effort": "default",
       "eval": "aa-briefcase",
-      "score": 1508.45,
+      "score": 1508.11,
       "costPerTaskUsd": 0.38018,
       "tokensPerTask": 163892,
       "secondsPerTask": 3406.1
@@ -9552,6 +9471,87 @@
       "costPerTaskUsd": 1.49735,
       "tokensPerTask": 301744,
       "secondsPerTask": 1886.7
+    },
+    {
+      "family": "mistral-large-4",
+      "effort": "high",
+      "eval": "aa-briefcase",
+      "score": 1344.09,
+      "costPerTaskUsd": 1.12447,
+      "tokensPerTask": 83357,
+      "secondsPerTask": 849
+    },
+    {
+      "family": "mistral-large-4",
+      "effort": "high",
+      "eval": "automationbench-aa",
+      "score": 0.5783010541628066,
+      "costPerTaskUsd": 0.18149,
+      "tokensPerTask": 24150,
+      "secondsPerTask": 246
+    },
+    {
+      "family": "mistral-large-4",
+      "effort": "high",
+      "eval": "terminalbench-4-1",
+      "score": 0.247474747474747,
+      "costPerTaskUsd": 4.59245,
+      "tokensPerTask": 171100,
+      "secondsPerTask": 1742.7
+    },
+    {
+      "family": "mistral-large-4",
+      "effort": "high",
+      "eval": "frontiercode-2-0",
+      "score": 0.149581313131313,
+      "costPerTaskUsd": 1.09231,
+      "tokensPerTask": 45840,
+      "secondsPerTask": 466.9
+    },
+    {
+      "family": "mistral-large-4",
+      "effort": "high",
+      "eval": "omniscience",
+      "score": 5.133333333333334,
+      "costPerTaskUsd": 0.0066,
+      "tokensPerTask": 3097,
+      "secondsPerTask": 31.5
+    },
+    {
+      "family": "mistral-large-4",
+      "effort": "high",
+      "eval": "gdp-pdf",
+      "score": 0.176,
+      "costPerTaskUsd": 0.10515,
+      "tokensPerTask": 7684,
+      "secondsPerTask": 78.3
+    },
+    {
+      "family": "mistral-large-4",
+      "effort": "high",
+      "eval": "hle-diamond",
+      "score": 0.173,
+      "costPerTaskUsd": 0.08083,
+      "tokensPerTask": 38317,
+      "secondsPerTask": 390.3
+    },
+    {
+      "family": "mistral-large-4",
+      "effort": "high",
+      "eval": "critpt-v2-hard",
+      "score": 0.27,
+      "costPerTaskUsd": 0.31575,
+      "tokensPerTask": 82274,
+      "secondsPerTask": 838
+    },
+    {
+      "family": "mistral-large-4",
+      "effort": "high",
+      "eval": "terminal-bench-science",
+      "score": 0.0428571428571429,
+      "costPerTaskUsd": 8.09993,
+      "tokensPerTask": 208973,
+      "secondsPerTask": 2128.5
     },
     {
       "family": "mistral-large-4",

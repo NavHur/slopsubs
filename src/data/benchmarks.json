@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-17T16:24:19.223Z",
+  "fetchedAt": "2026-12-18T04:24:14.103Z",
   "source": "Artificial Analysis website (scores, prices, releases, cost, tokens and time per task); Slopalytics (catalog, and figures AA's site lacks)",
   "frontier": {
     "gpt-6-3-astra": {
@@ -68,7 +68,7 @@
       "score": 38.02,
       "costPerTaskUsd": 1.67455,
       "tokensPerTask": 141086,
-      "secondsPerTask": 410.8,
+      "secondsPerTask": 423.2,
       "inputPricePerMTokUsd": 1,
       "outputPricePerMTokUsd": 3
     },
@@ -88,7 +88,7 @@
       "score": 64.77,
       "costPerTaskUsd": 26.53856,
       "tokensPerTask": 273776,
-      "secondsPerTask": 2529.3,
+      "secondsPerTask": 2520.1,
       "inputPricePerMTokUsd": 8,
       "outputPricePerMTokUsd": 40
     },
@@ -108,7 +108,7 @@
       "score": 61.87,
       "costPerTaskUsd": 9.07841,
       "tokensPerTask": 97841,
-      "secondsPerTask": 905.1,
+      "secondsPerTask": 891,
       "inputPricePerMTokUsd": 8,
       "outputPricePerMTokUsd": 40
     },
@@ -128,7 +128,7 @@
       "score": 53.89,
       "costPerTaskUsd": 3.09724,
       "tokensPerTask": 35860,
-      "secondsPerTask": 323.1,
+      "secondsPerTask": 322.3,
       "inputPricePerMTokUsd": 8,
       "outputPricePerMTokUsd": 40
     },
@@ -148,7 +148,7 @@
       "score": 56.32,
       "costPerTaskUsd": 3.80261,
       "tokensPerTask": 43131,
-      "secondsPerTask": 392.3,
+      "secondsPerTask": 389.2,
       "inputPricePerMTokUsd": 8,
       "outputPricePerMTokUsd": 40
     },
@@ -168,7 +168,7 @@
       "score": 62.22,
       "costPerTaskUsd": 14.82859,
       "tokensPerTask": 161944,
-      "secondsPerTask": 1490.5,
+      "secondsPerTask": 1476.5,
       "inputPricePerMTokUsd": 8,
       "outputPricePerMTokUsd": 40
     },
@@ -188,7 +188,7 @@
       "score": 36.54,
       "costPerTaskUsd": 1.86519,
       "tokensPerTask": 225966,
-      "secondsPerTask": 877.8,
+      "secondsPerTask": 867.7,
       "inputPricePerMTokUsd": 0.1,
       "outputPricePerMTokUsd": 0.5
     },
@@ -208,7 +208,7 @@
       "score": 29.98,
       "costPerTaskUsd": 0.66132,
       "tokensPerTask": 88064,
-      "secondsPerTask": 372.5,
+      "secondsPerTask": 370,
       "inputPricePerMTokUsd": 0.1,
       "outputPricePerMTokUsd": 0.5
     },
@@ -228,7 +228,7 @@
       "score": 18.62,
       "costPerTaskUsd": 0.12472,
       "tokensPerTask": 28161,
-      "secondsPerTask": 123.4,
+      "secondsPerTask": 123.5,
       "inputPricePerMTokUsd": 0.1,
       "outputPricePerMTokUsd": 0.5
     },
@@ -248,7 +248,7 @@
       "score": 24.6,
       "costPerTaskUsd": 0.34435,
       "tokensPerTask": 53335,
-      "secondsPerTask": 229.5,
+      "secondsPerTask": 230.1,
       "inputPricePerMTokUsd": 0.1,
       "outputPricePerMTokUsd": 0.5
     },
@@ -268,7 +268,7 @@
       "score": 34.59,
       "costPerTaskUsd": 1.09237,
       "tokensPerTask": 136177,
-      "secondsPerTask": 562.7,
+      "secondsPerTask": 564.3,
       "inputPricePerMTokUsd": 0.1,
       "outputPricePerMTokUsd": 0.5
     },
@@ -288,7 +288,7 @@
       "score": 59.12,
       "costPerTaskUsd": 10.03641,
       "tokensPerTask": 173313,
-      "secondsPerTask": 1536.8,
+      "secondsPerTask": 1493.9,
       "inputPricePerMTokUsd": 4,
       "outputPricePerMTokUsd": 20
     },
@@ -308,7 +308,7 @@
       "score": 51.79,
       "costPerTaskUsd": 3.46466,
       "tokensPerTask": 60071,
-      "secondsPerTask": 538.2,
+      "secondsPerTask": 548,
       "inputPricePerMTokUsd": 4,
       "outputPricePerMTokUsd": 20
     },
@@ -328,7 +328,7 @@
       "score": 34.75,
       "costPerTaskUsd": 0.97553,
       "tokensPerTask": 19060,
-      "secondsPerTask": 173.2,
+      "secondsPerTask": 176.7,
       "inputPricePerMTokUsd": 4,
       "outputPricePerMTokUsd": 20
     },
@@ -348,7 +348,7 @@
       "score": 48.26,
       "costPerTaskUsd": 2.45109,
       "tokensPerTask": 43817,
-      "secondsPerTask": 399.4,
+      "secondsPerTask": 403.2,
       "inputPricePerMTokUsd": 4,
       "outputPricePerMTokUsd": 20
     },
@@ -368,7 +368,7 @@
       "score": 57.52,
       "costPerTaskUsd": 6.04719,
       "tokensPerTask": 103395,
-      "secondsPerTask": 931.2,
+      "secondsPerTask": 928.1,
       "inputPricePerMTokUsd": 4,
       "outputPricePerMTokUsd": 20
     },
@@ -388,7 +388,7 @@
       "score": 54.73,
       "costPerTaskUsd": 10.02062,
       "tokensPerTask": 285387,
-      "secondsPerTask": 1944.7,
+      "secondsPerTask": 1920,
       "inputPricePerMTokUsd": 2,
       "outputPricePerMTokUsd": 10
     },
@@ -408,7 +408,7 @@
       "score": 41.48,
       "costPerTaskUsd": 1.63613,
       "tokensPerTask": 58421,
-      "secondsPerTask": 387,
+      "secondsPerTask": 388.8,
       "inputPricePerMTokUsd": 2,
       "outputPricePerMTokUsd": 10
     },
@@ -428,7 +428,7 @@
       "score": 25.6,
       "costPerTaskUsd": 0.51134,
       "tokensPerTask": 20856,
-      "secondsPerTask": 149.8,
+      "secondsPerTask": 153.5,
       "inputPricePerMTokUsd": 2,
       "outputPricePerMTokUsd": 10
     },
@@ -448,7 +448,7 @@
       "score": 30.87,
       "costPerTaskUsd": 0.78066,
       "tokensPerTask": 30746,
-      "secondsPerTask": 214,
+      "secondsPerTask": 212,
       "inputPricePerMTokUsd": 2,
       "outputPricePerMTokUsd": 10
     },
@@ -468,7 +468,7 @@
       "score": 49.87,
       "costPerTaskUsd": 4.09198,
       "tokensPerTask": 122205,
-      "secondsPerTask": 846.3,
+      "secondsPerTask": 846.4,
       "inputPricePerMTokUsd": 2,
       "outputPricePerMTokUsd": 10
     },
@@ -488,7 +488,7 @@
       "score": 40.64,
       "costPerTaskUsd": 0.85748,
       "tokensPerTask": 207899,
-      "secondsPerTask": 896.2,
+      "secondsPerTask": 907.7,
       "inputPricePerMTokUsd": 0.3,
       "outputPricePerMTokUsd": 1.2
     },
@@ -508,7 +508,7 @@
       "score": 32.4,
       "costPerTaskUsd": 0.60211,
       "tokensPerTask": 138962,
-      "secondsPerTask": 566.4,
+      "secondsPerTask": 591.8,
       "inputPricePerMTokUsd": 0.3,
       "outputPricePerMTokUsd": 1.2
     },
@@ -528,7 +528,7 @@
       "score": 28.74,
       "costPerTaskUsd": 0.45619,
       "tokensPerTask": 110430,
-      "secondsPerTask": 448.7,
+      "secondsPerTask": 458.2,
       "inputPricePerMTokUsd": 0.3,
       "outputPricePerMTokUsd": 1.2
     },
@@ -548,7 +548,7 @@
       "score": 18.51,
       "costPerTaskUsd": 0.42542,
       "tokensPerTask": 65358,
-      "secondsPerTask": 285.5,
+      "secondsPerTask": 298,
       "inputPricePerMTokUsd": 0.3,
       "outputPricePerMTokUsd": 1.2
     },
@@ -568,7 +568,7 @@
       "score": 23.06,
       "costPerTaskUsd": 1.76913,
       "tokensPerTask": 98733,
-      "secondsPerTask": 1098,
+      "secondsPerTask": 1089.9,
       "inputPricePerMTokUsd": 1.32,
       "outputPricePerMTokUsd": 3.96
     },
@@ -588,7 +588,7 @@
       "score": 20.8,
       "costPerTaskUsd": 0.84853,
       "tokensPerTask": 70314,
-      "secondsPerTask": 779.7,
+      "secondsPerTask": 801.1,
       "inputPricePerMTokUsd": 1.32,
       "outputPricePerMTokUsd": 3.96
     },
@@ -608,7 +608,7 @@
       "score": 12.57,
       "costPerTaskUsd": 0.97699,
       "tokensPerTask": 71588,
-      "secondsPerTask": 748.6,
+      "secondsPerTask": 794,
       "inputPricePerMTokUsd": 1.32,
       "outputPricePerMTokUsd": 3.96
     },
@@ -628,7 +628,7 @@
       "score": 30.7,
       "costPerTaskUsd": 3.02172,
       "tokensPerTask": 98940,
-      "secondsPerTask": 753.8,
+      "secondsPerTask": 778.5,
       "inputPricePerMTokUsd": 0.75,
       "outputPricePerMTokUsd": 3.75
     },
@@ -668,7 +668,7 @@
       "score": 30.08,
       "costPerTaskUsd": 2.60641,
       "tokensPerTask": 82068,
-      "secondsPerTask": 675.4,
+      "secondsPerTask": 713.4,
       "inputPricePerMTokUsd": 0.75,
       "outputPricePerMTokUsd": 3.75
     },
@@ -688,7 +688,7 @@
       "score": 50.51,
       "costPerTaskUsd": 7.06165,
       "tokensPerTask": 116368,
-      "secondsPerTask": 1457.1,
+      "secondsPerTask": 1365.5,
       "inputPricePerMTokUsd": 4,
       "outputPricePerMTokUsd": 20
     },
@@ -708,7 +708,7 @@
       "score": 47.71,
       "costPerTaskUsd": 8.62924,
       "tokensPerTask": 100407,
-      "secondsPerTask": 1250.7,
+      "secondsPerTask": 1163.5,
       "inputPricePerMTokUsd": 4,
       "outputPricePerMTokUsd": 20
     },
@@ -728,7 +728,7 @@
       "score": 60.13,
       "costPerTaskUsd": 7.75555,
       "tokensPerTask": 122768,
-      "secondsPerTask": 1468.9,
+      "secondsPerTask": 1516.4,
       "inputPricePerMTokUsd": 4,
       "outputPricePerMTokUsd": 20
     },
@@ -748,7 +748,7 @@
       "score": 54.17,
       "costPerTaskUsd": 7.18658,
       "tokensPerTask": 86165,
-      "secondsPerTask": 1104,
+      "secondsPerTask": 1132.7,
       "inputPricePerMTokUsd": 4,
       "outputPricePerMTokUsd": 20
     },
@@ -768,7 +768,7 @@
       "score": 58.36,
       "costPerTaskUsd": 6.58578,
       "tokensPerTask": 103012,
-      "secondsPerTask": 1247.8,
+      "secondsPerTask": 1273.3,
       "inputPricePerMTokUsd": 4,
       "outputPricePerMTokUsd": 20
     },
@@ -788,7 +788,7 @@
       "score": 54.07,
       "costPerTaskUsd": 3.16016,
       "tokensPerTask": 154406,
-      "secondsPerTask": 787.5,
+      "secondsPerTask": 821.2,
       "inputPricePerMTokUsd": 1.5,
       "outputPricePerMTokUsd": 7.5
     },
@@ -808,7 +808,7 @@
       "score": 50.99,
       "costPerTaskUsd": 1.87331,
       "tokensPerTask": 84978,
-      "secondsPerTask": 439.6,
+      "secondsPerTask": 454.2,
       "inputPricePerMTokUsd": 1.5,
       "outputPricePerMTokUsd": 7.5
     },
@@ -828,7 +828,7 @@
       "score": 26.89,
       "costPerTaskUsd": 0.36737,
       "tokensPerTask": 14074,
-      "secondsPerTask": 78.3,
+      "secondsPerTask": 78.6,
       "inputPricePerMTokUsd": 1.5,
       "outputPricePerMTokUsd": 7.5
     },
@@ -848,7 +848,7 @@
       "score": 41.13,
       "costPerTaskUsd": 0.79799,
       "tokensPerTask": 39353,
-      "secondsPerTask": 211.3,
+      "secondsPerTask": 215.5,
       "inputPricePerMTokUsd": 1.5,
       "outputPricePerMTokUsd": 7.5
     },
@@ -868,7 +868,7 @@
       "score": 61.55,
       "costPerTaskUsd": 6.44484,
       "tokensPerTask": 141631,
-      "secondsPerTask": 1176,
+      "secondsPerTask": 1161.6,
       "inputPricePerMTokUsd": 3,
       "outputPricePerMTokUsd": 15
     },
@@ -888,7 +888,7 @@
       "score": 59.82,
       "costPerTaskUsd": 3.74275,
       "tokensPerTask": 90188,
-      "secondsPerTask": 689.3,
+      "secondsPerTask": 715.7,
       "inputPricePerMTokUsd": 3,
       "outputPricePerMTokUsd": 15
     },
@@ -908,7 +908,7 @@
       "score": 44.08,
       "costPerTaskUsd": 0.8819,
       "tokensPerTask": 21726,
-      "secondsPerTask": 167,
+      "secondsPerTask": 171,
       "inputPricePerMTokUsd": 3,
       "outputPricePerMTokUsd": 15
     },
@@ -928,7 +928,7 @@
       "score": 54.91,
       "costPerTaskUsd": 1.90456,
       "tokensPerTask": 50000,
-      "secondsPerTask": 378.7,
+      "secondsPerTask": 392.6,
       "inputPricePerMTokUsd": 3,
       "outputPricePerMTokUsd": 15
     },
@@ -988,7 +988,7 @@
       "score": 31.55,
       "costPerTaskUsd": 5.00926,
       "tokensPerTask": 118987,
-      "secondsPerTask": 1272.9,
+      "secondsPerTask": 1292.5,
       "inputPricePerMTokUsd": 1.4,
       "outputPricePerMTokUsd": 4.4
     },
@@ -1008,7 +1008,7 @@
       "score": 27.74,
       "costPerTaskUsd": 0.58331,
       "tokensPerTask": 134205,
-      "secondsPerTask": 2181.9,
+      "secondsPerTask": 2155.1,
       "inputPricePerMTokUsd": 0.15,
       "outputPricePerMTokUsd": 0.5
     },
@@ -1028,7 +1028,7 @@
       "score": 23.11,
       "costPerTaskUsd": 1.57493,
       "tokensPerTask": 51986,
-      "secondsPerTask": 582.4,
+      "secondsPerTask": 592.4,
       "inputPricePerMTokUsd": 1.4,
       "outputPricePerMTokUsd": 4.4
     },
@@ -1048,7 +1048,7 @@
       "score": 41.68,
       "costPerTaskUsd": 5.08249,
       "tokensPerTask": 79373,
-      "secondsPerTask": 802.1,
+      "secondsPerTask": 841.9,
       "inputPricePerMTokUsd": 1.4,
       "outputPricePerMTokUsd": 4.4
     },
@@ -1068,7 +1068,7 @@
       "score": 23.79,
       "costPerTaskUsd": 0.344,
       "tokensPerTask": 59003,
-      "secondsPerTask": 544,
+      "secondsPerTask": 561.3,
       "inputPricePerMTokUsd": 0.2,
       "outputPricePerMTokUsd": 1.2
     },
@@ -1188,7 +1188,7 @@
       "score": 54.66,
       "costPerTaskUsd": 1.45814,
       "tokensPerTask": 67824,
-      "secondsPerTask": 1781,
+      "secondsPerTask": 1767.3,
       "inputPricePerMTokUsd": 2,
       "outputPricePerMTokUsd": 10
     },
@@ -1208,7 +1208,7 @@
       "score": 50.28,
       "costPerTaskUsd": 0.6408,
       "tokensPerTask": 22606,
-      "secondsPerTask": 468.3,
+      "secondsPerTask": 507.4,
       "inputPricePerMTokUsd": 2,
       "outputPricePerMTokUsd": 10
     },
@@ -1228,7 +1228,7 @@
       "score": 34.8,
       "costPerTaskUsd": 0.17312,
       "tokensPerTask": 5838,
-      "secondsPerTask": 123.6,
+      "secondsPerTask": 135.9,
       "inputPricePerMTokUsd": 2,
       "outputPricePerMTokUsd": 10
     },
@@ -1248,7 +1248,7 @@
       "score": 46.35,
       "costPerTaskUsd": 0.38006,
       "tokensPerTask": 13518,
-      "secondsPerTask": 268.7,
+      "secondsPerTask": 288.9,
       "inputPricePerMTokUsd": 2,
       "outputPricePerMTokUsd": 10
     },
@@ -1268,7 +1268,7 @@
       "score": 52.41,
       "costPerTaskUsd": 0.85173,
       "tokensPerTask": 30241,
-      "secondsPerTask": 622.2,
+      "secondsPerTask": 678.9,
       "inputPricePerMTokUsd": 2,
       "outputPricePerMTokUsd": 10
     },
@@ -1288,7 +1288,7 @@
       "score": 51.39,
       "costPerTaskUsd": 0.96111,
       "tokensPerTask": 59883,
-      "secondsPerTask": 1032.9,
+      "secondsPerTask": 1098.6,
       "inputPricePerMTokUsd": 1,
       "outputPricePerMTokUsd": 5
     },
@@ -1308,7 +1308,7 @@
       "score": 42.54,
       "costPerTaskUsd": 0.25928,
       "tokensPerTask": 16746,
-      "secondsPerTask": 285.6,
+      "secondsPerTask": 309.2,
       "inputPricePerMTokUsd": 1,
       "outputPricePerMTokUsd": 5
     },
@@ -1328,7 +1328,7 @@
       "score": 29.42,
       "costPerTaskUsd": 0.07134,
       "tokensPerTask": 4422,
-      "secondsPerTask": 79.1,
+      "secondsPerTask": 85.1,
       "inputPricePerMTokUsd": 1,
       "outputPricePerMTokUsd": 5
     },
@@ -1348,7 +1348,7 @@
       "score": 38.11,
       "costPerTaskUsd": 0.1688,
       "tokensPerTask": 10875,
-      "secondsPerTask": 190.5,
+      "secondsPerTask": 205.4,
       "inputPricePerMTokUsd": 1,
       "outputPricePerMTokUsd": 5
     },
@@ -1368,7 +1368,7 @@
       "score": 30.47,
       "costPerTaskUsd": 0.2259,
       "tokensPerTask": 9488,
-      "secondsPerTask": 161.6,
+      "secondsPerTask": 168.1,
       "inputPricePerMTokUsd": 1,
       "outputPricePerMTokUsd": 5
     },
@@ -1388,7 +1388,7 @@
       "score": 45.25,
       "costPerTaskUsd": 0.40069,
       "tokensPerTask": 26200,
-      "secondsPerTask": 479.9,
+      "secondsPerTask": 519.2,
       "inputPricePerMTokUsd": 1,
       "outputPricePerMTokUsd": 5
     },
@@ -1408,7 +1408,7 @@
       "score": 62.19,
       "costPerTaskUsd": 3.99791,
       "tokensPerTask": 41029,
-      "secondsPerTask": 790.5,
+      "secondsPerTask": 751.2,
       "inputPricePerMTokUsd": 8,
       "outputPricePerMTokUsd": 40
     },
@@ -1428,7 +1428,7 @@
       "score": 60.29,
       "costPerTaskUsd": 2.07387,
       "tokensPerTask": 17828,
-      "secondsPerTask": 341,
+      "secondsPerTask": 321.6,
       "inputPricePerMTokUsd": 8,
       "outputPricePerMTokUsd": 40
     },
@@ -1448,7 +1448,7 @@
       "score": 45.65,
       "costPerTaskUsd": 0.66171,
       "tokensPerTask": 5216,
-      "secondsPerTask": 106,
+      "secondsPerTask": 104.7,
       "inputPricePerMTokUsd": 8,
       "outputPricePerMTokUsd": 40
     },
@@ -1468,7 +1468,7 @@
       "score": 57.05,
       "costPerTaskUsd": 1.61769,
       "tokensPerTask": 13165,
-      "secondsPerTask": 219.7,
+      "secondsPerTask": 216.3,
       "inputPricePerMTokUsd": 8,
       "outputPricePerMTokUsd": 40
     },
@@ -1488,7 +1488,7 @@
       "score": 61.76,
       "costPerTaskUsd": 2.52114,
       "tokensPerTask": 22238,
-      "secondsPerTask": 426.7,
+      "secondsPerTask": 434.5,
       "inputPricePerMTokUsd": 8,
       "outputPricePerMTokUsd": 40
     },
@@ -1508,7 +1508,7 @@
       "score": 57.26,
       "costPerTaskUsd": 1.01438,
       "tokensPerTask": 40360,
-      "secondsPerTask": 608,
+      "secondsPerTask": 640.2,
       "inputPricePerMTokUsd": 2,
       "outputPricePerMTokUsd": 10
     },
@@ -1528,7 +1528,7 @@
       "score": 54.84,
       "costPerTaskUsd": 0.56364,
       "tokensPerTask": 20160,
-      "secondsPerTask": 303,
+      "secondsPerTask": 316.2,
       "inputPricePerMTokUsd": 2,
       "outputPricePerMTokUsd": 10
     },
@@ -1548,7 +1548,7 @@
       "score": 40.55,
       "costPerTaskUsd": 0.18358,
       "tokensPerTask": 5980,
-      "secondsPerTask": 97.4,
+      "secondsPerTask": 102.8,
       "inputPricePerMTokUsd": 2,
       "outputPricePerMTokUsd": 10
     },
@@ -1568,7 +1568,7 @@
       "score": 52.43,
       "costPerTaskUsd": 0.40606,
       "tokensPerTask": 13651,
-      "secondsPerTask": 210.5,
+      "secondsPerTask": 219,
       "inputPricePerMTokUsd": 2,
       "outputPricePerMTokUsd": 10
     },
@@ -1588,7 +1588,7 @@
       "score": 55.63,
       "costPerTaskUsd": 0.64797,
       "tokensPerTask": 24323,
-      "secondsPerTask": 370.7,
+      "secondsPerTask": 393.4,
       "inputPricePerMTokUsd": 2,
       "outputPricePerMTokUsd": 10
     },
@@ -1608,7 +1608,7 @@
       "score": 64.03,
       "costPerTaskUsd": 6.13094,
       "tokensPerTask": 44633,
-      "secondsPerTask": 741.1,
+      "secondsPerTask": 763.6,
       "inputPricePerMTokUsd": 8,
       "outputPricePerMTokUsd": 40
     },
@@ -1628,7 +1628,7 @@
       "score": 61.05,
       "costPerTaskUsd": 1.95097,
       "tokensPerTask": 13992,
-      "secondsPerTask": 233.7,
+      "secondsPerTask": 234.7,
       "inputPricePerMTokUsd": 8,
       "outputPricePerMTokUsd": 40
     },
@@ -1648,7 +1648,7 @@
       "score": 43.24,
       "costPerTaskUsd": 0.3854,
       "tokensPerTask": 3128,
-      "secondsPerTask": 56.1,
+      "secondsPerTask": 56.9,
       "inputPricePerMTokUsd": 8,
       "outputPricePerMTokUsd": 40
     },
@@ -1668,7 +1668,7 @@
       "score": 57.24,
       "costPerTaskUsd": 1.01357,
       "tokensPerTask": 7939,
-      "secondsPerTask": 137.1,
+      "secondsPerTask": 137.8,
       "inputPricePerMTokUsd": 8,
       "outputPricePerMTokUsd": 40
     },
@@ -1688,7 +1688,7 @@
       "score": 62.96,
       "costPerTaskUsd": 18.53398,
       "tokensPerTask": 83469,
-      "secondsPerTask": 1447.1,
+      "secondsPerTask": 1452,
       "inputPricePerMTokUsd": 8,
       "outputPricePerMTokUsd": 40
     },
@@ -1708,7 +1708,7 @@
       "score": 62.17,
       "costPerTaskUsd": 2.73713,
       "tokensPerTask": 20164,
-      "secondsPerTask": 338.4,
+      "secondsPerTask": 345.2,
       "inputPricePerMTokUsd": 8,
       "outputPricePerMTokUsd": 40
     },
@@ -1728,7 +1728,7 @@
       "score": 56.85,
       "costPerTaskUsd": 7.0942,
       "tokensPerTask": 51973,
-      "secondsPerTask": 900.1,
+      "secondsPerTask": 944.9,
       "inputPricePerMTokUsd": 10,
       "outputPricePerMTokUsd": 50
     },
@@ -1748,7 +1748,7 @@
       "score": 54.9,
       "costPerTaskUsd": 3.44932,
       "tokensPerTask": 23133,
-      "secondsPerTask": 396.6,
+      "secondsPerTask": 413.3,
       "inputPricePerMTokUsd": 10,
       "outputPricePerMTokUsd": 50
     },
@@ -1768,7 +1768,7 @@
       "score": 43.49,
       "costPerTaskUsd": 1.53582,
       "tokensPerTask": 9126,
-      "secondsPerTask": 149.8,
+      "secondsPerTask": 158.7,
       "inputPricePerMTokUsd": 10,
       "outputPricePerMTokUsd": 50
     },
@@ -1788,7 +1788,7 @@
       "score": 51.71,
       "costPerTaskUsd": 2.99505,
       "tokensPerTask": 18052,
-      "secondsPerTask": 306.4,
+      "secondsPerTask": 317.3,
       "inputPricePerMTokUsd": 10,
       "outputPricePerMTokUsd": 50
     },
@@ -1808,7 +1808,7 @@
       "score": 55.36,
       "costPerTaskUsd": 3.91277,
       "tokensPerTask": 26724,
-      "secondsPerTask": 444.6,
+      "secondsPerTask": 453.4,
       "inputPricePerMTokUsd": 10,
       "outputPricePerMTokUsd": 50
     },
@@ -1828,7 +1828,7 @@
       "score": 27.86,
       "costPerTaskUsd": 0.20377,
       "tokensPerTask": 75296,
-      "secondsPerTask": 510.5,
+      "secondsPerTask": 530.7,
       "inputPricePerMTokUsd": 0.1,
       "outputPricePerMTokUsd": 0.5
     },
@@ -1848,7 +1848,7 @@
       "score": 21.48,
       "costPerTaskUsd": 0.0845,
       "tokensPerTask": 32839,
-      "secondsPerTask": 241.5,
+      "secondsPerTask": 251,
       "inputPricePerMTokUsd": 0.1,
       "outputPricePerMTokUsd": 0.5
     },
@@ -1868,7 +1868,7 @@
       "score": 9.67,
       "costPerTaskUsd": 0.00557,
       "tokensPerTask": 3296,
-      "secondsPerTask": 26.7,
+      "secondsPerTask": 27.3,
       "inputPricePerMTokUsd": 0.1,
       "outputPricePerMTokUsd": 0.5
     },
@@ -1888,7 +1888,7 @@
       "score": 18.45,
       "costPerTaskUsd": 0.04588,
       "tokensPerTask": 19823,
-      "secondsPerTask": 153.9,
+      "secondsPerTask": 163.3,
       "inputPricePerMTokUsd": 0.1,
       "outputPricePerMTokUsd": 0.5
     },
@@ -1908,7 +1908,7 @@
       "score": 9.44,
       "costPerTaskUsd": 0.09846,
       "tokensPerTask": 10059,
-      "secondsPerTask": 87,
+      "secondsPerTask": 93.9,
       "inputPricePerMTokUsd": 0.1,
       "outputPricePerMTokUsd": 0.5
     },
@@ -1928,7 +1928,7 @@
       "score": 23.45,
       "costPerTaskUsd": 0.13504,
       "tokensPerTask": 43893,
-      "secondsPerTask": 322.7,
+      "secondsPerTask": 343,
       "inputPricePerMTokUsd": 0.1,
       "outputPricePerMTokUsd": 0.5
     },
@@ -1948,7 +1948,7 @@
       "score": 3.82,
       "costPerTaskUsd": 0.34534,
       "tokensPerTask": 73460,
-      "secondsPerTask": 286.5,
+      "secondsPerTask": 287.9,
       "inputPricePerMTokUsd": 0.15,
       "outputPricePerMTokUsd": 0.6
     },
@@ -2028,7 +2028,7 @@
       "score": 35.37,
       "costPerTaskUsd": 12.42537,
       "tokensPerTask": 104531,
-      "secondsPerTask": 1060.5,
+      "secondsPerTask": 1073.9,
       "inputPricePerMTokUsd": 2,
       "outputPricePerMTokUsd": 6
     },
@@ -2048,7 +2048,7 @@
       "score": 35.18,
       "costPerTaskUsd": 9.39099,
       "tokensPerTask": 89127,
-      "secondsPerTask": 923,
+      "secondsPerTask": 936.8,
       "inputPricePerMTokUsd": 2,
       "outputPricePerMTokUsd": 6
     },
@@ -2068,7 +2068,7 @@
       "score": 31.13,
       "costPerTaskUsd": 3.71876,
       "tokensPerTask": 42670,
-      "secondsPerTask": 423.6,
+      "secondsPerTask": 435.3,
       "inputPricePerMTokUsd": 2,
       "outputPricePerMTokUsd": 6
     },
@@ -2108,7 +2108,7 @@
       "score": 30.68,
       "costPerTaskUsd": 1.17843,
       "tokensPerTask": 149778,
-      "secondsPerTask": 1120.8,
+      "secondsPerTask": 1089,
       "inputPricePerMTokUsd": 0.3,
       "outputPricePerMTokUsd": 1
     },
@@ -2128,7 +2128,7 @@
       "score": 17.79,
       "costPerTaskUsd": 0,
       "tokensPerTask": 64125,
-      "secondsPerTask": 374.3,
+      "secondsPerTask": 460.5,
       "inputPricePerMTokUsd": 0,
       "outputPricePerMTokUsd": 0
     },
@@ -2188,7 +2188,7 @@
       "score": 46.55,
       "costPerTaskUsd": 3.6812,
       "tokensPerTask": 72239,
-      "secondsPerTask": 2193.3,
+      "secondsPerTask": 2021.8,
       "inputPricePerMTokUsd": 2,
       "outputPricePerMTokUsd": 10
     },
@@ -2208,7 +2208,7 @@
       "score": 17.42,
       "costPerTaskUsd": 2.36877,
       "tokensPerTask": 39666,
-      "secondsPerTask": 886.2,
+      "secondsPerTask": 913.3,
       "inputPricePerMTokUsd": 3,
       "outputPricePerMTokUsd": 15
     },
@@ -2228,7 +2228,7 @@
       "score": 32.66,
       "costPerTaskUsd": 0.76273,
       "tokensPerTask": 188667,
-      "secondsPerTask": 1862.8,
+      "secondsPerTask": 1907.6,
       "inputPricePerMTokUsd": 0.075,
       "outputPricePerMTokUsd": 0.22
     },
@@ -2328,7 +2328,7 @@
       "score": 26.83,
       "costPerTaskUsd": 0.12853,
       "tokensPerTask": 131806,
-      "secondsPerTask": 3334.9,
+      "secondsPerTask": 3332.1,
       "inputPricePerMTokUsd": 0.14,
       "outputPricePerMTokUsd": 0.28
     },
@@ -2348,7 +2348,7 @@
       "score": 29.94,
       "costPerTaskUsd": 0.25718,
       "tokensPerTask": 121073,
-      "secondsPerTask": 2567,
+      "secondsPerTask": 2538.7,
       "inputPricePerMTokUsd": 0.435,
       "outputPricePerMTokUsd": 0.87
     },
@@ -2368,7 +2368,7 @@
       "score": 19.05,
       "costPerTaskUsd": 1.29097,
       "tokensPerTask": 91939,
-      "secondsPerTask": 599.2,
+      "secondsPerTask": 691.1,
       "inputPricePerMTokUsd": 0.3,
       "outputPricePerMTokUsd": 1.2
     },
@@ -2388,7 +2388,7 @@
       "score": 29.06,
       "costPerTaskUsd": 0.49203,
       "tokensPerTask": 138378,
-      "secondsPerTask": 1047,
+      "secondsPerTask": 1032.2,
       "inputPricePerMTokUsd": 0.15,
       "outputPricePerMTokUsd": 0.6
     },
@@ -2408,7 +2408,7 @@
       "score": 46.7,
       "costPerTaskUsd": 1.73728,
       "tokensPerTask": 148699,
-      "secondsPerTask": 1807.2,
+      "secondsPerTask": 1815.1,
       "inputPricePerMTokUsd": 0.8,
       "outputPricePerMTokUsd": 3.1
     },
@@ -2428,7 +2428,7 @@
       "score": 26.12,
       "costPerTaskUsd": 2.06173,
       "tokensPerTask": 81951,
-      "secondsPerTask": 834.7,
+      "secondsPerTask": 795.7,
       "inputPricePerMTokUsd": 0.7,
       "outputPricePerMTokUsd": 2.1
     },
@@ -2448,7 +2448,7 @@
       "score": 23.08,
       "costPerTaskUsd": 1.4121,
       "tokensPerTask": 56324,
-      "secondsPerTask": 542.6,
+      "secondsPerTask": 523.8,
       "inputPricePerMTokUsd": 0.7,
       "outputPricePerMTokUsd": 2.1
     },
@@ -2468,7 +2468,7 @@
       "score": 36.09,
       "costPerTaskUsd": 0.17652,
       "tokensPerTask": 84482,
-      "secondsPerTask": 308.2,
+      "secondsPerTask": 369.2,
       "inputPricePerMTokUsd": 0.1,
       "outputPricePerMTokUsd": 0.5
     },
@@ -2488,7 +2488,7 @@
       "score": 40.76,
       "costPerTaskUsd": 0.07727,
       "tokensPerTask": 95920,
-      "secondsPerTask": 510.9,
+      "secondsPerTask": 446.8,
       "inputPricePerMTokUsd": 0.07,
       "outputPricePerMTokUsd": 0.35
     },
@@ -2508,7 +2508,7 @@
       "score": 34.17,
       "costPerTaskUsd": 0.1459,
       "tokensPerTask": 72365,
-      "secondsPerTask": 226.1,
+      "secondsPerTask": 262.8,
       "inputPricePerMTokUsd": 0.1,
       "outputPricePerMTokUsd": 0.5
     },
@@ -2548,7 +2548,7 @@
       "score": 36.62,
       "costPerTaskUsd": 2.38578,
       "tokensPerTask": 91114,
-      "secondsPerTask": 715.7,
+      "secondsPerTask": 752.4,
       "inputPricePerMTokUsd": 1.25,
       "outputPricePerMTokUsd": 4.25
     },
@@ -2588,7 +2588,7 @@
       "score": 24.88,
       "costPerTaskUsd": 1.76568,
       "tokensPerTask": 66440,
-      "secondsPerTask": 383.1,
+      "secondsPerTask": 400.2,
       "inputPricePerMTokUsd": 1.25,
       "outputPricePerMTokUsd": 4.25
     },
@@ -2608,7 +2608,7 @@
       "score": 43.73,
       "costPerTaskUsd": 6.95204,
       "tokensPerTask": 96063,
-      "secondsPerTask": 753,
+      "secondsPerTask": 746,
       "inputPricePerMTokUsd": 4,
       "outputPricePerMTokUsd": 20
     },
@@ -2648,7 +2648,7 @@
       "score": 40.53,
       "costPerTaskUsd": 4.56055,
       "tokensPerTask": 67927,
-      "secondsPerTask": 537,
+      "secondsPerTask": 528.5,
       "inputPricePerMTokUsd": 4,
       "outputPricePerMTokUsd": 20
     },
@@ -2668,7 +2668,7 @@
       "score": 13.62,
       "costPerTaskUsd": 0.50882,
       "tokensPerTask": 81435,
-      "secondsPerTask": 238.6,
+      "secondsPerTask": 231.8,
       "inputPricePerMTokUsd": 0.15,
       "outputPricePerMTokUsd": 0.5
     },
@@ -2688,7 +2688,7 @@
       "score": 11.76,
       "costPerTaskUsd": 2.50444,
       "tokensPerTask": 51468,
-      "secondsPerTask": 308.4,
+      "secondsPerTask": 311.6,
       "inputPricePerMTokUsd": 0.55,
       "outputPricePerMTokUsd": 2.3
     },
@@ -2728,7 +2728,7 @@
       "score": 33.69,
       "costPerTaskUsd": 10.02847,
       "tokensPerTask": 170866,
-      "secondsPerTask": 2544.4,
+      "secondsPerTask": 2555.8,
       "inputPricePerMTokUsd": 2,
       "outputPricePerMTokUsd": 6
     },
@@ -2748,7 +2748,7 @@
       "score": 24.71,
       "costPerTaskUsd": 0.55232,
       "tokensPerTask": 205075,
-      "secondsPerTask": 1906.7,
+      "secondsPerTask": 2019.8,
       "inputPricePerMTokUsd": 0.06,
       "outputPricePerMTokUsd": 0.36
     },
@@ -2768,7 +2768,7 @@
       "score": 42.79,
       "costPerTaskUsd": 3.26813,
       "tokensPerTask": 104940,
-      "secondsPerTask": 1186.5,
+      "secondsPerTask": 1221.3,
       "inputPricePerMTokUsd": 1.5,
       "outputPricePerMTokUsd": 4.5
     },
@@ -2788,7 +2788,7 @@
       "score": 17.66,
       "costPerTaskUsd": 0.28441,
       "tokensPerTask": 34242,
-      "secondsPerTask": 94.5,
+      "secondsPerTask": 94,
       "inputPricePerMTokUsd": 0.4,
       "outputPricePerMTokUsd": 1.2
     },
@@ -2808,7 +2808,7 @@
       "score": 24.45,
       "costPerTaskUsd": 1.01628,
       "tokensPerTask": 194634,
-      "secondsPerTask": 819.3,
+      "secondsPerTask": 875.4,
       "inputPricePerMTokUsd": 0.1,
       "outputPricePerMTokUsd": 0.4
     },
@@ -2828,7 +2828,7 @@
       "score": 28.52,
       "costPerTaskUsd": 3.93759,
       "tokensPerTask": 113473,
-      "secondsPerTask": 1230.6,
+      "secondsPerTask": 1027.2,
       "inputPricePerMTokUsd": 1,
       "outputPricePerMTokUsd": 2.7
     },
@@ -2848,7 +2848,7 @@
       "score": 34.57,
       "costPerTaskUsd": 1.03111,
       "tokensPerTask": 78058,
-      "secondsPerTask": 829.7,
+      "secondsPerTask": 816.9,
       "inputPricePerMTokUsd": 0.834,
       "outputPricePerMTokUsd": 2.501
     }
