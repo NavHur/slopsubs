@@ -10,7 +10,7 @@ describe("import-aa-evals arguments", () => {
 		expect(
 			parse([
 				"--eval-html",
-				"critpt-v2-hard=e1.html",
+				"frontierphysics=e1.html",
 				"--html",
 				"m1",
 				"--html",
@@ -18,7 +18,7 @@ describe("import-aa-evals arguments", () => {
 			]),
 		).toEqual({
 			html: ["m1", "m2"],
-			evalHtml: new Map([["critpt-v2-hard", "e1.html"]]),
+			evalHtml: new Map([["frontierphysics", "e1.html"]]),
 		});
 	});
 	it("rejects a repeated cached eval even with different paths", () => {

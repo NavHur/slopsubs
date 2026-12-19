@@ -9,13 +9,13 @@ import type { AaEvalId } from "./eval-units";
 type ScoreFields = Pick<
 	AaRecord,
 	| "briefcaseBreakdown"
-	| "automationBenchPartialScore"
+	| "automationbenchPartialScore"
 	| "terminalBench41"
-	| "frontierCode20"
+	| "frontiercode20"
 	| "omniscience"
 	| "gdpPdfAllPass"
 	| "hleDiamond"
-	| "critptAgenticHard"
+	| "frontierphysics"
 	| "terminalBenchScience"
 >;
 
@@ -40,10 +40,10 @@ export const AA_EVAL_INDEX: Record<AaEvalId, EvalIndexEntry> = {
 		tasks: 91,
 	},
 	"automationbench-aa": {
-		score: (r) => r.automationBenchPartialScore,
+		score: (r) => r.automationbenchPartialScore,
 		page: "automationbench-aa",
 		weight: 0.05,
-		tasks: 657,
+		tasks: 100,
 	},
 	"terminalbench-4-1": {
 		score: (r) => r.terminalBench41,
@@ -52,7 +52,7 @@ export const AA_EVAL_INDEX: Record<AaEvalId, EvalIndexEntry> = {
 		tasks: 66,
 	},
 	"frontiercode-2-0": {
-		score: (r) => r.frontierCode20,
+		score: (r) => r.frontiercode20,
 		page: "frontiercode-2-0",
 		weight: 0.15,
 		tasks: 132,
@@ -75,11 +75,11 @@ export const AA_EVAL_INDEX: Record<AaEvalId, EvalIndexEntry> = {
 		weight: 0.1,
 		tasks: 1000,
 	},
-	"critpt-v2-hard": {
-		score: (r) => r.critptAgenticHard,
-		page: "critpt-v2",
+	frontierphysics: {
+		score: (r) => r.frontierphysics,
+		page: "frontierphysics",
 		weight: 0.1,
-		tasks: 40,
+		tasks: 54,
 	},
 	"terminal-bench-science": {
 		score: (r) => r.terminalBenchScience,
@@ -88,11 +88,6 @@ export const AA_EVAL_INDEX: Record<AaEvalId, EvalIndexEntry> = {
 		tasks: 70,
 	},
 };
-
-/** Whether the eval's page charts other evals too, so its model list is
- * labeled with the eval's slug. */
-export const sharesPage = (evalId: AaEvalId) =>
-	AA_EVAL_INDEX[evalId].page !== evalId;
 
 /** Whether AA's eval slug is one the importer has a weight for. */
 export const isAaEvalId = (slug: string): slug is AaEvalId =>

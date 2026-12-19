@@ -32,6 +32,7 @@ const SlopaWirePoint = Schema.Struct({
 });
 
 export const SlopalyticsDataset = Schema.Struct({
+	sourceHash: Schema.optional(Schema.String),
 	models: Schema.Array(SlopaWirePoint),
 });
 
@@ -382,7 +383,9 @@ export const mergeCatalog = Effect.fnUntraced(function* (
 			options.siteCosts.get(aa.slug),
 		);
 		models.push(added);
-		if (added.costPerTaskUsd === null) missingCost.push(aa.slug);
+		// Price-only listings have no index task to cost yet.
+		if (added.score !== null && added.costPerTaskUsd === null)
+			missingCost.push(aa.slug);
 	}
 
 	return {

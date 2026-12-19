@@ -18,12 +18,23 @@ const fable = "claude-fable-5-2" as FamilyId;
 const terra = "gpt-6-1-terra" as FamilyId;
 const BENCHMARK = "Intelligence Index";
 
+// Keep the dollar crossings fixed across AA regrades.
+const points = leaderboards.intelligence.models.map((point) => {
+	if (point.family === opus && point.effort === "high")
+		return { ...point, costPerTaskUsd: 3.46466 };
+	if (point.family === terra && point.effort === "none")
+		return { ...point, costPerTaskUsd: 0.2259 };
+	if (point.family === terra && point.effort === "high")
+		return { ...point, costPerTaskUsd: 0.25928 };
+	return point;
+});
+
 function answer(fit: FitSearch | undefined) {
 	const inputs = fitInputs(fit);
 	const result = Effect.runSync(
 		recommendPlans({
 			plans: PLAN_VALUES,
-			points: leaderboards.intelligence.models,
+			points,
 			workload: fitWorkload(inputs),
 		}),
 	);
@@ -264,7 +275,7 @@ describe("a week with reasoning off", () => {
 		const result = Effect.runSync(
 			recommendPlans({
 				plans: PLAN_VALUES,
-				points: leaderboards.intelligence.models,
+				points,
 				workload: fitWorkload(inputs),
 			}),
 		);

@@ -32,7 +32,7 @@ export const AA_EVAL_IDS = [
 	"omniscience",
 	"gdp-pdf",
 	"hle-diamond",
-	"critpt-v2-hard",
+	"frontierphysics",
 	"terminal-bench-science",
 ] as const;
 

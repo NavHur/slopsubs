@@ -102,10 +102,10 @@ export const BENCHMARK_VIEWS: Record<BenchmarkId, BenchmarkView> = {
 	omniscience: aaEval("omniscience", "Omniscience", "Omniscience"),
 	"gdp-pdf": aaEval("gdp-pdf", "GDP.pdf", "GDP.pdf score"),
 	"hle-diamond": aaEval("hle-diamond", "HLE Diamond", "HLE Diamond score"),
-	"critpt-v2-hard": aaEval(
-		"critpt-v2-hard",
-		"CritPt v2 Hard",
-		"CritPt v2 Hard score",
+	frontierphysics: aaEval(
+		"frontierphysics",
+		"FrontierPhysics",
+		"FrontierPhysics score",
 	),
 	"terminal-bench-science": aaEval(
 		"terminal-bench-science",
