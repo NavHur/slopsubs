@@ -41,13 +41,13 @@ Records sit in the Next.js flight payload
       secondsPerTask: r.intelligenceIndexTimePerTask ?? null,
       evals: {
         "aa-briefcase": r.briefcaseBreakdown?.overall?.elo,
-        "automationbench-aa": r.automationBenchPartialScore,
+        "automationbench-aa": r.automationbenchPartialScore,
         "terminalbench-4-1": r.terminalBench41,
-        "frontiercode-2-0": r.frontierCode20,
+        "frontiercode-2-0": r.frontiercode20,
         omniscience: r.omniscience,
         "gdp-pdf": r.gdpPdfAllPass,
         "hle-diamond": r.hleDiamond,
-        "critpt-v2-hard": r.critptAgenticHard,
+        "frontierphysics": r.frontierphysics,
         "terminal-bench-science": r.terminalBenchScience,
       },
     });

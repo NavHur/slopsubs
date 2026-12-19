@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
-import { AA_EVAL_IDS } from "#/domain/enums";
+import type { AaEvalId } from "#/domain/eval-units";
 import { ChartData, LimitSamples, Plans } from "#/domain/model";
 import aaEvalsJson from "./aa-evals.json";
 import chartJson from "./chart-benchmarks.json";
@@ -26,12 +26,23 @@ describe("aa-evals.json", () => {
 		const rows = aaEvalsJson.rows.filter(
 			(r) => r.family === "qwen3-8-max" && r.effort === "xhigh",
 		);
-		expect(rows.map((r) => r.eval)).toEqual(
-			expect.arrayContaining([...AA_EVAL_IDS]),
-		);
-		for (const r of rows) {
-			expect([r.eval, typeof r.tokensPerTask]).toEqual([r.eval, "number"]);
-			expect([r.eval, typeof r.secondsPerTask]).toEqual([r.eval, "number"]);
+		// AA v5.1 publishes only these six scores for this effort.
+		const retained = [
+			"aa-briefcase",
+			"terminalbench-4-1",
+			"frontiercode-2-0",
+			"omniscience",
+			"hle-diamond",
+			"terminal-bench-science",
+		] satisfies AaEvalId[];
+
+		for (const evalId of retained) {
+			const r = rows.find((row) => row.eval === evalId);
+			expect(r).toMatchObject({
+				eval: evalId,
+				tokensPerTask: expect.any(Number),
+				secondsPerTask: expect.any(Number),
+			});
 		}
 	});
 });

@@ -58,7 +58,18 @@ export const importBenchmarks = Effect.fnUntraced(function* (
 	const frontier = yield* decodeFrontier(
 		yield* extract(input.bundle, FRONTIER_LITERAL),
 	);
-	const slopa = catalog.models.map(slopaPoint);
+	// The Dec 16 bundle scores v5.0. AA v5.1 replaced CritPt with
+	// FrontierPhysics, so its scores and task figures belong to a different workload.
+	const previousIndex =
+		catalog.sourceHash ===
+		"d082f3dcd4bd8e840953c992ecb9c688894da9284a5145dfc12d82db901ac7d3";
+	const slopa = catalog.models.map((model) =>
+		slopaPoint(
+			previousIndex
+				? { ...model, intelligence: null, cost: null, tokens: null, time: null }
+				: model,
+		),
+	);
 	const aa = aaSite(yield* readAaModelPages(input.modelPages, slopa));
 	const merged = yield* mergeCatalog(aa.models, slopa, {
 		coveredFamilies: input.coveredFamilies,

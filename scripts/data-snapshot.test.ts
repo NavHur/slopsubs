@@ -112,6 +112,21 @@ describe("comparing data snapshots", () => {
 			compare(texts, { ...texts, plans: "[{}]" }),
 		).rejects.toHaveProperty("path", "src/data/plans.json");
 	});
+	it("reports FrontierPhysics as new even for models with a CritPt score", async () => {
+		const old = (text: string) =>
+			text.replaceAll('"frontierphysics"', '"critpt-v2-hard"');
+		const changes = await compare(
+			{ ...texts, aaEvals: old(texts.aaEvals), chart: old(texts.chart) },
+			texts,
+		);
+		expect(changes.scores.length).toBeGreaterThan(0);
+		for (const change of changes.scores)
+			expect(change).toMatchObject({
+				benchmark: "frontierphysics",
+				kind: "new",
+			});
+	});
+
 	describe("when the base predates the Terminal-Bench 4.1 rename", () => {
 		const { id, successor } = SUPERSEDED_AA_EVAL;
 		const asBefore = (text: string) =>

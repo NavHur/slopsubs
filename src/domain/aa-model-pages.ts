@@ -49,13 +49,13 @@ const AaRecord = Schema.Struct({
 			Schema.Struct({ overall: Schema.Struct({ elo: Schema.Finite }) }),
 		),
 	),
-	automationBenchPartialScore: Score,
+	automationbenchPartialScore: Score,
 	terminalBench41: Score,
-	frontierCode20: Score,
+	frontiercode20: Score,
 	omniscience: Score,
 	gdpPdfAllPass: Score,
 	hleDiamond: Score,
-	critptAgenticHard: Score,
+	frontierphysics: Score,
 	terminalBenchScience: Score,
 });
 export type AaRecord = typeof AaRecord.Type;

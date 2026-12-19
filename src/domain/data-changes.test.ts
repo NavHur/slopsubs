@@ -98,7 +98,7 @@ function snapshot({
 			omniscience: board,
 			"gdp-pdf": { fetchedAt, models: gdpPdf },
 			"hle-diamond": board,
-			"critpt-v2-hard": board,
+			frontierphysics: board,
 			"terminal-bench-science": board,
 		},
 	};

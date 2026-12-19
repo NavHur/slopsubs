@@ -150,7 +150,8 @@ const pinnable = (names: readonly string[]) =>
 it.each(["cost-vs-score", "tradeoffs"] as const)(
 	"names every model in a crowded %s legend",
 	(chart) => {
-		size.width = 960;
+		// A phone always uses a legend, even when fewer models have timing data.
+		size.width = 390;
 		const { charts } = pagePlot(
 			parseViewSearch({
 				plans: plans.map((p) => p.id),

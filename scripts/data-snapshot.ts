@@ -74,17 +74,26 @@ function readTexts<E, R>(
 const successorId = (id: string) =>
 	id === SUPERSEDED_AA_EVAL.id ? SUPERSEDED_AA_EVAL.successor : id;
 
-/** `value` with every string, and object key, that is the superseded eval id
- * renamed to its successor. */
-function renameSupersededEval(value: unknown): unknown {
+const retiredEval = "critpt-v2-hard";
+
+function keepBaseEntry(item: unknown) {
+	if (typeof item !== "object" || item === null) return item !== retiredEval;
+	return !("eval" in item) || item.eval !== retiredEval;
+}
+
+/** Decode older snapshots with today's eval IDs. Terminal-Bench was
+ * rescored, but FrontierPhysics has no comparable CritPt scores. */
+function upgradeBaseEvals(value: unknown): unknown {
 	if (typeof value === "string") return successorId(value);
-	if (Array.isArray(value)) return value.map(renameSupersededEval);
+	if (Array.isArray(value))
+		return value.filter(keepBaseEntry).map(upgradeBaseEvals);
 	if (typeof value !== "object" || value === null) return value;
 	return Object.fromEntries(
-		Object.entries(value).map(([key, item]) => [
-			successorId(key),
-			renameSupersededEval(item),
-		]),
+		Object.entries(value).map(([key, item]) =>
+			key === retiredEval
+				? ["frontierphysics", { ...item, models: [] }]
+				: [successorId(key), upgradeBaseEvals(item)],
+		),
 	);
 }
 
@@ -224,7 +233,7 @@ export function compareTexts(ref: string, base: Texts, current: Texts) {
 		const before = yield* decodeSnapshot(
 			base,
 			(file) => `${ref}:${DATA_DIR}${file}`,
-			renameSupersededEval,
+			upgradeBaseEvals,
 		);
 		const after = yield* decodeSnapshot(
 			current,
