@@ -13,14 +13,15 @@ import { AaEvalsDataset } from "../src/domain/model.ts";
 import { parseArgs, summaryLine } from "./aa-eval-cli.ts";
 import { loadAaEvalPages, loadAaPages } from "./aa-page.ts";
 import { loadCatalogByFamily } from "./catalog-by-family.ts";
-import { readJsonFile, TextFiles } from "./effects/files.ts";
+import { TextFiles } from "./effects/files.ts";
 import { COVERED_FAMILIES } from "./plan-families.ts";
+import { readPriorEvals } from "./prior-evals.ts";
 
 const ROOT = new URL("..", import.meta.url);
 const OUTPUT = new URL("src/data/aa-evals.json", ROOT);
 
 /** The rows the file holds now; none when there is no file yet. */
-const readPriorRows = readJsonFile(AaEvalsDataset, OUTPUT).pipe(
+const readPriorRows = readPriorEvals(OUTPUT).pipe(
 	Effect.map(({ rows }) => rows),
 	Effect.catchTag("FileReadError", (error) => {
 		const cause = error.cause;

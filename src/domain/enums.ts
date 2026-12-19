@@ -42,6 +42,12 @@ export const SUPERSEDED_AA_EVAL = {
 	successor: "terminalbench-4-1",
 } as const satisfies { id: string; successor: (typeof AA_EVAL_IDS)[number] };
 
+/** FrontierPhysics replaced CritPt with different tasks. */
+export const RETIRED_AA_EVAL = {
+	id: "critpt-v2-hard",
+	successor: "frontierphysics",
+} as const satisfies { id: string; successor: (typeof AA_EVAL_IDS)[number] };
+
 /** The benchmarks the chart can plot, in tab order. */
 export const BENCHMARK_IDS = [
 	"intelligence",

@@ -7,7 +7,7 @@ import {
 	GENERATED_FILES,
 	summarizeDataChanges,
 } from "../src/domain/data-changes.ts";
-import { SUPERSEDED_AA_EVAL } from "../src/domain/enums.ts";
+import { RETIRED_AA_EVAL, SUPERSEDED_AA_EVAL } from "../src/domain/enums.ts";
 import {
 	AaEvalsDataset,
 	BenchmarkDataset,
@@ -24,6 +24,7 @@ import {
 	type InvalidJsonFile,
 	TextFiles,
 } from "./effects/files.ts";
+import { keepBaseEntry } from "./prior-evals.ts";
 
 const ROOT = new URL("..", import.meta.url);
 const DATA_DIR = "src/data/";
@@ -72,14 +73,8 @@ function readTexts<E, R>(
 }
 
 const successorId = (id: string) =>
-	id === SUPERSEDED_AA_EVAL.id ? SUPERSEDED_AA_EVAL.successor : id;
-
-const retiredEval = "critpt-v2-hard";
-
-function keepBaseEntry(item: unknown) {
-	if (typeof item !== "object" || item === null) return item !== retiredEval;
-	return !("eval" in item) || item.eval !== retiredEval;
-}
+	[SUPERSEDED_AA_EVAL, RETIRED_AA_EVAL].find((entry) => entry.id === id)
+		?.successor ?? id;
 
 /** Decode older snapshots with today's eval IDs. Terminal-Bench was
  * rescored, but FrontierPhysics has no comparable CritPt scores. */
@@ -90,8 +85,8 @@ function upgradeBaseEvals(value: unknown): unknown {
 	if (typeof value !== "object" || value === null) return value;
 	return Object.fromEntries(
 		Object.entries(value).map(([key, item]) =>
-			key === retiredEval
-				? ["frontierphysics", { ...item, models: [] }]
+			key === RETIRED_AA_EVAL.id
+				? [RETIRED_AA_EVAL.successor, { ...item, models: [] }]
 				: [successorId(key), upgradeBaseEvals(item)],
 		),
 	);

@@ -6,7 +6,7 @@ import { roundedOrNull } from "./rounding";
 
 /** What one Intelligence Index task costs a model, at AA's prices. */
 export type TaskCost = {
-	costPerTaskUsd: number;
+	costPerTaskUsd: number | null;
 	tokensPerTask: number | null;
 	secondsPerTask: number | null;
 };
@@ -31,15 +31,15 @@ export type AaModel = Pick<
 /** What the import reads from AA's site. */
 export type AaSite = {
 	models: AaModel[];
-	/** Task cost by AA slug, for the models AA has costed. */
+	/** Published task figures by AA slug. */
 	costs: Map<string, TaskCost>;
 };
 
-function taskCost(record: AaRecord): TaskCost | null {
+function taskCost(record: AaRecord): TaskCost {
 	const cost = record.intelligenceIndexCostPerTask?.cost.total;
-	if (cost === undefined) return null;
+
 	return {
-		costPerTaskUsd: Number(cost.toFixed(5)),
+		costPerTaskUsd: roundedOrNull(cost, 5),
 		tokensPerTask: roundedOrNull(
 			record.intelligenceIndexOutputTokensPerTask?.output,
 			0,
@@ -62,12 +62,11 @@ function aaModel({ record, family, effort }: PlacedRecord): AaModel {
 	};
 }
 
-/** Every model the pages list, and each costed model's task cost. */
+/** Every model the pages list, and its available task figures. */
 export function aaSite(placed: readonly PlacedRecord[]): AaSite {
 	const costs = new Map<string, TaskCost>();
 	for (const { record } of placed) {
-		const cost = taskCost(record);
-		if (cost) costs.set(record.slug, cost);
+		costs.set(record.slug, taskCost(record));
 	}
 	return { models: placed.map(aaModel), costs };
 }

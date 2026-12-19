@@ -341,6 +341,21 @@ describe("importAaEvals checks", () => {
 		).toThrow(/disagree on claude-sonnet-5-5/);
 	});
 
+	it("rejects another eval's counts on a partial cached run", () => {
+		const initialModels = [evalPageRecord("omniscience")];
+		for (const record of [
+			{ slug: "omniscience", description: "different eval", initialModels },
+			{ initialModels, slug: "omniscience" },
+		]) {
+			const evalPages = new Map([
+				["frontierphysics" as const, pageOf([record])],
+			]);
+			expect(() => run({ evalPages })).toThrow(
+				/model lists for frontierphysics/,
+			);
+		}
+	});
+
 	it.each([
 		["no model list", pageOf([])],
 		["only another eval's list", evalPageOf([], "critpt-v2")],

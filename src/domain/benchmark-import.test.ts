@@ -1,14 +1,15 @@
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { modelRecord, pageOf, scoredRecord, SONNET } from "./aa-test-pages";
-import { importBenchmarks as importBenchmarksEffect } from "./benchmark-import";
+import {
+	V5_0_SLOPALYTICS_SOURCE_HASH,
+	importBenchmarks as importBenchmarksEffect,
+} from "./benchmark-import";
 
 const importBenchmarks = (...args: Parameters<typeof importBenchmarksEffect>) =>
 	Effect.runSync(importBenchmarksEffect(...args));
 
 const FAMILY = SONNET.slug;
-const oldIndexHash =
-	"d082f3dcd4bd8e840953c992ecb9c688894da9284a5145dfc12d82db901ac7d3";
 
 /** A slopalytics catalog point as its bundle lays it out. */
 function wirePoint(over: Record<string, unknown> = {}) {
@@ -109,17 +110,39 @@ describe("importBenchmarks", () => {
 		(intelligenceIndex) => {
 			const records = [{ ...modelRecord(), intelligenceIndex }];
 
-			expect(run({ records, sourceHash: oldIndexHash }).models[0]?.score).toBe(
-				intelligenceIndex,
-			);
+			expect(
+				run({ records, sourceHash: V5_0_SLOPALYTICS_SOURCE_HASH }).models[0]
+					?.score,
+			).toBe(intelligenceIndex);
 			expect(() => run({ records })).toThrow(/AA index|AA has no index/);
 		},
 	);
 
-	it("does not fill missing v5.1 figures with v5.0 costs, time or tokens", () => {
+	it("keeps AA time and tokens when only cost is missing", () => {
 		const records = [{ ...modelRecord(), intelligenceIndexCostPerTask: null }];
+		for (const [sourceHash, costPerTaskUsd] of [
+			[V5_0_SLOPALYTICS_SOURCE_HASH, null],
+			["current", 9],
+		] as const)
+			expect(run({ records, sourceHash }).models[0]).toMatchObject({
+				costPerTaskUsd,
+				tokensPerTask: 285387,
+				secondsPerTask: 1995.3,
+			});
+	});
+	it("does not fill missing v5.1 figures with v5.0 costs, time or tokens", () => {
+		const records = [
+			{
+				...modelRecord(),
+				intelligenceIndexCostPerTask: null,
+				intelligenceIndexOutputTokensPerTask: null,
+				intelligenceIndexTimePerTask: null,
+			},
+		];
 
-		expect(run({ records, sourceHash: oldIndexHash }).models[0]).toMatchObject({
+		expect(
+			run({ records, sourceHash: V5_0_SLOPALYTICS_SOURCE_HASH }).models[0],
+		).toMatchObject({
 			costPerTaskUsd: null,
 			tokensPerTask: null,
 			secondsPerTask: null,

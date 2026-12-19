@@ -7,7 +7,7 @@ import type { ModelReading } from "./aa-evals";
 import { AaImportError } from "./aa-import-error";
 import { AA_EVAL_IDS } from "./enums";
 import type { AaEvalId } from "./eval-units";
-import { firstReading, valueEnd } from "./flight";
+import { firstReading, objectAt, stringLiteralEnd } from "./flight";
 import { NonNegative } from "./wire-schemas";
 
 /** How far apart the weighted tokens and the index's output tokens may be,
@@ -15,9 +15,26 @@ import { NonNegative } from "./wire-schemas";
  * wrong. AA rounds the index's figure. */
 const TOKEN_SUM_TOLERANCE = 1e-3;
 
-/** A model list on an eval page, labeled with its eval's slug when the page
- * charts more than one eval. */
-const MODEL_LIST_PATTERN = /(?:"slug":"([^"]+)",)?"initialModels":\[/g;
+/** Track enclosing objects so sibling fields can appear in any order. */
+function* listOwners(flight: string) {
+	const objects: number[] = [];
+	for (let i = 0; i < flight.length; i++) {
+		switch (flight[i]) {
+			case "{":
+				objects.push(i);
+				break;
+			case "}":
+				objects.pop();
+				break;
+			case '"': {
+				if (flight.startsWith('"initialModels":[', i))
+					yield objects[objects.length - 1];
+				i = stringLiteralEnd(flight, i);
+				break;
+			}
+		}
+	}
+}
 
 /** A model's tokens per task for each eval its records have counts for. */
 export type EvalTokens = Map<AaEvalId, number>;
@@ -36,7 +53,7 @@ const EvalPageRecord = Schema.Struct({
 	),
 });
 const decodeEvalPageRecords = Schema.decodeUnknownEffect(
-	Schema.fromJsonString(Schema.Array(EvalPageRecord)),
+	Schema.Array(EvalPageRecord),
 );
 type TokenCounts = (typeof EvalPageRecord.Type)["tokenCounts"];
 
@@ -49,25 +66,28 @@ function evalTokens(evalId: AaEvalId, counts: TokenCounts): number | null {
 	);
 }
 
+const listLabel = ({ slug }: { slug?: unknown }) =>
+	typeof slug === "string" ? slug : "unlabeled";
+
 /** The list labeled with this eval, or the sole unlabeled list on a
  * single-eval page. Fails unless exactly one matches. */
 const modelList = Effect.fnUntraced(function* (
 	evalId: AaEvalId,
 	flight: string,
 ) {
-	const lists = [...flight.matchAll(MODEL_LIST_PATTERN)];
-	const labeled = lists.filter(([, label]) => label === evalId);
-	const unlabeled = lists.filter(([, label]) => label === undefined);
-	const found = lists.length !== 1 || labeled.length ? labeled : unlabeled;
+	const lists = yield* Effect.forEach(listOwners(flight), (start) =>
+		objectAt(flight, start),
+	);
+	const found = lists.filter(
+		({ slug }) => slug === evalId || (slug === undefined && lists.length === 1),
+	);
 	if (found.length !== 1) {
-		const labels = lists.map(([, label]) => label ?? "unlabeled");
+		const labels = lists.map(listLabel);
 		return yield* new AaImportError({
 			message: `AA's ${AA_EVAL_INDEX[evalId].page} page has ${found.length} model lists for ${evalId} (lists: ${labels.join(", ") || "none"})`,
 		});
 	}
-	const [list] = found;
-	const open = list.index + list[0].length - 1;
-	return flight.slice(open, yield* valueEnd(flight, open));
+	return found[0].initialModels;
 });
 
 /** Tokens per task on the eval's page, by record id. A record the page lists

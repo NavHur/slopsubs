@@ -93,7 +93,7 @@ type MergedCatalog = {
 	models: SlopaPoint[];
 	/** Disagreements that do not stop the import. */
 	warnings: string[];
-	/** AA-only points published without cost data from either source. */
+	/** Scored AA-only points published without cost data from either source. */
 	missingCost: string[];
 	/** AA models left out because no plan covers their family. */
 	skipped: string[];
@@ -188,7 +188,7 @@ function priceWarnings(
 function siteCostFill(point: SlopaPoint, siteCost: TaskCost | undefined) {
 	if (!siteCost) return {};
 	return {
-		costPerTaskUsd: siteCost.costPerTaskUsd,
+		costPerTaskUsd: siteCost.costPerTaskUsd ?? point.costPerTaskUsd,
 		tokensPerTask: siteCost.tokensPerTask ?? point.tokensPerTask,
 		secondsPerTask: siteCost.secondsPerTask ?? point.secondsPerTask,
 	};
