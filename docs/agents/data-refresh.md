@@ -55,7 +55,10 @@ Field by field:
   live in `src/domain/aa-eval-index.ts`. AA's eval pages embed records for
   their chart's default models only, so most rows **carry forward** their
   tokens and time from the file on disk: expected, not stale. The import logs
-  how many rows carried a figure.
+  how many rows carried a figure. Each import writes `taskCounts` and drops
+  prior cost, tokens and time when the count differs or is missing for an eval.
+  For unstamped v5.0 files the importer uses the old counts, excluding GDP.pdf
+  because its workload changed even though its count stayed at 100.
 - **`frontiercode.json`**: Cognition's `data[<model name>][<effort>].main`.
   `score` is `new_score × 100` (2 decimals), `costPerTaskUsd` is `cost`, and
   `tokensPerTask` is `tokens`. The family is the slugified model name, with the

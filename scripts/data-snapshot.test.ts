@@ -175,6 +175,28 @@ describe("comparing data snapshots", () => {
 	});
 });
 
+it.each([
+	undefined,
+	{ "automationbench-aa": 657, "gdp-pdf": 99, omniscience: 3000 },
+])("drops incompatible prior workloads with counts %j", async (taskCounts) => {
+	const dir = mkdtempSync(tmpdir() + "/prior-evals-");
+	try {
+		const path = dir + "/aa-evals.json";
+		const data = JSON.parse(texts.aaEvals);
+		const rows = ["automationbench-aa", "gdp-pdf", "omniscience"].map((id) => ({
+			...data.rows[0],
+			eval: id,
+		}));
+		writeFileSync(path, JSON.stringify({ ...data, taskCounts, rows }));
+		const prior = await Effect.runPromise(
+			readPriorEvals(path).pipe(Effect.provide(TextFiles.layer)),
+		);
+		expect(prior.rows).toEqual([rows[2]]);
+	} finally {
+		rmSync(dir, { recursive: true });
+	}
+});
+
 it("imports prior rows without carrying CritPt into FrontierPhysics", async () => {
 	const dir = mkdtempSync(tmpdir() + "/prior-evals-");
 	try {

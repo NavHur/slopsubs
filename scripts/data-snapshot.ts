@@ -72,6 +72,9 @@ function readTexts<E, R>(
 	);
 }
 
+const isRetiredChart = (key: string, item: unknown) =>
+	key === RETIRED_AA_EVAL.id && typeof item === "object";
+
 const successorId = (id: string) =>
 	[SUPERSEDED_AA_EVAL, RETIRED_AA_EVAL].find((entry) => entry.id === id)
 		?.successor ?? id;
@@ -85,7 +88,7 @@ function upgradeBaseEvals(value: unknown): unknown {
 	if (typeof value !== "object" || value === null) return value;
 	return Object.fromEntries(
 		Object.entries(value).map(([key, item]) =>
-			key === RETIRED_AA_EVAL.id
+			isRetiredChart(key, item)
 				? [RETIRED_AA_EVAL.successor, { ...item, models: [] }]
 				: [successorId(key), upgradeBaseEvals(item)],
 		),

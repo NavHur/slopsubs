@@ -3,6 +3,7 @@
 
 import { Clock, Effect, Layer, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
+import { AA_EVAL_INDEX } from "../src/domain/aa-eval-index.ts";
 import type { Skips } from "../src/domain/aa-evals.ts";
 import {
 	importAaEvals,
@@ -79,6 +80,9 @@ const main = Effect.gen(function* () {
 		fetchedAt: new Date(yield* Clock.currentTimeMillis).toISOString(),
 		source: "Artificial Analysis website (model and eval page flight payloads)",
 		evals: [...AA_EVAL_IDS],
+		taskCounts: Object.fromEntries(
+			AA_EVAL_IDS.map((id) => [id, AA_EVAL_INDEX[id].tasks]),
+		),
 		rows,
 	});
 	yield* files.write(OUTPUT, `${JSON.stringify(output, null, 2)}\n`);

@@ -12,6 +12,17 @@
     "frontierphysics",
     "terminal-bench-science"
   ],
+  "taskCounts": {
+    "aa-briefcase": 91,
+    "automationbench-aa": 100,
+    "terminalbench-4-1": 66,
+    "frontiercode-2-0": 132,
+    "omniscience": 3000,
+    "gdp-pdf": 100,
+    "hle-diamond": 1000,
+    "frontierphysics": 54,
+    "terminal-bench-science": 70
+  },
   "rows": [
     {
       "family": "claude-fable-5-2",
