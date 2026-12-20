@@ -65,19 +65,19 @@ describe("pagePlot on a link with no query string", () => {
 		const helium = { plans: [plan], families: ["gemini-helium"] };
 		const pointsOf = (hideReasoning: ViewSearch["hideReasoning"]) =>
 			linePoints(linesOf(plotOf({ ...helium, hideReasoning })));
-		const visible = pointsOf([]);
-		expect(
-			visible
-				.filter((p) => !isApi(p))
+		const efforts = (points: ReturnType<typeof pointsOf>, api: boolean) =>
+			points
+				.filter((p) => isApi(p) === api)
 				.map((p) => p.benchmark.effort)
-				.sort(),
-		).toEqual(["high", "low", "medium", "xhigh"]);
-		expect(visible.filter(isApi).map((p) => p.benchmark.effort)).toContain(
-			"minimal",
-		);
-		expect(pointsOf(["minimal"]).map((p) => p.benchmark.effort)).not.toContain(
-			"minimal",
-		);
+				.sort();
+		const remaining = ["high", "low", "medium", "xhigh"];
+		const visible = pointsOf([]);
+		expect(efforts(visible, false)).toEqual(remaining);
+		expect(efforts(visible, true)).toContain("minimal");
+
+		const hidden = pointsOf(["minimal"]);
+		expect(efforts(hidden, false)).toEqual(remaining);
+		expect(efforts(hidden, true)).toEqual(remaining);
 	});
 
 	it("draws each pricing in one style on every line, as the side panel shows it", () => {

@@ -199,8 +199,8 @@ export type PlanValue = {
 	 */
 	families: ReadonlyMap<FamilyId, FamilyValue>;
 	/**
-	 * Whether the plan serves the family at the effort: it lists the family and
-	 * the effort doesn't exceed the family's cap.
+	 * Whether the plan lists the family and the effort falls within any
+	 * minimum and maximum the plan sets for that family.
 	 */
 	serves: (family: FamilyId, effort: Effort) => boolean;
 };
