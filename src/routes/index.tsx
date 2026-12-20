@@ -201,8 +201,7 @@ function ValueView() {
 	const sectionNav = useRef<SectionNavHandle>(null);
 	const stickyNav = useRef<HTMLDivElement>(null);
 	useSettleLinkedView(() => {
-		if (stickyNav.current)
-			sectionNav.current?.jumpToLinked(stickyNav.current.offsetHeight);
+		sectionNav.current?.jumpToLinked(stickyNav.current!.offsetHeight);
 	});
 	const [panelOpen, setPanelOpen] = useState(false);
 	const panelOpenerRef = useRef<HTMLButtonElement>(null);

@@ -38,9 +38,10 @@ any console error (React's hydration error #418 among them), a view left
 hidden, the wrong benchmark, or a view that shows before slow scripts have
 run. That last case holds the scripts back for 3 s: a bundle that is slow or
 never loads keeps the view hidden for 10 s (`src/styles.css`), so a shorter net
-would flash the default view and shift the layout. For both `?chart=tradeoffs` and
-`?fit=…&chart=tradeoffs`, the check fails if the section lands under the sticky
-nav or more than 12 px below it. The combined link must also show a completed
+would flash the default view and shift the layout. For every link that names a section to
+land on, including the wrapped-nav `?benchmark=omniscience&chart=tradeoffs` at
+1280 px, the check fails if the section lands under the sticky nav or more than
+12 px below it, or if the URL drops `chart`. The combined link must also show a completed
 quiz result. The check prints each link's layout shift too. Like the brand images,
 it needs Chromium for `playwright-core`.
 

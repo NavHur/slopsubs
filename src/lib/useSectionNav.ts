@@ -326,7 +326,7 @@ function useLinkedJump<T extends string>(
 	beginJump: () => void,
 ) {
 	const linked = useRef(current);
-	const jumpToLinked = (navHeight = 0) => {
+	const jumpToLinked = (navHeight: number) => {
 		const id = linked.current;
 		if (!id) return;
 		linked.current = undefined;
