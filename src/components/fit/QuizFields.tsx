@@ -23,7 +23,9 @@ const UNIT_OPTIONS = [
 	{ value: "tasks", label: "Tasks a week" },
 ] as const satisfies readonly { value: FitUnit; label: string }[];
 
-const EFFORT_OPTIONS = REASONING_LEVELS.map((effort) => ({
+const EFFORT_OPTIONS = REASONING_LEVELS.filter(
+	(effort) => effort !== "minimal",
+).map((effort) => ({
 	value: effort,
 	label: effortLabel(effort),
 }));
