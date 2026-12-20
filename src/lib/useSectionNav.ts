@@ -177,6 +177,7 @@ export const observeSections = <T extends string>(
 		];
 		return {
 			seen,
+			scrollTarget: scroller ?? document,
 			isCurrent: () => {
 				const now = sectionScroller(sections);
 				return now === scroller && lineBoxOf(now).margin === box.margin;
@@ -205,6 +206,7 @@ export const observeAcrossResizes = <T extends string>(
 		window.addEventListener("resize", onResize, { passive: true });
 		return {
 			seen: sections.seen,
+			scrollTarget: () => sections.scrollTarget,
 			stop: () => {
 				window.removeEventListener("resize", onResize);
 				sections.stop();
@@ -243,20 +245,25 @@ function watchSectionCrossings<T extends string>(
 	const sections = Effect.runSync(observeAcrossResizes(ids, report));
 	// Quiet until the reader first scrolls: a tall screen keeps its URL on
 	// load even when a later section starts in view.
-	const onFirstScroll = () => {
+	const stopListening = onFirstSectionScroll(sections.scrollTarget, () => {
 		scrolled = true;
 		report(sections.seen);
-	};
-	// Capture: an element's scroll events do not bubble to the window.
-	window.addEventListener("scroll", onFirstScroll, {
-		capture: true,
-		passive: true,
-		once: true,
 	});
 	return () => {
-		window.removeEventListener("scroll", onFirstScroll, true);
+		stopListening();
 		sections.stop();
 	};
+}
+
+function onFirstSectionScroll(target: () => EventTarget, start: () => void) {
+	const stop = () => window.removeEventListener("scroll", onScroll, true);
+	const onScroll = (event: Event) => {
+		if (event.target !== target()) return;
+		stop();
+		start();
+	};
+	window.addEventListener("scroll", onScroll, { capture: true, passive: true });
+	return stop;
 }
 
 /** A window after a jump that lasts JUMP_MS, cleared if the page unmounts. */
@@ -298,6 +305,16 @@ function scrollToSection<T extends string>(
 	revealSection(section);
 }
 
+function scrollBelowNav(section: HTMLElement, navHeight: number) {
+	const margin = Number.parseFloat(getComputedStyle(section).scrollMarginTop);
+	if (navHeight > margin) {
+		const previous = section.style.scrollMarginTop;
+		section.style.scrollMarginTop = `${navHeight}px`;
+		section.scrollIntoView();
+		section.style.scrollMarginTop = previous;
+	} else section.scrollIntoView();
+}
+
 /**
  * Jumps to the section named by the URL, at most once. The page calls it
  * once the link's view has settled, since anything the link renders above
@@ -309,13 +326,15 @@ function useLinkedJump<T extends string>(
 	beginJump: () => void,
 ) {
 	const linked = useRef(current);
-	const jumpToLinked = () => {
+	const jumpToLinked = (navHeight = 0) => {
 		const id = linked.current;
 		if (!id) return;
 		linked.current = undefined;
 		beginJump();
 		onFound(id);
-		document.getElementById(id)?.scrollIntoView();
+		const section = document.getElementById(id);
+		if (!section) return;
+		scrollBelowNav(section, navHeight);
 	};
 	return {
 		jumpToLinked,
@@ -346,14 +365,16 @@ export function useSectionNav<T extends string>(
 		if (id !== (current ?? ids[0])) onChange(id);
 	};
 
-	useScrollSpy(ids, (id) => {
-		if (!jump.isOpen()) select(id);
-	});
 	const { jumpToLinked, cancel } = useLinkedJump(
 		current,
 		setActive,
 		jump.begin,
 	);
+	useScrollSpy(ids, (id) => {
+		if (jump.isOpen()) return;
+		cancel();
+		select(id);
+	});
 	const scrollTo = (id: T) =>
 		scrollToSection(
 			id,

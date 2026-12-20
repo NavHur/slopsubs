@@ -90,7 +90,10 @@ const COVERAGE: Record<BenchmarkId, Coverage> = Object.fromEntries(
 type SectionJump = (id: ChartSectionId) => void;
 
 /** What ChartNav lends the page: its jumps to a section and to the linked one. */
-type SectionNavHandle = { scrollTo: SectionJump; jumpToLinked: () => void };
+type SectionNavHandle = {
+	scrollTo: SectionJump;
+	jumpToLinked: (navHeight: number) => void;
+};
 
 /**
  * The chart links. They own the section in view and the URL's `chart`, so
@@ -196,7 +199,11 @@ function ValueView() {
 	);
 	const update = useViewUpdate();
 	const sectionNav = useRef<SectionNavHandle>(null);
-	useSettleLinkedView(() => sectionNav.current?.jumpToLinked());
+	const stickyNav = useRef<HTMLDivElement>(null);
+	useSettleLinkedView(() => {
+		if (stickyNav.current)
+			sectionNav.current?.jumpToLinked(stickyNav.current.offsetHeight);
+	});
 	const [panelOpen, setPanelOpen] = useState(false);
 	const panelOpenerRef = useRef<HTMLButtonElement>(null);
 	const closePanel = useCallback(() => setPanelOpen(false), []);
@@ -262,7 +269,10 @@ function ValueView() {
 							the plan's weekly cap, including any bundled API credit.
 						</p>
 					</div>
-					<div className="@container sticky top-0 z-10 flex min-h-(--section-nav-h) shrink-0 flex-wrap items-center gap-x-6 border-b border-line bg-bg px-4 sm:px-7">
+					<div
+						ref={stickyNav}
+						className="@container sticky top-0 z-10 flex min-h-(--section-nav-h) shrink-0 flex-wrap items-center gap-x-6 border-b border-line bg-bg px-4 sm:px-7"
+					>
 						<ChartNav navRef={sectionNav} />
 						<div className="flex min-w-0 flex-1 basis-[26rem] items-center gap-3 @min-[50rem]:border-l @min-[50rem]:border-line @min-[50rem]:pl-6">
 							<span aria-hidden className="shrink-0 text-[12px] text-subtle">

@@ -33,6 +33,11 @@ const LINKS: {
 	{ search: "?api=false&labels=false", benchmark: "Intelligence Index" },
 	{ search: "?chart=ranked-cost", benchmark: "Intelligence Index" },
 	{
+		search: "?benchmark=omniscience&chart=tradeoffs",
+		benchmark: "Omniscience",
+		lands: "tradeoffs",
+	},
+	{
 		search: "?chart=tradeoffs",
 		benchmark: "Intelligence Index",
 		lands: "tradeoffs",
@@ -75,6 +80,7 @@ const LINKS: {
 const VIEWPORTS = [
 	{ width: 1440, height: 900 },
 	{ width: 390, height: 844 },
+	{ width: 1280, height: 800 },
 ];
 
 /** Long enough for the view to show and a linked section's jump to settle. */
@@ -127,6 +133,8 @@ const landingProblems = Effect.fnUntraced(function* (
 	id: string | undefined,
 ) {
 	if (id === undefined) return [];
+	if (new URL(page.url()).searchParams.get("chart") !== id)
+		return [`URL lost chart=${id}`];
 	const gap = yield* browserRead(
 		Schema.NullOr(Schema.Finite),
 		"Read landing gap",

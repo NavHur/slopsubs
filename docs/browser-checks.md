@@ -41,7 +41,8 @@ never loads keeps the view hidden for 10 s (`src/styles.css`), so a shorter net
 would flash the default view and shift the layout. For both `?chart=tradeoffs` and
 `?fit=…&chart=tradeoffs`, the check fails if the section lands under the sticky
 nav or more than 12 px below it. The combined link must also show a completed
-quiz result. The check prints each link's layout shift too. Like the brand images, it needs Chromium for `playwright-core`.
+quiz result. The check prints each link's layout shift too. Like the brand images,
+it needs Chromium for `playwright-core`.
 
 ## Comparison Fit
 

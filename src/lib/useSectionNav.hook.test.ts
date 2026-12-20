@@ -88,14 +88,20 @@ function buildBrowser() {
 		[SCROLL_END_ID, element(SCROLL_END_ID, 2600, 1)],
 	]);
 	const page = { scrollHeight: 2601, clientHeight: VIEWPORT };
-	const scrollListeners = new Set<() => void>();
+	const scrollListeners = new Set<(event: Pick<Event, "target">) => void>();
 	vi.stubGlobal("IntersectionObserver", fake.FakeIntersectionObserver);
 	vi.stubGlobal("window", {
 		innerHeight: VIEWPORT,
-		addEventListener: (type: string, listener: () => void) => {
+		addEventListener: (
+			type: string,
+			listener: (event: Pick<Event, "target">) => void,
+		) => {
 			if (type === "scroll") scrollListeners.add(listener);
 		},
-		removeEventListener: (type: string, listener: () => void) => {
+		removeEventListener: (
+			type: string,
+			listener: (event: Pick<Event, "target">) => void,
+		) => {
 			if (type === "scroll") scrollListeners.delete(listener);
 		},
 		setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
@@ -118,7 +124,7 @@ function buildBrowser() {
 		},
 		/** The reader's scroll event, which the page fires on every scroll. */
 		fireScroll: () => {
-			for (const listener of scrollListeners) listener();
+			for (const listener of scrollListeners) listener({ target: document });
 		},
 	};
 }
@@ -163,6 +169,15 @@ describe("useSectionNav", () => {
 		nav.jumpToLinked();
 		expect(ranked.scrollIntoView).toHaveBeenCalledOnce();
 		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it("keeps the reader's scroll selection when the linked view settles", () => {
+		const nav = runner.mount(() => useSectionNav(ids, "ranked", onChange));
+		browser.scrollTo(500);
+		browser.fireScroll();
+		nav.jumpToLinked();
+		expect(onChange).toHaveBeenCalledExactlyOnceWith("tasks");
+		expect(browser.section("ranked").scrollIntoView).not.toHaveBeenCalled();
 	});
 
 	it("jumps to the linked section only once", () => {
