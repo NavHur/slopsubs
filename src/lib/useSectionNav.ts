@@ -177,6 +177,7 @@ export const observeSections = <T extends string>(
 		];
 		return {
 			seen,
+			scrollTarget: scroller ?? document,
 			isCurrent: () => {
 				const now = sectionScroller(sections);
 				return now === scroller && lineBoxOf(now).margin === box.margin;
@@ -205,6 +206,7 @@ export const observeAcrossResizes = <T extends string>(
 		window.addEventListener("resize", onResize, { passive: true });
 		return {
 			seen: sections.seen,
+			scrollTarget: () => sections.scrollTarget,
 			stop: () => {
 				window.removeEventListener("resize", onResize);
 				sections.stop();
@@ -243,20 +245,25 @@ function watchSectionCrossings<T extends string>(
 	const sections = Effect.runSync(observeAcrossResizes(ids, report));
 	// Quiet until the reader first scrolls: a tall screen keeps its URL on
 	// load even when a later section starts in view.
-	const onFirstScroll = () => {
+	const stopListening = onFirstSectionScroll(sections.scrollTarget, () => {
 		scrolled = true;
 		report(sections.seen);
-	};
-	// Capture: an element's scroll events do not bubble to the window.
-	window.addEventListener("scroll", onFirstScroll, {
-		capture: true,
-		passive: true,
-		once: true,
 	});
 	return () => {
-		window.removeEventListener("scroll", onFirstScroll, true);
+		stopListening();
 		sections.stop();
 	};
+}
+
+function onFirstSectionScroll(target: () => EventTarget, start: () => void) {
+	const stop = () => window.removeEventListener("scroll", onScroll, true);
+	const onScroll = (event: Event) => {
+		if (event.target !== target()) return;
+		stop();
+		start();
+	};
+	window.addEventListener("scroll", onScroll, { capture: true, passive: true });
+	return stop;
 }
 
 /** A window after a jump that lasts JUMP_MS, cleared if the page unmounts. */
@@ -298,30 +305,50 @@ function scrollToSection<T extends string>(
 	revealSection(section);
 }
 
+function scrollBelowNav(section: HTMLElement, navHeight: number) {
+	const margin = Number.parseFloat(getComputedStyle(section).scrollMarginTop);
+	if (navHeight > margin) {
+		const previous = section.style.scrollMarginTop;
+		section.style.scrollMarginTop = `${navHeight}px`;
+		section.scrollIntoView();
+		section.style.scrollMarginTop = previous;
+	} else section.scrollIntoView();
+}
+
 /**
- * Scrolls to the section named by the URL once, after the prerendered top.
- * `beginJump` runs first so the spy ignores the scroll this causes.
+ * Jumps to the section named by the URL, at most once. The page calls it
+ * once the link's view has settled, since anything the link renders above
+ * the section moves it. `beginJump` runs first so the spy ignores the scroll.
  */
-function useInitialScroll<T extends string>(
+function useLinkedJump<T extends string>(
 	current: T | undefined,
 	onFound: (id: T) => void,
 	beginJump: () => void,
 ) {
-	const initial = useRef(current);
-	const found = useEffectEvent(onFound);
-	const begin = useEffectEvent(beginJump);
-	useEffect(() => {
-		if (!initial.current) return;
-		begin();
-		found(initial.current);
-		document.getElementById(initial.current)?.scrollIntoView();
-	}, []);
+	const linked = useRef(current);
+	const jumpToLinked = (navHeight: number) => {
+		const id = linked.current;
+		if (!id) return;
+		linked.current = undefined;
+		beginJump();
+		onFound(id);
+		const section = document.getElementById(id);
+		if (!section) return;
+		scrollBelowNav(section, navHeight);
+	};
+	return {
+		jumpToLinked,
+		cancel: () => {
+			linked.current = undefined;
+		},
+	};
 }
 
 /**
  * Scroll-spy navigation between page sections whose element ids are `ids`.
- * Reports the section in view through `onChange`, scrolls to `current` once on load, and
- * `scrollTo` jumps to a section without reporting the ones it passes. The page
+ * Reports the section in view through `onChange`; `jumpToLinked` scrolls to
+ * `current` once, when the page has settled; and `scrollTo` jumps to a
+ * section without reporting the ones it passes. The page
  * must render #SCROLL_END_ID as the scroller's last child; it throws when the
  * marker is missing.
  */
@@ -338,12 +365,25 @@ export function useSectionNav<T extends string>(
 		if (id !== (current ?? ids[0])) onChange(id);
 	};
 
+	const { jumpToLinked, cancel } = useLinkedJump(
+		current,
+		setActive,
+		jump.begin,
+	);
 	useScrollSpy(ids, (id) => {
-		if (!jump.isOpen()) select(id);
+		if (jump.isOpen()) return;
+		cancel();
+		select(id);
 	});
-	useInitialScroll(current, setActive, jump.begin);
+	const scrollTo = (id: T) =>
+		scrollToSection(
+			id,
+			() => {
+				cancel();
+				jump.begin();
+			},
+			select,
+		);
 
-	const scrollTo = (id: T) => scrollToSection(id, jump.begin, select);
-
-	return { active, scrollTo };
+	return { active, scrollTo, jumpToLinked };
 }

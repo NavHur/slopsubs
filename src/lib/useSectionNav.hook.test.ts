@@ -9,8 +9,7 @@ import {
 import { createFakeObservers } from "./fakeIntersectionObserver";
 import { SCROLL_END_ID, useSectionNav } from "./useSectionNav";
 
-// No DOM environment is installed, so React's hooks are replaced by a minimal
-// runner that mounts once and runs the effects, as a first render would.
+// No DOM environment is installed, so `react` is mocked with a runner that mounts once and runs the effects against the fake browser.
 const runner = vi.hoisted(() => {
 	const effects: Array<() => void | (() => void)> = [];
 	const runEffect = (effect: () => void | (() => void)) => {
@@ -51,6 +50,7 @@ const SECTIONS = [
 const ids = SECTIONS.map((s) => s.id);
 type Id = (typeof ids)[number];
 
+const NAV_HEIGHT = 40;
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 /** A matchMedia that matches only the reduced-motion query, and only when `reduced`. */
@@ -74,6 +74,7 @@ function fakeElement(
 			top: offset - scrollY(),
 			bottom: offset + height - scrollY(),
 		}),
+		style: { scrollMarginTop: "" },
 		scrollIntoView: vi.fn(),
 		querySelector: (selector: string) => (selector === "h2" ? heading : null),
 	};
@@ -89,21 +90,30 @@ function buildBrowser() {
 		[SCROLL_END_ID, element(SCROLL_END_ID, 2600, 1)],
 	]);
 	const page = { scrollHeight: 2601, clientHeight: VIEWPORT };
-	const scrollListeners = new Set<() => void>();
+	const scrollListeners = new Set<(event: Pick<Event, "target">) => void>();
 	vi.stubGlobal("IntersectionObserver", fake.FakeIntersectionObserver);
 	vi.stubGlobal("window", {
 		innerHeight: VIEWPORT,
-		addEventListener: (type: string, listener: () => void) => {
+		addEventListener: (
+			type: string,
+			listener: (event: Pick<Event, "target">) => void,
+		) => {
 			if (type === "scroll") scrollListeners.add(listener);
 		},
-		removeEventListener: (type: string, listener: () => void) => {
+		removeEventListener: (
+			type: string,
+			listener: (event: Pick<Event, "target">) => void,
+		) => {
 			if (type === "scroll") scrollListeners.delete(listener);
 		},
 		setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
 		clearTimeout: (id: number) => clearTimeout(id),
 	});
 	vi.stubGlobal("matchMedia", motionPreference(true));
-	vi.stubGlobal("getComputedStyle", () => ({ overflowY: "visible" }));
+	vi.stubGlobal("getComputedStyle", () => ({
+		overflowY: "visible",
+		scrollMarginTop: "48px",
+	}));
 	vi.stubGlobal("document", {
 		getElementById: (id: string) => elements.get(id) ?? null,
 		scrollingElement: page,
@@ -119,7 +129,7 @@ function buildBrowser() {
 		},
 		/** The reader's scroll event, which the page fires on every scroll. */
 		fireScroll: () => {
-			for (const listener of scrollListeners) listener();
+			for (const listener of scrollListeners) listener({ target: document });
 		},
 	};
 }
@@ -154,6 +164,73 @@ describe("useSectionNav", () => {
 
 		browser.fireScroll();
 		expect(onChange).toHaveBeenCalledExactlyOnceWith("tasks");
+	});
+
+	it("waits for the page to settle before jumping to the linked section", () => {
+		const nav = runner.mount(() => useSectionNav(ids, "ranked", onChange));
+		const ranked = browser.section("ranked");
+		expect(ranked.scrollIntoView).not.toHaveBeenCalled();
+
+		nav.jumpToLinked(NAV_HEIGHT);
+		expect(ranked.scrollIntoView).toHaveBeenCalledOnce();
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it("clears a wrapped nav for the jump, then restores the section's margin", () => {
+		const nav = runner.mount(() => useSectionNav(ids, "ranked", onChange));
+		const ranked = browser.section("ranked");
+		let marginDuringScroll = "";
+		ranked.scrollIntoView.mockImplementation(() => {
+			marginDuringScroll = ranked.style.scrollMarginTop;
+		});
+
+		nav.jumpToLinked(90);
+		expect(marginDuringScroll).toBe("90px");
+		expect(ranked.style.scrollMarginTop).toBe("");
+	});
+
+	it("keeps the reader's scroll selection when the linked view settles", () => {
+		const nav = runner.mount(() => useSectionNav(ids, "ranked", onChange));
+		browser.scrollTo(500);
+		browser.fireScroll();
+		nav.jumpToLinked(NAV_HEIGHT);
+		expect(onChange).toHaveBeenCalledExactlyOnceWith("tasks");
+		expect(browser.section("ranked").scrollIntoView).not.toHaveBeenCalled();
+	});
+
+	it("jumps to the linked section only once", () => {
+		const nav = runner.mount(() => useSectionNav(ids, "ranked", onChange));
+		nav.jumpToLinked(NAV_HEIGHT);
+		nav.jumpToLinked(NAV_HEIGHT);
+		expect(browser.section("ranked").scrollIntoView).toHaveBeenCalledOnce();
+	});
+
+	it("ignores the linked jump's scroll like any other jump", () => {
+		const nav = runner.mount(() => useSectionNav(ids, "ranked", onChange));
+		nav.jumpToLinked(NAV_HEIGHT);
+		browser.fireScroll();
+		browser.scrollTo(500);
+		expect(onChange).not.toHaveBeenCalled();
+
+		vi.advanceTimersByTime(1000);
+		browser.scrollTo(0);
+		expect(onChange).toHaveBeenCalledExactlyOnceWith("cost");
+	});
+
+	it("keeps the reader's selection when the initial link settles later", () => {
+		const nav = runner.mount(() => useSectionNav(ids, "ranked", onChange));
+		nav.scrollTo("tasks");
+		nav.jumpToLinked(NAV_HEIGHT);
+		expect(browser.section("tasks").scrollIntoView).toHaveBeenCalledTimes(1);
+		expect(browser.section("ranked").scrollIntoView).not.toHaveBeenCalled();
+		expect(onChange).toHaveBeenCalledExactlyOnceWith("tasks");
+	});
+
+	it("has no linked jump without a linked section", () => {
+		const nav = runner.mount(() => useSectionNav(ids, undefined, onChange));
+		nav.jumpToLinked(NAV_HEIGHT);
+		for (const id of ids)
+			expect(browser.section(id).scrollIntoView).not.toHaveBeenCalled();
 	});
 
 	it("reports a section once while the reader stays inside it", () => {

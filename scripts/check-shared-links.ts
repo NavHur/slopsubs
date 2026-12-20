@@ -14,23 +14,47 @@ import {
 } from "./effects/browser.ts";
 
 const PIN = "cost-vs-score.claude-max-20x.claude-fable-5-2-high";
+const QUIZ_RESULT =
+	'{"models":["claude-fable-5-2"],"unit":"tasks","amount":40}';
 
-/** Each link, the benchmark tab it must end on, and what its pin must show. */
-const LINKS: { search: string; benchmark: string; shows?: string }[] = [
+/**
+ * Each link, the benchmark tab it must end on, what it must show, and
+ * the section whose top must end up against the bottom of the sticky nav.
+ */
+const LINKS: {
+	search: string;
+	benchmark: string;
+	shows?: string;
+	lands?: string;
+}[] = [
 	{ search: "", benchmark: "Intelligence Index" },
 	{ search: "?benchmark=omniscience", benchmark: "Omniscience" },
 	{ search: "?scale=linear&pareto=true", benchmark: "Intelligence Index" },
 	{ search: "?api=false&labels=false", benchmark: "Intelligence Index" },
 	{ search: "?chart=ranked-cost", benchmark: "Intelligence Index" },
 	{
+		search: "?benchmark=omniscience&chart=tradeoffs",
+		benchmark: "Omniscience",
+		lands: "tradeoffs",
+	},
+	{
+		search: "?chart=tradeoffs",
+		benchmark: "Intelligence Index",
+		lands: "tradeoffs",
+	},
+	{
+		// The quiz result renders after hydration and is taller than the quiz.
+		search: `?fit=${QUIZ_RESULT}&chart=tradeoffs`,
+		shows: '#plan-fit [aria-live="polite"]',
+		benchmark: "Intelligence Index",
+		lands: "tradeoffs",
+	},
+	{
 		search: '?plans=["claude-pro"]&families=["gpt-5-5"]&chart=tasks-per-week',
 		benchmark: "Intelligence Index",
 	},
 	{ search: "?benchmark=retired&scale=nope", benchmark: "Intelligence Index" },
-	{
-		search: '?fit={"models":["claude-fable-5-2"],"unit":"tasks","amount":40}',
-		benchmark: "Intelligence Index",
-	},
+	{ search: `?fit=${QUIZ_RESULT}`, benchmark: "Intelligence Index" },
 	{
 		search: '?fit={"amount":"lots"}&chart=plan-fit',
 		benchmark: "Intelligence Index",
@@ -56,10 +80,19 @@ const LINKS: { search: string; benchmark: string; shows?: string }[] = [
 const VIEWPORTS = [
 	{ width: 1440, height: 900 },
 	{ width: 390, height: 844 },
+	{ width: 1280, height: 800 },
 ];
 
 /** Long enough for the view to show and a linked section's jump to settle. */
 const SETTLE_MS = 1500;
+
+/**
+ * How far below the nav's bottom a landed section's top may sit: the
+ * sections' scroll margin clears the phone's two-row nav by 8 px.
+ */
+const LANDING_SLACK_PX = 12;
+/** How far a landed section's top may tuck under the nav: rounding. */
+const ROUNDING_PX = 1;
 
 /** Collects the layout shift a page records, as Cumulative Layout Shift does. */
 function recordLayoutShift() {
@@ -82,12 +115,45 @@ const LinkState = Schema.Struct({
 	layoutShift: Schema.Finite,
 });
 
+/** The top of section `id` less the bottom of the sticky nav; null if either is missing. */
+function landingGap(id: string): number | null {
+	const section = document.getElementById(id);
+	const nav = document
+		.querySelector('nav[aria-label="Charts"]')
+		?.closest(".sticky");
+	if (!section || !nav) return null;
+	return (
+		section.getBoundingClientRect().top - nav.getBoundingClientRect().bottom
+	);
+}
+
+/** What is wrong with where section `id` landed; nothing when no section is due. */
+const landingProblems = Effect.fnUntraced(function* (
+	page: Page,
+	id: string | undefined,
+) {
+	if (id === undefined) return [];
+	if (new URL(page.url()).searchParams.get("chart") !== id)
+		return [`URL lost chart=${id}`];
+	const gap = yield* browserRead(
+		Schema.NullOr(Schema.Finite),
+		"Read landing gap",
+		() => page.evaluate(landingGap, id),
+	);
+	if (gap === null) return [`#${id} or the sticky nav is missing`];
+	if (gap < -ROUNDING_PX)
+		return [`#${id} lands ${Math.round(-gap)} px under the nav`];
+	if (gap > LANDING_SLACK_PX)
+		return [`#${id} lands ${Math.round(gap)} px below the nav`];
+	return [];
+});
+
 /** Opens one link; returns what went wrong on it, if anything. */
 const checkLink = Effect.fnUntraced(function* (
 	browser: Browser,
 	url: string,
 	viewport: (typeof VIEWPORTS)[number],
-	{ benchmark, shows }: Omit<(typeof LINKS)[number], "search">,
+	{ benchmark, shows, lands }: Omit<(typeof LINKS)[number], "search">,
 ) {
 	const page = yield* openBrowserPage(browser, { viewport });
 	const problems: string[] = [];
@@ -118,8 +184,9 @@ const checkLink = Effect.fnUntraced(function* (
 		),
 	);
 
+	problems.push(...(yield* landingProblems(page, lands)));
 	if (state.pending) problems.push("the view is still hidden");
-	if (!state.shown) problems.push(`the pin does not show ${shows}`);
+	if (!state.shown) problems.push(`the page does not show ${shows}`);
 	if (state.pressed !== benchmark)
 		problems.push(`benchmark is ${state.pressed}, not ${benchmark}`);
 	return { problems, layoutShift: state.layoutShift };
