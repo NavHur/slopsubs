@@ -13,10 +13,9 @@
       "AI Studio"
     ],
     "models": [
+      "Gemini 4 Carbon",
       "Gemini 4 Neon",
-      "Gemini 4 Argon",
       "Gemini 4 Hydrogen",
-      "Gemini 3.8 Flash",
       "Claude Sonnet 5.5 and Opus 5.5 (thinking), non-trial subscriptions only"
     ],
     "limits": "\"Get 4x higher usage access than Free\"; Antigravity: \"Entry rate limits to agent model in Google Antigravity\"; Antigravity docs: \"A high, generous quota, refreshed every five hours until the weekly limit is reached\" / \"A higher weekly rate limit\"; overage via purchased AI credits \"consumed at standard Gemini Enterprise consumption pricing\". No numeric quota published.",
@@ -30,11 +29,11 @@
       },
       {
         "url": "https://antigravity.google/docs/models",
-        "accessed": "2026-11-23"
+        "accessed": "2026-12-20"
       },
       {
         "url": "https://antigravity.google/docs/plans",
-        "accessed": "2026-11-23"
+        "accessed": "2026-12-20"
       },
       {
         "url": "https://geminicli.com/docs/resources/quota-and-pricing/",
@@ -50,7 +49,7 @@
       }
     ],
     "confidence": "primary",
-    "notes": "Price is primary (gemini.google). Gemini CLI: banner says 'Unpaid tier and Google One users: Gemini CLI was replaced by Antigravity CLI on June 18th, 2026', but the body of the same page still lists the old quota of 1,500 requests/day for AI Pro (stale). thirdPartyHarnessAllowed=false is based on secondary reports: from Feb 2026, Pro/Ultra accounts were suspended for routing Antigravity OAuth through OpenCode/OpenClaw. No official ToS clause was quoted. Antigravity docs list BYOK as unsupported. Includes $10/mo Google Cloud credits. Models per plan from Antigravity's model table (2026-11-23): Pro gets Neon, Argon, Hydrogen and 3.8 Flash; Carbon is Ultra-only. Gemini 3.1 Pro is Enterprise-only in Antigravity. Google AI Plus ($4.99) shares Free's Antigravity column (3.8 Flash only), so it is not charted."
+    "notes": "Price is primary (gemini.google). Gemini CLI: banner says 'Unpaid tier and Google One users: Gemini CLI was replaced by Antigravity CLI on June 18th, 2026', but the body of the same page still lists the old quota of 1,500 requests/day for AI Pro (stale). thirdPartyHarnessAllowed=false is based on secondary reports: from Feb 2026, Pro/Ultra accounts were suspended for routing Antigravity OAuth through OpenCode/OpenClaw. No official ToS clause was quoted. Antigravity docs list BYOK as unsupported. Includes $10/mo Google Cloud credits. Models per plan from Antigravity's model table (2026-12-20): paid Pro and Ultra get Carbon, Neon and Hydrogen; Carbon and Neon are 'Available with paid Google AI Pro plans or on trial with eligible premium devices'. Gemini Argon, 3.8 Flash, 3.7 Flash, 3.6 Flash and 3.1 Pro are Enterprise-only in Antigravity. Google AI Plus is not charted: Antigravity's plans page gives 'Free and Google AI Plus' one column ('A meaningful quota, refreshed weekly', with Helium and Hydrogen), so Plus buys no Antigravity usage or models over Free, and no source gives its quota a figure. gemini.google/subscriptions lists no Antigravity access on Plus."
   },
   {
     "vendor": "Google",
@@ -66,10 +65,9 @@
       "AI Studio"
     ],
     "models": [
+      "Gemini 4 Carbon",
       "Gemini 4 Neon",
-      "Gemini 4 Argon",
       "Gemini 4 Hydrogen",
-      "Gemini 3.8 Flash",
       "Claude Sonnet 5.5 and Opus 5.5 (thinking), non-trial subscriptions only"
     ],
     "limits": "Same Google AI Pro usage (promo price); see google-ai-pro for the quoted limits.",
@@ -84,10 +82,14 @@
       {
         "url": "https://mypriors.com/builder",
         "accessed": "2026-11-23"
+      },
+      {
+        "url": "https://antigravity.google/docs/models",
+        "accessed": "2026-12-20"
       }
     ],
     "confidence": "secondary",
-    "notes": "Price reported by the user on 2026-11-25, not found on gemini.google/subscriptions, which showed only a Black Friday banner ('Save up to 50% on select Google AI plans'). The same Google AI Pro subscription and usage as google-ai-pro, not Google AI Plus (also $4.99): the user reports $4.99 a month as a current student discount, and as a Black Friday offer to a limited set of customers for 3 months before $19.99. The usage cap is Pro's, not a multiple of this price."
+    "notes": "Price reported by the user on 2026-11-25, not found on gemini.google/subscriptions, which showed only a Black Friday banner ('Save up to 50% on select Google AI plans'). The same Google AI Pro subscription and usage as google-ai-pro, not Google AI Plus (also $4.99): the user reports $4.99 a month as a current student discount, and as a Black Friday offer to a limited set of customers for 3 months before $19.99. The usage cap is Pro's, not a multiple of this price. Models are paid Pro's (antigravity.google/docs/models, 2026-12-20): Carbon and Neon need a paid Pro plan, which a deal price still is."
   },
   {
     "vendor": "Google",
@@ -103,10 +105,9 @@
       "AI Studio"
     ],
     "models": [
+      "Gemini 4 Carbon",
       "Gemini 4 Neon",
-      "Gemini 4 Argon",
       "Gemini 4 Hydrogen",
-      "Gemini 3.8 Flash",
       "Claude Sonnet 5.5 and Opus 5.5 (thinking)"
     ],
     "limits": "Same Google AI Pro usage (promo price); see google-ai-pro for the quoted limits.",
@@ -121,10 +122,14 @@
       {
         "url": "https://mypriors.com/builder",
         "accessed": "2026-11-23"
+      },
+      {
+        "url": "https://antigravity.google/docs/models",
+        "accessed": "2026-12-20"
       }
     ],
     "confidence": "secondary",
-    "notes": "Price reported by the user on 2026-11-25, not found on gemini.google/subscriptions, which showed only a Black Friday banner ('Save up to 50% on select Google AI plans'). The same Google AI Pro subscription and usage as google-ai-pro: the user reports $9.99 as a discounted first month for existing Google users, not a trial. The usage cap is Pro's, not a multiple of this price."
+    "notes": "Price reported by the user on 2026-11-25, not found on gemini.google/subscriptions, which showed only a Black Friday banner ('Save up to 50% on select Google AI plans'). The same Google AI Pro subscription and usage as google-ai-pro: the user reports $9.99 as a discounted first month for existing Google users, not a trial. The usage cap is Pro's, not a multiple of this price. Models are paid Pro's (antigravity.google/docs/models, 2026-12-20): Carbon and Neon need a paid Pro plan, which a deal price still is."
   },
   {
     "vendor": "Google",
@@ -142,9 +147,7 @@
     "models": [
       "Gemini 4 Carbon",
       "Gemini 4 Neon",
-      "Gemini 4 Argon",
       "Gemini 4 Hydrogen",
-      "Gemini 3.8 Flash",
       "Claude Sonnet 5.5 and Opus 5.5 (thinking)",
       "third-party Model Garden models in Antigravity"
     ],
@@ -159,7 +162,7 @@
       },
       {
         "url": "https://antigravity.google/docs/models",
-        "accessed": "2026-11-23"
+        "accessed": "2026-12-20"
       },
       {
         "url": "https://support.google.com/googleone/answer/16286513?hl=en",
@@ -167,7 +170,7 @@
       },
       {
         "url": "https://antigravity.google/docs/plans",
-        "accessed": "2026-11-23"
+        "accessed": "2026-12-20"
       },
       {
         "url": "https://mypriors.com/builder",
@@ -175,7 +178,7 @@
       }
     ],
     "confidence": "primary",
-    "notes": "Google One help: 'you get 5x or 20x usage quota in Gemini and Google Antigravity compared to the Google AI Pro plan'; 'Each product has its own AI usage limits.' Secondary sources say Ultra 5x launched 2026-05-19. Includes $40/mo Cloud credits (stated for Ultra). Third-party harness: same OAuth-ban caveat as Pro. Models per plan from Antigravity's model table (2026-11-23): Pro gets Neon, Argon, Hydrogen and 3.8 Flash; Carbon is Ultra-only. Gemini 3.1 Pro is Enterprise-only in Antigravity. Google AI Plus ($4.99) shares Free's Antigravity column (3.8 Flash only), so it is not charted."
+    "notes": "Google One help: 'you get 5x or 20x usage quota in Gemini and Google Antigravity compared to the Google AI Pro plan'; 'Each product has its own AI usage limits.' Secondary sources say Ultra 5x launched 2026-05-19. Includes $40/mo Cloud credits (stated for Ultra). Third-party harness: same OAuth-ban caveat as Pro. Models per plan from Antigravity's model table (2026-12-20): paid Pro and Ultra get Carbon, Neon and Hydrogen; Carbon and Neon are 'Available with paid Google AI Pro plans or on trial with eligible premium devices'. Gemini Argon, 3.8 Flash, 3.7 Flash, 3.6 Flash and 3.1 Pro are Enterprise-only in Antigravity. Google AI Plus is not charted: Antigravity's plans page gives 'Free and Google AI Plus' one column ('A meaningful quota, refreshed weekly', with Helium and Hydrogen), so Plus buys no Antigravity usage or models over Free, and no source gives its quota a figure. gemini.google/subscriptions lists no Antigravity access on Plus."
   },
   {
     "vendor": "Google",
@@ -193,9 +196,7 @@
     "models": [
       "Gemini 4 Carbon",
       "Gemini 4 Neon",
-      "Gemini 4 Argon",
       "Gemini 4 Hydrogen",
-      "Gemini 3.8 Flash",
       "Claude Sonnet 5.5 and Opus 5.5 (thinking)",
       "third-party Model Garden models in Antigravity"
     ],
@@ -210,7 +211,7 @@
       },
       {
         "url": "https://antigravity.google/docs/models",
-        "accessed": "2026-11-23"
+        "accessed": "2026-12-20"
       },
       {
         "url": "https://support.google.com/googleone/answer/16286513?hl=en",
@@ -219,9 +220,13 @@
       {
         "url": "https://mypriors.com/builder",
         "accessed": "2026-11-23"
+      },
+      {
+        "url": "https://antigravity.google/docs/plans",
+        "accessed": "2026-12-20"
       }
     ],
     "confidence": "primary",
-    "notes": "Secondary sources say the price dropped from $249.99 to $199.99 on 2026-05-19. Gemini CLI's stale table says 2,000 req/day for Ultra. Same third-party caveat as Pro. Models per plan from Antigravity's model table (2026-11-23): Pro gets Neon, Argon, Hydrogen and 3.8 Flash; Carbon is Ultra-only. Gemini 3.1 Pro is Enterprise-only in Antigravity. Google AI Plus ($4.99) shares Free's Antigravity column (3.8 Flash only), so it is not charted."
+    "notes": "Secondary sources say the price dropped from $249.99 to $199.99 on 2026-05-19. Gemini CLI's stale table says 2,000 req/day for Ultra. Same third-party caveat as Pro. Models per plan from Antigravity's model table (2026-12-20): paid Pro and Ultra get Carbon, Neon and Hydrogen; Carbon and Neon are 'Available with paid Google AI Pro plans or on trial with eligible premium devices'. Gemini Argon, 3.8 Flash, 3.7 Flash, 3.6 Flash and 3.1 Pro are Enterprise-only in Antigravity. Google AI Plus is not charted: Antigravity's plans page gives 'Free and Google AI Plus' one column ('A meaningful quota, refreshed weekly', with Helium and Hydrogen), so Plus buys no Antigravity usage or models over Free, and no source gives its quota a figure. gemini.google/subscriptions lists no Antigravity access on Plus."
   }
 ]

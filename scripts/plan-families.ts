@@ -61,25 +61,28 @@ export type PlanEntry = {
 };
 
 // The benchmarked models each credit plan serves, from the vendors' model
-// pages (accessed 2026-11-15). A deprecated family stays while its vendor still names it.
-/** Copilot's models on every plan; Pro+ and Max add the premium ones. */
+// pages. A deprecated family stays while its vendor still names it.
+/** Copilot's models on every plan; Pro+ and Max add the premium ones
+ * (docs.github.com/en/copilot/get-started/plans, 2026-12-20). MAI Code 2 is
+ * on every plan too, but AA has no score for it. */
 const COPILOT_PRO = [
 	"claude-sonnet-5-5",
 	"claude-haiku-5-5",
 	"gpt-6-1-terra",
 	"gpt-6-luna",
 	"gpt-5-6-luna",
-	"gemini-3-8-flash",
 	"gemini-4-hydrogen",
 	"grok-4-7",
-	"kimi-k3",
+	"kimi-k3-1-pro",
 ];
 const COPILOT_PREMIUM = [
 	"claude-opus-5-5",
 	"claude-fable-5-2",
+	"gpt-6-3-astra",
+	"gpt-6-2-astra",
+	"gpt-6-2-sol",
 	"gpt-6-astra",
 	"gpt-6-1-sol",
-	"gemini-4-argon",
 	"gemini-4-carbon",
 	"gemini-4-neon",
 	...COPILOT_PRO,
@@ -156,21 +159,20 @@ const ZAI = {
 	families: ["glm-5-3", "glm-5-3-flash"],
 };
 /** Google AI Pro, and Ultra at "5x" and "20x higher usage limits vs. AI Pro".
- * Ultra adds Carbon (antigravity.google/docs/models, 2026-11-23). */
+ * Paid Pro and Ultra serve the same models; Argon and 3.8 Flash are
+ * Enterprise-only (antigravity.google/docs/models, 2026-12-20). */
 const GOOGLE = { lab: "google", vendor: "Antigravity" };
-const GOOGLE_PRO_FAMILIES = [
+const GOOGLE_FAMILIES = [
+	"gemini-4-carbon",
 	"gemini-4-neon",
-	"gemini-4-argon",
 	"gemini-4-hydrogen",
-	"gemini-3-8-flash",
 	"claude-sonnet-5-5",
 	"claude-opus-5-5",
 ];
-const GOOGLE_ULTRA = ["gemini-4-carbon", ...GOOGLE_PRO_FAMILIES];
 /** Google AI Pro at a deal price: the same plan, so Pro's usage. */
 const GOOGLE_PRO_DEAL_ENTRY: PlanEntry = {
 	...GOOGLE,
-	families: GOOGLE_PRO_FAMILIES,
+	families: GOOGLE_FAMILIES,
 	cap: reportedMultiple(GOOGLE_PRO_DEAL),
 };
 const KIMI_PLUS = ["kimi-k3", "kimi-k3-1-pro"];
@@ -300,7 +302,7 @@ export const PLAN_FAMILIES: Record<string, PlanEntry> = {
 	},
 	"google-ai-pro": {
 		...GOOGLE,
-		families: GOOGLE_PRO_FAMILIES,
+		families: GOOGLE_FAMILIES,
 		cap: reportedMultiple(GOOGLE_PRO),
 	},
 	// The same Pro plan at promotional prices, so the same usage.
@@ -308,12 +310,12 @@ export const PLAN_FAMILIES: Record<string, PlanEntry> = {
 	"google-ai-pro-deal-9-99": GOOGLE_PRO_DEAL_ENTRY,
 	"google-ai-ultra-5x": {
 		...GOOGLE,
-		families: GOOGLE_ULTRA,
+		families: GOOGLE_FAMILIES,
 		cap: reportedMultiple(GOOGLE_ULTRA_5X),
 	},
 	"google-ai-ultra-20x": {
 		...GOOGLE,
-		families: GOOGLE_ULTRA,
+		families: GOOGLE_FAMILIES,
 		cap: reportedMultiple(GOOGLE_ULTRA_20X),
 	},
 	// Kimi's tier multiples are secondary only, so its plans carry none.

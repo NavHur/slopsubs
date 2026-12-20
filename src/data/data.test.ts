@@ -47,6 +47,58 @@ describe("aa-evals.json", () => {
 	});
 });
 
+// The vendors' model tables, read 2026-12-20: antigravity.google/docs/models
+// and docs.github.com/en/copilot/get-started/plans.
+describe("plans.json model lineups", () => {
+	const familiesOf = (planId: string) =>
+		plansJson.find((plan) => plan.id === planId)?.families;
+	const googlePlans = [
+		"google-ai-pro",
+		"google-ai-pro-deal-4-99",
+		"google-ai-pro-deal-9-99",
+		"google-ai-ultra-5x",
+		"google-ai-ultra-20x",
+	];
+	const copilotPlans = ["copilot-pro", "copilot-pro-plus", "copilot-max"];
+
+	it.each(googlePlans)(
+		"%s charts Carbon but not the Enterprise-only Argon or 3.8 Flash",
+		(planId) => {
+			const families = familiesOf(planId);
+			expect(families).toContain("gemini-4-carbon");
+			expect(families).not.toContain("gemini-4-argon");
+			expect(families).not.toContain("gemini-3-8-flash");
+		},
+	);
+
+	it.each(copilotPlans)(
+		"%s charts Kimi K3.1 Pro but not Argon, 3.8 Flash or Kimi K3",
+		(planId) => {
+			const families = familiesOf(planId);
+			expect(families).toContain("kimi-k3-1-pro");
+			for (const dropped of ["gemini-4-argon", "gemini-3-8-flash", "kimi-k3"])
+				expect(families).not.toContain(dropped);
+		},
+	);
+
+	const premiumGptFamilies = ["gpt-6-2-astra", "gpt-6-2-sol", "gpt-6-3-astra"];
+
+	it("excludes premium GPT families from Copilot Pro", () => {
+		const families = familiesOf("copilot-pro");
+		for (const family of premiumGptFamilies)
+			expect(families).not.toContain(family);
+	});
+
+	it.each(["copilot-pro-plus", "copilot-max"])(
+		"%s charts GPT-6.2 Astra, GPT-6.2 Sol and GPT-6.3 Astra",
+		(planId) => {
+			expect(familiesOf(planId)).toEqual(
+				expect.arrayContaining(premiumGptFamilies),
+			);
+		},
+	);
+});
+
 describe("dataset validation", () => {
 	const mark = {
 		plan: "claude-max-20x",

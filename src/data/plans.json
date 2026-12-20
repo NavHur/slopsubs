@@ -134,10 +134,9 @@
       "gpt-6-1-terra",
       "gpt-6-luna",
       "gpt-5-6-luna",
-      "gemini-3-8-flash",
       "gemini-4-hydrogen",
       "grok-4-7",
-      "kimi-k3"
+      "kimi-k3-1-pro"
     ],
     "limits": "\"Every plan includes a monthly allowance: 1 AI credit = $0.01 USD.\" Pro: Base 1,000 + flex 500 = 1,500 credits/month ($15). \"Flex allotments may change over time.\" \"Code completions and next edit suggestions don't use credits.\"",
     "allowanceKind": "credit",
@@ -153,10 +152,9 @@
         "gpt-6-1-terra": 15,
         "gpt-6-luna": 15,
         "gpt-5-6-luna": 15.000000000000002,
-        "gemini-3-8-flash": 15,
         "gemini-4-hydrogen": 15,
         "grok-4-7": 15,
-        "kimi-k3": 15
+        "kimi-k3-1-pro": 15
       },
       "url": "https://docs.github.com/en/copilot/get-started/plans",
       "basis": "$15 of usage at list price for $10: 1,000 base and 500 flex AI credits of $0.01, and GitHub says flex may change"
@@ -182,9 +180,11 @@
     "families": [
       "claude-opus-5-5",
       "claude-fable-5-2",
+      "gpt-6-3-astra",
+      "gpt-6-2-astra",
+      "gpt-6-2-sol",
       "gpt-6-astra",
       "gpt-6-1-sol",
-      "gemini-4-argon",
       "gemini-4-carbon",
       "gemini-4-neon",
       "claude-sonnet-5-5",
@@ -192,10 +192,9 @@
       "gpt-6-1-terra",
       "gpt-6-luna",
       "gpt-5-6-luna",
-      "gemini-3-8-flash",
       "gemini-4-hydrogen",
       "grok-4-7",
-      "kimi-k3"
+      "kimi-k3-1-pro"
     ],
     "limits": "Base 3,900 + flex 3,100 = 7,000 AI credits/month ($70). \"1 AI credit = $0.01 USD.\" \"Flex allotments may change over time.\"",
     "allowanceKind": "credit",
@@ -208,9 +207,11 @@
       "apiUsdPerMonthByFamily": {
         "claude-opus-5-5": 70,
         "claude-fable-5-2": 70,
+        "gpt-6-3-astra": 70,
+        "gpt-6-2-astra": 70,
+        "gpt-6-2-sol": 70,
         "gpt-6-astra": 70,
         "gpt-6-1-sol": 70,
-        "gemini-4-argon": 70,
         "gemini-4-carbon": 70,
         "gemini-4-neon": 70,
         "claude-sonnet-5-5": 70,
@@ -218,10 +219,9 @@
         "gpt-6-1-terra": 70,
         "gpt-6-luna": 70,
         "gpt-5-6-luna": 70,
-        "gemini-3-8-flash": 70,
         "gemini-4-hydrogen": 70,
         "grok-4-7": 70,
-        "kimi-k3": 70
+        "kimi-k3-1-pro": 70
       },
       "url": "https://docs.github.com/en/copilot/get-started/plans",
       "basis": "$70 of usage at list price for $39: 3,900 base and 3,100 flex AI credits of $0.01, and GitHub says flex may change"
@@ -247,9 +247,11 @@
     "families": [
       "claude-opus-5-5",
       "claude-fable-5-2",
+      "gpt-6-3-astra",
+      "gpt-6-2-astra",
+      "gpt-6-2-sol",
       "gpt-6-astra",
       "gpt-6-1-sol",
-      "gemini-4-argon",
       "gemini-4-carbon",
       "gemini-4-neon",
       "claude-sonnet-5-5",
@@ -257,10 +259,9 @@
       "gpt-6-1-terra",
       "gpt-6-luna",
       "gpt-5-6-luna",
-      "gemini-3-8-flash",
       "gemini-4-hydrogen",
       "grok-4-7",
-      "kimi-k3"
+      "kimi-k3-1-pro"
     ],
     "limits": "Base 10,000 + flex 10,000 = 20,000 AI credits/month ($200). \"built for heavy Copilot usage, including sustained agent-driven workflows\".",
     "allowanceKind": "credit",
@@ -273,9 +274,11 @@
       "apiUsdPerMonthByFamily": {
         "claude-opus-5-5": 200,
         "claude-fable-5-2": 200,
+        "gpt-6-3-astra": 200,
+        "gpt-6-2-astra": 200,
+        "gpt-6-2-sol": 200,
         "gpt-6-astra": 200,
         "gpt-6-1-sol": 200,
-        "gemini-4-argon": 200,
         "gemini-4-carbon": 200,
         "gemini-4-neon": 200,
         "claude-sonnet-5-5": 200,
@@ -283,10 +286,9 @@
         "gpt-6-1-terra": 200,
         "gpt-6-luna": 200,
         "gpt-5-6-luna": 200,
-        "gemini-3-8-flash": 200,
         "gemini-4-hydrogen": 200,
         "grok-4-7": 200,
-        "kimi-k3": 200
+        "kimi-k3-1-pro": 200
       },
       "url": "https://docs.github.com/en/copilot/get-started/plans",
       "basis": "$200 of usage at list price for $100: 10,000 base and 10,000 flex AI credits of $0.01, and GitHub says flex may change"
@@ -309,10 +311,9 @@
       "AI Studio"
     ],
     "families": [
+      "gemini-4-carbon",
       "gemini-4-neon",
-      "gemini-4-argon",
       "gemini-4-hydrogen",
-      "gemini-3-8-flash",
       "claude-sonnet-5-5",
       "claude-opus-5-5"
     ],
@@ -324,10 +325,9 @@
     "sourceUrl": "https://gemini.google/subscriptions/",
     "reportedCap": {
       "weeklyCapApiUsdByFamily": {
+        "gemini-4-carbon": 106.10076923076923,
         "gemini-4-neon": 106.10076923076923,
-        "gemini-4-argon": 106.10076923076923,
         "gemini-4-hydrogen": 106.10076923076923,
-        "gemini-3-8-flash": 106.10076923076923,
         "claude-sonnet-5-5": 106.10076923076923,
         "claude-opus-5-5": 106.10076923076923
       },
@@ -354,10 +354,9 @@
       "AI Studio"
     ],
     "families": [
+      "gemini-4-carbon",
       "gemini-4-neon",
-      "gemini-4-argon",
       "gemini-4-hydrogen",
-      "gemini-3-8-flash",
       "claude-sonnet-5-5",
       "claude-opus-5-5"
     ],
@@ -369,10 +368,9 @@
     "sourceUrl": "https://gemini.google/subscriptions/",
     "reportedCap": {
       "weeklyCapApiUsdByFamily": {
+        "gemini-4-carbon": 106.10076923076923,
         "gemini-4-neon": 106.10076923076923,
-        "gemini-4-argon": 106.10076923076923,
         "gemini-4-hydrogen": 106.10076923076923,
-        "gemini-3-8-flash": 106.10076923076923,
         "claude-sonnet-5-5": 106.10076923076923,
         "claude-opus-5-5": 106.10076923076923
       },
@@ -399,10 +397,9 @@
       "AI Studio"
     ],
     "families": [
+      "gemini-4-carbon",
       "gemini-4-neon",
-      "gemini-4-argon",
       "gemini-4-hydrogen",
-      "gemini-3-8-flash",
       "claude-sonnet-5-5",
       "claude-opus-5-5"
     ],
@@ -414,10 +411,9 @@
     "sourceUrl": "https://gemini.google/subscriptions/",
     "reportedCap": {
       "weeklyCapApiUsdByFamily": {
+        "gemini-4-carbon": 106.10076923076923,
         "gemini-4-neon": 106.10076923076923,
-        "gemini-4-argon": 106.10076923076923,
         "gemini-4-hydrogen": 106.10076923076923,
-        "gemini-3-8-flash": 106.10076923076923,
         "claude-sonnet-5-5": 106.10076923076923,
         "claude-opus-5-5": 106.10076923076923
       },
@@ -446,9 +442,7 @@
     "families": [
       "gemini-4-carbon",
       "gemini-4-neon",
-      "gemini-4-argon",
       "gemini-4-hydrogen",
-      "gemini-3-8-flash",
       "claude-sonnet-5-5",
       "claude-opus-5-5"
     ],
@@ -462,9 +456,7 @@
       "weeklyCapApiUsdByFamily": {
         "gemini-4-carbon": 553.7907692307692,
         "gemini-4-neon": 553.7907692307692,
-        "gemini-4-argon": 553.7907692307692,
         "gemini-4-hydrogen": 553.7907692307692,
-        "gemini-3-8-flash": 553.7907692307692,
         "claude-sonnet-5-5": 553.7907692307692,
         "claude-opus-5-5": 553.7907692307692
       },
@@ -493,9 +485,7 @@
     "families": [
       "gemini-4-carbon",
       "gemini-4-neon",
-      "gemini-4-argon",
       "gemini-4-hydrogen",
-      "gemini-3-8-flash",
       "claude-sonnet-5-5",
       "claude-opus-5-5"
     ],
@@ -509,9 +499,7 @@
       "weeklyCapApiUsdByFamily": {
         "gemini-4-carbon": 2261.4253846153847,
         "gemini-4-neon": 2261.4253846153847,
-        "gemini-4-argon": 2261.4253846153847,
         "gemini-4-hydrogen": 2261.4253846153847,
-        "gemini-3-8-flash": 2261.4253846153847,
         "claude-sonnet-5-5": 2261.4253846153847,
         "claude-opus-5-5": 2261.4253846153847
       },
