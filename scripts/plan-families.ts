@@ -72,6 +72,7 @@ const COPILOT_PRO = [
 	"gpt-6-luna",
 	"gpt-5-6-luna",
 	"gemini-4-hydrogen",
+	"gemini-helium",
 	"grok-4-7",
 	"kimi-k3-1-pro",
 ];
@@ -166,6 +167,7 @@ const GOOGLE_FAMILIES = [
 	"gemini-4-carbon",
 	"gemini-4-neon",
 	"gemini-4-hydrogen",
+	"gemini-helium",
 	"claude-sonnet-5-5",
 	"claude-opus-5-5",
 ];
