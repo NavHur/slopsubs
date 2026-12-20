@@ -15,6 +15,7 @@ import {
 	planToggled,
 	pointRef,
 	sectionLink,
+	sectionView,
 	selectedFamilies,
 	selectedPlans,
 	toggledGroup,
@@ -317,6 +318,36 @@ describe("sectionLink", () => {
 		expect(sectionLink(pinned, "tradeoffs")).toBe(`${pinned}&chart=tradeoffs`);
 		expect(sectionLink(pinned, "ranked-cost")).toBe(
 			`${pinned}&chart=ranked-cost`,
+		);
+	});
+});
+
+describe("sectionView", () => {
+	const pin = "tradeoffs.api.gpt-6-1-sol-xhigh";
+	const vs = "api.claude-fable-5-2";
+	const compared = view({ benchmark: "omniscience", pin, vs });
+
+	it("opens a section with the pin and its comparison", () => {
+		expect(sectionView(compared, "plan-fit")).toEqual({
+			...compared,
+			chart: "plan-fit",
+		});
+		expect(sectionView(compared, "ranked-cost")).toEqual({
+			...compared,
+			chart: "ranked-cost",
+		});
+	});
+
+	it("leaves the first section implicit without a pin", () => {
+		const plain = view({ benchmark: "omniscience", chart: "tradeoffs" });
+		expect(sectionView(plain, "plan-fit").chart).toBeUndefined();
+	});
+
+	it("opens the same view as the section's copied link", () => {
+		const page = `https://slopsubs.com/?benchmark=omniscience&pin=${pin}&vs=${vs}&chart=tradeoffs`;
+		const copied = new URL(sectionLink(page, "plan-fit")).searchParams;
+		expect(view(Object.fromEntries(copied))).toEqual(
+			sectionView(compared, "plan-fit"),
 		);
 	});
 });
