@@ -345,6 +345,9 @@
     },
     "publishedAllowance": null,
     "weeklyShareByFamily": {},
+    "minEffortByFamily": {
+      "gemini-helium": "low"
+    },
     "maxEffortByFamily": {},
     "promotionByFamily": {}
   },
@@ -390,6 +393,9 @@
     },
     "publishedAllowance": null,
     "weeklyShareByFamily": {},
+    "minEffortByFamily": {
+      "gemini-helium": "low"
+    },
     "maxEffortByFamily": {},
     "promotionByFamily": {}
   },
@@ -435,6 +441,9 @@
     },
     "publishedAllowance": null,
     "weeklyShareByFamily": {},
+    "minEffortByFamily": {
+      "gemini-helium": "low"
+    },
     "maxEffortByFamily": {},
     "promotionByFamily": {}
   },
@@ -480,6 +489,9 @@
     },
     "publishedAllowance": null,
     "weeklyShareByFamily": {},
+    "minEffortByFamily": {
+      "gemini-helium": "low"
+    },
     "maxEffortByFamily": {},
     "promotionByFamily": {}
   },
@@ -525,6 +537,9 @@
     },
     "publishedAllowance": null,
     "weeklyShareByFamily": {},
+    "minEffortByFamily": {
+      "gemini-helium": "low"
+    },
     "maxEffortByFamily": {},
     "promotionByFamily": {}
   },

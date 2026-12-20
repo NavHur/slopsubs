@@ -55,16 +55,29 @@ describe("pagePlot on a link with no query string", () => {
 		expect(shown.some((p) => p.benchmark.effort === "none")).toBe(true);
 	});
 
-	it("lets a link hide or show Gemini Helium's minimal-effort points", () => {
-		const helium = { plans: ["google-ai-pro"], families: ["gemini-helium"] };
-		const minimalOf = (hideReasoning: ViewSearch["hideReasoning"]) =>
-			linePoints(linesOf(plotOf({ ...helium, hideReasoning }))).filter(
-				(p) => p.benchmark.effort === "minimal",
-			);
-		expect(minimalOf([]).map((p) => p.benchmark.family)).toContain(
-			"gemini-helium",
+	it.each([
+		"google-ai-pro",
+		"google-ai-pro-deal-4-99",
+		"google-ai-pro-deal-9-99",
+		"google-ai-ultra-5x",
+		"google-ai-ultra-20x",
+	])("shows Helium Minimal only on the API line beside %s", (plan) => {
+		const helium = { plans: [plan], families: ["gemini-helium"] };
+		const pointsOf = (hideReasoning: ViewSearch["hideReasoning"]) =>
+			linePoints(linesOf(plotOf({ ...helium, hideReasoning })));
+		const visible = pointsOf([]);
+		expect(
+			visible
+				.filter((p) => !isApi(p))
+				.map((p) => p.benchmark.effort)
+				.sort(),
+		).toEqual(["high", "low", "medium", "xhigh"]);
+		expect(visible.filter(isApi).map((p) => p.benchmark.effort)).toContain(
+			"minimal",
 		);
-		expect(minimalOf(["minimal"])).toEqual([]);
+		expect(pointsOf(["minimal"]).map((p) => p.benchmark.effort)).not.toContain(
+			"minimal",
+		);
 	});
 
 	it("draws each pricing in one style on every line, as the side panel shows it", () => {

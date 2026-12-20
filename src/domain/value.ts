@@ -235,6 +235,9 @@ export function planValue(
 
 function servesEffort(plan: Plan, family: FamilyId, effort: Effort): boolean {
 	if (!plan.families.includes(family)) return false;
+	const min = plan.minEffortByFamily?.[family];
+	if (min !== undefined && EFFORTS.indexOf(effort) < EFFORTS.indexOf(min))
+		return false;
 	const max = plan.maxEffortByFamily[family];
 	return max === undefined || EFFORTS.indexOf(effort) <= EFFORTS.indexOf(max);
 }

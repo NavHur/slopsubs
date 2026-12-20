@@ -92,6 +92,9 @@ function planRow(
 		reportedCap: cap.reportedCap,
 		publishedAllowance: cap.publishedAllowance,
 		weeklyShareByFamily: entry.weeklyShareByFamily ?? {},
+		...(entry.minEffortByFamily && {
+			minEffortByFamily: entry.minEffortByFamily,
+		}),
 		maxEffortByFamily: entry.maxEffortByFamily ?? {},
 		promotionByFamily: cap.promotionByFamily,
 	};

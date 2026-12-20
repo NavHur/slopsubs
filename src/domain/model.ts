@@ -216,6 +216,7 @@ const Plan = Schema.Struct({
 		Schema.String,
 		Schema.Finite.check(Schema.isGreaterThan(0), Schema.isLessThanOrEqualTo(1)),
 	),
+	minEffortByFamily: Schema.optionalKey(Schema.Record(Schema.String, Effort)),
 	/** Highest effort the plan serves for a family, where below its maximum. */
 	maxEffortByFamily: Schema.Record(Schema.String, Effort),
 	/** Promotions included in the plan's value, by family. */
