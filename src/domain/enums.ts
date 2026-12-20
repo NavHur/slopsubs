@@ -32,7 +32,7 @@ export const AA_EVAL_IDS = [
 	"omniscience",
 	"gdp-pdf",
 	"hle-diamond",
-	"critpt-v2-hard",
+	"frontierphysics",
 	"terminal-bench-science",
 ] as const;
 
@@ -40,6 +40,12 @@ export const AA_EVAL_IDS = [
 export const SUPERSEDED_AA_EVAL = {
 	id: "terminalbench-4-0",
 	successor: "terminalbench-4-1",
+} as const satisfies { id: string; successor: (typeof AA_EVAL_IDS)[number] };
+
+/** FrontierPhysics replaced CritPt with different tasks. */
+export const RETIRED_AA_EVAL = {
+	id: "critpt-v2-hard",
+	successor: "frontierphysics",
 } as const satisfies { id: string; successor: (typeof AA_EVAL_IDS)[number] };
 
 /** The benchmarks the chart can plot, in tab order. */

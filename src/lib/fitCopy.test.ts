@@ -18,12 +18,28 @@ const fable = "claude-fable-5-2" as FamilyId;
 const terra = "gpt-6-1-terra" as FamilyId;
 const BENCHMARK = "Intelligence Index";
 
+// Freeze benchmarks.json at 3d563ff so regrades cannot move dollar crossings.
+const PRE_V51_COSTS = {
+	opusHigh: 3.46466,
+	terraNone: 0.2259,
+	terraHigh: 0.25928,
+};
+const points = leaderboards.intelligence.models.map((point) => {
+	if (point.family === opus && point.effort === "high")
+		return { ...point, costPerTaskUsd: PRE_V51_COSTS.opusHigh };
+	if (point.family === terra && point.effort === "none")
+		return { ...point, costPerTaskUsd: PRE_V51_COSTS.terraNone };
+	if (point.family === terra && point.effort === "high")
+		return { ...point, costPerTaskUsd: PRE_V51_COSTS.terraHigh };
+	return point;
+});
+
 function answer(fit: FitSearch | undefined) {
 	const inputs = fitInputs(fit);
 	const result = Effect.runSync(
 		recommendPlans({
 			plans: PLAN_VALUES,
-			points: leaderboards.intelligence.models,
+			points,
 			workload: fitWorkload(inputs),
 		}),
 	);
@@ -247,7 +263,7 @@ describe("a week with reasoning off", () => {
 
 	it("prices Terra's tasks at its non-reasoning cost", () => {
 		const { inputs, result } = answer(week);
-		// 10 tasks a week at $0.2259, over 52/12 weeks a month.
+		// 10 tasks a week at PRE_V51_COSTS.terraNone, over 52/12 weeks a month.
 		expect(result.apiUsdPerMonth).toBeCloseTo(9.79, 2);
 		expect(answersSummary(inputs, BENCHMARK)).toBe(
 			"GPT-6.1 Terra · 10 Intelligence Index tasks a week with reasoning off · no budget",
@@ -264,7 +280,7 @@ describe("a week with reasoning off", () => {
 		const result = Effect.runSync(
 			recommendPlans({
 				plans: PLAN_VALUES,
-				points: leaderboards.intelligence.models,
+				points,
 				workload: fitWorkload(inputs),
 			}),
 		);

@@ -14,7 +14,7 @@ export const AA_EVAL_UNITS: Record<AaEvalId, EvalUnit> = {
 	omniscience: "index",
 	"gdp-pdf": "percent",
 	"hle-diamond": "percent",
-	"critpt-v2-hard": "percent",
+	frontierphysics: "percent",
 	"terminal-bench-science": "percent",
 };
 

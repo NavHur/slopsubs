@@ -86,7 +86,7 @@ describe("importAaEvals cost", () => {
 			omniscience: 0.15182,
 			"gdp-pdf": 0.79433,
 			"hle-diamond": 0.80372,
-			"critpt-v2-hard": 1.92674,
+			frontierphysics: 1.92674,
 			"terminal-bench-science": 23.76071,
 		});
 	});
@@ -106,15 +106,15 @@ describe("importAaEvals tokens and time", () => {
 	});
 
 	it("reads an eval's tokens from the list labeled with it, on a page that charts several evals", () => {
-		const record = evalPageRecord("critpt-v2-hard");
-		const critptV2 = {
+		const record = evalPageRecord("frontierphysics");
+		const otherEval = {
 			...record,
 			tokenCounts: { answerTokens: 1, reasoningTokens: 2 },
 		};
-		const page = `${evalPageOf([critptV2], "critpt-v2")}${evalPageOf([record], "critpt-v2-hard")}`;
-		const evalPages = withPage("critpt-v2-hard", page);
+		const page = `${evalPageOf([otherEval], "critpt-v2")}${evalPageOf([record], "frontierphysics")}`;
+		const evalPages = withPage("frontierphysics", page);
 		expect(
-			rowOf(run({ evalPages }).rows, "critpt-v2-hard")?.tokensPerTask,
+			rowOf(run({ evalPages }).rows, "frontierphysics")?.tokensPerTask,
 		).toBe(140930);
 	});
 });
@@ -341,28 +341,32 @@ describe("importAaEvals checks", () => {
 		).toThrow(/disagree on claude-sonnet-5-5/);
 	});
 
+	it("rejects another eval's counts on a partial cached run", () => {
+		const initialModels = [evalPageRecord("omniscience")];
+		for (const record of [
+			{ slug: "omniscience", description: "different eval", initialModels },
+			{ initialModels, slug: "omniscience" },
+		]) {
+			const evalPages = new Map([
+				["frontierphysics" as const, pageOf([record])],
+			]);
+			expect(() => run({ evalPages })).toThrow(
+				/model lists for frontierphysics/,
+			);
+		}
+	});
+
 	it.each([
 		["no model list", pageOf([])],
 		["only another eval's list", evalPageOf([], "critpt-v2")],
 		["two unlabeled lists", `${evalPageOf([])}${evalPageOf([])}`],
-		["a single unlabeled list", evalPageOf([evalPageRecord("critpt-v2-hard")])],
 		[
-			"a non-hard list with an intervening property",
-			pageOf([
-				{
-					slug: "critpt-v2",
-					description: "easier",
-					initialModels: [evalPageRecord("critpt-v2-hard")],
-				},
-			]),
-		],
-		[
-			"two hard lists",
-			`${evalPageOf([], "critpt-v2-hard")}${evalPageOf([], "critpt-v2-hard")}`,
+			"two matching lists",
+			`${evalPageOf([], "frontierphysics")}${evalPageOf([], "frontierphysics")}`,
 		],
 	])("stops when an eval page has %s for its eval", (_, page) => {
-		const evalPages = withPage("critpt-v2-hard", page);
-		expect(() => run({ evalPages })).toThrow(/model lists for critpt-v2-hard/);
+		const evalPages = withPage("frontierphysics", page);
+		expect(() => run({ evalPages })).toThrow(/model lists for frontierphysics/);
 	});
 
 	it("takes no rows or scores from an eval page's records", () => {

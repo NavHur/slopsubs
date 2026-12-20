@@ -147,10 +147,14 @@ const pinnable = (names: readonly string[]) =>
 		return modelButton(name).getAttribute("aria-pressed") === "true";
 	});
 
-it.each(["cost-vs-score", "tradeoffs"] as const)(
-	"names every model in a crowded %s legend",
-	(chart) => {
-		size.width = 960;
+it.each([
+	["cost-vs-score", 390, "phone"],
+	["tradeoffs", 390, "phone"],
+	["cost-vs-score", 960, "crowded desktop"],
+] as const)(
+	"names every model in the %s legend at %i pixels (%s)",
+	(chart, width, _layout) => {
+		size.width = width;
 		const { charts } = pagePlot(
 			parseViewSearch({
 				plans: plans.map((p) => p.id),

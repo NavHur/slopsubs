@@ -32,6 +32,7 @@ const SlopaWirePoint = Schema.Struct({
 });
 
 export const SlopalyticsDataset = Schema.Struct({
+	sourceHash: Schema.optional(Schema.String),
 	models: Schema.Array(SlopaWirePoint),
 });
 
@@ -92,7 +93,7 @@ type MergedCatalog = {
 	models: SlopaPoint[];
 	/** Disagreements that do not stop the import. */
 	warnings: string[];
-	/** AA-only points published without cost data from either source. */
+	/** Scored AA-only points published without cost data from either source. */
 	missingCost: string[];
 	/** AA models left out because no plan covers their family. */
 	skipped: string[];
@@ -187,7 +188,7 @@ function priceWarnings(
 function siteCostFill(point: SlopaPoint, siteCost: TaskCost | undefined) {
 	if (!siteCost) return {};
 	return {
-		costPerTaskUsd: siteCost.costPerTaskUsd,
+		costPerTaskUsd: siteCost.costPerTaskUsd ?? point.costPerTaskUsd,
 		tokensPerTask: siteCost.tokensPerTask ?? point.tokensPerTask,
 		secondsPerTask: siteCost.secondsPerTask ?? point.secondsPerTask,
 	};
@@ -382,7 +383,9 @@ export const mergeCatalog = Effect.fnUntraced(function* (
 			options.siteCosts.get(aa.slug),
 		);
 		models.push(added);
-		if (added.costPerTaskUsd === null) missingCost.push(aa.slug);
+		// Price-only listings have no index task to cost yet.
+		if (added.score !== null && added.costPerTaskUsd === null)
+			missingCost.push(aa.slug);
 	}
 
 	return {

@@ -37,13 +37,13 @@ describe("eval page loader", () => {
 	it("returns each eval's page HTML, by eval, on 200", async () => {
 		const pages = await fetchPages(200).pages;
 		expect([...pages.keys()]).toEqual(AA_EVAL_IDS);
-		expect(pages.get("critpt-v2-hard")).toBe(
-			"https://artificialanalysis.ai/evaluations/critpt-v2",
+		expect(pages.get("frontierphysics")).toBe(
+			"https://artificialanalysis.ai/evaluations/frontierphysics",
 		);
 	});
 	it("associates each cached file with its named eval without fetching", async () => {
 		const contents = new Map([
-			["hard.html", "<html>hard</html>"],
+			["physics.html", "<html>physics</html>"],
 			["briefcase.html", "<html>briefcase</html>"],
 		]);
 		const files = Layer.effect(
@@ -67,7 +67,7 @@ describe("eval page loader", () => {
 			200,
 			loadAaEvalPages(
 				new Map([
-					["critpt-v2-hard", "hard.html"],
+					["frontierphysics", "physics.html"],
 					["aa-briefcase", "briefcase.html"],
 				]),
 			),
@@ -75,7 +75,7 @@ describe("eval page loader", () => {
 		);
 		expect(await pages).toEqual(
 			new Map([
-				["critpt-v2-hard", "<html>hard</html>"],
+				["frontierphysics", "<html>physics</html>"],
 				["aa-briefcase", "<html>briefcase</html>"],
 			]),
 		);

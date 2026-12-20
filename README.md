@@ -107,7 +107,10 @@ reads all of them from AA model pages' flight payloads; no API key is needed.
 A model page embeds full records only for its own release's variants and a few
 dozen others, so the import fetches one page per plan-covered family and joins
 them; two pages that read one model differently stop the import. Slopalytics
-supplies the catalog and fills any point the website doesn't cover. A covered
+supplies the catalog and fills missing figures for the same index version.
+The Dec 16 Slopalytics snapshot predates [AA v5.1](https://artificialanalysis.ai/methodology/intelligence-benchmarking).
+The importer identifies that bundle by source hash and ignores its old index
+scores and task figures, including where AA has withdrawn a score. A covered
 catalog point AA does not list stops the import; an uncovered one is left out
 and logged. A numeric score gap for an uncovered point only warns; a covered
 gap stops the import unless accepted as described below. A missing AA score
@@ -143,14 +146,14 @@ Each script takes cached input for offline runs: `import-benchmarks` accepts
 `--bundle <bundle.js>`, and both AA importers accept `--html <page.html>`,
 once per cached model page; `import-aa-evals` also takes `--eval-html
 <eval>=<page.html>`, once per cached eval page, naming the eval the page was
-fetched for (`critpt-v2-hard=critpt-v2.html`). `import-frontiercode` has no flags.
+fetched for (`frontierphysics=frontierphysics.html`). `import-frontiercode` has no flags.
 
 AA's cost, tokens and time per task for the index, from the same model page
 `import-aa-evals` reads, win over slopalytics' whenever AA has them; slopalytics supplies the
 rest. A model AA lists that the slopalytics catalog lacks takes AA's figures
 alone when a plan covers its family (the others are left out and logged), and
-when AA has no cost for it the import stops, so the gap is deliberate rather
-than silent. `bun run import-benchmarks -- --allow-missing-cost` writes it with
+when AA publishes a score without a cost the import stops. Price-only
+listings can ship before AA scores them. `bun run import-benchmarks -- --allow-missing-cost` writes it with
 a null cost instead; the cost chart leaves it out until a source costs it. A
 catalog model that neither source costed ships a null cost without a warning.
 

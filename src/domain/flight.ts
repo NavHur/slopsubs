@@ -72,7 +72,10 @@ const decodeObject = Schema.decodeUnknownEffect(
 );
 
 /** The object starting at `start`, parsed. */
-const objectAt = Effect.fnUntraced(function* (flight: string, start: number) {
+export const objectAt = Effect.fnUntraced(function* (
+	flight: string,
+	start: number,
+) {
 	const text = flight.slice(start, yield* valueEnd(flight, start));
 	return yield* decodeObject(text).pipe(
 		Effect.mapError(

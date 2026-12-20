@@ -27,9 +27,13 @@ type BenchmarkImportInput = {
 	coveredFamilies: ReadonlySet<string>;
 	/** Accept a score gap a published AA regrade explains, as a warning. */
 	allowScoreDrift: boolean;
-	/** Publish an AA-only point with no cost from either source. */
+	/** Publish a scored AA-only point with no cost from either source. */
 	allowMissingCost: boolean;
 };
+
+// sourceHash from the Dec 16 Slopalytics catalog, before AA switched to v5.1.
+export const V5_0_SLOPALYTICS_SOURCE_HASH =
+	"d082f3dcd4bd8e840953c992ecb9c688894da9284a5145dfc12d82db901ac7d3";
 
 const decodeCatalog = Schema.decodeUnknownEffect(SlopalyticsDataset);
 const decodeFrontier = Schema.decodeUnknownEffect(Frontier);
@@ -43,11 +47,11 @@ const FRONTIER_LITERAL = /=\{"[\w.-]+":\{tier:/;
 
 /**
  * The benchmark points to write, the frontier, and the merge's notes: models
- * left out, warnings, and AA-only points without cost.
+ * left out, warnings, and scored AA-only points without cost.
  *
  * Fails when the bundle or a page does not read, when AA and slopalytics
- * disagree beyond what `mergeCatalog` tolerates, or when an AA-only point has
- * no cost and `allowMissingCost` is off.
+ * disagree beyond what `mergeCatalog` tolerates, or when a scored AA-only point has
+ * no cost and `allowMissingCost` is off. Price-only listings can ship without the flag.
  */
 export const importBenchmarks = Effect.fnUntraced(function* (
 	input: BenchmarkImportInput,
@@ -58,7 +62,16 @@ export const importBenchmarks = Effect.fnUntraced(function* (
 	const frontier = yield* decodeFrontier(
 		yield* extract(input.bundle, FRONTIER_LITERAL),
 	);
-	const slopa = catalog.models.map(slopaPoint);
+	// The Dec 16 bundle scores v5.0. AA v5.1 replaced CritPt with
+	// FrontierPhysics, so its scores and task figures belong to a different workload.
+	const isV5_0Snapshot = catalog.sourceHash === V5_0_SLOPALYTICS_SOURCE_HASH;
+	const slopa = catalog.models.map((model) =>
+		slopaPoint(
+			isV5_0Snapshot
+				? { ...model, intelligence: null, cost: null, tokens: null, time: null }
+				: model,
+		),
+	);
 	const aa = aaSite(yield* readAaModelPages(input.modelPages, slopa));
 	const merged = yield* mergeCatalog(aa.models, slopa, {
 		coveredFamilies: input.coveredFamilies,

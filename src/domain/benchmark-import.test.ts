@@ -1,7 +1,10 @@
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { modelRecord, pageOf, scoredRecord, SONNET } from "./aa-test-pages";
-import { importBenchmarks as importBenchmarksEffect } from "./benchmark-import";
+import {
+	V5_0_SLOPALYTICS_SOURCE_HASH,
+	importBenchmarks as importBenchmarksEffect,
+} from "./benchmark-import";
 
 const importBenchmarks = (...args: Parameters<typeof importBenchmarksEffect>) =>
 	Effect.runSync(importBenchmarksEffect(...args));
@@ -33,15 +36,16 @@ function wirePoint(over: Record<string, unknown> = {}) {
 	};
 }
 
-function bundleOf(points: object[]) {
+function bundleOf(points: object[], sourceHash: string) {
 	const catalog = JSON.stringify(points);
 	const astra = '"gpt-6-3-astra":{tier:"Medium",color:"#abc"}';
 	const sonnet = `"${FAMILY}":{tier:"Large",color:"#d97757"}`;
 	const frontier = [astra, sonnet].join(",");
-	return `var a=1;const c={fetchedAt:"2026-12-01",models:${catalog}};const f={${frontier}};`;
+	return `var a=1;const c={fetchedAt:"2026-12-01",sourceHash:"${sourceHash}",models:${catalog}};const f={${frontier}};`;
 }
 
 type Inputs = {
+	sourceHash?: string;
 	points?: object[];
 	records?: object[];
 	shipped?: Parameters<typeof importBenchmarks>[0]["shipped"];
@@ -49,13 +53,14 @@ type Inputs = {
 };
 
 function run({
+	sourceHash = "current",
 	points = [wirePoint()],
 	records = [modelRecord()],
 	shipped = [],
 	allowMissingCost = false,
 }: Inputs = {}) {
 	return importBenchmarks({
-		bundle: bundleOf(points),
+		bundle: bundleOf(points, sourceHash),
 		modelPages: [pageOf(records)],
 		shipped,
 		coveredFamilies: new Set([FAMILY]),
@@ -100,6 +105,55 @@ describe("importBenchmarks", () => {
 		]);
 	});
 
+	it.each([26, null])(
+		"takes AA v5.1 score %s over the Dec 16 v5.0 snapshot only",
+		(intelligenceIndex) => {
+			const records = [{ ...modelRecord(), intelligenceIndex }];
+
+			expect(
+				run({ records, sourceHash: V5_0_SLOPALYTICS_SOURCE_HASH }).models[0]
+					?.score,
+			).toBe(intelligenceIndex);
+			expect(() => run({ records })).toThrow(/AA index|AA has no index/);
+		},
+	);
+
+	it("keeps AA time and tokens when only cost is missing", () => {
+		const records = [{ ...modelRecord(), intelligenceIndexCostPerTask: null }];
+		for (const [sourceHash, costPerTaskUsd] of [
+			[V5_0_SLOPALYTICS_SOURCE_HASH, null],
+			["current", 9],
+		] as const)
+			expect(run({ records, sourceHash }).models[0]).toMatchObject({
+				costPerTaskUsd,
+				tokensPerTask: 285387,
+				secondsPerTask: 1995.3,
+			});
+	});
+	it("does not fill missing v5.1 figures with v5.0 costs, time or tokens", () => {
+		const records = [
+			{
+				...modelRecord(),
+				intelligenceIndexCostPerTask: null,
+				intelligenceIndexOutputTokensPerTask: null,
+				intelligenceIndexTimePerTask: null,
+			},
+		];
+
+		expect(
+			run({ records, sourceHash: V5_0_SLOPALYTICS_SOURCE_HASH }).models[0],
+		).toMatchObject({
+			costPerTaskUsd: null,
+			tokensPerTask: null,
+			secondsPerTask: null,
+		});
+		expect(run({ records }).models[0]).toMatchObject({
+			costPerTaskUsd: 9,
+			tokensPerTask: 250000,
+			secondsPerTask: 1800,
+		});
+	});
+
 	it("keeps an AA score the shipped dataset accepted while slopalytics lags", () => {
 		const lagging = [wirePoint({ intelligence: 29.5 })];
 		const shipped = [{ family: FAMILY, effort: "max" as const, score: 30 }];
@@ -136,6 +190,15 @@ describe("importBenchmarks", () => {
 				effortOrder: 40,
 			}),
 		];
+		const priceOnly = run({
+			points,
+			records: [modelRecord(), { ...uncosted, intelligenceIndex: null }],
+		});
+		expect(priceOnly.models.at(-1)).toMatchObject({
+			effort: "high",
+			score: null,
+			costPerTaskUsd: null,
+		});
 		expect(() => run({ points, records })).toThrow(
 			/AA lists claude-sonnet-5-5-high with no cost data/,
 		);

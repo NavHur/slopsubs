@@ -7,7 +7,7 @@ import {
 	GENERATED_FILES,
 	summarizeDataChanges,
 } from "../src/domain/data-changes.ts";
-import { SUPERSEDED_AA_EVAL } from "../src/domain/enums.ts";
+import { RETIRED_AA_EVAL, SUPERSEDED_AA_EVAL } from "../src/domain/enums.ts";
 import {
 	AaEvalsDataset,
 	BenchmarkDataset,
@@ -24,6 +24,7 @@ import {
 	type InvalidJsonFile,
 	TextFiles,
 } from "./effects/files.ts";
+import { keepBaseEntry } from "./prior-evals.ts";
 
 const ROOT = new URL("..", import.meta.url);
 const DATA_DIR = "src/data/";
@@ -71,20 +72,26 @@ function readTexts<E, R>(
 	);
 }
 
-const successorId = (id: string) =>
-	id === SUPERSEDED_AA_EVAL.id ? SUPERSEDED_AA_EVAL.successor : id;
+const isRetiredChart = (key: string, item: unknown) =>
+	key === RETIRED_AA_EVAL.id && typeof item === "object";
 
-/** `value` with every string, and object key, that is the superseded eval id
- * renamed to its successor. */
-function renameSupersededEval(value: unknown): unknown {
+const successorId = (id: string) =>
+	[SUPERSEDED_AA_EVAL, RETIRED_AA_EVAL].find((entry) => entry.id === id)
+		?.successor ?? id;
+
+/** Decode older snapshots with today's eval IDs. Terminal-Bench was
+ * rescored, but FrontierPhysics has no comparable CritPt scores. */
+function upgradeBaseEvals(value: unknown): unknown {
 	if (typeof value === "string") return successorId(value);
-	if (Array.isArray(value)) return value.map(renameSupersededEval);
+	if (Array.isArray(value))
+		return value.filter(keepBaseEntry).map(upgradeBaseEvals);
 	if (typeof value !== "object" || value === null) return value;
 	return Object.fromEntries(
-		Object.entries(value).map(([key, item]) => [
-			successorId(key),
-			renameSupersededEval(item),
-		]),
+		Object.entries(value).map(([key, item]) =>
+			isRetiredChart(key, item)
+				? [RETIRED_AA_EVAL.successor, { ...item, models: [] }]
+				: [successorId(key), upgradeBaseEvals(item)],
+		),
 	);
 }
 
@@ -224,7 +231,7 @@ export function compareTexts(ref: string, base: Texts, current: Texts) {
 		const before = yield* decodeSnapshot(
 			base,
 			(file) => `${ref}:${DATA_DIR}${file}`,
-			renameSupersededEval,
+			upgradeBaseEvals,
 		);
 		const after = yield* decodeSnapshot(
 			current,

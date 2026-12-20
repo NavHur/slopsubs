@@ -1,23 +1,22 @@
-import { sharesPage } from "./aa-eval-index";
 import { AA_EVAL_IDS } from "./enums";
 import type { AaEvalId } from "./eval-units";
 
 type TokenCount = { answerTokens: number; reasoningTokens: number };
 
 /** Claude Sonnet 5.5 (max), based on AA's 2026-11-20 pages with the
- * Terminal-Bench keys adapted to 4.1. */
+ * score keys and synthetic token totals adapted to v5.1. */
 export const SONNET = {
 	id: "b171d979-5ec1-45de-b8b9-db1ee65e77ec",
 	slug: "claude-sonnet-5-5",
 	scores: {
 		briefcaseBreakdown: { overall: { elo: 1815.14 } },
-		automationBenchPartialScore: 0.7176882128193995,
+		automationbenchPartialScore: 0.7176882128193995,
 		terminalBench41: 0.636363636363636,
-		frontierCode20: 0.416993434343434,
+		frontiercode20: 0.416993434343434,
 		omniscience: 30.466666666666665,
 		gdpPdfAllPass: 0.258,
 		hleDiamond: 0.533,
-		critptAgenticHard: 0.59,
+		frontierphysics: 0.59,
 		terminalBenchScience: 0.533333333333333,
 	},
 	/** AA's weighted cost per task for each eval, in `AA_EVAL_IDS` order. */
@@ -32,13 +31,13 @@ export const SONNET = {
 	/** The record's answer and reasoning tokens on each eval's page. */
 	tokenCounts: {
 		"aa-briefcase": { answerTokens: 19316127, reasoningTokens: 37574868 },
-		"automationbench-aa": { answerTokens: 12194455, reasoningTokens: 27824106 },
+		"automationbench-aa": { answerTokens: 2000000, reasoningTokens: 4091105 },
 		"terminalbench-4-1": { answerTokens: 6131049, reasoningTokens: 19109282 },
 		"frontiercode-2-0": { answerTokens: 11727454, reasoningTokens: 29982620 },
 		omniscience: { answerTokens: 216035, reasoningTokens: 45227159 },
 		"gdp-pdf": { answerTokens: 197628, reasoningTokens: 4221285 },
 		"hle-diamond": { answerTokens: 527912, reasoningTokens: 79715780 },
-		"critpt-v2-hard": { answerTokens: 494212, reasoningTokens: 5143006 },
+		frontierphysics: { answerTokens: 494212, reasoningTokens: 7116008 },
 		"terminal-bench-science": {
 			answerTokens: 10380324,
 			reasoningTokens: 25238209,
@@ -117,10 +116,7 @@ export function evalPagesOf(...models: ModelOverrides[]) {
 	return new Map(
 		AA_EVAL_IDS.map((evalId) => [
 			evalId,
-			evalPageOf(
-				models.map((over) => evalPageRecord(evalId, over)),
-				sharesPage(evalId) ? evalId : undefined,
-			),
+			evalPageOf(models.map((over) => evalPageRecord(evalId, over))),
 		]),
 	);
 }
@@ -128,7 +124,8 @@ export function evalPagesOf(...models: ModelOverrides[]) {
 /** An HTML page whose single push chunk carries the given records. */
 export function pageOf(records: object[]): string {
 	const flight = `0:${JSON.stringify(records)}`;
-	return `<script>self.__next_f.push([1,${JSON.stringify(flight)}])</script>`;
+	const chunk = JSON.stringify(flight).replaceAll("<", "\\u003c");
+	return `<script>self.__next_f.push([1,${chunk}])</script>`;
 }
 
 /** A model id in the payload's 36-character uuid form. */

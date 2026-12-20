@@ -1,10 +1,14 @@
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { SUPERSEDED_AA_EVAL } from "../src/domain/enums.ts";
 import { formatIntelligence } from "../src/lib/format.ts";
 import { renderDataChanges } from "./data-changes-markdown.ts";
 import { compareTexts } from "./data-snapshot.ts";
+import { TextFiles } from "./effects/files.ts";
+import { readPriorEvals } from "./prior-evals.ts";
 
 const read = (file: string) =>
 	readFileSync(new URL(`../src/data/${file}`, import.meta.url), "utf8");
@@ -112,6 +116,21 @@ describe("comparing data snapshots", () => {
 			compare(texts, { ...texts, plans: "[{}]" }),
 		).rejects.toHaveProperty("path", "src/data/plans.json");
 	});
+	it("reports FrontierPhysics as new even for models with a CritPt score", async () => {
+		const old = (text: string) =>
+			text.replaceAll('"frontierphysics"', '"critpt-v2-hard"');
+		const changes = await compare(
+			{ ...texts, aaEvals: old(texts.aaEvals), chart: old(texts.chart) },
+			texts,
+		);
+		expect(changes.scores.length).toBeGreaterThan(0);
+		for (const change of changes.scores)
+			expect(change).toMatchObject({
+				benchmark: "frontierphysics",
+				kind: "new",
+			});
+	});
+
 	describe("when the base predates the Terminal-Bench 4.1 rename", () => {
 		const { id, successor } = SUPERSEDED_AA_EVAL;
 		const asBefore = (text: string) =>
@@ -154,4 +173,49 @@ describe("comparing data snapshots", () => {
 			);
 		});
 	});
+});
+
+it.each([
+	undefined,
+	{ "automationbench-aa": 657, "gdp-pdf": 99, omniscience: 3000 },
+])("drops incompatible prior workloads with counts %j", async (taskCounts) => {
+	const dir = mkdtempSync(tmpdir() + "/prior-evals-");
+	try {
+		const path = dir + "/aa-evals.json";
+		const data = JSON.parse(texts.aaEvals);
+		const rows = ["automationbench-aa", "gdp-pdf", "omniscience"].map((id) => ({
+			...data.rows[0],
+			eval: id,
+		}));
+		writeFileSync(path, JSON.stringify({ ...data, taskCounts, rows }));
+		const prior = await Effect.runPromise(
+			readPriorEvals(path).pipe(Effect.provide(TextFiles.layer)),
+		);
+		expect(prior.rows).toEqual([rows[2]]);
+	} finally {
+		rmSync(dir, { recursive: true });
+	}
+});
+
+it("imports prior rows without carrying CritPt into FrontierPhysics", async () => {
+	const dir = mkdtempSync(tmpdir() + "/prior-evals-");
+	try {
+		const path = dir + "/aa-evals.json";
+		const data = JSON.parse(texts.aaEvals);
+		const current = data.rows[0];
+		writeFileSync(
+			path,
+			JSON.stringify({
+				...data,
+				evals: [current.eval, "critpt-v2-hard"],
+				rows: [current, { ...current, eval: "critpt-v2-hard" }],
+			}),
+		);
+		const prior = await Effect.runPromise(
+			readPriorEvals(path).pipe(Effect.provide(TextFiles.layer)),
+		);
+		expect(prior.rows).toEqual([current]);
+	} finally {
+		rmSync(dir, { recursive: true });
+	}
 });

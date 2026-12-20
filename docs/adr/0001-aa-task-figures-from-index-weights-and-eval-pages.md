@@ -26,4 +26,6 @@ The step fails loudly if a check fails, if an eval page doesn't load, or if a ru
 
 ## Consequences
 
+Prior figures carry forward only while the eval's stamped `taskCounts` entry in `aa-evals.json` matches `AA_EVAL_INDEX`; a changed task count drops that eval's prior rows. Unstamped files use the v5.0 counts, leaving out GDP.pdf, whose workload changed at the same count of 100.
+
 Tokens and time for variants outside AA's chart defaults keep the value from the last run that saw them, while their cost and score stay fresh. The cost sum check confirms the set of evals; it cannot catch a reweight, because AA computes the weighted costs itself. The token check catches one, because it uses our hard-coded weights. It can only run on variants that appear on the eval pages, so it needs at least one such variant per run. When it fails, re-derive the weights and task counts from AA's methodology page.
