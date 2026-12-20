@@ -215,14 +215,25 @@ export function initialSection({ chart, pin }: ViewSearch) {
 	return isPinnableChart(target) ? target : undefined;
 }
 
-/** `href` opened on `section`, keeping the page pin and dropping an invalid `pin` or `vs`. */
+/**
+ * The view opened on `section`: the same view, pins and all, with `chart` set
+ * by sectionParam. A nav link's href, its plain click and Copy link all open
+ * a section by this rule.
+ */
+export function sectionView(view: ViewSearch, section: ChartSectionId) {
+	return { ...view, chart: sectionParam(section, view.pin) };
+}
+
+/** `href` opened on `section` by sectionView's rule, dropping an invalid `pin` or `vs`. */
 export function sectionLink(href: string, section: ChartSectionId): string {
 	const url = new URL(href);
-	url.searchParams.set("chart", section);
 	const { pin, vs } = parseViewSearch({
 		pin: url.searchParams.get("pin"),
 		vs: url.searchParams.get("vs"),
 	});
+	const chart = sectionParam(section, pin);
+	if (chart === undefined) url.searchParams.delete("chart");
+	else url.searchParams.set("chart", chart);
 	if (pin === undefined) {
 		url.searchParams.delete("pin");
 		url.searchParams.delete("vs");

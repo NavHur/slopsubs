@@ -43,6 +43,7 @@ import {
 	isDefaultModelsView,
 	initialSection,
 	sectionParam,
+	sectionView,
 	PIN_PARAMS,
 	planToggled,
 	SCROLL_ONLY_PARAMS,
@@ -93,17 +94,15 @@ type SectionJump = (id: ChartSectionId) => void;
  * scrolling into another section re-renders the links, not the charts.
  * `jumpRef` lends their jump to the rest of the page.
  */
-function ChartNav({
-	view,
-	jumpRef,
-}: {
-	view: ChartView;
-	jumpRef: Ref<SectionJump>;
-}) {
+function ChartNav({ jumpRef }: { jumpRef: Ref<SectionJump> }) {
 	// The URL's section, not the rendered one: the jump to it is set up on mount.
 	const pin = Route.useSearch({ select: (search) => search.pin });
 	const linkedChart = Route.useSearch({ select: initialSection });
-	const fit = useRenderedFit();
+	// The whole view, pins included, so a link opened in a new tab keeps them.
+	const view = useRenderedView(
+		Route.useSearch({ structuralSharing: true }),
+		DEFAULT_VIEW,
+	);
 	const update = useViewUpdate();
 	const router = useRouter();
 	const nav = useSectionNav(CHART_SECTIONS, linkedChart, (chart) =>
@@ -111,14 +110,7 @@ function ChartNav({
 	);
 	useImperativeHandle(jumpRef, () => nav.scrollTo);
 	const sectionHref = (id: ChartSectionId) =>
-		router.buildLocation({
-			to: "/",
-			search: {
-				...view,
-				fit,
-				chart: id === CHART_SECTIONS[0] ? undefined : id,
-			},
-		}).href;
+		router.buildLocation({ to: "/", search: sectionView(view, id) }).href;
 	return (
 		<SectionNav
 			sections={SECTION_LINKS}
@@ -131,7 +123,7 @@ function ChartNav({
 
 /**
  * What the charts draw: no scroll-only, fit or pin params, so changing them
- * skips the charts and sidebar. ChartNav tracks scroll, fit and pin to build links.
+ * skips the charts and sidebar. ChartNav reads the whole view to build links.
  * Each chart follows its own pins through useLinkedPins.
  */
 function toChartView(search: ViewSearch): ChartView {
@@ -264,7 +256,7 @@ function ValueView() {
 						</p>
 					</div>
 					<div className="@container sticky top-0 z-10 flex min-h-(--section-nav-h) shrink-0 flex-wrap items-center gap-x-6 border-b border-line bg-bg px-4 sm:px-7">
-						<ChartNav view={view} jumpRef={sectionJump} />
+						<ChartNav jumpRef={sectionJump} />
 						<div className="flex min-w-0 flex-1 basis-[26rem] items-center gap-3 @min-[50rem]:border-l @min-[50rem]:border-line @min-[50rem]:pl-6">
 							<span aria-hidden className="shrink-0 text-[12px] text-subtle">
 								Benchmark
