@@ -81,15 +81,19 @@ describe("plans.json model lineups", () => {
 		},
 	);
 
+	const premiumGptFamilies = ["gpt-6-2-astra", "gpt-6-2-sol", "gpt-6-3-astra"];
+
+	it("excludes premium GPT families from Copilot Pro", () => {
+		const families = familiesOf("copilot-pro");
+		for (const family of premiumGptFamilies)
+			expect(families).not.toContain(family);
+	});
+
 	it.each(["copilot-pro-plus", "copilot-max"])(
 		"%s charts GPT-6.2 Astra, GPT-6.2 Sol and GPT-6.3 Astra",
 		(planId) => {
 			expect(familiesOf(planId)).toEqual(
-				expect.arrayContaining([
-					"gpt-6-2-astra",
-					"gpt-6-2-sol",
-					"gpt-6-3-astra",
-				]),
+				expect.arrayContaining(premiumGptFamilies),
 			);
 		},
 	);

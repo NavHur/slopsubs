@@ -49,6 +49,6 @@ The data is in `plans/`, one JSON file per vendor. Each row has a source URL, an
 - **Excluded:**
   - **Amp:** brings your own subscription or key.
   - **Kilo Pass:** prepaid credit.
-  - **Google AI Plus:** no coding tier.
+  - **Google AI Plus:** Antigravity gives Plus the same models (Helium and Hydrogen) and weekly quota as Free. Plus buys no extra coding usage, and Google publishes no quota figure.
   - **Free tiers.**
 - Model names (GPT-6.x, Claude Fable/Opus 5.5, Gemini 4 Argon, Grok 4.7, GLM-5.3, Kimi K3 and others) are as shown on vendor pages on the access date. Lineups change monthly.

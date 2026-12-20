@@ -61,7 +61,7 @@ export type PlanEntry = {
 };
 
 // The benchmarked models each credit plan serves, from the vendors' model
-// pages (accessed 2026-11-15). A deprecated family stays while its vendor still names it.
+// pages. A deprecated family stays while its vendor still names it.
 /** Copilot's models on every plan; Pro+ and Max add the premium ones
  * (docs.github.com/en/copilot/get-started/plans, 2026-12-20). MAI Code 2 is
  * on every plan too, but AA has no score for it. */
