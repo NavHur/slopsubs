@@ -90,10 +90,8 @@ describe("the fit param", () => {
 		expect(parseFit({ unit: "tasks", effort: "turbo" }).effort).toBe("high");
 	});
 
-	it("reads Gemini Helium's minimal effort", () => {
-		expect(parseFit({ unit: "tasks", effort: "minimal" }).effort).toBe(
-			"minimal",
-		);
+	it("drops minimal effort, which the quiz can't price", () => {
+		expect(parseFit({ unit: "tasks", effort: "minimal" }).effort).toBe("high");
 	});
 
 	it("labels reasoning off as the benchmarks do", () => {

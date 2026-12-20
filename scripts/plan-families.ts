@@ -54,6 +54,7 @@ export type PlanEntry = {
 	families: string[];
 	includedApiCreditUsd?: number;
 	weeklyShareByFamily?: Record<string, number>;
+	/** Lowest effort the plan serves for a family, where above its minimum. */
 	minEffortByFamily?: Readonly<Record<string, Effort>>;
 	/** Highest effort the plan serves for a family, where below its maximum. */
 	maxEffortByFamily?: Readonly<Record<string, Effort>>;

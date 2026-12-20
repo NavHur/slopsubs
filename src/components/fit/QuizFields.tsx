@@ -23,7 +23,7 @@ const UNIT_OPTIONS = [
 	{ value: "tasks", label: "Tasks a week" },
 ] as const satisfies readonly { value: FitUnit; label: string }[];
 
-const EFFORT_OPTIONS = REASONING_LEVELS.filter(
+const QUIZ_EFFORTS = REASONING_LEVELS.filter(
 	(effort) => effort !== "minimal",
 ).map((effort) => ({
 	value: effort,
@@ -171,7 +171,7 @@ export function UsageField({
 					<Segmented
 						label="Reasoning effort"
 						wrap
-						options={EFFORT_OPTIONS}
+						options={QUIZ_EFFORTS}
 						value={inputs.effort}
 						onChange={(effort) => onChange({ effort })}
 					/>

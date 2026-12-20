@@ -194,6 +194,16 @@ describe("planValue per family", () => {
 		expect(value.serves(opus, "max")).toBe(true);
 	});
 
+	it("serves a family from its effort minimum up, and other families unbounded", () => {
+		const floored: Plan = { ...claude, minEffortByFamily: { [opus]: "low" } };
+		const value = planValue(floored, []);
+		expect(value.serves(opus, "low")).toBe(true);
+		expect(value.serves(opus, "high")).toBe(true);
+		expect(value.serves(opus, "minimal")).toBe(false);
+		expect(value.serves(opus, "none")).toBe(false);
+		expect(value.serves(fable, "none")).toBe(true);
+	});
+
 	it("serves no effort of a family the plan doesn't list", () => {
 		expect(planValue(plan, []).serves(sonnet, "low")).toBe(false);
 	});
