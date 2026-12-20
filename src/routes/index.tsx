@@ -99,7 +99,7 @@ function ChartNav({ jumpRef }: { jumpRef: Ref<SectionJump> }) {
 	const pin = Route.useSearch({ select: (search) => search.pin });
 	const linkedChart = Route.useSearch({ select: initialSection });
 	// The whole view, pins included, so a link opened in a new tab keeps them.
-	const rendered = useRenderedView(
+	const view = useRenderedView(
 		Route.useSearch({ structuralSharing: true }),
 		DEFAULT_VIEW,
 	);
@@ -110,7 +110,7 @@ function ChartNav({ jumpRef }: { jumpRef: Ref<SectionJump> }) {
 	);
 	useImperativeHandle(jumpRef, () => nav.scrollTo);
 	const sectionHref = (id: ChartSectionId) =>
-		router.buildLocation({ to: "/", search: sectionView(rendered, id) }).href;
+		router.buildLocation({ to: "/", search: sectionView(view, id) }).href;
 	return (
 		<SectionNav
 			sections={SECTION_LINKS}

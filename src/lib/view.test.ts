@@ -341,6 +341,9 @@ describe("sectionView", () => {
 	it("leaves the first section implicit without a pin", () => {
 		const plain = view({ benchmark: "omniscience", chart: "tradeoffs" });
 		expect(sectionView(plain, "plan-fit").chart).toBeUndefined();
+		const page = "https://slopsubs.com/?benchmark=omniscience&chart=tradeoffs";
+		const copied = new URL(sectionLink(page, "plan-fit"));
+		expect(copied.searchParams.has("chart")).toBe(false);
 	});
 
 	it("opens the same view as the section's copied link", () => {
