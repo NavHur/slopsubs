@@ -299,29 +299,31 @@ function scrollToSection<T extends string>(
 }
 
 /**
- * Scrolls to the section named by the URL once, after the prerendered top.
- * `beginJump` runs first so the spy ignores the scroll this causes.
+ * Jumps to the section named by the URL, at most once. The page calls it
+ * once the link's view has settled, since anything the link renders above
+ * the section moves it. `beginJump` runs first so the spy ignores the scroll.
  */
-function useInitialScroll<T extends string>(
+function useLinkedJump<T extends string>(
 	current: T | undefined,
 	onFound: (id: T) => void,
 	beginJump: () => void,
 ) {
-	const initial = useRef(current);
-	const found = useEffectEvent(onFound);
-	const begin = useEffectEvent(beginJump);
-	useEffect(() => {
-		if (!initial.current) return;
-		begin();
-		found(initial.current);
-		document.getElementById(initial.current)?.scrollIntoView();
-	}, []);
+	const linked = useRef(current);
+	return () => {
+		const id = linked.current;
+		if (!id) return;
+		linked.current = undefined;
+		beginJump();
+		onFound(id);
+		document.getElementById(id)?.scrollIntoView();
+	};
 }
 
 /**
  * Scroll-spy navigation between page sections whose element ids are `ids`.
- * Reports the section in view through `onChange`, scrolls to `current` once on load, and
- * `scrollTo` jumps to a section without reporting the ones it passes. The page
+ * Reports the section in view through `onChange`; `jumpToLinked` scrolls to
+ * `current` once, when the page has settled; and `scrollTo` jumps to a
+ * section without reporting the ones it passes. The page
  * must render #SCROLL_END_ID as the scroller's last child; it throws when the
  * marker is missing.
  */
@@ -341,9 +343,8 @@ export function useSectionNav<T extends string>(
 	useScrollSpy(ids, (id) => {
 		if (!jump.isOpen()) select(id);
 	});
-	useInitialScroll(current, setActive, jump.begin);
-
+	const jumpToLinked = useLinkedJump(current, setActive, jump.begin);
 	const scrollTo = (id: T) => scrollToSection(id, jump.begin, select);
 
-	return { active, scrollTo };
+	return { active, scrollTo, jumpToLinked };
 }

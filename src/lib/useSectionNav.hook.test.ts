@@ -156,6 +156,42 @@ describe("useSectionNav", () => {
 		expect(onChange).toHaveBeenCalledExactlyOnceWith("tasks");
 	});
 
+	it("waits for the page to settle before jumping to the linked section", () => {
+		const nav = runner.mount(() => useSectionNav(ids, "ranked", onChange));
+		const ranked = browser.section("ranked");
+		expect(ranked.scrollIntoView).not.toHaveBeenCalled();
+
+		nav.jumpToLinked();
+		expect(ranked.scrollIntoView).toHaveBeenCalledOnce();
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it("jumps to the linked section only once", () => {
+		const nav = runner.mount(() => useSectionNav(ids, "ranked", onChange));
+		nav.jumpToLinked();
+		nav.jumpToLinked();
+		expect(browser.section("ranked").scrollIntoView).toHaveBeenCalledOnce();
+	});
+
+	it("ignores the linked jump's scroll like any other jump", () => {
+		const nav = runner.mount(() => useSectionNav(ids, "ranked", onChange));
+		nav.jumpToLinked();
+		browser.fireScroll();
+		browser.scrollTo(500);
+		expect(onChange).not.toHaveBeenCalled();
+
+		vi.advanceTimersByTime(1000);
+		browser.scrollTo(0);
+		expect(onChange).toHaveBeenCalledExactlyOnceWith("cost");
+	});
+
+	it("has no linked jump without a linked section", () => {
+		const nav = runner.mount(() => useSectionNav(ids, undefined, onChange));
+		nav.jumpToLinked();
+		for (const id of ids)
+			expect(browser.section(id).scrollIntoView).not.toHaveBeenCalled();
+	});
+
 	it("reports a section once while the reader stays inside it", () => {
 		runner.mount(() => useSectionNav(ids, undefined, onChange));
 		browser.scrollTo(1300);

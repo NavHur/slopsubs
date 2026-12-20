@@ -30,7 +30,7 @@ import { BENCHMARK_IDS, type BenchmarkId } from "#/domain/enums";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { type ChartSelection, pickPatch } from "#/lib/fitCharts";
 import { pagePlot } from "#/lib/pagePlot";
-import { useRenderedView } from "#/lib/sharedLink";
+import { useRenderedView, useSettleLinkedView } from "#/lib/sharedLink";
 import { SCROLL_END_ID, useSectionNav } from "#/lib/useSectionNav";
 import {
 	CHART_SECTIONS,
@@ -89,12 +89,15 @@ const COVERAGE: Record<BenchmarkId, Coverage> = Object.fromEntries(
 /** Jumps to a section the way its nav link does. */
 type SectionJump = (id: ChartSectionId) => void;
 
+/** What ChartNav lends the page: its jumps to a section and to the linked one. */
+type SectionNavHandle = { scrollTo: SectionJump; jumpToLinked: () => void };
+
 /**
  * The chart links. They own the section in view and the URL's `chart`, so
  * scrolling into another section re-renders the links, not the charts.
- * `jumpRef` lends their jump to the rest of the page.
+ * `navRef` lends their jumps to the rest of the page.
  */
-function ChartNav({ jumpRef }: { jumpRef: Ref<SectionJump> }) {
+function ChartNav({ navRef }: { navRef: Ref<SectionNavHandle> }) {
 	// The URL's section, not the rendered one: the jump to it is set up on mount.
 	const pin = Route.useSearch({ select: (search) => search.pin });
 	const linkedChart = Route.useSearch({ select: initialSection });
@@ -108,7 +111,10 @@ function ChartNav({ jumpRef }: { jumpRef: Ref<SectionJump> }) {
 	const nav = useSectionNav(CHART_SECTIONS, linkedChart, (chart) =>
 		update({ chart: sectionParam(chart, pin) }),
 	);
-	useImperativeHandle(jumpRef, () => nav.scrollTo);
+	useImperativeHandle(navRef, () => ({
+		scrollTo: nav.scrollTo,
+		jumpToLinked: nav.jumpToLinked,
+	}));
 	const sectionHref = (id: ChartSectionId) =>
 		router.buildLocation({ to: "/", search: sectionView(view, id) }).href;
 	return (
@@ -189,7 +195,8 @@ function ValueView() {
 		DEFAULT_VIEW,
 	);
 	const update = useViewUpdate();
-	const sectionJump = useRef<SectionJump>(null);
+	const sectionNav = useRef<SectionNavHandle>(null);
+	useSettleLinkedView(() => sectionNav.current?.jumpToLinked());
 	const [panelOpen, setPanelOpen] = useState(false);
 	const panelOpenerRef = useRef<HTMLButtonElement>(null);
 	const closePanel = useCallback(() => setPanelOpen(false), []);
@@ -256,7 +263,7 @@ function ValueView() {
 						</p>
 					</div>
 					<div className="@container sticky top-0 z-10 flex min-h-(--section-nav-h) shrink-0 flex-wrap items-center gap-x-6 border-b border-line bg-bg px-4 sm:px-7">
-						<ChartNav jumpRef={sectionJump} />
+						<ChartNav navRef={sectionNav} />
 						<div className="flex min-w-0 flex-1 basis-[26rem] items-center gap-3 @min-[50rem]:border-l @min-[50rem]:border-line @min-[50rem]:pl-6">
 							<span aria-hidden className="shrink-0 text-[12px] text-subtle">
 								Benchmark
@@ -283,7 +290,7 @@ function ValueView() {
 							api: view.api,
 							hiddenReasoning: hiddenReasoning(view),
 						}}
-						jumpTo={(id) => sectionJump.current?.(id)}
+						jumpTo={(id) => sectionNav.current?.scrollTo(id)}
 					/>
 					<ValueSection
 						plot={charts["cost-vs-score"]}
