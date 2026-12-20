@@ -9,7 +9,7 @@ import {
 import { createFakeObservers } from "./fakeIntersectionObserver";
 import { SCROLL_END_ID, useSectionNav } from "./useSectionNav";
 
-// Mount once and run the effects against the fake browser.
+// No DOM environment is installed, so `react` is mocked with a runner that mounts once and runs the effects against the fake browser.
 const runner = vi.hoisted(() => {
 	const effects: Array<() => void | (() => void)> = [];
 	const runEffect = (effect: () => void | (() => void)) => {
