@@ -1,6 +1,7 @@
 import { Effect, Schema } from "effect";
 import { AA_EVAL_INDEX } from "../src/domain/aa-eval-index.ts";
 import { RETIRED_AA_EVAL } from "../src/domain/enums.ts";
+import type { AaEvalId } from "../src/domain/eval-units.ts";
 import { AaEvalsDataset } from "../src/domain/model.ts";
 import { decodeFileValue, readJsonFile } from "./effects/files.ts";
 
@@ -11,7 +12,7 @@ export function keepBaseEntry(item: unknown) {
 }
 
 // GDP.pdf changed workload at the same count, so omit it from v5.0.
-const legacyCounts: Record<string, number> = {
+const legacyCounts: Partial<Record<AaEvalId, number>> = {
 	"aa-briefcase": 91,
 	"automationbench-aa": 657,
 	"terminalbench-4-1": 66,

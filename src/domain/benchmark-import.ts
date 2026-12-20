@@ -64,10 +64,10 @@ export const importBenchmarks = Effect.fnUntraced(function* (
 	);
 	// The Dec 16 bundle scores v5.0. AA v5.1 replaced CritPt with
 	// FrontierPhysics, so its scores and task figures belong to a different workload.
-	const previousIndex = catalog.sourceHash === V5_0_SLOPALYTICS_SOURCE_HASH;
+	const isV5_0Snapshot = catalog.sourceHash === V5_0_SLOPALYTICS_SOURCE_HASH;
 	const slopa = catalog.models.map((model) =>
 		slopaPoint(
-			previousIndex
+			isV5_0Snapshot
 				? { ...model, intelligence: null, cost: null, tokens: null, time: null }
 				: model,
 		),
