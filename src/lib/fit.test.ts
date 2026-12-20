@@ -87,7 +87,13 @@ describe("the fit param", () => {
 
 	it("reads effort none as reasoning off, and still drops an unknown effort", () => {
 		expect(parseFit({ unit: "tasks", effort: "none" }).effort).toBe("none");
-		expect(parseFit({ unit: "tasks", effort: "minimal" }).effort).toBe("high");
+		expect(parseFit({ unit: "tasks", effort: "turbo" }).effort).toBe("high");
+	});
+
+	it("reads Gemini Helium's minimal effort", () => {
+		expect(parseFit({ unit: "tasks", effort: "minimal" }).effort).toBe(
+			"minimal",
+		);
 	});
 
 	it("labels reasoning off as the benchmarks do", () => {
