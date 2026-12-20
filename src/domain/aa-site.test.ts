@@ -115,12 +115,12 @@ describe("aaSite", () => {
 		});
 	});
 
-	it("leaves out an uncosted model instead of taking its neighbour's cost", () => {
+	it("keeps an uncosted model instead of taking its neighbour's cost", () => {
 		const { costs } = siteOf([
 			{ slug: "muse-spark-1-3-xhigh" },
 			{ slug: "kimi-k3-low", cost: 2.37 },
 		]);
-		expect(costs.has("muse-spark-1-3-xhigh")).toBe(false);
+		expect(costs.get("muse-spark-1-3-xhigh")?.costPerTaskUsd).toBeNull();
 		expect(costs.get("kimi-k3-low")?.costPerTaskUsd).toBe(2.37);
 	});
 
@@ -177,6 +177,11 @@ describe("aaSite across pages", () => {
 			"beta",
 			"gamma",
 		]);
-		expect([...site.costs.keys()]).toEqual(["alpha", "gamma"]);
+		expect([...site.costs.keys()]).toEqual(["alpha", "beta", "gamma"]);
+		expect(site.costs.get("beta")).toEqual({
+			costPerTaskUsd: null,
+			tokensPerTask: null,
+			secondsPerTask: null,
+		});
 	});
 });
