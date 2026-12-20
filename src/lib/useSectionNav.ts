@@ -309,13 +309,19 @@ function useLinkedJump<T extends string>(
 	beginJump: () => void,
 ) {
 	const linked = useRef(current);
-	return () => {
+	const jumpToLinked = () => {
 		const id = linked.current;
 		if (!id) return;
 		linked.current = undefined;
 		beginJump();
 		onFound(id);
 		document.getElementById(id)?.scrollIntoView();
+	};
+	return {
+		jumpToLinked,
+		cancel: () => {
+			linked.current = undefined;
+		},
 	};
 }
 
@@ -343,8 +349,20 @@ export function useSectionNav<T extends string>(
 	useScrollSpy(ids, (id) => {
 		if (!jump.isOpen()) select(id);
 	});
-	const jumpToLinked = useLinkedJump(current, setActive, jump.begin);
-	const scrollTo = (id: T) => scrollToSection(id, jump.begin, select);
+	const { jumpToLinked, cancel } = useLinkedJump(
+		current,
+		setActive,
+		jump.begin,
+	);
+	const scrollTo = (id: T) =>
+		scrollToSection(
+			id,
+			() => {
+				cancel();
+				jump.begin();
+			},
+			select,
+		);
 
 	return { active, scrollTo, jumpToLinked };
 }

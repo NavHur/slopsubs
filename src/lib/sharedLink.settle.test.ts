@@ -1,3 +1,5 @@
+// @vitest-environment happy-dom
+import { cleanup, renderHook } from "@testing-library/react";
 import {
 	afterEach,
 	beforeEach,
@@ -8,23 +10,9 @@ import {
 } from "vite-plus/test";
 import { useSettleLinkedView } from "./sharedLink";
 
-// No DOM environment is installed, so the hook runs against a minimal React
-// that mounts once and runs its effects, and a hydration flag the test sets.
-const react = vi.hoisted(() => ({
-	hydrated: false,
-	cleanups: [] as Array<() => void>,
-}));
-
+let hydrated = false;
 vi.mock("@tanstack/react-router", () => ({
-	useHydrated: () => react.hydrated,
-}));
-
-vi.mock("react", () => ({
-	useEffectEvent: <F>(fn: F) => fn,
-	useEffect: (effect: () => void | (() => void)) => {
-		const cleanup = effect();
-		if (cleanup) react.cleanups.push(cleanup);
-	},
+	useHydrated: () => hydrated,
 }));
 
 /** Frames the page has asked for, run one at a time by `nextFrame`. */
@@ -47,54 +35,49 @@ function buildFrames() {
 
 describe("useSettleLinkedView", () => {
 	let frames: ReturnType<typeof buildFrames>;
-	let dataset: Record<string, string>;
+	const dataset = document.documentElement.dataset;
 
 	beforeEach(() => {
 		frames = buildFrames();
-		dataset = { viewPending: "" };
-		vi.stubGlobal("document", { documentElement: { dataset } });
+		dataset.viewPending = "";
 	});
 
 	afterEach(() => {
-		for (const cleanup of react.cleanups) cleanup();
-		react.cleanups.length = 0;
-		react.hydrated = false;
+		cleanup();
+		delete dataset.viewPending;
+		hydrated = false;
 		vi.unstubAllGlobals();
 	});
 
-	it("keeps the prerender hidden and unsettled until the link's view renders", () => {
-		const settle = vi.fn();
-		useSettleLinkedView(settle);
+	it("settles once two frames after hydration, before revealing the page", () => {
+		const settle = vi.fn(() => "viewPending" in dataset);
+		const { rerender } = renderHook(() => useSettleLinkedView(settle));
 		frames.nextFrame();
 		frames.nextFrame();
 		expect(settle).not.toHaveBeenCalled();
 		expect("viewPending" in dataset).toBe(true);
-	});
 
-	it("settles two frames after the link's view renders, then shows it", () => {
-		react.hydrated = true;
-		const pendingWhenSettled: boolean[] = [];
-		useSettleLinkedView(() =>
-			pendingWhenSettled.push("viewPending" in dataset),
-		);
-
+		hydrated = true;
+		rerender();
 		frames.nextFrame();
-		expect(pendingWhenSettled).toEqual([]);
+		expect(settle).not.toHaveBeenCalled();
 		expect("viewPending" in dataset).toBe(true);
-
 		frames.nextFrame();
-		expect(pendingWhenSettled).toEqual([true]);
+		expect(settle).toHaveReturnedWith(true);
 		expect("viewPending" in dataset).toBe(false);
+
+		rerender();
+		frames.nextFrame();
+		frames.nextFrame();
+		expect(settle).toHaveBeenCalledTimes(1);
 	});
 
 	it("neither settles nor shows a page that unmounts first", () => {
-		react.hydrated = true;
+		hydrated = true;
 		const settle = vi.fn();
-		useSettleLinkedView(settle);
+		const { unmount } = renderHook(() => useSettleLinkedView(settle));
 		frames.nextFrame();
-		for (const cleanup of react.cleanups) cleanup();
-		react.cleanups.length = 0;
-
+		unmount();
 		frames.nextFrame();
 		expect(settle).not.toHaveBeenCalled();
 		expect("viewPending" in dataset).toBe(true);

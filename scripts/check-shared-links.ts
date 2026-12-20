@@ -18,7 +18,7 @@ const QUIZ_RESULT =
 	'{"models":["claude-fable-5-2"],"unit":"tasks","amount":40}';
 
 /**
- * Each link, the benchmark tab it must end on, what its pin must show, and
+ * Each link, the benchmark tab it must end on, what it must show, and
  * the section whose top must end up against the bottom of the sticky nav.
  */
 const LINKS: {
@@ -40,6 +40,7 @@ const LINKS: {
 	{
 		// The quiz result renders after hydration and is taller than the quiz.
 		search: `?fit=${QUIZ_RESULT}&chart=tradeoffs`,
+		shows: '#plan-fit [aria-live="polite"]',
 		benchmark: "Intelligence Index",
 		lands: "tradeoffs",
 	},
@@ -177,7 +178,7 @@ const checkLink = Effect.fnUntraced(function* (
 
 	problems.push(...(yield* landingProblems(page, lands)));
 	if (state.pending) problems.push("the view is still hidden");
-	if (!state.shown) problems.push(`the pin does not show ${shows}`);
+	if (!state.shown) problems.push(`the page does not show ${shows}`);
 	if (state.pressed !== benchmark)
 		problems.push(`benchmark is ${state.pressed}, not ${benchmark}`);
 	return { problems, layoutShift: state.layoutShift };

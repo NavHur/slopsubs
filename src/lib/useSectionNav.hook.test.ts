@@ -9,8 +9,7 @@ import {
 import { createFakeObservers } from "./fakeIntersectionObserver";
 import { SCROLL_END_ID, useSectionNav } from "./useSectionNav";
 
-// No DOM environment is installed, so React's hooks are replaced by a minimal
-// runner that mounts once and runs the effects, as a first render would.
+// Mount once and run the effects against the fake browser.
 const runner = vi.hoisted(() => {
 	const effects: Array<() => void | (() => void)> = [];
 	const runEffect = (effect: () => void | (() => void)) => {
@@ -183,6 +182,15 @@ describe("useSectionNav", () => {
 		vi.advanceTimersByTime(1000);
 		browser.scrollTo(0);
 		expect(onChange).toHaveBeenCalledExactlyOnceWith("cost");
+	});
+
+	it("keeps the reader's selection when the initial link settles later", () => {
+		const nav = runner.mount(() => useSectionNav(ids, "ranked", onChange));
+		nav.scrollTo("tasks");
+		nav.jumpToLinked();
+		expect(browser.section("tasks").scrollIntoView).toHaveBeenCalledTimes(1);
+		expect(browser.section("ranked").scrollIntoView).not.toHaveBeenCalled();
+		expect(onChange).toHaveBeenCalledExactlyOnceWith("tasks");
 	});
 
 	it("has no linked jump without a linked section", () => {
