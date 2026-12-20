@@ -2284,6 +2284,87 @@
       "secondsPerTask": null
     },
     {
+      "family": "gemini-helium",
+      "effort": "xhigh",
+      "eval": "aa-briefcase",
+      "score": 1752.8,
+      "costPerTaskUsd": 3.09544,
+      "tokensPerTask": 162546,
+      "secondsPerTask": 663.9
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "xhigh",
+      "eval": "automationbench-aa",
+      "score": 0.8518639290309593,
+      "costPerTaskUsd": 0.95318,
+      "tokensPerTask": 43892,
+      "secondsPerTask": 179.3
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "xhigh",
+      "eval": "terminalbench-4-1",
+      "score": 0.616161616161616,
+      "costPerTaskUsd": 3.84748,
+      "tokensPerTask": 186701,
+      "secondsPerTask": 762.5
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "xhigh",
+      "eval": "frontiercode-2-0",
+      "score": 0.401617424242424,
+      "costPerTaskUsd": 3.31538,
+      "tokensPerTask": 103284,
+      "secondsPerTask": 421.8
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "xhigh",
+      "eval": "omniscience",
+      "score": 47.96666666666667,
+      "costPerTaskUsd": 0.23964,
+      "tokensPerTask": 29373,
+      "secondsPerTask": 120
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "xhigh",
+      "eval": "gdp-pdf",
+      "score": 0.374,
+      "costPerTaskUsd": 0.65165,
+      "tokensPerTask": 45757,
+      "secondsPerTask": 186.9
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "xhigh",
+      "eval": "hle-diamond",
+      "score": 0.647,
+      "costPerTaskUsd": 1.34887,
+      "tokensPerTask": 129740,
+      "secondsPerTask": 529.9
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "xhigh",
+      "eval": "frontierphysics",
+      "score": 0.2014606246751637,
+      "costPerTaskUsd": 5.78404,
+      "tokensPerTask": 286474,
+      "secondsPerTask": 1170
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "xhigh",
+      "eval": "terminal-bench-science",
+      "score": 0.59047619047619,
+      "costPerTaskUsd": 10.82593,
+      "tokensPerTask": 378475,
+      "secondsPerTask": 1545.8
+    },
+    {
       "family": "glm-5-4",
       "effort": "max",
       "eval": "aa-briefcase",
@@ -4917,6 +4998,330 @@
       "eval": "terminal-bench-science",
       "score": 0.271428571428571,
       "costPerTaskUsd": 2.16877,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "high",
+      "eval": "aa-briefcase",
+      "score": 1652.5,
+      "costPerTaskUsd": 2.08335,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "high",
+      "eval": "automationbench-aa",
+      "score": 0.8052405749923913,
+      "costPerTaskUsd": 0.60299,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "high",
+      "eval": "terminalbench-4-1",
+      "score": 0.580808080808081,
+      "costPerTaskUsd": 2.44498,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "high",
+      "eval": "frontiercode-2-0",
+      "score": 0.370557575757576,
+      "costPerTaskUsd": 2.90422,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "high",
+      "eval": "omniscience",
+      "score": 46.53333333333333,
+      "costPerTaskUsd": 0.01749,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "high",
+      "eval": "gdp-pdf",
+      "score": 0.364,
+      "costPerTaskUsd": 0.33765,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "high",
+      "eval": "hle-diamond",
+      "score": 0.571,
+      "costPerTaskUsd": 0.22919,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "high",
+      "eval": "frontierphysics",
+      "score": 0.11340625068232715,
+      "costPerTaskUsd": 3.00979,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "high",
+      "eval": "terminal-bench-science",
+      "score": 0.5,
+      "costPerTaskUsd": 6.09372,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "medium",
+      "eval": "aa-briefcase",
+      "score": 1518.12,
+      "costPerTaskUsd": 0.91564,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "medium",
+      "eval": "automationbench-aa",
+      "score": 0.698339552215914,
+      "costPerTaskUsd": 0.33857,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "medium",
+      "eval": "terminalbench-4-1",
+      "score": 0.393939393939394,
+      "costPerTaskUsd": 1.3024,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "medium",
+      "eval": "frontiercode-2-0",
+      "score": 0.237686616161616,
+      "costPerTaskUsd": 1.31948,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "medium",
+      "eval": "omniscience",
+      "score": 43.5,
+      "costPerTaskUsd": 0.00421,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "medium",
+      "eval": "gdp-pdf",
+      "score": 0.42,
+      "costPerTaskUsd": 0.15773,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "medium",
+      "eval": "hle-diamond",
+      "score": 0.45,
+      "costPerTaskUsd": 0.05184,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "medium",
+      "eval": "frontierphysics",
+      "score": 0.06745019382382655,
+      "costPerTaskUsd": 1.39973,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "medium",
+      "eval": "terminal-bench-science",
+      "score": 0.314285714285714,
+      "costPerTaskUsd": 1.81946,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "low",
+      "eval": "aa-briefcase",
+      "score": 1197.4,
+      "costPerTaskUsd": 0.31284,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "low",
+      "eval": "automationbench-aa",
+      "score": 0.6068779442097871,
+      "costPerTaskUsd": 0.19369,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "low",
+      "eval": "terminalbench-4-1",
+      "score": 0.095959595959596,
+      "costPerTaskUsd": 0.24083,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "low",
+      "eval": "frontiercode-2-0",
+      "score": 0.0956030303030303,
+      "costPerTaskUsd": 0.24338,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "low",
+      "eval": "omniscience",
+      "score": 36.766666666666666,
+      "costPerTaskUsd": 0.00199,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "low",
+      "eval": "gdp-pdf",
+      "score": 0.38,
+      "costPerTaskUsd": 0.09026,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "low",
+      "eval": "hle-diamond",
+      "score": 0.337,
+      "costPerTaskUsd": 0.01401,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "low",
+      "eval": "frontierphysics",
+      "score": 0.01806978138356717,
+      "costPerTaskUsd": 0.5013,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "low",
+      "eval": "terminal-bench-science",
+      "score": 0.0238095238095238,
+      "costPerTaskUsd": 0.23843,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "minimal",
+      "eval": "aa-briefcase",
+      "score": 1132.87,
+      "costPerTaskUsd": 0.24702,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "minimal",
+      "eval": "automationbench-aa",
+      "score": 0.5755477441456115,
+      "costPerTaskUsd": 0.18047,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "minimal",
+      "eval": "terminalbench-4-1",
+      "score": 0.0707070707070707,
+      "costPerTaskUsd": 0.1635,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "minimal",
+      "eval": "frontiercode-2-0",
+      "score": 0.0605651515151515,
+      "costPerTaskUsd": 0.18194,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "minimal",
+      "eval": "omniscience",
+      "score": 18.4,
+      "costPerTaskUsd": 0.0005,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "minimal",
+      "eval": "gdp-pdf",
+      "score": 0.326,
+      "costPerTaskUsd": 0.0761,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "minimal",
+      "eval": "hle-diamond",
+      "score": 0.271,
+      "costPerTaskUsd": 0.00957,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "minimal",
+      "eval": "frontierphysics",
+      "score": 0.00975767994052101,
+      "costPerTaskUsd": 0.30901,
+      "tokensPerTask": null,
+      "secondsPerTask": null
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "minimal",
+      "eval": "terminal-bench-science",
+      "score": 0.019047619047619,
+      "costPerTaskUsd": 0.16312,
       "tokensPerTask": null,
       "secondsPerTask": null
     },

@@ -395,6 +395,34 @@
       "tokensPerTask": 127641
     },
     {
+      "family": "gemini-helium",
+      "effort": "low",
+      "score": 7.91,
+      "costPerTaskUsd": 0.274,
+      "tokensPerTask": 10767
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "medium",
+      "score": 22.27,
+      "costPerTaskUsd": 0.625,
+      "tokensPerTask": 25207
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "high",
+      "score": 32.89,
+      "costPerTaskUsd": 1.113,
+      "tokensPerTask": 50601
+    },
+    {
+      "family": "gemini-helium",
+      "effort": "xhigh",
+      "score": 36.96,
+      "costPerTaskUsd": 1.242,
+      "tokensPerTask": 60572
+    },
+    {
       "family": "gemini-4-hydrogen",
       "effort": "low",
       "score": 10.52,

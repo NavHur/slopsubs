@@ -135,6 +135,7 @@
       "gpt-6-luna",
       "gpt-5-6-luna",
       "gemini-4-hydrogen",
+      "gemini-helium",
       "grok-4-7",
       "kimi-k3-1-pro"
     ],
@@ -153,6 +154,7 @@
         "gpt-6-luna": 15,
         "gpt-5-6-luna": 15.000000000000002,
         "gemini-4-hydrogen": 15,
+        "gemini-helium": 15,
         "grok-4-7": 15,
         "kimi-k3-1-pro": 15
       },
@@ -193,6 +195,7 @@
       "gpt-6-luna",
       "gpt-5-6-luna",
       "gemini-4-hydrogen",
+      "gemini-helium",
       "grok-4-7",
       "kimi-k3-1-pro"
     ],
@@ -220,6 +223,7 @@
         "gpt-6-luna": 70,
         "gpt-5-6-luna": 70,
         "gemini-4-hydrogen": 70,
+        "gemini-helium": 70,
         "grok-4-7": 70,
         "kimi-k3-1-pro": 70
       },
@@ -260,6 +264,7 @@
       "gpt-6-luna",
       "gpt-5-6-luna",
       "gemini-4-hydrogen",
+      "gemini-helium",
       "grok-4-7",
       "kimi-k3-1-pro"
     ],
@@ -287,6 +292,7 @@
         "gpt-6-luna": 200,
         "gpt-5-6-luna": 200,
         "gemini-4-hydrogen": 200,
+        "gemini-helium": 200,
         "grok-4-7": 200,
         "kimi-k3-1-pro": 200
       },
@@ -314,6 +320,7 @@
       "gemini-4-carbon",
       "gemini-4-neon",
       "gemini-4-hydrogen",
+      "gemini-helium",
       "claude-sonnet-5-5",
       "claude-opus-5-5"
     ],
@@ -328,6 +335,7 @@
         "gemini-4-carbon": 106.10076923076923,
         "gemini-4-neon": 106.10076923076923,
         "gemini-4-hydrogen": 106.10076923076923,
+        "gemini-helium": 106.10076923076923,
         "claude-sonnet-5-5": 106.10076923076923,
         "claude-opus-5-5": 106.10076923076923
       },
@@ -357,6 +365,7 @@
       "gemini-4-carbon",
       "gemini-4-neon",
       "gemini-4-hydrogen",
+      "gemini-helium",
       "claude-sonnet-5-5",
       "claude-opus-5-5"
     ],
@@ -371,6 +380,7 @@
         "gemini-4-carbon": 106.10076923076923,
         "gemini-4-neon": 106.10076923076923,
         "gemini-4-hydrogen": 106.10076923076923,
+        "gemini-helium": 106.10076923076923,
         "claude-sonnet-5-5": 106.10076923076923,
         "claude-opus-5-5": 106.10076923076923
       },
@@ -400,6 +410,7 @@
       "gemini-4-carbon",
       "gemini-4-neon",
       "gemini-4-hydrogen",
+      "gemini-helium",
       "claude-sonnet-5-5",
       "claude-opus-5-5"
     ],
@@ -414,6 +425,7 @@
         "gemini-4-carbon": 106.10076923076923,
         "gemini-4-neon": 106.10076923076923,
         "gemini-4-hydrogen": 106.10076923076923,
+        "gemini-helium": 106.10076923076923,
         "claude-sonnet-5-5": 106.10076923076923,
         "claude-opus-5-5": 106.10076923076923
       },
@@ -443,6 +455,7 @@
       "gemini-4-carbon",
       "gemini-4-neon",
       "gemini-4-hydrogen",
+      "gemini-helium",
       "claude-sonnet-5-5",
       "claude-opus-5-5"
     ],
@@ -457,6 +470,7 @@
         "gemini-4-carbon": 553.7907692307692,
         "gemini-4-neon": 553.7907692307692,
         "gemini-4-hydrogen": 553.7907692307692,
+        "gemini-helium": 553.7907692307692,
         "claude-sonnet-5-5": 553.7907692307692,
         "claude-opus-5-5": 553.7907692307692
       },
@@ -486,6 +500,7 @@
       "gemini-4-carbon",
       "gemini-4-neon",
       "gemini-4-hydrogen",
+      "gemini-helium",
       "claude-sonnet-5-5",
       "claude-opus-5-5"
     ],
@@ -500,6 +515,7 @@
         "gemini-4-carbon": 2261.4253846153847,
         "gemini-4-neon": 2261.4253846153847,
         "gemini-4-hydrogen": 2261.4253846153847,
+        "gemini-helium": 2261.4253846153847,
         "claude-sonnet-5-5": 2261.4253846153847,
         "claude-opus-5-5": 2261.4253846153847
       },

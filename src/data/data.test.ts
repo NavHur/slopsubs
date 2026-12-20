@@ -19,6 +19,24 @@ describe("shipped data", () => {
 	});
 });
 
+// Antigravity serves Gemini Helium on every Google AI plan, and Copilot on Pro,
+// Pro+ and Max (both read 2026-12-20).
+describe("plans.json", () => {
+	it.each([
+		"google-ai-pro",
+		"google-ai-pro-deal-4-99",
+		"google-ai-pro-deal-9-99",
+		"google-ai-ultra-5x",
+		"google-ai-ultra-20x",
+		"copilot-pro",
+		"copilot-pro-plus",
+		"copilot-max",
+	])("%s charts Gemini Helium", (planId) => {
+		const plan = plansJson.find((p) => p.id === planId);
+		expect(plan?.families).toContain("gemini-helium");
+	});
+});
+
 // AA's eval pages embed tokens and time for few models, so the importer carries
 // them forward by family and effort; a renamed family or effort drops them.
 describe("aa-evals.json", () => {

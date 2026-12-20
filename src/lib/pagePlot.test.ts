@@ -55,6 +55,18 @@ describe("pagePlot on a link with no query string", () => {
 		expect(shown.some((p) => p.benchmark.effort === "none")).toBe(true);
 	});
 
+	it("lets a link hide or show Gemini Helium's minimal-effort points", () => {
+		const helium = { plans: ["google-ai-pro"], families: ["gemini-helium"] };
+		const minimalOf = (hideReasoning: ViewSearch["hideReasoning"]) =>
+			linePoints(linesOf(plotOf({ ...helium, hideReasoning }))).filter(
+				(p) => p.benchmark.effort === "minimal",
+			);
+		expect(minimalOf([]).map((p) => p.benchmark.family)).toContain(
+			"gemini-helium",
+		);
+		expect(minimalOf(["minimal"])).toEqual([]);
+	});
+
 	it("draws each pricing in one style on every line, as the side panel shows it", () => {
 		expect(plot.pricings.size).toBeGreaterThan(1);
 		for (const s of linesOf(plot)) {
