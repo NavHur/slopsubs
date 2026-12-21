@@ -173,6 +173,12 @@ const Promotion = Schema.Struct({
 	summary: Schema.String,
 	endsOn: IsoDate,
 	url: UrlString,
+	/**
+	 * How many times the family's regular cap the offer gives, for an offer the
+	 * plan's cap figures leave out. Without it, the figures already count the
+	 * offer.
+	 */
+	usageFactor: Schema.optionalKey(Schema.Finite.check(Schema.isGreaterThan(1))),
 });
 export type Promotion = typeof Promotion.Type;
 

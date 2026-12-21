@@ -333,6 +333,48 @@ describe("an unmeasured plan", () => {
 	});
 });
 
+describe("a usage promotion", () => {
+	const usagePromotion = { ...promotion("2026-11-30"), usageFactor: 2 };
+	const top = {
+		label: "Top",
+		base: "Base",
+		times: 1,
+		cap: {
+			weeklyCapApiUsdByFamily: { alpha: 1000, beta: 500 },
+			by: "Someone",
+			url: SOURCE,
+			basis: "Someone measured Top",
+		},
+	};
+	const entry = planEntry(tierLadder(top, 1), {
+		families: ["alpha", "beta"],
+		usagePromotion,
+	});
+
+	it("covers every family and leaves the regular cap as it is", () => {
+		const plan = build(researchRow(), entry);
+		expect(plan.promotionByFamily).toEqual({
+			alpha: usagePromotion,
+			beta: usagePromotion,
+		});
+		expect(plan.reportedCap?.weeklyCapApiUsdByFamily).toEqual(
+			top.cap.weeklyCapApiUsdByFamily,
+		);
+	});
+
+	it("is refused past its end date, or uncited by the research row", () => {
+		expect(() => build(researchRow(), entry, "2026-12-01")).toThrow(
+			"plan: the alpha promotion ended on 2026-11-30",
+		);
+		const uncited = { ...usagePromotion, url: "https://example.com/other" };
+		expect(() =>
+			build(researchRow(), { ...entry, usagePromotion: uncited }),
+		).toThrow(
+			"plan: its usage promotion figure cites https://example.com/other",
+		);
+	});
+});
+
 describe("a plan's dates", () => {
 	const promoted = (endsOn: string) =>
 		planEntry(

@@ -30,7 +30,11 @@
 
 **Plan-covered family**: A model family that at least one checked plan draws a plan line for. API lines appear only for plan-covered families, so every API line has a plan line to compare against.
 
-**Promotion**: A limited-time offer on one model family in a plan, with a known end date. It either discounts the family's token prices or raises its monthly usage outright. A plan's value counts a promotion while it runs, and a caveat tells the visitor it is temporary. A promotion never ends on its own: once its end date passes, someone confirms the family's new allowance and removes it by hand.
+**Promotion**: A limited-time offer on one or more model families in a plan, with a known end date. It either discounts a family's token prices or raises its usage. A plan's value counts a promotion while it runs, and a caveat tells the visitor it is temporary. A promotion never ends on its own: once its end date passes, someone confirms the family's new allowance and removes it by hand.
+
+**Usage promotion**: A promotion that multiplies a plan's regular caps, such as Claude's 2x holiday usage. The data keeps the regular caps beside it, so **promo pricing** can leave it out. Bundled API credit is not multiplied.
+
+**Promo pricing**: Valuing plans with their usage promotions counted. In the UI, the toggle that switches every chart, the plan list and the plan quiz between promotional and regular usage. On by default.
 
 **Eval**: One of the Artificial Analysis benchmarks that make up its Intelligence Index, such as AA-Briefcase or Terminal-Bench 4.1. Each model at one effort gets a score per eval.
 _Avoid_: Benchmark (that word also covers the Intelligence Index itself and FrontierCode)

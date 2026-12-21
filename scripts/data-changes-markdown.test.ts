@@ -309,7 +309,7 @@ describe("renderDataChanges", () => {
 			"### Offers ending soon",
 			"",
 			"- google-ai-pro-annual: the offer ends on 2026-12-01 (today), and build-plans refuses it the day after. Remove its row from research/plans/\\<vendor>.json and its PLAN_FAMILIES entry in scripts/plan-families.ts (docs/agents/data-refresh.md, “Offers ending soon”).",
-			"- opencode-go: the gemini-4-argon promotion ends on 2026-12-04 (in 3 days), and build-plans refuses it the day after. Confirm the promotion ends and the family's new rates or allowance, update those if needed, and remove the ended promotion from the plan's promos in scripts/go-pricing.ts or scripts/credit-vendors.ts (docs/agents/data-refresh.md, “Offers ending soon”).",
+			"- opencode-go: the gemini-4-argon promotion ends on 2026-12-04 (in 3 days), and build-plans refuses it the day after. Confirm the promotion ends and the family's new rates or allowance, update those if needed, and remove the ended promotion from the plan's promos in scripts/go-pricing.ts or scripts/credit-vendors.ts, or the plan's usagePromotion in scripts/plan-families.ts (docs/agents/data-refresh.md, “Offers ending soon”).",
 		]);
 		expect(body).toContain("### Plan value multiples");
 	});

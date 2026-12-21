@@ -100,7 +100,8 @@ line names. Confirm the offer or promotion really ends (update the end date
 if extended). For an ended offer, [remove the plan](#adding-or-removing-a-plan).
 For a promotion, confirm the family's new rates or allowance, update those if
 needed, and remove the ended promotion from `scripts/go-pricing.ts` or
-`scripts/credit-vendors.ts`.
+`scripts/credit-vendors.ts`. A `usagePromotion` in `scripts/plan-families.ts`
+sits on top of the regular cap, so ending one is only deleting it.
 
 ## When a script fails
 

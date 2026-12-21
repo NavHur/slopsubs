@@ -84,5 +84,5 @@ export function describeEndingSoon(offer: EndingSoon): string {
 	const ends = `ends on ${offer.endsOn} (${relativeDay(offer.daysLeft)}), and build-plans refuses it the day after`;
 	if (offer.kind === "offer")
 		return `${offer.planId}: the offer ${ends}. Remove its row from research/plans/<vendor>.json and its PLAN_FAMILIES entry in scripts/plan-families.ts (${RUNBOOK}).`;
-	return `${offer.planId}: the ${offer.family} promotion ${ends}. Confirm the promotion ends and the family's new rates or allowance, update those if needed, and remove the ended promotion from the plan's promos in scripts/go-pricing.ts or scripts/credit-vendors.ts (${RUNBOOK}).`;
+	return `${offer.planId}: the ${offer.family} promotion ${ends}. Confirm the promotion ends and the family's new rates or allowance, update those if needed, and remove the ended promotion from the plan's promos in scripts/go-pricing.ts or scripts/credit-vendors.ts, or the plan's usagePromotion in scripts/plan-families.ts (${RUNBOOK}).`;
 }

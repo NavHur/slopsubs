@@ -1,7 +1,7 @@
 // Each plan's benchmarked families, sidebar group, chart label and cap source.
 // import-benchmarks keeps the AA models these name; build-plans builds from them.
 
-import type { Effort } from "../src/domain/model.ts";
+import type { Effort, Promotion } from "../src/domain/model.ts";
 import {
 	type CapSource,
 	credit,
@@ -62,6 +62,9 @@ export type PlanEntry = {
 	maxEffortByFamily?: Readonly<Record<string, Effort>>;
 	/** Where the plan's usage cap comes from: exactly one source. */
 	cap: CapSource;
+	/** An offer that raises the cap of every family here while it runs. The cap
+	 * stays the regular one, so the site can show either. */
+	usagePromotion?: Promotion;
 };
 
 // The benchmarked models each credit plan serves, from the vendors' model
