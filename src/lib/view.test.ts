@@ -22,7 +22,7 @@ import {
 	parseViewSearch,
 } from "./view";
 
-const opus = "claude-opus-5-5" as FamilyId;
+const opus = "claude-opus-5-6" as FamilyId;
 const haiku = "claude-haiku-5-5" as FamilyId;
 const kimi = "kimi-k3" as FamilyId;
 const view = (search: object) => parseViewSearch(search);

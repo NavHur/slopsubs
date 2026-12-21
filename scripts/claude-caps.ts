@@ -21,8 +21,8 @@ function fullGaugeWeekUsd(monthlyUsd: number, share: number): number {
 
 /**
  * Ultra's weekly gauge in API-priced usage, by model: the known tier the
- * other Claude plans scale from. Theo measured only Opus and Fable, so Sonnet
- * and Haiku assume Opus's rate.
+ * other Claude plans scale from. Theo measured only Opus 5.5 and Fable, so Opus
+ * 5.6, Sonnet and Haiku assume Opus 5.5's rate.
  */
 export const CLAUDE_ULTRA: KnownTier = {
 	label: "Ultra",
@@ -30,8 +30,8 @@ export const CLAUDE_ULTRA: KnownTier = {
 	times: CLAUDE_TIMES_PRO.ultra,
 	cap: {
 		weeklyCapApiUsdByFamily: {
-			"claude-opus-5-5": ULTRA_OPUS_WEEKLY_USD,
-			"claude-sonnet-5-5": ULTRA_OPUS_WEEKLY_USD,
+			"claude-opus-5-6": ULTRA_OPUS_WEEKLY_USD,
+			"claude-sonnet-5-6": ULTRA_OPUS_WEEKLY_USD,
 			"claude-haiku-5-5": ULTRA_OPUS_WEEKLY_USD,
 			"claude-fable-5-2": fullGaugeWeekUsd(
 				ULTRA_FABLE_5_2_MONTHLY_USD,

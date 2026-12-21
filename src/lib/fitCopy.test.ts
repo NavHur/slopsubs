@@ -13,7 +13,7 @@ import {
 	verdictHeadline,
 } from "./fitCopy";
 
-const opus = "claude-opus-5-5" as FamilyId;
+const opus = "claude-opus-5-6" as FamilyId;
 const fable = "claude-fable-5-2" as FamilyId;
 const terra = "gpt-6-1-terra" as FamilyId;
 const BENCHMARK = "Intelligence Index";
@@ -115,10 +115,10 @@ describe("the verdict and the baseline", () => {
 		},
 	);
 
-	it("quotes the cheapest plan's crossing for the default week", () => {
-		const { inputs, result } = answer({ unit: "tasks", amount: 1 });
+	it("quotes the cheapest plan's crossing for the default model", () => {
+		const { inputs, result } = answer({ unit: "tasks", amount: 2 });
 		expect(baselineLine(result, inputs, BENCHMARK)).toBe(
-			"Paying per token would cost about $15.01 a month; it would win if your usage fell to about 0.33 Intelligence Index tasks a week.",
+			"Paying per token would cost about $30.03 a month; it would win if your usage fell to about 1.3 Intelligence Index tasks a week.",
 		);
 	});
 });
@@ -242,13 +242,13 @@ describe("shortDetail", () => {
 
 	it("names the model once when it is also the one that runs out", () => {
 		expect(shortDetail(short([opus], opus), true)).toBe(
-			"Opus 5.5 runs out first, $40 a month short",
+			"Opus 5.6 runs out first, $40 a month short",
 		);
 	});
 
 	it("still names the model an any-flagship week runs when another binds", () => {
 		expect(shortDetail(short([opus], fable), true)).toBe(
-			"runs Opus 5.5, Fable 5.2 runs out first, $40 a month short",
+			"runs Opus 5.6, Fable 5.2 runs out first, $40 a month short",
 		);
 	});
 });
@@ -286,7 +286,7 @@ describe("a week with reasoning off", () => {
 		);
 		if (result.kind !== "unpriced") throw new Error(result.kind);
 		expect(unpricedLine(result, inputs, BENCHMARK)).toMatch(
-			/^Intelligence Index has no non-reasoning cost for Opus 5\.5,/,
+			/^Intelligence Index has no non-reasoning cost for Opus 5\.6,/,
 		);
 	});
 });

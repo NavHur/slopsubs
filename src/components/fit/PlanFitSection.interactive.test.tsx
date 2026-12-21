@@ -56,9 +56,9 @@ describe("PlanFitSection, answered by a visitor", () => {
 
 		// 1. Models: Fable alone, in place of the starting Opus.
 		await user.click(press("Fable 5.2"));
-		await user.click(press("Opus 5.5"));
+		await user.click(press("Opus 5.6"));
 		expect(press("Fable 5.2").getAttribute("aria-pressed")).toBe("true");
-		expect(press("Opus 5.5").getAttribute("aria-pressed")).toBe("false");
+		expect(press("Opus 5.6").getAttribute("aria-pressed")).toBe("false");
 		await user.click(press("Next"));
 
 		// 2. Usage: $500 of API spend a week.
@@ -104,7 +104,7 @@ describe("PlanFitSection, answered by a visitor", () => {
 		await user.click(press("Next"));
 		await user.click(press("See my plan"));
 		expect(fitInputs(lastWritten())).toMatchObject({
-			models: ["claude-opus-5-5"],
+			models: ["claude-opus-5-6"],
 			amount: 250,
 			budget: null,
 		});
@@ -130,7 +130,7 @@ describe("PlanFitSection, answered by a visitor", () => {
 		expect(screen.queryByText(/Claude Pro fits with/)).toBeNull();
 		expect(
 			screen.getByText(
-				"Opus 5.5 · $500 of API usage a week · up to $50 a month",
+				"Opus 5.6 · $500 of API usage a week · up to $50 a month",
 			),
 		).toBeTruthy();
 	});

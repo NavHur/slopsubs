@@ -14,8 +14,8 @@ const FABLE_SHARE = 0.5;
 describe("CLAUDE_ULTRA", () => {
 	const caps = CLAUDE_ULTRA.cap.weeklyCapApiUsdByFamily;
 
-	it("gives Ultra Theo's measured week of Opus", () => {
-		expect(caps["claude-opus-5-5"]).toBe(3421);
+	it("gives Opus 5.6 Theo's measured week of Opus 5.5", () => {
+		expect(caps["claude-opus-5-6"]).toBe(3421);
 	});
 
 	it("gives Fable a full-gauge cap whose half share is Theo's month of it", () => {
