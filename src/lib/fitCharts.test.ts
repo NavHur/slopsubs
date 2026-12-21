@@ -13,7 +13,8 @@ import {
 	selectedPlans,
 } from "./view";
 
-const opus = "claude-opus-5-5" as FamilyId;
+const opus = "claude-opus-5-6" as FamilyId;
+const astra = "gpt-6-3-astra" as FamilyId;
 const fable = "claude-fable-5-2" as FamilyId;
 
 /** The pick for quiz answers, on the default benchmark. */
@@ -51,13 +52,13 @@ function selection(search: Record<string, unknown>) {
 
 describe("chartPick", () => {
 	it("takes the three cheapest plans that fit and the chosen model", () => {
-		// $250 a week of Opus: five plans fit, Claude Pro cheapest.
-		const pick = required(pickFor({}));
+		// $50 a week of Astra: four plans fit, ChatGPT Plus cheapest.
+		const pick = required(pickFor({ models: [astra], amount: 50 }));
 		expect(pick).toEqual({
-			plans: ["claude-pro", "google-ai-ultra-5x", "claude-max-5x"],
-			fitCount: 5,
+			plans: ["chatgpt-plus", "chatgpt-pro-100", "chatgpt-pro-200"],
+			fitCount: 4,
 			effort: "high",
-			families: [opus],
+			families: [astra],
 		});
 		expect(showInChartsLabel(pick, false)).toBe(
 			"Show the 3 cheapest in the charts",

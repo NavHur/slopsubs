@@ -63,7 +63,7 @@ describe("PlanFitSection", () => {
 		// $250 a week of Opus against Pro's $342 weekly cap.
 		const result = text({});
 		expect(result).toContain(
-			"Opus 5.5 · $250 of API usage a week · no budget Change answers",
+			"Opus 5.6 · $250 of API usage a week · no budget Change answers",
 		);
 		expect(result).toContain("Claude Pro fits with 27% headroom.");
 	});
@@ -106,7 +106,7 @@ describe("PlanFitSection", () => {
 		const html = renderToStaticMarkup(
 			<QuizQuestion
 				screen={screen(0, {
-					models: ["claude-opus-5-5", "claude-fable-5-2"],
+					models: ["claude-opus-5-6", "claude-fable-5-2"],
 					weights: { "claude-fable-5-2": 150 },
 				})}
 				benchmarkName="Intelligence Index"
@@ -117,17 +117,17 @@ describe("PlanFitSection", () => {
 				onNext={() => {}}
 			/>,
 		);
-		expect(html).toContain("Counted as Opus 5.5 25%, Fable 5.2 75%.");
+		expect(html).toContain("Counted as Opus 5.6 25%, Fable 5.2 75%.");
 	});
 
 	it("never counts a partial share as 100%", () => {
 		const html = questionHtml(
 			screen(0, {
-				models: ["claude-opus-5-5", "claude-fable-5-2"],
-				weights: { "claude-opus-5-5": 199, "claude-fable-5-2": 1 },
+				models: ["claude-opus-5-6", "claude-fable-5-2"],
+				weights: { "claude-opus-5-6": 199, "claude-fable-5-2": 1 },
 			}),
 		);
-		expect(html).toContain("Counted as Opus 5.5 &gt;99%, Fable 5.2 1%.");
+		expect(html).toContain("Counted as Opus 5.6 &gt;99%, Fable 5.2 1%.");
 	});
 
 	it("tells a visitor why a field with no answer won't move on", () => {

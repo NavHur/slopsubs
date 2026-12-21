@@ -135,23 +135,23 @@ describe("pagePlot on a link with no query string", () => {
 describe("pagePlot on a link that picks one plan and one model", () => {
 	const plot = plotOf({
 		plans: ["claude-pro"],
-		families: ["claude-sonnet-5-5"],
+		families: ["claude-sonnet-5-6"],
 	});
 	const points = linePoints(linesOf(plot));
 
 	it("draws only that plan's line and that model's API line", () => {
 		expect(plot.checkedPlans).toEqual(["claude-pro"]);
-		expect(plot.shownFamilies).toEqual(["claude-sonnet-5-5"]);
+		expect(plot.shownFamilies).toEqual(["claude-sonnet-5-6"]);
 		expect(new Set(linesOf(plot).map((s) => s.pricing.id))).toEqual(
 			new Set(["claude-pro", "api"]),
 		);
 		expect(new Set(points.map((p) => p.benchmark.family))).toEqual(
-			new Set(["claude-sonnet-5-5"]),
+			new Set(["claude-sonnet-5-6"]),
 		);
 		expect([...plot.pricings.keys()].sort()).toEqual(["api", "claude-pro"]);
 		expect(
 			new Set(drawnOf(plot.charts["ranked-cost"]).map((r) => r.family)),
-		).toEqual(new Set(["claude-sonnet-5-5"]));
+		).toEqual(new Set(["claude-sonnet-5-6"]));
 	});
 });
 

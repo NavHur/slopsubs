@@ -17,11 +17,15 @@ it("writes the quiz pick before jumping to Cost vs score", async () => {
 		value: new EventTarget(),
 		configurable: true,
 	});
+	// Four plans fit, so the button caps its pick at three.
+	const fit = { models: ["gpt-6-3-astra"], amount: 50 };
 	const user = userEvent.setup();
 	const router = getRouter();
 	router.update({
 		history: createMemoryHistory({
-			initialEntries: ["/?api=false&fit=%7B%22amount%22%3A250%7D"],
+			initialEntries: [
+				`/?api=false&fit=${encodeURIComponent(JSON.stringify(fit))}`,
+			],
 		}),
 	});
 	render(<RouterProvider router={router} />);
@@ -32,10 +36,10 @@ it("writes the quiz pick before jumping to Cost vs score", async () => {
 	);
 	await waitFor(() =>
 		expect(router.state.location.search).toMatchObject({
-			plans: ["claude-pro", "google-ai-ultra-5x", "claude-max-5x"],
-			families: ["claude-opus-5-5"],
+			plans: ["chatgpt-plus", "chatgpt-pro-100", "chatgpt-pro-200"],
+			families: ["gpt-6-3-astra"],
 			api: true,
-			fit: { amount: 250 },
+			fit,
 			chart: "cost-vs-score",
 		}),
 	);

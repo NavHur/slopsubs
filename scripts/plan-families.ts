@@ -36,7 +36,9 @@ const OPENAI = [
 	"gpt-6-1-terra",
 	"gpt-6-luna",
 ];
-const CLAUDE = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"];
+// Opus and Sonnet 5.6 replaced 5.5 on every paid plan
+// (anthropic.com/claude-opus-5-6-and-sonnet-5-6, 2026-12-21).
+const CLAUDE = ["claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"];
 const OPENCODE_GO = Object.keys(GO_PRICING.usageUsd);
 
 /** "Fable included, up to half your weekly limit" (claude.com/pricing). */
@@ -122,7 +124,9 @@ const WARP_MODELS = [
 	"gpt-6-1-terra",
 	"gpt-6-luna",
 	"gpt-5-6-luna",
-	...CLAUDE,
+	"claude-opus-5-5",
+	"claude-sonnet-5-5",
+	"claude-haiku-5-5",
 	"claude-fable-5-2",
 	"gemini-4-argon",
 	"gemini-3-8-flash",

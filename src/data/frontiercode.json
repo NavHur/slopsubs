@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-21T16:24:14.674Z",
+  "fetchedAt": "2026-12-21T20:24:58.249Z",
   "source": "Cognition's FrontierCode 2.0",
   "rows": [
     {
@@ -668,6 +668,41 @@
       "tokensPerTask": 201919
     },
     {
+      "family": "claude-opus-5-6",
+      "effort": "low",
+      "score": 56.21,
+      "costPerTaskUsd": 1.277,
+      "tokensPerTask": 23854
+    },
+    {
+      "family": "claude-opus-5-6",
+      "effort": "medium",
+      "score": 55.99,
+      "costPerTaskUsd": 1.348,
+      "tokensPerTask": 25485
+    },
+    {
+      "family": "claude-opus-5-6",
+      "effort": "high",
+      "score": 55.74,
+      "costPerTaskUsd": 1.822,
+      "tokensPerTask": 34495
+    },
+    {
+      "family": "claude-opus-5-6",
+      "effort": "xhigh",
+      "score": 57.6,
+      "costPerTaskUsd": 3.116,
+      "tokensPerTask": 60472
+    },
+    {
+      "family": "claude-opus-5-6",
+      "effort": "max",
+      "score": 56.04,
+      "costPerTaskUsd": 12.682,
+      "tokensPerTask": 269536
+    },
+    {
       "family": "claude-sonnet-5-5",
       "effort": "low",
       "score": 9.66,
@@ -701,6 +736,41 @@
       "score": 42.24,
       "costPerTaskUsd": 19.941,
       "tokensPerTask": 514722
+    },
+    {
+      "family": "claude-sonnet-5-6",
+      "effort": "low",
+      "score": 42.12,
+      "costPerTaskUsd": 0.477,
+      "tokensPerTask": 17236
+    },
+    {
+      "family": "claude-sonnet-5-6",
+      "effort": "medium",
+      "score": 46.6,
+      "costPerTaskUsd": 0.59,
+      "tokensPerTask": 21447
+    },
+    {
+      "family": "claude-sonnet-5-6",
+      "effort": "high",
+      "score": 49.49,
+      "costPerTaskUsd": 0.96,
+      "tokensPerTask": 37306
+    },
+    {
+      "family": "claude-sonnet-5-6",
+      "effort": "xhigh",
+      "score": 52.06,
+      "costPerTaskUsd": 1.608,
+      "tokensPerTask": 67032
+    },
+    {
+      "family": "claude-sonnet-5-6",
+      "effort": "max",
+      "score": 52.01,
+      "costPerTaskUsd": 3.791,
+      "tokensPerTask": 159688
     },
     {
       "family": "muse-spark-open",

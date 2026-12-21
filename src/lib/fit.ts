@@ -41,7 +41,7 @@ export const DEFAULT_AMOUNT: Record<FitUnit, number> = {
 	tasks: 50,
 };
 const DEFAULT_FAMILY = Schema.decodeUnknownSync(Schema.Literals(FIT_FAMILIES))(
-	"claude-opus-5-5",
+	"claude-opus-5-6",
 );
 
 /** The efforts the quiz offers: Minimal has no point on any quiz model. */

@@ -9,7 +9,7 @@ import {
 } from "./fit";
 import { parseViewSearch } from "./view";
 
-const opus = "claude-opus-5-5" as FamilyId;
+const opus = "claude-opus-5-6" as FamilyId;
 const fable = "claude-fable-5-2" as FamilyId;
 const parseFit = (fit: unknown) => fitInputs(parseViewSearch({ fit }).fit);
 

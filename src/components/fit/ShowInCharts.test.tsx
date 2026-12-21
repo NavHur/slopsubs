@@ -9,7 +9,10 @@ import { PlanFitSection } from "./PlanFitSection";
 
 afterEach(cleanup);
 
-const opus = "claude-opus-5-5" as FamilyId;
+const opus = "claude-opus-5-6" as FamilyId;
+const astra = "gpt-6-3-astra" as FamilyId;
+/** $50 a week of Astra: four plans fit, one more than the charts take. */
+const FOUR_FIT: FitSearch = { models: [astra], amount: 50 };
 const fable = "claude-fable-5-2" as FamilyId;
 
 const SAMPLE_CHARTS: ChartSelection = {
@@ -42,15 +45,14 @@ const action = () => screen.queryByRole("button", { name: /in the charts/ });
 
 describe("Show in the charts, on the quiz result", () => {
 	it("puts the three cheapest plans that fit and the chosen model in the charts", async () => {
-		// $250 a week of Opus: five plans fit.
-		const { onShow, user } = mountResult({});
+		const { onShow, user } = mountResult(FOUR_FIT);
 		await user.click(
 			screen.getByRole("button", { name: "Show the 3 cheapest in the charts" }),
 		);
 		expect(onShow).toHaveBeenCalledOnce();
 		expect(onShow.mock.lastCall?.[0]).toMatchObject({
-			plans: ["claude-pro", "google-ai-ultra-5x", "claude-max-5x"],
-			families: [opus],
+			plans: ["chatgpt-plus", "chatgpt-pro-100", "chatgpt-pro-200"],
+			families: [astra],
 		});
 	});
 
@@ -60,7 +62,7 @@ describe("Show in the charts, on the quiz result", () => {
 	});
 
 	it("still offers the plans when paying per token is cheaper", () => {
-		mountResult({ amount: 1 });
+		mountResult({ models: [astra], amount: 1 });
 		expect(screen.getByText(/Paying per token is cheaper/)).toBeTruthy();
 		expect(action()?.textContent).toBe("Show the 3 cheapest in the charts");
 	});
@@ -72,18 +74,18 @@ describe("Show in the charts, on the quiz result", () => {
 
 	it("says the charts show the result once they do, until they change", () => {
 		const shown: ChartSelection = {
-			plans: ["claude-max-5x", "claude-pro", "google-ai-ultra-5x"] as PlanId[],
-			families: [opus],
+			plans: ["chatgpt-pro-200", "chatgpt-plus", "chatgpt-pro-100"] as PlanId[],
+			families: [astra],
 			api: true,
 			hiddenReasoning: [],
 		};
-		const { onShow, changeSelection } = mountResult({}, shown);
+		const { onShow, changeSelection } = mountResult(FOUR_FIT, shown);
 		const button = action();
 		expect(button?.textContent).toBe("Shown in the charts");
 		expect(button?.hasAttribute("disabled")).toBe(true);
 		expect(onShow).not.toHaveBeenCalled();
 
-		changeSelection({ ...shown, families: [opus, fable] });
+		changeSelection({ ...shown, families: [astra, fable] });
 		expect(action()?.textContent).toBe("Show the 3 cheapest in the charts");
 		expect(action()?.hasAttribute("disabled")).toBe(false);
 	});
