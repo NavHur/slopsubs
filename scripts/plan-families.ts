@@ -68,7 +68,7 @@ export type PlanEntry = {
 	cap: CapSource;
 	/** An offer that raises the cap of every family here while it runs. The cap
 	 * stays the regular one, so the site can show either. */
-	usagePromotion?: Promotion;
+	usagePromotion?: Required<Promotion>;
 };
 
 // The benchmarked models each credit plan serves, from the vendors' model

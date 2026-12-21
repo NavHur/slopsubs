@@ -386,6 +386,15 @@ describe("a plan's dates", () => {
 			{ families: ["alpha", "beta"] },
 		);
 
+	it("rejects a usage promotion masking an expired credit discount", () => {
+		expect(() =>
+			build(creditRow, {
+				...promoted("2026-11-19"),
+				usagePromotion: { ...promotion("2026-11-30"), usageFactor: 2 },
+			}),
+		).toThrow("usage promotion overlaps");
+	});
+
 	it("refuses a promotion past its end date", () => {
 		expect(() => build(creditRow, promoted("2026-11-19"))).toThrow(
 			"plan: the beta promotion ended on 2026-11-19; delete it and rebuild the plans.",

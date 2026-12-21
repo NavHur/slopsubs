@@ -50,7 +50,7 @@ export const CLAUDE_ULTRA: KnownTier = {
  * Fable included on Max and Ultra. It leaves out API credit. It ends on
  * January 3 at 4pm PT, which is midnight UTC on January 4.
  */
-export const CLAUDE_HOLIDAY_2026: Promotion = {
+export const CLAUDE_HOLIDAY_2026: Required<Promotion> = {
 	summary: "Claude usage counts half toward plan limits, so a week buys 2x",
 	endsOn: "2027-01-03",
 	url: "https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion",

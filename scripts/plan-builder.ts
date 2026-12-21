@@ -68,13 +68,16 @@ export const buildPlan = Effect.fnUntraced(function* (
 	for (const { url, figure } of cap.cites)
 		yield* requireCited(row, url, figure);
 	const { usagePromotion } = entry;
-	if (usagePromotion)
+	if (usagePromotion) {
+		if (Object.keys(cap.promotionByFamily).length)
+			return yield* new PlanDataError({
+				message: `${row.planId}: usage promotion overlaps a cap promotion`,
+			});
 		yield* requireCited(row, usagePromotion.url, "usage promotion");
-	const promotionByFamily = {
-		...cap.promotionByFamily,
-		...(usagePromotion &&
-			Object.fromEntries(entry.families.map((f) => [f, usagePromotion]))),
-	};
+	}
+	const promotionByFamily = usagePromotion
+		? Object.fromEntries(entry.families.map((f) => [f, usagePromotion]))
+		: cap.promotionByFamily;
 	yield* checkPromotions(row.planId, promotionByFamily, today);
 	return planRow(row, entry, label, { ...cap, promotionByFamily });
 });
