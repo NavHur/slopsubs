@@ -139,6 +139,12 @@ describe("PlanFitSection", () => {
 		expect(questionHtml(screen(2, {}))).not.toContain('aria-invalid="true"');
 	});
 
+	it("offers Low but excludes Minimal for weekly tasks", () => {
+		const usage = questionHtml(screen(1, { unit: "tasks" }));
+		expect(usage).toContain(">Low</button>");
+		expect(usage).not.toContain(">Minimal</button>");
+	});
+
 	it("wraps the effort choices at phone width, and no other control", () => {
 		const usage = questionHtml(screen(1, { unit: "tasks" }));
 		const fieldset = (name: string) =>

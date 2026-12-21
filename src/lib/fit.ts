@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 import { frontier, plans, samples } from "#/data";
-import { REASONING_LEVELS, type ReasoningLevel } from "#/domain/enums";
+import { REASONING_LEVELS } from "#/domain/enums";
 import type { Effort, FamilyId } from "#/domain/model";
 import type { Workload } from "#/domain/recommend";
 import { type PlanValue, planValue } from "#/domain/value";
@@ -44,6 +44,13 @@ const DEFAULT_FAMILY = Schema.decodeUnknownSync(Schema.Literals(FIT_FAMILIES))(
 	"claude-opus-5-5",
 );
 
+/** The efforts the quiz offers: Minimal has no point on any quiz model. */
+export const QUIZ_EFFORTS = REASONING_LEVELS.filter(
+	(effort) => effort !== "minimal",
+);
+
+export type QuizEffort = (typeof QUIZ_EFFORTS)[number];
+
 const Positive = Schema.Finite.check(Schema.isGreaterThan(0));
 
 function fitSelection(kept: string[]) {
@@ -62,7 +69,7 @@ export const FitSearch = Schema.Struct({
 	weights: optionalValid(Schema.Record(Schema.String, Positive)),
 	unit: optionalValid(Schema.Literals(FIT_UNITS)),
 	amount: optionalValid(Positive),
-	effort: optionalValid(Schema.Literals(REASONING_LEVELS)),
+	effort: optionalValid(Schema.Literals(QUIZ_EFFORTS)),
 	budget: optionalValid(Positive),
 });
 export type FitSearch = typeof FitSearch.Type;
@@ -74,7 +81,7 @@ export type FitInputs = {
 	weights: Record<string, number>;
 	unit: FitUnit;
 	amount: number;
-	effort: ReasoningLevel;
+	effort: QuizEffort;
 	budget: number | null;
 };
 

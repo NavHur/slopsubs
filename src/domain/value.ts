@@ -199,8 +199,8 @@ export type PlanValue = {
 	 */
 	families: ReadonlyMap<FamilyId, FamilyValue>;
 	/**
-	 * Whether the plan serves the family at the effort: it lists the family and
-	 * the effort doesn't exceed the family's cap.
+	 * Whether the plan lists the family and the effort falls within any
+	 * minimum and maximum the plan sets for that family.
 	 */
 	serves: (family: FamilyId, effort: Effort) => boolean;
 };
@@ -235,6 +235,9 @@ export function planValue(
 
 function servesEffort(plan: Plan, family: FamilyId, effort: Effort): boolean {
 	if (!plan.families.includes(family)) return false;
+	const min = plan.minEffortByFamily?.[family];
+	if (min !== undefined && EFFORTS.indexOf(effort) < EFFORTS.indexOf(min))
+		return false;
 	const max = plan.maxEffortByFamily[family];
 	return max === undefined || EFFORTS.indexOf(effort) <= EFFORTS.indexOf(max);
 }

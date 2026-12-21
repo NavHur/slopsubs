@@ -1,5 +1,4 @@
 import { useId } from "react";
-import { REASONING_LEVELS } from "#/domain/enums";
 import type { FamilyId } from "#/domain/model";
 import { familyName } from "#/lib/families";
 import {
@@ -10,6 +9,7 @@ import {
 	type FitUnit,
 	modelToggle,
 	modelWeight,
+	QUIZ_EFFORTS,
 	unitChange,
 } from "#/lib/fit";
 import { formatShare } from "#/lib/fitCopy";
@@ -23,7 +23,7 @@ const UNIT_OPTIONS = [
 	{ value: "tasks", label: "Tasks a week" },
 ] as const satisfies readonly { value: FitUnit; label: string }[];
 
-const EFFORT_OPTIONS = REASONING_LEVELS.map((effort) => ({
+const EFFORT_OPTIONS = QUIZ_EFFORTS.map((effort) => ({
 	value: effort,
 	label: effortLabel(effort),
 }));

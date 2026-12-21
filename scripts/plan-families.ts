@@ -54,6 +54,8 @@ export type PlanEntry = {
 	families: string[];
 	includedApiCreditUsd?: number;
 	weeklyShareByFamily?: Record<string, number>;
+	/** Lowest effort the plan serves for a family, where above its minimum. */
+	minEffortByFamily?: Readonly<Record<string, Effort>>;
 	/** Highest effort the plan serves for a family, where below its maximum. */
 	maxEffortByFamily?: Readonly<Record<string, Effort>>;
 	/** Where the plan's usage cap comes from: exactly one source. */
@@ -72,6 +74,7 @@ const COPILOT_PRO = [
 	"gpt-6-luna",
 	"gpt-5-6-luna",
 	"gemini-4-hydrogen",
+	"gemini-helium",
 	"grok-4-7",
 	"kimi-k3-1-pro",
 ];
@@ -161,11 +164,16 @@ const ZAI = {
 /** Google AI Pro, and Ultra at "5x" and "20x higher usage limits vs. AI Pro".
  * Paid Pro and Ultra serve the same models; Argon and 3.8 Flash are
  * Enterprise-only (antigravity.google/docs/models, 2026-12-20). */
-const GOOGLE = { lab: "google", vendor: "Antigravity" };
+const GOOGLE = {
+	lab: "google",
+	vendor: "Antigravity",
+	minEffortByFamily: { "gemini-helium": "low" } as const,
+};
 const GOOGLE_FAMILIES = [
 	"gemini-4-carbon",
 	"gemini-4-neon",
 	"gemini-4-hydrogen",
+	"gemini-helium",
 	"claude-sonnet-5-5",
 	"claude-opus-5-5",
 ];
