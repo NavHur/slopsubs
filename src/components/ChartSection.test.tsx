@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import "./promoFixture";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as Effect from "effect/Effect";
 import type { ReactElement } from "react";
@@ -15,7 +16,6 @@ import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { exportChartPng } from "#/lib/chart-export";
 import { familyName } from "#/lib/families";
 import { type ChartPlot, type PagePlot, pagePlot } from "#/lib/pagePlot";
-import { HAS_USAGE_PROMOTIONS } from "#/lib/promos";
 import {
 	type ChartView,
 	COVERED_FAMILIES,
@@ -92,6 +92,8 @@ const SECTIONS: {
 		label: ({ charts }) => familyName(first(charts.tradeoffs).modelId),
 		section: ({ charts, pricings }, view) => (
 			<TradeoffSection
+				view={view}
+				onViewChange={ignoreChange}
 				plot={charts.tradeoffs}
 				pricings={[...pricings.values()]}
 				benchmark={BENCHMARK_VIEWS[view.benchmark]}
@@ -182,15 +184,12 @@ describe.each(SECTIONS)("the $chart section", (entry) => {
 		);
 	});
 
-	it.runIf(HAS_USAGE_PROMOTIONS)(
-		"says in the PNG's title that its figures count a promotion",
-		() => {
-			mount(entry, { plans: ["claude-max-20x"] });
-			fireEvent.click(downloadButton());
-			const [[png]] = vi.mocked(exportChartPng).mock.calls;
-			expect(png.title).toBe(`${entry.title} (promo pricing)`);
-		},
-	);
+	it("says in the PNG's title that its figures count a promotion", () => {
+		mount(entry, { plans: ["claude-max-20x"] });
+		fireEvent.click(downloadButton());
+		const [[png]] = vi.mocked(exportChartPng).mock.calls;
+		expect(png.title).toBe(`${entry.title} (promo pricing)`);
+	});
 });
 
 describe("the cost-vs-score section", () => {
@@ -277,4 +276,17 @@ describe("the cost-vs-score section", () => {
 		fireEvent.click(point());
 		expect(screen.getByRole("button", details)).toBeTruthy();
 	});
+});
+
+it("offers the toggle but omits promo pricing when only regular points have times", () => {
+	const { plot } = mount(SECTIONS[1], {
+		plans: ["claude-pro", "chatgpt-plus"],
+		families: ["claude-opus-5-6", "gpt-6-1-terra"],
+	});
+	expect(plot.charts["cost-vs-score"]).toMatchObject({ promoted: true });
+	expect(screen.getByRole("checkbox", { name: "Promo pricing" })).toBeTruthy();
+	fireEvent.click(downloadButton());
+	expect(vi.mocked(exportChartPng).mock.calls[0][0].title).toBe(
+		SECTIONS[1].title,
+	);
 });

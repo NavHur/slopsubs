@@ -11,7 +11,7 @@ import {
 	tasksPerWeek,
 } from "#/domain/ranges";
 import type { TimedPoint } from "#/domain/tradeoffs";
-import { hasUsagePromotion, type ValueLine, valueLines } from "#/domain/value";
+import { usagePromotionsOn, type ValueLine, valueLines } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "./benchmarks";
 import { plansPriced } from "./promos";
 import {
@@ -36,7 +36,7 @@ export type ChartPlot<Item> =
 	| {
 			kind: "draws";
 			drawn: NonEmptyReadonlyArray<Item>;
-			/** Whether a plan on the page counts a usage promotion. */
+			/** Whether a plotted family counts a usage promotion. */
 			promoted: boolean;
 	  }
 	| { kind: "empty"; reason: string };
@@ -99,6 +99,14 @@ function chartPlot<Item>(
 		: { kind: "empty", reason };
 }
 
+function countsPromotion({ modelId, points }: Series) {
+	const { pricing } = points[0];
+	return (
+		pricing.kind === "plan" &&
+		usagePromotionsOn(pricing.plan, [modelId]).length > 0
+	);
+}
+
 function chartPlots({
 	view,
 	plansChecked,
@@ -111,15 +119,14 @@ function chartPlots({
 	series: readonly Series[];
 }): ChartPlots {
 	const nothing = nothingToPlot(plansChecked);
-	const promoted = lines.some(
-		({ pricing }) => pricing.kind === "plan" && hasUsagePromotion(pricing.plan),
-	);
+	const timed = timedSeries(series);
+	const promoted = series.some(countsPromotion);
 	return {
 		"cost-vs-score": chartPlot(series, nothing, promoted),
 		tradeoffs: chartPlot(
-			timedSeries(series),
+			timed,
 			series.length > 0 ? nothingTimed(view) : nothing,
-			promoted,
+			timed.some(countsPromotion),
 		),
 		"tasks-per-week": chartPlot(tasksPerWeek(lines), NO_KNOWN_CAP, promoted),
 		"ranked-cost": chartPlot(

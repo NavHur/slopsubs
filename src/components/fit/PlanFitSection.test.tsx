@@ -1,3 +1,4 @@
+import "../promoFixture";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import type { FitSearch } from "#/lib/fit";
@@ -14,12 +15,12 @@ const NO_CHARTS: ChartsAction = {
 };
 
 /** The section's text for a `fit` param, parsed the way the page parses it. */
-function text(fit?: unknown): string {
+function text(fit?: unknown, promos = false): string {
 	const parsed = parseViewSearch(fit === undefined ? {} : { fit }).fit;
 	const html = renderToStaticMarkup(
 		<PlanFitSection
 			benchmark="intelligence"
-			promos={false}
+			promos={promos}
 			fit={parsed satisfies FitSearch | undefined}
 			onChange={() => {}}
 			charts={NO_CHARTS}
@@ -55,6 +56,11 @@ function questionHtml(question: QuestionScreen): string {
 }
 
 describe("PlanFitSection", () => {
+	it("counts and explains promoted usage in the quiz", () => {
+		expect(text({}, true)).toContain("Claude Pro fits with 63% headroom.");
+		expect(text({}, true)).toContain("Double test usage");
+		expect(text({})).not.toContain("Double test usage");
+	});
 	it("opens on the quiz's first question when no answers are in the URL", () => {
 		expect(text()).toContain("1 of 3 Which models do you use?");
 		expect(text()).not.toContain("fits with");

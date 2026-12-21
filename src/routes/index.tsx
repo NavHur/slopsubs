@@ -313,6 +313,8 @@ function ValueView() {
 						onViewChange={update}
 					/>
 					<TradeoffSection
+						view={view}
+						onViewChange={update}
 						plot={charts.tradeoffs}
 						pricings={pricingStyles}
 						benchmark={benchmark}

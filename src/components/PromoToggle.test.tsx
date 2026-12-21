@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
+import "./promoFixture";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Plan } from "#/domain/model";
 import { pagePlot } from "#/lib/pagePlot";
-import { HAS_USAGE_PROMOTIONS, plansPriced } from "#/lib/promos";
+import { plansPriced } from "#/lib/promos";
 import { parseViewSearch } from "#/lib/view";
 import { PromoToggle } from "./PromoToggle";
 
@@ -20,7 +21,7 @@ function mostTasks(plan: Plan, promos: boolean): number {
 	);
 }
 
-describe.runIf(HAS_USAGE_PROMOTIONS)("the promo pricing toggle", () => {
+describe("the promo pricing toggle", () => {
 	it("turns promo pricing off", async () => {
 		const onViewChange = vi.fn();
 		render(<PromoToggle view={{ promos: true }} onViewChange={onViewChange} />);

@@ -1,6 +1,6 @@
 import type { PlanTasks, TaskRow } from "#/domain/ranges";
 import {
-	promotionsOn,
+	usagePromotionsOn,
 	unsampledNote,
 	type WeeklyAllowance,
 } from "#/domain/value";
@@ -65,11 +65,9 @@ function fasterFillNotes(rows: readonly TaskRow[]): string[] {
 /** A sentence per promotion that raises the cap above what its source gives. */
 function promotionNotes({ plan, rows }: PlanHeadingProps): string[] {
 	const families = rows.map((row) => row.family);
-	return promotionsOn(plan, families).flatMap(
+	return usagePromotionsOn(plan, families).map(
 		({ usageFactor, summary, endsOn }) =>
-			usageFactor
-				? [`${usageFactor}× promo until ${formatDay(endsOn)}: ${summary}.`]
-				: [],
+			`${usageFactor}× promo until ${formatDay(endsOn)}: ${summary}.`,
 	);
 }
 

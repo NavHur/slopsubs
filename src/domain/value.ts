@@ -103,6 +103,15 @@ export function promotionsOn(
 	];
 }
 
+export function usagePromotionsOn(
+	plan: Pick<Plan, "promotionByFamily">,
+	families: readonly FamilyId[],
+) {
+	return promotionsOn(plan, families).filter(
+		(p): p is Required<Promotion> => p.usageFactor !== undefined,
+	);
+}
+
 /** Whether a promotion raises the plan's regular caps, so that leaving it out
  * changes the plan's value. */
 export function hasUsagePromotion(
