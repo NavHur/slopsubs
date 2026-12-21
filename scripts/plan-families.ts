@@ -11,7 +11,11 @@ import {
 	UNMEASURED,
 	weeklyCredits,
 } from "./cap-source.ts";
-import { CLAUDE_TIMES_PRO, CLAUDE_ULTRA } from "./claude-caps.ts";
+import {
+	CLAUDE_HOLIDAY_2026,
+	CLAUDE_TIMES_PRO,
+	CLAUDE_ULTRA,
+} from "./claude-caps.ts";
 import { copilot, jetbrains, mimo, ollama, warp } from "./credit-vendors.ts";
 import { GO_PRICING } from "./go-pricing.ts";
 import { MUSE_EVERYDAY, MUSE_TIMES_EVERYDAY } from "./muse-caps.ts";
@@ -141,7 +145,11 @@ const WARP_MODELS = [
 	"qwen3-8-max",
 ];
 
-const CLAUDE_CODE = { lab: "anthropic", vendor: "Claude Code" };
+const CLAUDE_CODE = {
+	lab: "anthropic",
+	vendor: "Claude Code",
+	usagePromotion: CLAUDE_HOLIDAY_2026,
+};
 const CODEX = { lab: "openai", vendor: "Codex", families: OPENAI };
 const GO = {
 	lab: "opencode",
