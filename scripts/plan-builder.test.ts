@@ -294,6 +294,23 @@ describe("a tier ladder", () => {
 	});
 });
 
+describe("plan effort bounds", () => {
+	it("rejects a minimum for an unlisted family", () => {
+		const entry = planEntry(UNMEASURED, { minEffortByFamily: { beta: "low" } });
+		expect(() => build(researchRow(), entry)).toThrow(/unlisted family beta/);
+	});
+
+	it("rejects a minimum above the family maximum", () => {
+		const entry = planEntry(UNMEASURED, {
+			minEffortByFamily: { alpha: "high" },
+			maxEffortByFamily: { alpha: "low" },
+		});
+		expect(() => build(researchRow(), entry)).toThrow(
+			/alpha minimum effort high exceeds maximum low/,
+		);
+	});
+});
+
 describe("an unmeasured plan", () => {
 	it("ships no cap, allowance or promotion", () => {
 		const plan = build(researchRow(), planEntry(UNMEASURED));

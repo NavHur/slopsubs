@@ -348,7 +348,9 @@ export function valueLines({
 		return [...value.families]
 			.filter(([family]) => shownFamilies.has(family))
 			.flatMap(([family, { allowance, valueMultiple }]) => {
-				const served = plottable.filter((p) => value.serves(family, p.effort));
+				const served = plottable.filter(
+					(p) => p.family === family && value.serves(family, p.effort),
+				);
 				return lineFor(served, family, {
 					kind: "plan",
 					plan,

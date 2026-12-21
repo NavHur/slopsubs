@@ -2,6 +2,7 @@
 // plan entry, its cap resolved at list prices, and every build-time invariant.
 
 import { Effect, Schema } from "effect";
+import { EFFORTS } from "../src/domain/enums.ts";
 import {
 	AllowanceKind,
 	type BenchmarkPoint,
@@ -56,6 +57,7 @@ export const buildPlan = Effect.fnUntraced(function* (
 	{ listRates, today }: BuildContext,
 ) {
 	yield* checkOffer(row, today);
+	yield* checkEffortFloors(row.planId, entry);
 	yield* requireSourcedCredit(row, entry.cap);
 	const label = entry.shortLabel ?? row.label;
 	const cap = yield* resolveCap(
@@ -67,6 +69,23 @@ export const buildPlan = Effect.fnUntraced(function* (
 		yield* requireCited(row, url, figure);
 	yield* checkPromotions(row.planId, cap.promotionByFamily, today);
 	return planRow(row, entry, label, cap);
+});
+
+const checkEffortFloors = Effect.fnUntraced(function* (
+	planId: string,
+	entry: PlanEntry,
+) {
+	for (const [family, min] of Object.entries(entry.minEffortByFamily ?? {})) {
+		if (!entry.families.includes(family))
+			return yield* new PlanDataError({
+				message: `${planId}: minimum effort for unlisted family ${family}`,
+			});
+		const max = entry.maxEffortByFamily?.[family];
+		if (max !== undefined && EFFORTS.indexOf(min) > EFFORTS.indexOf(max))
+			return yield* new PlanDataError({
+				message: `${planId}: ${family} minimum effort ${min} exceeds maximum ${max}`,
+			});
+	}
 });
 
 function planRow(

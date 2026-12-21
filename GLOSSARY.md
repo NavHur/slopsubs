@@ -24,7 +24,7 @@
 
 **Value multiple**: The API-priced dollars a plan buys per subscription dollar for one model family, counting any bundled API credit, at the family's full weekly cap. A family held to a share of the cap keeps this multiple; the share limits only how much a week can use. Below 1, paying per token is cheaper.
 
-**Served effort**: A reasoning effort at or below a plan's effort cap for a model family. Plan lines and plan fit count only served efforts.
+**Served effort**: A reasoning effort at or above any minimum and at or below any maximum the plan sets for a model family. Plan lines and plan fit count only served efforts.
 
 **Pay per token**: Buying model use at API list prices instead of through a plan. In the UI, the toggle that shows API lines.
 

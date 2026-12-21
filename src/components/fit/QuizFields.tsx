@@ -1,5 +1,4 @@
 import { useId } from "react";
-import { REASONING_LEVELS } from "#/domain/enums";
 import type { FamilyId } from "#/domain/model";
 import { familyName } from "#/lib/families";
 import {
@@ -10,6 +9,7 @@ import {
 	type FitUnit,
 	modelToggle,
 	modelWeight,
+	QUIZ_EFFORTS,
 	unitChange,
 } from "#/lib/fit";
 import { formatShare } from "#/lib/fitCopy";
@@ -23,9 +23,7 @@ const UNIT_OPTIONS = [
 	{ value: "tasks", label: "Tasks a week" },
 ] as const satisfies readonly { value: FitUnit; label: string }[];
 
-const QUIZ_EFFORTS = REASONING_LEVELS.filter(
-	(effort) => effort !== "minimal",
-).map((effort) => ({
+const EFFORT_OPTIONS = QUIZ_EFFORTS.map((effort) => ({
 	value: effort,
 	label: effortLabel(effort),
 }));
@@ -171,7 +169,7 @@ export function UsageField({
 					<Segmented
 						label="Reasoning effort"
 						wrap
-						options={QUIZ_EFFORTS}
+						options={EFFORT_OPTIONS}
 						value={inputs.effort}
 						onChange={(effort) => onChange({ effort })}
 					/>

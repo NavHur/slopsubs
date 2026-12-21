@@ -55,30 +55,40 @@ describe("pagePlot on a link with no query string", () => {
 		expect(shown.some((p) => p.benchmark.effort === "none")).toBe(true);
 	});
 
+	const remaining = ["high", "low", "medium", "xhigh"];
+	const allEfforts = [...remaining, "minimal"].sort();
 	it.each([
-		"google-ai-pro",
-		"google-ai-pro-deal-4-99",
-		"google-ai-pro-deal-9-99",
-		"google-ai-ultra-5x",
-		"google-ai-ultra-20x",
-	])("shows Helium Minimal only on the API line beside %s", (plan) => {
-		const helium = { plans: [plan], families: ["gemini-helium"] };
-		const pointsOf = (hideReasoning: ViewSearch["hideReasoning"]) =>
-			linePoints(linesOf(plotOf({ ...helium, hideReasoning })));
-		const efforts = (points: ReturnType<typeof pointsOf>, api: boolean) =>
-			points
-				.filter((p) => isApi(p) === api)
-				.map((p) => p.benchmark.effort)
-				.sort();
-		const remaining = ["high", "low", "medium", "xhigh"];
-		const visible = pointsOf([]);
-		expect(efforts(visible, false)).toEqual(remaining);
-		expect(efforts(visible, true)).toContain("minimal");
+		["google-ai-pro", remaining],
+		["google-ai-pro-deal-4-99", remaining],
+		["google-ai-pro-deal-9-99", remaining],
+		["google-ai-ultra-5x", remaining],
+		["google-ai-ultra-20x", remaining],
+		["copilot-pro", allEfforts],
+		["copilot-pro-plus", allEfforts],
+		["copilot-max", allEfforts],
+	] as const)(
+		"shows the served Helium efforts for %s and respects hidden efforts",
+		(plan, expected) => {
+			const helium = { plans: [plan], families: ["gemini-helium"] };
+			const pointsOf = (hideReasoning: ViewSearch["hideReasoning"]) =>
+				linePoints(linesOf(plotOf({ ...helium, hideReasoning })));
+			const efforts = (
+				points: ReturnType<typeof pointsOf>,
+				kind: ValuePoint["pricing"]["kind"],
+			) =>
+				points
+					.filter((p) => p.pricing.kind === kind)
+					.map((p) => p.benchmark.effort)
+					.sort();
+			const visible = pointsOf([]);
+			expect(efforts(visible, "plan")).toEqual(expected);
+			expect(efforts(visible, "api")).toEqual(allEfforts);
 
-		const hidden = pointsOf(["minimal"]);
-		expect(efforts(hidden, false)).toEqual(remaining);
-		expect(efforts(hidden, true)).toEqual(remaining);
-	});
+			const hidden = pointsOf(["minimal"]);
+			expect(efforts(hidden, "plan")).toEqual(remaining);
+			expect(efforts(hidden, "api")).toEqual(remaining);
+		},
+	);
 
 	it("draws each pricing in one style on every line, as the side panel shows it", () => {
 		expect(plot.pricings.size).toBeGreaterThan(1);
