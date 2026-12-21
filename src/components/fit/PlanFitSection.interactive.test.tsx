@@ -24,6 +24,7 @@ function mountSection() {
 	const view = render(
 		<PlanFitSection
 			benchmark="intelligence"
+			promos={false}
 			fit={undefined}
 			onChange={onChange}
 			charts={NO_CHARTS}
@@ -39,6 +40,7 @@ function mountSection() {
 		view.rerender(
 			<PlanFitSection
 				benchmark="intelligence"
+				promos={false}
 				fit={lastWritten()}
 				onChange={onChange}
 				charts={NO_CHARTS}

@@ -19,6 +19,7 @@ function text(fit?: unknown): string {
 	const html = renderToStaticMarkup(
 		<PlanFitSection
 			benchmark="intelligence"
+			promos={false}
 			fit={parsed satisfies FitSearch | undefined}
 			onChange={() => {}}
 			charts={NO_CHARTS}

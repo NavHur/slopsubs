@@ -15,6 +15,7 @@ import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { exportChartPng } from "#/lib/chart-export";
 import { familyName } from "#/lib/families";
 import { type ChartPlot, type PagePlot, pagePlot } from "#/lib/pagePlot";
+import { HAS_USAGE_PROMOTIONS } from "#/lib/promos";
 import {
 	type ChartView,
 	COVERED_FAMILIES,
@@ -106,7 +107,8 @@ const SECTIONS: {
 		section: ({ charts }, view) => (
 			<TasksSection
 				plot={charts["tasks-per-week"]}
-				benchmark={BENCHMARK_VIEWS[view.benchmark]}
+				view={view}
+				onViewChange={ignoreChange}
 			/>
 		),
 		emptyOn: { plans: [] },
@@ -164,7 +166,7 @@ describe.each(SECTIONS)("the $chart section", (entry) => {
 	});
 
 	it("draws what its entry holds and exports it under its title and file name", () => {
-		const { plot, root } = mount(entry, {});
+		const { plot, root } = mount(entry, { promos: false });
 		const label = entry.label(plot);
 		expect(drawnChart(root)?.textContent).toContain(label);
 		fireEvent.click(downloadButton());
@@ -179,6 +181,16 @@ describe.each(SECTIONS)("the $chart section", (entry) => {
 			}),
 		);
 	});
+
+	it.runIf(HAS_USAGE_PROMOTIONS)(
+		"says in the PNG's title that its figures count a promotion",
+		() => {
+			mount(entry, { plans: ["claude-max-20x"] });
+			fireEvent.click(downloadButton());
+			const [[png]] = vi.mocked(exportChartPng).mock.calls;
+			expect(png.title).toBe(`${entry.title} (promo pricing)`);
+		},
+	);
 });
 
 describe("the cost-vs-score section", () => {

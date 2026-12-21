@@ -6,6 +6,7 @@ import {
 	type PlanCapacity,
 	type PlanValue,
 	planValue,
+	promotionsOn,
 	unsampledNote,
 } from "#/domain/value";
 import {
@@ -15,7 +16,7 @@ import {
 	familyMatches,
 	familyName,
 } from "#/lib/families";
-import { formatMultiple } from "#/lib/format";
+import { formatDay, formatMultiple } from "#/lib/format";
 import type { PricingId, PricingStyle } from "#/lib/series";
 import { isTextEntryTarget } from "#/lib/textEntry";
 import {
@@ -132,6 +133,18 @@ function PlanMultiple({ value }: { value: ValuedPlan }) {
 					{familyName(family as FamilyId)} {boost.factor}×
 				</SourceLink>
 			))}
+			{promotionsOn(value.plan, value.plan.families).map(
+				({ summary, endsOn, url, usageFactor }) =>
+					usageFactor && (
+						<SourceLink
+							key={summary}
+							href={url}
+							title={`Until ${formatDay(endsOn)}: ${summary}`}
+						>
+							{usageFactor}× promo
+						</SourceLink>
+					),
+			)}
 		</span>
 	);
 }

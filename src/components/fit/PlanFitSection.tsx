@@ -4,7 +4,7 @@ import { leaderboards } from "#/data";
 import type { BenchmarkId } from "#/domain/enums";
 import { recommendPlans } from "#/domain/recommend";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
-import { type FitSearch, fitInputs, fitWorkload, PLAN_VALUES } from "#/lib/fit";
+import { type FitSearch, fitInputs, fitWorkload, planValues } from "#/lib/fit";
 import {
 	advanced,
 	answered,
@@ -26,11 +26,14 @@ import { type ChartsAction, QuizResult } from "./QuizResult";
  */
 export function PlanFitSection({
 	benchmark,
+	promos,
 	fit,
 	onChange,
 	charts,
 }: {
 	benchmark: BenchmarkId;
+	/** Whether plans are valued with their usage promotions. */
+	promos: boolean;
 	fit: FitSearch | undefined;
 	onChange: (fit: FitSearch) => void;
 	charts: ChartsAction;
@@ -86,6 +89,7 @@ export function PlanFitSection({
 			) : (
 				<Answer
 					benchmark={benchmark}
+					promos={promos}
 					fit={current}
 					onChangeAnswers={() => show(restarted(current))}
 					charts={charts}
@@ -118,11 +122,13 @@ function backLabel(screen: QuestionScreen, fit: FitSearch | undefined) {
 
 function Answer({
 	benchmark,
+	promos,
 	fit,
 	onChangeAnswers,
 	charts,
 }: {
 	benchmark: BenchmarkId;
+	promos: boolean;
 	fit: FitSearch | undefined;
 	onChangeAnswers: () => void;
 	charts: ChartsAction;
@@ -132,12 +138,12 @@ function Answer({
 		() =>
 			Effect.runSync(
 				recommendPlans({
-					plans: PLAN_VALUES,
+					plans: planValues(promos),
 					points: leaderboards[benchmark].models,
 					workload: fitWorkload(inputs),
 				}),
 			),
-		[benchmark, inputs],
+		[benchmark, promos, inputs],
 	);
 	return (
 		<QuizResult

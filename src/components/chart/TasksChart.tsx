@@ -1,10 +1,15 @@
 import type { PlanTasks, TaskRow } from "#/domain/ranges";
-import { unsampledNote, type WeeklyAllowance } from "#/domain/value";
+import {
+	promotionsOn,
+	unsampledNote,
+	type WeeklyAllowance,
+} from "#/domain/value";
 import { familyName } from "#/lib/families";
 import { capFooting } from "#/lib/footing";
 import {
 	formatCapShare,
 	formatCount,
+	formatDay,
 	formatFasterFill,
 	formatUsd,
 } from "#/lib/format";
@@ -57,6 +62,17 @@ function fasterFillNotes(rows: readonly TaskRow[]): string[] {
 	);
 }
 
+/** A sentence per promotion that raises the cap above what its source gives. */
+function promotionNotes({ plan, rows }: PlanHeadingProps): string[] {
+	const families = rows.map((row) => row.family);
+	return promotionsOn(plan, families).flatMap(
+		({ usageFactor, summary, endsOn }) =>
+			usageFactor
+				? [`${usageFactor}× promo until ${formatDay(endsOn)}: ${summary}.`]
+				: [],
+	);
+}
+
 type PlanHeadingProps = {
 	plan: PlanTasks["plan"];
 	rows: Readonly<PlanTasks["rows"]>;
@@ -64,6 +80,11 @@ type PlanHeadingProps = {
 
 function PlanHeading({ plan, rows }: PlanHeadingProps) {
 	const { allowance } = rows[0];
+	const notes = [
+		capSource(allowance),
+		...promotionNotes({ plan, rows }),
+		...fasterFillNotes(rows),
+	];
 	return (
 		<>
 			<p className="flex flex-wrap items-baseline gap-x-2">
@@ -74,7 +95,7 @@ function PlanHeading({ plan, rows }: PlanHeadingProps) {
 				</span>
 			</p>
 			<p className="mt-0.5 text-[12px] text-subtle [overflow-wrap:anywhere]">
-				{[capSource(allowance), ...fasterFillNotes(rows)].join(" ")}
+				{notes.join(" ")}
 			</p>
 		</>
 	);

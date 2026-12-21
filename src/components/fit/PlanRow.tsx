@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { FootingMark } from "#/components/chart/FootingDot";
 import type { FamilyId, Plan, Promotion } from "#/domain/model";
 import type { CapBasis } from "#/domain/recommend";
+import { promotionsOn } from "#/domain/value";
 import { capFooting } from "#/lib/footing";
 import { formatDay, formatUsd } from "#/lib/format";
 import { UnverifiedPrice } from "../UnverifiedPrice";
@@ -152,12 +153,8 @@ function SourceLinks({ plan }: { plan: Plan }) {
 	);
 }
 
-/** The promotions on the models this week uses; the plan fits partly on them. */
-function promotionsFor(plan: Plan, families: readonly FamilyId[]): Promotion[] {
-	return families.flatMap((family) => plan.promotionByFamily[family] ?? []);
-}
-
-/** A caveat for each promotion behind a plan's verdict on `families`. */
+/** A caveat for each promotion behind a plan's verdict on `families`: the
+ * models this week uses, so the plan fits partly on them. */
 export function PlanPromotions({
 	plan,
 	families,
@@ -165,7 +162,7 @@ export function PlanPromotions({
 	plan: Plan;
 	families: readonly FamilyId[];
 }) {
-	return promotionsFor(plan, families).map((promotion) => (
+	return promotionsOn(plan, families).map((promotion) => (
 		<PromotionCaveat
 			key={promotion.summary}
 			plan={plan}
