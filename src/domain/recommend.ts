@@ -307,8 +307,8 @@ function gapIn(
 	effort: Effort | null,
 ): PlanGap | null {
 	if (!plan.families.includes(family)) return { plan, family, gap: "model" };
-	const aboveMax = effort !== null && !serves(family, effort);
-	return aboveMax ? { plan, family, gap: "effort" } : null;
+	const unservedEffort = effort !== null && !serves(family, effort);
+	return unservedEffort ? { plan, family, gap: "effort" } : null;
 }
 
 /** The usage multiples at which a plan costs no more than paying per token. */
