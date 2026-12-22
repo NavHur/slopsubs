@@ -302,9 +302,9 @@ export function PlanList({
 			<h2 id={PLANS_HEADING_ID} className="sr-only">
 				Plans
 			</h2>
-			<p className="mb-3 flex flex-wrap justify-between gap-x-3 text-[11px] text-subtle">
-				<span>Effective cost = API cost ÷ value multiple</span>
-				<span>at full cap</span>
+			<p className="mb-3 text-[11px] leading-4 text-subtle">
+				Effective cost = API cost ÷ value multiple. The multiples are at full
+				cap.
 			</p>
 			<ApiRow
 				shown={showApi}
