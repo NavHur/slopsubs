@@ -67,7 +67,7 @@ export function ChartSection<C extends PinnableChart>({
 			id={id}
 			aria-labelledby={titleId}
 			className={cn(
-				"flex scroll-mt-24 flex-col sm:scroll-mt-12 border-line px-4 pt-5 pb-6 not-first:border-t sm:px-7",
+				"flex scroll-mt-(--sticky-h) flex-col border-line px-4 pt-5 pb-6 not-first:border-t sm:px-7",
 				className,
 			)}
 		>

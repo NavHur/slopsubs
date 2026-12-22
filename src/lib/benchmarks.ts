@@ -1,4 +1,4 @@
-import type { BenchmarkId } from "#/domain/enums";
+import { BENCHMARK_IDS, type BenchmarkId } from "#/domain/enums";
 import { AA_EVAL_UNITS, type AaEvalId } from "#/domain/eval-units";
 import type { BenchmarkPoint } from "#/domain/model";
 import { formatIntelligence, formatPercent } from "./format";
@@ -113,3 +113,11 @@ export const BENCHMARK_VIEWS: Record<BenchmarkId, BenchmarkView> = {
 		"Terminal-Bench Science score",
 	),
 };
+
+/** The benchmarks by who publishes their scores, in tab order within each. */
+export const BENCHMARK_GROUPS: readonly {
+	source: string;
+	ids: readonly BenchmarkId[];
+}[] = [
+	...Map.groupBy(BENCHMARK_IDS, (id) => BENCHMARK_VIEWS[id].source.name),
+].map(([source, ids]) => ({ source, ids }));

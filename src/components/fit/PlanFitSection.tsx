@@ -66,7 +66,7 @@ export function PlanFitSection({
 		<section
 			id="plan-fit"
 			aria-labelledby="plan-fit-title"
-			className="flex scroll-mt-24 flex-col px-4 pt-5 pb-8 sm:scroll-mt-12 sm:px-7"
+			className="flex scroll-mt-(--sticky-h) flex-col px-4 pt-5 pb-8 sm:px-7"
 		>
 			<h2
 				ref={titleRef}
