@@ -19,7 +19,7 @@ vi.mock("./useChartRef", () => ({
 
 afterEach(cleanup);
 
-/** The page's default plot on the intelligence tab, cut to timed options. */
+/** The page's default plot on the intelligence benchmark, cut to timed options. */
 const tradeoffs = pagePlot(parseViewSearch({})).charts.tradeoffs;
 if (tradeoffs.kind === "empty") throw new Error(tradeoffs.reason);
 const series = tradeoffs.drawn;
