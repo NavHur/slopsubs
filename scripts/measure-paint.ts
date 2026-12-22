@@ -284,11 +284,29 @@ const waitForFallbackReveal = Effect.fnUntraced(function* (
 				);
 				const linked =
 					current && new URL(current.href).searchParams.get("chart");
-				return linked === section && document.fonts.status === "loading";
+				return (
+					!("viewPending" in document.documentElement.dataset) &&
+					linked === section &&
+					document.fonts.status === "loading"
+				);
 			},
 			{ nav: NAV, section },
 		),
 	);
+	const clearance = yield* browserRead(
+		Schema.Finite,
+		"Fallback link clearance",
+		() =>
+			page.evaluate(readLinkClearance, {
+				nav: NAV,
+				fadePx: FADE_PX,
+				slackPx: EDGE_SLACK_PX,
+			}),
+	);
+	if (clearance < -CLEARANCE_TOLERANCE_PX)
+		return yield* new BrowserCheckError({
+			message: section + " hidden before font swap",
+		});
 });
 
 /** Lets the fonts arrive, then measures. */

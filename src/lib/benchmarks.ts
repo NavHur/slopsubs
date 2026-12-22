@@ -114,7 +114,7 @@ export const BENCHMARK_VIEWS: Record<BenchmarkId, BenchmarkView> = {
 	),
 };
 
-/** The benchmarks by who publishes their scores, in tab order within each. */
+/** Benchmarks grouped by publisher, preserving BENCHMARK_IDS order within each group. */
 export const BENCHMARK_GROUPS: readonly {
 	source: string;
 	ids: readonly BenchmarkId[];

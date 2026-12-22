@@ -136,6 +136,7 @@ function useOverflowEdges(ref: RefObject<HTMLElement | null>): Overflow {
 		update();
 		const observer = new ResizeObserver(update);
 		observer.observe(row);
+		if (row.firstElementChild) observer.observe(row.firstElementChild);
 		row.addEventListener("scroll", update, { passive: true });
 		// A font swap widens the content without resizing or scrolling the row.
 		document.fonts.addEventListener("loadingdone", update);
@@ -181,7 +182,12 @@ function useRevealSelected(
 		if (!row) return;
 		const reveal = () => revealCurrent(row);
 		document.fonts.addEventListener("loadingdone", reveal);
-		return () => document.fonts.removeEventListener("loadingdone", reveal);
+		const observer = new ResizeObserver(reveal);
+		observer.observe(row);
+		return () => {
+			observer.disconnect();
+			document.fonts.removeEventListener("loadingdone", reveal);
+		};
 	}, [ref]);
 }
 
