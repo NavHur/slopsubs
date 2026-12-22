@@ -1,5 +1,10 @@
 import type { Page } from "playwright-core";
-import { readLinkClearance } from "./link-clearance.ts";
+import {
+	CLEARANCE_TOLERANCE_PX,
+	EDGE_SLACK_PX,
+	FADE_PX,
+	readLinkClearance,
+} from "./link-clearance.ts";
 
 async function reverseTab(page: Page, tab: string, selector: string) {
 	const aside = page.locator("aside");
@@ -52,8 +57,9 @@ export async function pickerRegressions(page: Page, origin: string) {
 	await current.waitFor();
 	const clearance = await page.evaluate(readLinkClearance, {
 		nav: 'nav[aria-label="Charts"]',
-		fadePx: 24,
-		slackPx: 2,
+		fadePx: FADE_PX,
+		slackPx: EDGE_SLACK_PX,
 	});
-	if (clearance < -0.5) throw new Error("Current section hidden after resize");
+	if (clearance < -CLEARANCE_TOLERANCE_PX)
+		throw new Error("Current section hidden after resize");
 }

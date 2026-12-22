@@ -183,13 +183,13 @@ function CheckedPlans({
 
 /** Splits a vendor's usage promotions into those on every plan, which its
  * heading names once, and each plan's others. */
-function vendorPromotions(group: readonly ValuedPlan[]) {
+export function vendorPromotions(group: readonly ValuedPlan[]) {
 	const byPlan = group.map(({ plan }) =>
 		usagePromotionsOn(plan, plan.families),
 	);
 	const offers = byPlan.map((promos) => new Set(promos.map(offerIdentity)));
 	const sharedIds = new Set(
-		[...offers[0]].filter((id) => offers.every((ids) => ids.has(id))),
+		[...(offers[0] ?? [])].filter((id) => offers.every((ids) => ids.has(id))),
 	);
 	const onEvery = (promo: UsagePromotion) =>
 		sharedIds.has(offerIdentity(promo));

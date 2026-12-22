@@ -5,7 +5,7 @@ import type { Plan, PlanId } from "#/domain/model";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
 import { FRONTIER_FAMILIES } from "#/lib/view";
-import { FamilyList, PlanRows } from "./Sidebar";
+import { FamilyList, PlanRows, vendorPromotions } from "./Sidebar";
 
 const benchmarkName = BENCHMARK_VIEWS.frontiercode.tabLabel;
 const [scored, unscored] = FRONTIER_FAMILIES;
@@ -234,4 +234,8 @@ it("links the measured multiple to its promotion only at promotional usage", () 
 	} finally {
 		samples.pop();
 	}
+});
+
+it("returns no shared promotions or rows for an empty vendor group", () => {
+	expect(vendorPromotions([])).toEqual({ shared: [], rows: [] });
 });
