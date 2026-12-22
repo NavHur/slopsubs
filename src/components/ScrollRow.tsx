@@ -278,11 +278,12 @@ function EdgeArrow({
 /**
  * A single row of controls (links or buttons) that scrolls sideways instead
  * of widening the page, fading each edge that hides content, turning a
- * vertical mouse wheel into sideways scrolling, offering an arrow at each
- * hiding edge to fine pointers, revealing the control with keyboard focus,
- * and, when none has it, its `aria-current` control, if any.
- * `className` places the whole control, arrows included, in its parent (a bleed margin belongs here, so the arrows follow
- * the fade); `rowClassName` styles the scrolling row itself.
+ * vertical mouse wheel into sideways scrolling and offering an arrow at each
+ * hiding edge to fine pointers. It reveals a control that takes keyboard
+ * focus, the `aria-current` one when `selectedKey` changes, and, on a font
+ * load or resize, the keyboard-focused one, else the current one. `className`
+ * places the whole control, arrows included, in its parent (a bleed margin
+ * belongs here, so the arrows follow the fade); `rowClassName` styles the row.
  */
 export function ScrollRow({
 	selectedKey,

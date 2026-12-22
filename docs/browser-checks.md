@@ -80,10 +80,11 @@ result's summary row items share a centre line. At the desktop width only, it
 also checks the chart settings menu, including that an Escape that closes the
 menu keeps a pinned point open; at the phone width only, the section links'
 overflow arrows. The desktop run also runs `scripts/picker-regressions.ts`: the
-selected-plan chips' overflow arrow, focus ring and scrolling into view on Tab,
-Shift+Tab focus staying below the picker tabs, and the current section link
-staying in view after a resize from 620px to 390px. With `--compare` it also fails on screenshots
-that differ. `--compare` must not be the `--out` directory.
+selected-plan chips' overflow arrow, focus ring and scrolling into view on Tab
+and after a keyboard removal, Shift+Tab focus staying below the picker tabs, and
+the current section link staying in view after a resize from 620px to 390px.
+With `--compare` it also fails on screenshots that differ. `--compare` must not
+be the `--out` directory.
 
 ## Paint Metrics
 
