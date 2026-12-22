@@ -17,7 +17,7 @@ it("takes the first Tab and moves focus to the plans, whose first checkbox is th
 	const user = userEvent.setup();
 	render(
 		<>
-			<SkipToPlans />
+			<SkipToPlans onShowPlans={() => {}} />
 			<button type="button">A chart control</button>
 			<PlanList
 				plans={plans}

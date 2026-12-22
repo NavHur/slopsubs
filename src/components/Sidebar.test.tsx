@@ -19,6 +19,7 @@ function rows() {
 			coverage={{ benchmarkName, scored: new Set([scored]) }}
 			onSelect={() => {}}
 			onReset={() => {}}
+			onReveal={() => {}}
 		/>,
 	);
 	return html.split("<li>");
