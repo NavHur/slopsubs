@@ -79,7 +79,7 @@ A scheduled agent runs it twice a day (every 12 hours), in this order:
 3. A clean tree means nothing changed: close any open refresh PR, close the
    failure issue (comment "No data changed" and the run's UTC time, then close
    it), and stop.
-4. Otherwise run `vp check`, `vp test run`, and `vp run doctor`. If any of them
+4. Otherwise run `TSRS_FAST=1 vp check`, `vp test run`, and `vp run doctor`. If any of them
    fails, the run failed at that check: stop before pushing.
 5. Skip the push only when `origin/data-refresh/main` is based on the current
    `origin/main` and the last line of
@@ -230,11 +230,12 @@ This project uses oxlint and oxfmt through Vite+, configured in the `lint` and
 `fmt` blocks of `vite.config.ts`:
 
 ```bash
-vp lint
+TSRS_FAST=1 vp lint
 vp fmt
-vp check # format, lint, and type-aware checks together
+TSRS_FAST=1 vp check # format, lint, and type-aware checks together
 ```
 
+`TSRS_FAST=1` selects the tsrs fast preset used by CI and the pre-push hook.
 `vite.config.ts` sets `typeCheck`, so Vite+'s built-in tsrs-lint also reports
 TypeScript's compiler errors. There is no separate typecheck command.
 `bun run format` runs `vp fmt`; `bun run lint` runs the suppression policy

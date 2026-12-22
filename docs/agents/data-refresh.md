@@ -153,7 +153,7 @@ covered families it newly lists, and keep the rows it dropped as stale.
 
 Run these before committing, patched or not:
 
-- `vp check`, `vp test run`, and `vp run doctor` (README, step 4). `src/data/data.test.ts` fails
+- `TSRS_FAST=1 vp check`, `vp test run`, and `vp run doctor` (README, step 4). `src/data/data.test.ts` fails
   when `plans.json` or `chart-benchmarks.json` differs from what its schema
   outputs, which means someone edited it by hand: rerun `build-plans`.
 - Parse each file you patched against its schema in one line, e.g.
