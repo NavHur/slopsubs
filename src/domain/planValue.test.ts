@@ -244,6 +244,14 @@ describe("planValue per family", () => {
 		expect(promotionsOn(holiday, [sonnet])).toEqual([]);
 	});
 
+	it("lists promotions with one page and wording but different end dates apart", () => {
+		const later = { ...doubled, endsOn: "2027-01-10" };
+		const promotionByFamily = { [opus]: doubled, [fable]: later };
+		expect(
+			promotionsOn({ ...holiday, promotionByFamily }, [opus, fable]),
+		).toEqual([doubled, later]);
+	});
+
 	it("serves a family up to its effort cap, and any effort without one", () => {
 		const capped: Plan = { ...claude, maxEffortByFamily: { [fable]: "high" } };
 		const value = planValue(capped, []);

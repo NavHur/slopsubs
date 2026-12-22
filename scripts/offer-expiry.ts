@@ -2,6 +2,7 @@
 // ends, which halts every scheduled refresh, so it warns ahead of that day.
 
 import type { Plan, PlanId } from "../src/domain/model.ts";
+import { offerIdentity } from "../src/domain/offer-identity.ts";
 import type { IsoDate } from "../src/domain/wire-schemas.ts";
 import type { ResearchPlan } from "./plan-builder.ts";
 
@@ -46,7 +47,7 @@ function offersAndPromotions(
 			: []),
 		...[
 			...Map.groupBy(Object.entries(plan.promotionByFamily), ([, p]) =>
-				JSON.stringify([p.url, p.summary, p.endsOn, p.usageFactor]),
+				offerIdentity(p),
 			).values(),
 		].map((group) => {
 			const [, promotion] = group[0];

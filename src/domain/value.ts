@@ -9,6 +9,7 @@ import type {
 	PublishedAllowance,
 	ReportedCap,
 } from "./model";
+import { offerIdentity } from "./offer-identity";
 
 export const WEEKS_PER_MONTH = 52 / 12;
 const FULL_GAUGE_PERCENT = 100;
@@ -98,9 +99,7 @@ export function promotionsOn(
 	families: readonly FamilyId[],
 ): Promotion[] {
 	const running = families.flatMap((f) => plan.promotionByFamily[f] ?? []);
-	return [
-		...new Map(running.map((p) => [`${p.url} ${p.summary}`, p])).values(),
-	];
+	return [...new Map(running.map((p) => [offerIdentity(p), p])).values()];
 }
 
 export function usagePromotionsOn(

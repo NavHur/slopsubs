@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { FootingMark } from "#/components/chart/FootingDot";
 import type { FamilyId, Plan, Promotion } from "#/domain/model";
+import { offerIdentity } from "#/domain/offer-identity";
 import type { CapBasis } from "#/domain/recommend";
 import { promotionsOn } from "#/domain/value";
 import { capFooting } from "#/lib/footing";
@@ -164,7 +165,7 @@ export function PlanPromotions({
 }) {
 	return promotionsOn(plan, families).map((promotion) => (
 		<PromotionCaveat
-			key={promotion.summary}
+			key={offerIdentity(promotion)}
 			plan={plan}
 			promotion={promotion}
 		/>
