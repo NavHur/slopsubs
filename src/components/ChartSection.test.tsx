@@ -49,6 +49,7 @@ afterEach(() => {
 
 const { tabLabel } = BENCHMARK_VIEWS.intelligence;
 const ignoreChange = () => {};
+const PROMO_NOTE = "Includes promo pricing";
 
 function first<T>(plot: ChartPlot<T>) {
 	if (plot.kind !== "draws") throw new Error(plot.reason);
@@ -93,8 +94,6 @@ const SECTIONS: {
 		label: ({ charts }) => familyName(first(charts.tradeoffs).modelId),
 		section: ({ charts, pricings }, view) => (
 			<TradeoffSection
-				view={view}
-				onViewChange={ignoreChange}
 				plot={charts.tradeoffs}
 				pricings={[...pricings.values()]}
 				benchmark={BENCHMARK_VIEWS[view.benchmark]}
@@ -108,11 +107,7 @@ const SECTIONS: {
 		chart: "tasks-per-week",
 		label: ({ charts }) => first(charts["tasks-per-week"]).plan.label,
 		section: ({ charts }, view) => (
-			<TasksSection
-				plot={charts["tasks-per-week"]}
-				view={view}
-				onViewChange={ignoreChange}
-			/>
+			<TasksSection plot={charts["tasks-per-week"]} view={view} />
 		),
 		emptyOn: { plans: [] },
 		title: `${tabLabel} tasks per week on each plan`,
@@ -122,11 +117,7 @@ const SECTIONS: {
 		chart: "ranked-cost",
 		label: ({ charts }) => familyName(first(charts["ranked-cost"]).family),
 		section: ({ charts }, view) => (
-			<RankedSection
-				plot={charts["ranked-cost"]}
-				view={view}
-				onViewChange={ignoreChange}
-			/>
+			<RankedSection plot={charts["ranked-cost"]} view={view} />
 		),
 		emptyOn: { plans: [] },
 		title: `Effective cost per ${tabLabel} task, cheapest first`,
@@ -185,8 +176,9 @@ describe.each(SECTIONS)("the $chart section", (entry) => {
 		);
 	});
 
-	it("says in the PNG's title that its figures count a promotion", () => {
+	it("says on the page and in the PNG's title that its figures count a promotion", () => {
 		mount(entry, { plans: ["claude-max-20x"] });
+		expect(screen.getByText(PROMO_NOTE)).toBeTruthy();
 		fireEvent.click(downloadButton());
 		const [[png]] = vi.mocked(exportChartPng).mock.calls;
 		expect(png.title).toBe(`${entry.title} (promo pricing)`);
@@ -279,7 +271,7 @@ describe("the cost-vs-score section", () => {
 	});
 });
 
-it("offers the toggle but omits promo pricing when only regular points have times", () => {
+it("omits promo pricing when only regular points have times", () => {
 	// Time only GPT, whatever the live data times; Claude alone is promoted.
 	const board = leaderboards.intelligence;
 	const live = board.models;
@@ -297,7 +289,7 @@ it("offers the toggle but omits promo pricing when only regular points have time
 		families: ["claude-opus-5-6", "gpt-6-1-terra"],
 	});
 	expect(plot.charts["cost-vs-score"]).toMatchObject({ promoted: true });
-	expect(screen.getByRole("checkbox", { name: "Promo pricing" })).toBeTruthy();
+	expect(screen.queryByText(PROMO_NOTE)).toBeNull();
 	fireEvent.click(downloadButton());
 	expect(vi.mocked(exportChartPng).mock.calls[0][0].title).toBe(
 		SECTIONS[1].title,

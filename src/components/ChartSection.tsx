@@ -9,7 +9,7 @@ import { PinLinkContext } from "./chart/pinLink";
 import { CopyLinkButton, DownloadPngButton } from "./HeaderActions";
 
 /** The PNG, its title saying when its figures count a promotion: the image
- * leaves the page, and the toggle and caveats that say so. */
+ * leaves the page, and the note and caveats that say so. */
 function promoTitled(png: ChartPng): ChartPng {
 	return { ...png, title: `${png.title} (promo pricing)` };
 }
@@ -81,6 +81,11 @@ export function ChartSection<C extends PinnableChart>({
 					{title}
 				</h2>
 				<div className="flex flex-wrap items-center gap-x-6 max-sm:contents">
+					{plot.kind === "draws" && plot.promoted && (
+						<p className="text-[13px] text-subtle max-sm:order-last max-sm:w-full">
+							Includes promo pricing
+						</p>
+					)}
 					{controls && (
 						<div className="flex flex-wrap items-center gap-x-6 max-sm:order-last max-sm:w-full max-sm:justify-between">
 							{controls}

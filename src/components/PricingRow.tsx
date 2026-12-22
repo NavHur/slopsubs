@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
-import type { FamilyId, Plan } from "#/domain/model";
+import type { FamilyId, Plan, Promotion } from "#/domain/model";
 import {
 	type PlanCapacity,
 	type PlanValue,
-	usagePromotionsOn,
 	unsampledNote,
 } from "#/domain/value";
 import { familyName } from "#/lib/families";
@@ -99,21 +98,38 @@ function MultipleSource({ value }: { value: ValuedPlan }) {
 	);
 }
 
-export function PlanMultiple({ value }: { value: ValuedPlan }) {
+/** A promotion that raises a plan's caps. */
+export type UsagePromotion = Required<Promotion>;
+
+/** Each promotion's usage factor, linked to its terms. */
+export function PromotionLinks({
+	promotions,
+}: {
+	promotions: readonly UsagePromotion[];
+}) {
+	return promotions.map(({ summary, endsOn, url, usageFactor }) => (
+		<SourceLink
+			key={summary}
+			href={url}
+			title={`Until ${formatDay(endsOn)}: ${summary}`}
+		>
+			{usageFactor}× promo
+		</SourceLink>
+	));
+}
+
+export function PlanMultiple({
+	value,
+	promotions,
+}: {
+	value: ValuedPlan;
+	/** The plan's promotions that its vendor's heading does not already name. */
+	promotions: readonly UsagePromotion[];
+}) {
 	return (
 		<span className="flex flex-col items-end gap-1.5 text-[12px] text-muted">
 			<MultipleSource value={value} />
-			{usagePromotionsOn(value.plan, value.plan.families).map(
-				({ summary, endsOn, url, usageFactor }) => (
-					<SourceLink
-						key={summary}
-						href={url}
-						title={`Until ${formatDay(endsOn)}: ${summary}`}
-					>
-						{usageFactor}× promo
-					</SourceLink>
-				),
-			)}
+			<PromotionLinks promotions={promotions} />
 		</span>
 	);
 }

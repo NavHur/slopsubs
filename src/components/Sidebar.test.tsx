@@ -68,9 +68,9 @@ describe("PlanList", () => {
 				plans={plans.filter((plan) => plan.id === "chatgpt-plus")}
 				selected={[]}
 				styles={new Map()}
-				showApi={false}
+				view={{ api: false, promos: true }}
 				onToggle={() => {}}
-				onToggleApi={() => {}}
+				onViewChange={() => {}}
 			/>,
 		);
 		expect(html).toMatch(
@@ -88,9 +88,9 @@ describe("PlanList", () => {
 				plans={[uncoveredPlan]}
 				selected={[]}
 				styles={new Map()}
-				showApi
+				view={{ api: true, promos: true }}
 				onToggle={() => {}}
-				onToggleApi={() => {}}
+				onViewChange={() => {}}
 			/>,
 		);
 		expect(html).toContain("list price, plan models");
@@ -102,9 +102,9 @@ describe("PlanList", () => {
 				plans={[uncoveredPlan]}
 				selected={[]}
 				styles={new Map()}
-				showApi={false}
+				view={{ api: false, promos: true }}
 				onToggle={() => {}}
-				onToggleApi={() => {}}
+				onViewChange={() => {}}
 			/>,
 		);
 		const row = html.split("<li>").find((r) => r.includes(">Uncovered<"));
@@ -124,9 +124,9 @@ describe("PlanList", () => {
 				plans={[uncoveredPlan, credit]}
 				selected={[]}
 				styles={new Map()}
-				showApi={false}
+				view={{ api: false, promos: true }}
 				onToggle={() => {}}
-				onToggleApi={() => {}}
+				onViewChange={() => {}}
 			/>,
 		);
 		const rowOf = (label: string) =>
@@ -153,9 +153,9 @@ describe("PlanList", () => {
 				]}
 				selected={[]}
 				styles={new Map()}
-				showApi={false}
+				view={{ api: false, promos: true }}
 				onToggle={() => {}}
-				onToggleApi={() => {}}
+				onViewChange={() => {}}
 			/>,
 		);
 		const section = html.slice(html.indexOf("Not yet measured"));
@@ -179,9 +179,9 @@ describe("PlanList", () => {
 				]}
 				selected={[]}
 				styles={new Map()}
-				showApi={false}
+				view={{ api: false, promos: true }}
 				onToggle={() => {}}
-				onToggleApi={() => {}}
+				onViewChange={() => {}}
 			/>,
 		);
 		expect(html).toMatch(
@@ -210,9 +210,9 @@ it("links the measured multiple to its promotion only at promotional usage", () 
 				plans={[value]}
 				selected={[]}
 				styles={new Map()}
-				showApi={false}
+				view={{ api: false, promos: true }}
 				onToggle={() => {}}
-				onToggleApi={() => {}}
+				onViewChange={() => {}}
 			/>,
 		);
 	samples.push({

@@ -9,7 +9,8 @@ import {
 import { flushSync } from "react-dom";
 import { samples } from "#/data";
 import type { FamilyId, Plan, PlanId } from "#/domain/model";
-import { planValue } from "#/domain/value";
+import { offerIdentity } from "#/domain/offer-identity";
+import { planValue, usagePromotionsOn } from "#/domain/value";
 import {
 	familyColor,
 	familyLab,
@@ -21,6 +22,7 @@ import type { PricingId, PricingStyle } from "#/lib/series";
 import { isTextEntryTarget } from "#/lib/textEntry";
 import {
 	allSelected,
+	type ChartView,
 	COVERED_FAMILIES,
 	FRONTIER_FAMILIES,
 	FRONTIER_TIERS,
@@ -34,9 +36,13 @@ import {
 	PlanMultiple,
 	PlanPrice,
 	PricingRow,
+	PromotionLinks,
+	type UsagePromotion,
 	type ValuedPlan,
 } from "./PricingRow";
+import { PromoToggle } from "./PromoToggle";
 import { ProviderLogo } from "./ProviderLogo";
+import { ScrollRow } from "./ScrollRow";
 import { Chip } from "./Segmented";
 
 /** Splits plans by whether their weekly cap is known, working each out once. */
@@ -54,26 +60,24 @@ function byCapacity(plans: readonly Plan[]): {
 	return { valued, unmeasured };
 }
 
-/** API prices: the baseline every value multiple is measured against. */
-function ApiRow({
-	shown,
-	lineStyle,
-	onToggle,
+/** What prices every chart counts: the API baseline, and promotions. */
+function PricingGroup({
+	view,
+	onViewChange,
+	apiStyle,
 }: {
-	shown: boolean;
-	lineStyle: PricingStyle | undefined;
-	onToggle: () => void;
+	view: PricingView;
+	onViewChange: (patch: Partial<PricingView>) => void;
+	apiStyle: PricingStyle | undefined;
 }) {
 	return (
 		<div className="mb-3">
-			<h3 className="mb-1 text-[12px] font-medium text-subtle">
-				Pay per token
-			</h3>
+			<h3 className="mb-1 text-[12px] font-medium text-subtle">Pricing</h3>
 			<PricingRow
 				label="API"
-				checked={shown}
-				onChange={onToggle}
-				lineStyle={lineStyle}
+				checked={view.api}
+				onChange={() => onViewChange({ api: !view.api })}
+				lineStyle={apiStyle}
 				detail={
 					<span className="text-[11px] text-subtle">
 						list price, plan models
@@ -85,9 +89,12 @@ function ApiRow({
 					</span>
 				}
 			/>
+			<PromoToggle view={view} onViewChange={onViewChange} />
 		</div>
 	);
 }
+
+type PricingView = Pick<ChartView, "api" | "promos">;
 
 const PLAN_LIST_ID = "plans";
 const PLANS_HEADING_ID = "plans-heading";
@@ -118,37 +125,117 @@ export function SkipToPlans({
 	);
 }
 
+/**
+ * The checked plans, each a button that unchecks it. They keep to one row, so
+ * checking a plan does not move the list under the pointer.
+ */
+function CheckedPlans({
+	plans,
+	onRemove,
+}: {
+	plans: readonly Plan[];
+	onRemove: (plan: PlanId) => void;
+}) {
+	const listRef = useRef<HTMLUListElement>(null);
+	const remove = (index: number, id: PlanId) => {
+		const chips = listRef.current?.querySelectorAll("button");
+		// The removed chip would take focus with it.
+		const next =
+			chips?.[index + 1] ??
+			chips?.[index - 1] ??
+			document.getElementById(PLAN_LIST_ID);
+		next?.focus({ preventScroll: true });
+		onRemove(id);
+	};
+	return (
+		<div className="mb-3 flex h-7 items-center max-lg:h-11">
+			{plans.length === 0 ? (
+				<p className="text-[13px] text-muted">No plan selected.</p>
+			) : (
+				<ScrollRow selectedKey="" className="w-full">
+					<ul
+						ref={listRef}
+						aria-label="Selected plans"
+						className="flex gap-1.5"
+					>
+						{plans.map((plan, index) => (
+							<li key={plan.id}>
+								<button
+									type="button"
+									aria-label={`Remove ${plan.label}`}
+									onClick={() => remove(index, plan.id)}
+									className="flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md border border-line px-2 text-[12px] text-fg transition-colors hover:border-subtle max-lg:h-11 max-lg:px-3 max-lg:text-[14px]"
+								>
+									{plan.label}
+									<span aria-hidden="true" className="text-subtle">
+										×
+									</span>
+								</button>
+							</li>
+						))}
+					</ul>
+				</ScrollRow>
+			)}
+		</div>
+	);
+}
+
+/** Splits a vendor's usage promotions into those on every plan, which its
+ * heading names once, and each plan's others. */
+function vendorPromotions(group: readonly ValuedPlan[]) {
+	const byPlan = group.map(({ plan }) =>
+		usagePromotionsOn(plan, plan.families),
+	);
+	const offers = byPlan.map((promos) => new Set(promos.map(offerIdentity)));
+	const onEvery = (promo: UsagePromotion) =>
+		offers.every((offer) => offer.has(offerIdentity(promo)));
+	return {
+		shared: (byPlan[0] ?? []).filter(onEvery),
+		rows: group.map((value, index) => ({
+			value,
+			promotions: byPlan[index].filter((promo) => !onEvery(promo)),
+		})),
+	};
+}
+
 export function PlanList({
 	plans,
 	selected,
 	styles,
-	showApi,
+	view,
+	onViewChange,
 	onToggle,
-	onToggleApi,
 }: {
 	plans: readonly Plan[];
 	selected: readonly PlanId[];
 	/** How the chart draws each pricing it has lines for. */
 	styles: ReadonlyMap<PricingId, PricingStyle>;
-	showApi: boolean;
+	view: PricingView;
+	onViewChange: (patch: Partial<PricingView>) => void;
 	onToggle: (plan: PlanId) => void;
-	onToggleApi: () => void;
 }) {
 	const { valued, unmeasured } = byCapacity(plans);
 	const checked = new Set(selected);
+	const vendors = [...Map.groupBy(valued, (v) => v.plan.vendor)].map(
+		([vendor, group]) => ({ vendor, ...vendorPromotions(group) }),
+	);
 	return (
 		<section aria-labelledby={PLANS_HEADING_ID}>
 			<h2 id={PLANS_HEADING_ID} className="sr-only">
 				Plans
 			</h2>
+			<CheckedPlans
+				plans={plans.filter((plan) => checked.has(plan.id))}
+				onRemove={onToggle}
+			/>
 			<p className="mb-3 text-[11px] leading-4 text-subtle">
 				Effective cost = API cost ÷ value multiple. The multiples are at full
 				cap.
 			</p>
-			<ApiRow
-				shown={showApi}
-				lineStyle={styles.get("api")}
-				onToggle={onToggleApi}
+			<PricingGroup
+				view={view}
+				onViewChange={onViewChange}
+				apiStyle={styles.get("api")}
 			/>
 			<fieldset
 				id={PLAN_LIST_ID}
@@ -162,29 +249,30 @@ export function PlanList({
 						<code>bun run measure</code> to plot one.
 					</p>
 				)}
-				{[...Map.groupBy(valued, (v) => v.plan.vendor)].map(
-					([vendor, group]) => (
-						<div key={vendor} className="mb-3">
-							<h3 className="mb-1 text-[12px] font-medium text-subtle">
-								{vendor}
-							</h3>
-							<ul>
-								{group.map((value) => (
-									<li key={value.plan.id}>
-										<PricingRow
-											label={value.plan.label}
-											checked={checked.has(value.plan.id)}
-											onChange={() => onToggle(value.plan.id)}
-											lineStyle={styles.get(value.plan.id)}
-											detail={<PlanPrice plan={value.plan} />}
-											value={<PlanMultiple value={value} />}
-										/>
-									</li>
-								))}
-							</ul>
+				{vendors.map(({ vendor, shared, rows }) => (
+					<div key={vendor} className="mb-3">
+						<div className="mb-1 flex justify-between gap-2 text-[12px] text-muted">
+							<h3 className="font-medium text-subtle">{vendor}</h3>
+							<PromotionLinks promotions={shared} />
 						</div>
-					),
-				)}
+						<ul>
+							{rows.map(({ value, promotions }) => (
+								<li key={value.plan.id}>
+									<PricingRow
+										label={value.plan.label}
+										checked={checked.has(value.plan.id)}
+										onChange={() => onToggle(value.plan.id)}
+										lineStyle={styles.get(value.plan.id)}
+										detail={<PlanPrice plan={value.plan} />}
+										value={
+											<PlanMultiple value={value} promotions={promotions} />
+										}
+									/>
+								</li>
+							))}
+						</ul>
+					</div>
+				))}
 				{unmeasured.length > 0 && <UnmeasuredPlans plans={unmeasured} />}
 			</fieldset>
 		</section>

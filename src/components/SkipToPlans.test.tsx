@@ -2,13 +2,16 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vite-plus/test";
-import { plans, samples } from "#/data";
+import { samples } from "#/data";
 import { planValue } from "#/domain/value";
+import { plansPriced } from "#/lib/promos";
 import { PlanList, SkipToPlans } from "./Sidebar";
 
 afterEach(cleanup);
 
 it("takes the first Tab and moves focus to the plans, whose first checkbox is the next Tab", async () => {
+	// At regular prices: a promotion puts its link before a vendor's first plan.
+	const plans = plansPriced(false);
 	const first = plans.find(
 		(plan) => planValue(plan, samples).capacity.kind !== "unmeasured",
 	);
@@ -23,9 +26,9 @@ it("takes the first Tab and moves focus to the plans, whose first checkbox is th
 				plans={plans}
 				selected={[]}
 				styles={new Map()}
-				showApi
+				view={{ api: true, promos: true }}
 				onToggle={(id) => toggled.push(id)}
-				onToggleApi={() => {}}
+				onViewChange={() => {}}
 			/>
 		</>,
 	);

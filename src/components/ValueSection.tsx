@@ -7,7 +7,6 @@ import type { ChartPlot } from "#/lib/pagePlot";
 import type { PricingStyle, Series } from "#/lib/series";
 import type { ChartView } from "#/lib/view";
 import { ChartSection } from "./ChartSection";
-import { PromoToggle } from "./PromoToggle";
 import { Segmented, Toggle } from "./Segmented";
 
 const SCALE_OPTIONS = [
@@ -51,12 +50,6 @@ export function ValueSection({
 			className="lg:min-h-[540px] lg:shrink-0"
 			controls={
 				<>
-					<Toggle
-						label="API prices"
-						checked={view.api}
-						onChange={(api) => onViewChange({ api })}
-					/>
-					<PromoToggle view={view} onViewChange={onViewChange} />
 					<Toggle
 						label="Pareto line"
 						checked={view.pareto}

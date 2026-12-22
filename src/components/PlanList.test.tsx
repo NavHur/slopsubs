@@ -1,0 +1,63 @@
+// @vitest-environment happy-dom
+import "./promoFixture";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { afterEach, expect, it } from "vite-plus/test";
+import { plans } from "#/data";
+import type { PlanId } from "#/domain/model";
+import { toggled } from "#/lib/view";
+import { PlanList } from "./Sidebar";
+
+// ScrollRow listens for font loads, which happy-dom does not have.
+Object.defineProperty(document, "fonts", {
+	configurable: true,
+	value: new EventTarget(),
+});
+
+afterEach(cleanup);
+
+function Picker({ initial }: { initial: PlanId[] }) {
+	const [selected, setSelected] = useState(initial);
+	return (
+		<PlanList
+			plans={plans}
+			selected={selected}
+			styles={new Map()}
+			view={{ api: true, promos: true }}
+			onViewChange={() => {}}
+			onToggle={(id) => setSelected(toggled(selected, id))}
+		/>
+	);
+}
+
+const chip = (name: string) =>
+	screen.getByRole("button", { name: `Remove ${name}` });
+
+it("unchecks a plan from its chip and moves focus to a chip that stays", async () => {
+	const picked = plans.filter((plan) =>
+		["claude-pro", "chatgpt-plus"].includes(plan.id),
+	);
+	render(<Picker initial={picked.map((plan) => plan.id)} />);
+	const [pro, plus] = picked.map((plan) => plan.label);
+	await userEvent.click(chip(pro));
+	expect(screen.queryByRole("button", { name: `Remove ${pro}` })).toBeNull();
+	expect(document.activeElement).toBe(chip(plus));
+
+	await userEvent.click(chip(plus));
+	expect(screen.getByText("No plan selected.")).toBeTruthy();
+	expect(document.activeElement).toBe(
+		screen.getByRole("group", { name: "Plans" }),
+	);
+});
+
+it("names a promotion on every plan of a vendor once, in its heading", () => {
+	render(<Picker initial={[]} />);
+	const links = screen.getAllByRole("link", { name: "2× promo" });
+	const vendors = new Set(
+		plans.filter((plan) => plan.lab === "anthropic").map((plan) => plan.vendor),
+	);
+	expect(links).toHaveLength(vendors.size);
+	for (const row of screen.getAllByRole("listitem"))
+		expect(within(row).queryByRole("link", { name: "2× promo" })).toBeNull();
+});

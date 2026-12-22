@@ -300,22 +300,12 @@ function ValueView() {
 						onViewChange={update}
 					/>
 					<TradeoffSection
-						view={view}
-						onViewChange={update}
 						plot={charts.tradeoffs}
 						pricings={pricingStyles}
 						benchmark={benchmark}
 					/>
-					<TasksSection
-						plot={charts["tasks-per-week"]}
-						view={view}
-						onViewChange={update}
-					/>
-					<RankedSection
-						plot={charts["ranked-cost"]}
-						view={view}
-						onViewChange={update}
-					/>
+					<TasksSection plot={charts["tasks-per-week"]} view={view} />
+					<RankedSection plot={charts["ranked-cost"]} view={view} />
 					<PageFooter
 						benchmark={benchmark}
 						fetchedAt={leaderboards[view.benchmark].fetchedAt}
@@ -342,9 +332,9 @@ function ValueView() {
 							plans={plansPriced(view.promos)}
 							selected={plot.checkedPlans}
 							styles={pricings}
-							showApi={view.api}
+							view={view}
+							onViewChange={update}
 							onToggle={(id) => update(planToggled(view, id))}
-							onToggleApi={() => update({ api: !view.api })}
 						/>
 					</PickerPanel>
 					<PickerPanel id="models" tab={tab}>

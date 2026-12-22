@@ -1,6 +1,6 @@
 import { HAS_USAGE_PROMOTIONS } from "#/lib/promos";
 import type { ChartView } from "#/lib/view";
-import { Toggle } from "./Segmented";
+import { PricingRow } from "./PricingRow";
 
 /** Values plans with their usage promotions, on every chart at once. Gone
  * while no plan has one. */
@@ -13,10 +13,13 @@ export function PromoToggle({
 }) {
 	if (!HAS_USAGE_PROMOTIONS) return null;
 	return (
-		<Toggle
+		<PricingRow
 			label="Promo pricing"
 			checked={view.promos}
-			onChange={(promos) => onViewChange({ promos })}
+			onChange={() => onViewChange({ promos: !view.promos })}
+			lineStyle={undefined}
+			detail={null}
+			value={null}
 		/>
 	);
 }
