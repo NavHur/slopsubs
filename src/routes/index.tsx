@@ -11,6 +11,11 @@ import { PlanFitSection } from "#/components/fit/PlanFitSection";
 import { ChartSettingsMenu, ThemeToggle } from "#/components/HeaderActions";
 import { ReasoningFilter } from "#/components/ModelFilters";
 import { PageFooter } from "#/components/PageFooter";
+import {
+	PickerPanel,
+	type PickerTab,
+	PickerTabs,
+} from "#/components/PickerTabs";
 import { RankedSection } from "#/components/RankedSection";
 import { ScrollRow } from "#/components/ScrollRow";
 import { SectionNav } from "#/components/SectionNav";
@@ -208,6 +213,7 @@ function ValueView() {
 		sectionNav.current?.jumpToLinked(stickyNav.current!.offsetHeight);
 	});
 	const [panelOpen, setPanelOpen] = useState(false);
+	const [tab, setTab] = useState<PickerTab>("plans");
 	const panelOpenerRef = useRef<HTMLButtonElement>(null);
 	const closePanel = useCallback(() => setPanelOpen(false), []);
 
@@ -218,7 +224,7 @@ function ValueView() {
 
 	return (
 		<div className="flex min-h-dvh flex-col bg-bg text-fg lg:h-dvh">
-			<SkipToPlans />
+			<SkipToPlans onShowPlans={() => setTab("plans")} />
 			<header
 				inert={panelOpen}
 				className="flex h-(--header-h) shrink-0 items-center gap-8 border-b border-line px-4 sm:px-7"
@@ -342,31 +348,47 @@ function ValueView() {
 				</main>
 				<SidePanel
 					title="Plans & models"
+					tabs={
+						<PickerTabs
+							tab={tab}
+							counts={{
+								plans: plot.checkedPlans.length,
+								models: plot.shownFamilies.length,
+							}}
+							onSelect={setTab}
+						/>
+					}
+					view={tab}
 					open={panelOpen}
 					onClose={closePanel}
 					opener={panelOpenerRef}
 				>
-					<PlanList
-						plans={plansPriced(view.promos)}
-						selected={plot.checkedPlans}
-						styles={pricings}
-						showApi={view.api}
-						onToggle={(id) => update(planToggled(view, id))}
-						onToggleApi={() => update({ api: !view.api })}
-					/>
-					<FamilyList
-						selected={plot.shownFamilies}
-						filters={
-							<ReasoningFilter
-								hidden={plot.hiddenEfforts}
-								onChange={(hideReasoning) => update({ hideReasoning })}
-							/>
-						}
-						isDefault={isDefaultModelsView(view)}
-						coverage={COVERAGE[view.benchmark]}
-						onSelect={(next) => update({ families: next })}
-						onReset={() => update(DEFAULT_MODELS_VIEW)}
-					/>
+					<PickerPanel id="plans" tab={tab}>
+						<PlanList
+							plans={plansPriced(view.promos)}
+							selected={plot.checkedPlans}
+							styles={pricings}
+							showApi={view.api}
+							onToggle={(id) => update(planToggled(view, id))}
+							onToggleApi={() => update({ api: !view.api })}
+						/>
+					</PickerPanel>
+					<PickerPanel id="models" tab={tab}>
+						<FamilyList
+							selected={plot.shownFamilies}
+							filters={
+								<ReasoningFilter
+									hidden={plot.hiddenEfforts}
+									onChange={(hideReasoning) => update({ hideReasoning })}
+								/>
+							}
+							isDefault={isDefaultModelsView(view)}
+							coverage={COVERAGE[view.benchmark]}
+							onSelect={(next) => update({ families: next })}
+							onReset={() => update(DEFAULT_MODELS_VIEW)}
+							onReveal={() => setTab("models")}
+						/>
+					</PickerPanel>
 				</SidePanel>
 			</div>
 		</div>

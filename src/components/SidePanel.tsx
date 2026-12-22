@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { type RefObject, useEffect, useRef } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 
 /** Tailwind's `lg` breakpoint, where the sheet becomes the sidebar. */
 const WIDE_QUERY = "(min-width: 64rem)";
@@ -50,12 +50,18 @@ function useFocusWhileOpen(
  */
 export function SidePanel({
 	title,
+	tabs,
+	view,
 	open,
 	onClose,
 	opener,
 	children,
 }: {
 	title: string;
+	/** Switches what the panel shows; stays put while the rest scrolls. */
+	tabs: React.ReactNode;
+	/** Names what the panel shows, so a change starts it from the top. */
+	view: string;
 	open: boolean;
 	onClose: () => void;
 	/** The control that opens the sheet, refocused when it closes. */
@@ -63,6 +69,7 @@ export function SidePanel({
 	children: React.ReactNode;
 }) {
 	const doneRef = useRef<HTMLButtonElement>(null);
+	const panelRef = useRef<HTMLElement>(null);
 	useFocusWhileOpen(open, doneRef, opener);
 
 	useEffect(() => {
@@ -76,28 +83,34 @@ export function SidePanel({
 		};
 	}, [open, onClose]);
 
+	// The view is the trigger; the panel is the scroller.
+	useLayoutEffect(() => {
+		panelRef.current?.scrollTo({ top: 0 });
+	}, [view]);
+
 	return (
 		<aside
+			ref={panelRef}
 			aria-label={title}
 			className={cn(
-				"border-line bg-bg lg:block lg:overflow-y-auto lg:border-l lg:px-5 lg:py-5",
+				"scroll-pt-[60px] lg:scroll-pt-(--section-nav-h) border-line bg-bg lg:block lg:overflow-y-auto lg:border-l",
 				open
 					? "max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:overflow-y-auto max-lg:overscroll-contain"
 					: "max-lg:hidden",
 			)}
 		>
-			<div className="sticky top-0 z-10 flex h-[60px] items-center justify-between border-b border-line bg-bg px-4 lg:hidden">
-				<h2 className="text-[17px] font-semibold">{title}</h2>
+			<div className="sticky top-0 z-10 flex h-[60px] items-center justify-between border-b border-line bg-bg px-4 lg:h-(--section-nav-h) lg:px-5">
+				{tabs}
 				<button
 					ref={doneRef}
 					type="button"
 					onClick={onClose}
-					className="-mr-2 min-h-11 px-2 text-[15px] font-medium text-accent"
+					className="-mr-2 min-h-11 px-2 text-[15px] font-medium text-accent lg:hidden"
 				>
 					Done
 				</button>
 			</div>
-			<div className="space-y-8 px-4 py-5 lg:space-y-6 lg:p-0">{children}</div>
+			<div className="px-4 py-5 lg:px-5 lg:py-4">{children}</div>
 		</aside>
 	);
 }

@@ -1,5 +1,12 @@
 import { cn } from "cn";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+	type ReactNode,
+	useEffect,
+	useEffectEvent,
+	useRef,
+	useState,
+} from "react";
+import { flushSync } from "react-dom";
 import { samples } from "#/data";
 import type { FamilyId, Plan, PlanId } from "#/domain/model";
 import {
@@ -251,12 +258,18 @@ const PLANS_HEADING_ID = "plans-heading";
  * the charts to the plans in the side panel. Below `lg` the panel is a sheet
  * whose opener comes a few stops in, so the link is left out there.
  */
-export function SkipToPlans() {
+export function SkipToPlans({
+	onShowPlans,
+}: {
+	/** Selects the plans' tab, since a hidden list cannot take focus. */
+	onShowPlans: () => void;
+}) {
 	return (
 		<a
 			href={`#${PLAN_LIST_ID}`}
 			onClick={(event) => {
 				event.preventDefault();
+				flushSync(onShowPlans);
 				document.getElementById(PLAN_LIST_ID)?.focus();
 			}}
 			className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-sm focus:border focus:border-line focus:bg-panel focus:px-3 focus:py-2 focus:text-[14px] focus:font-medium focus:text-fg max-lg:hidden"
@@ -286,14 +299,12 @@ export function PlanList({
 	const checked = new Set(selected);
 	return (
 		<section aria-labelledby={PLANS_HEADING_ID}>
-			<div className="flex items-baseline justify-between">
-				<h2 id={PLANS_HEADING_ID} className="text-[15px] font-semibold">
-					Plans
-				</h2>
-				<span className="text-[11px] text-subtle">value at full cap</span>
-			</div>
-			<p className="mb-3 text-[11px] text-subtle">
-				Effective cost = API cost ÷ value multiple
+			<h2 id={PLANS_HEADING_ID} className="sr-only">
+				Plans
+			</h2>
+			<p className="mb-3 text-[11px] leading-4 text-subtle">
+				Effective cost = API cost ÷ value multiple. The multiples are at full
+				cap.
 			</p>
 			<ApiRow
 				shown={showApi}
@@ -400,16 +411,24 @@ function isSlashShortcut(
 ): boolean {
 	if (event.key !== "/" || event.metaKey || event.ctrlKey) return false;
 	if (isTextEntryTarget(event.target)) return false;
-	// The sidebar is hidden on phones until the sheet opens.
-	return input?.checkVisibility() === true;
+	// The panel is hidden on phones until the sheet opens.
+	return input?.closest("aside")?.checkVisibility() === true;
 }
 
-/** Focuses `input` on "/" unless the user is already typing somewhere. */
-function useSlashToFocus(input: React.RefObject<HTMLInputElement | null>) {
+/**
+ * Focuses `input` on "/" unless the user is already typing somewhere. `reveal`
+ * runs first, to show the input if its tab is hidden.
+ */
+function useSlashToFocus(
+	input: React.RefObject<HTMLInputElement | null>,
+	reveal: () => void,
+) {
+	const onReveal = useEffectEvent(reveal);
 	useEffect(() => {
 		const onKey = (event: KeyboardEvent) => {
 			if (!isSlashShortcut(event, input.current)) return;
 			event.preventDefault();
+			flushSync(() => onReveal());
 			input.current?.focus();
 		};
 		window.addEventListener("keydown", onKey);
@@ -420,12 +439,14 @@ function useSlashToFocus(input: React.RefObject<HTMLInputElement | null>) {
 function ModelSearch({
 	query,
 	onChange,
+	onReveal,
 }: {
 	query: string;
 	onChange: (query: string) => void;
+	onReveal: () => void;
 }) {
 	const inputRef = useRef<HTMLInputElement>(null);
-	useSlashToFocus(inputRef);
+	useSlashToFocus(inputRef, onReveal);
 	const onKeyDown = (event: React.KeyboardEvent) => {
 		if (event.key !== "Escape" || query === "") return;
 		// Clear the query first; a second Escape closes the phone sheet.
@@ -433,7 +454,7 @@ function ModelSearch({
 		onChange("");
 	};
 	return (
-		<div className="mb-4 flex items-center gap-2 border-b border-line text-[13px] focus-within:border-muted max-lg:text-[15px]">
+		<div className="flex min-w-0 flex-1 items-center gap-2 border-b border-line text-[13px] focus-within:border-muted max-lg:text-[15px]">
 			<SearchIcon />
 			<input
 				ref={inputRef}
@@ -649,6 +670,7 @@ export function FamilyList({
 	coverage,
 	onSelect,
 	onReset,
+	onReveal,
 }: {
 	selected: readonly FamilyId[];
 	/** Controls that narrow what the chart plots, above the model list. */
@@ -657,21 +679,20 @@ export function FamilyList({
 	coverage: Coverage;
 	onSelect: (families: FamilyId[]) => void;
 	onReset: () => void;
+	/** Shows this list, when the "/" shortcut is pressed with it hidden. */
+	onReveal: () => void;
 }) {
 	const [query, setQuery] = useState("");
 	const selection = { selected, onSelect };
 	return (
 		<section aria-labelledby="models-heading">
-			<div className="mb-2 flex items-center justify-between">
-				<h2 id="models-heading" className="text-[15px] font-semibold">
-					Models{" "}
-					<span className="ml-1 text-[12px] font-normal text-subtle tabular-nums">
-						{selected.length}
-					</span>
-				</h2>
+			<h2 id="models-heading" className="sr-only">
+				Models
+			</h2>
+			<div className="mb-4 flex items-center gap-3">
+				<ModelSearch query={query} onChange={setQuery} onReveal={onReveal} />
 				<ResetButton disabled={isDefault} onReset={onReset} />
 			</div>
-			<ModelSearch query={query} onChange={setQuery} />
 			{filters}
 			{query.trim() === "" ? (
 				<>
