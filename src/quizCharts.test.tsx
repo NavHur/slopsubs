@@ -28,9 +28,12 @@ it("writes the quiz pick before jumping to Cost vs score", async () => {
 			],
 		}),
 	});
+	// Loaded first, so render() mounts the whole page before it returns. A
+	// findBy would instead race that mount against its one-second timeout.
+	await router.load();
 	render(<RouterProvider router={router} />);
 	await user.click(
-		await screen.findByRole("button", {
+		screen.getByRole("button", {
 			name: /Show the 3 cheapest in the charts/,
 		}),
 	);
