@@ -5,7 +5,7 @@ import type { Plan, PlanId } from "#/domain/model";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
 import { FRONTIER_FAMILIES } from "#/lib/view";
-import { FamilyList, PlanList } from "./Sidebar";
+import { FamilyList, PlanRows, vendorPromotions } from "./Sidebar";
 
 const benchmarkName = BENCHMARK_VIEWS.frontiercode.tabLabel;
 const [scored, unscored] = FRONTIER_FAMILIES;
@@ -61,16 +61,16 @@ const uncoveredPlan: Plan = {
 	promotionByFamily: {},
 };
 
-describe("PlanList", () => {
+describe("PlanRows", () => {
 	it("links the Plus multiple to Theo and the Astra boost to OpenAI", () => {
 		const html = renderToStaticMarkup(
-			<PlanList
+			<PlanRows
 				plans={plans.filter((plan) => plan.id === "chatgpt-plus")}
 				selected={[]}
 				styles={new Map()}
-				showApi={false}
+				view={{ api: false, promos: true }}
 				onToggle={() => {}}
-				onToggleApi={() => {}}
+				onViewChange={() => {}}
 			/>,
 		);
 		expect(html).toMatch(
@@ -84,13 +84,13 @@ describe("PlanList", () => {
 
 	it("says the API row follows the plans' models", () => {
 		const html = renderToStaticMarkup(
-			<PlanList
+			<PlanRows
 				plans={[uncoveredPlan]}
 				selected={[]}
 				styles={new Map()}
-				showApi
+				view={{ api: true, promos: true }}
 				onToggle={() => {}}
-				onToggleApi={() => {}}
+				onViewChange={() => {}}
 			/>,
 		);
 		expect(html).toContain("list price, plan models");
@@ -98,13 +98,13 @@ describe("PlanList", () => {
 
 	it("shows a dash, not Infinity, for a plan with no multiple", () => {
 		const html = renderToStaticMarkup(
-			<PlanList
+			<PlanRows
 				plans={[uncoveredPlan]}
 				selected={[]}
 				styles={new Map()}
-				showApi={false}
+				view={{ api: false, promos: true }}
 				onToggle={() => {}}
-				onToggleApi={() => {}}
+				onViewChange={() => {}}
 			/>,
 		);
 		const row = html.split("<li>").find((r) => r.includes(">Uncovered<"));
@@ -120,13 +120,13 @@ describe("PlanList", () => {
 			allowanceKind: "credit",
 		};
 		const html = renderToStaticMarkup(
-			<PlanList
+			<PlanRows
 				plans={[uncoveredPlan, credit]}
 				selected={[]}
 				styles={new Map()}
-				showApi={false}
+				view={{ api: false, promos: true }}
 				onToggle={() => {}}
-				onToggleApi={() => {}}
+				onViewChange={() => {}}
 			/>,
 		);
 		const rowOf = (label: string) =>
@@ -145,7 +145,7 @@ describe("PlanList", () => {
 			families: [scored, unscored],
 		});
 		const html = renderToStaticMarkup(
-			<PlanList
+			<PlanRows
 				plans={[
 					unmeasured("alpha-one", "Alpha"),
 					unmeasured("beta-one", "Beta"),
@@ -153,9 +153,9 @@ describe("PlanList", () => {
 				]}
 				selected={[]}
 				styles={new Map()}
-				showApi={false}
+				view={{ api: false, promos: true }}
 				onToggle={() => {}}
-				onToggleApi={() => {}}
+				onViewChange={() => {}}
 			/>,
 		);
 		const section = html.slice(html.indexOf("Not yet measured"));
@@ -168,7 +168,7 @@ describe("PlanList", () => {
 
 	it("shows an unmeasured plan's limits in a disclosure, not only a tooltip", () => {
 		const html = renderToStaticMarkup(
-			<PlanList
+			<PlanRows
 				plans={[
 					{
 						...uncoveredPlan,
@@ -179,9 +179,9 @@ describe("PlanList", () => {
 				]}
 				selected={[]}
 				styles={new Map()}
-				showApi={false}
+				view={{ api: false, promos: true }}
 				onToggle={() => {}}
-				onToggleApi={() => {}}
+				onViewChange={() => {}}
 			/>,
 		);
 		expect(html).toMatch(
@@ -206,13 +206,13 @@ it("links the measured multiple to its promotion only at promotional usage", () 
 	};
 	const row = (value: Plan) =>
 		renderToStaticMarkup(
-			<PlanList
+			<PlanRows
 				plans={[value]}
 				selected={[]}
 				styles={new Map()}
-				showApi={false}
+				view={{ api: false, promos: true }}
 				onToggle={() => {}}
-				onToggleApi={() => {}}
+				onViewChange={() => {}}
 			/>,
 		);
 	samples.push({
@@ -234,4 +234,8 @@ it("links the measured multiple to its promotion only at promotional usage", () 
 	} finally {
 		samples.pop();
 	}
+});
+
+it("returns no shared promotions or rows for an empty vendor group", () => {
+	expect(vendorPromotions([])).toEqual({ shared: [], rows: [] });
 });

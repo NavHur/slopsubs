@@ -228,7 +228,7 @@ describe("renderDataChanges", () => {
 				before: printedScore(31.6),
 				after: printedScore(31.8),
 			},
-			"- FrontierCode 2.0: GPT-6 Astra (High) 31.6% → 31.8% (+0.2)",
+			"- Cognition FrontierCode 2.0: GPT-6 Astra (High) 31.6% → 31.8% (+0.2)",
 		],
 	] satisfies [ScoreChange, string][])(
 		"prints a score move as the gap between its printed scores",

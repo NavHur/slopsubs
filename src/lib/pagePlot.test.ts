@@ -223,7 +223,7 @@ describe("pagePlot on a benchmark that never times its tasks", () => {
 		expect(plot.charts.tradeoffs).toEqual({
 			kind: "empty",
 			reason:
-				"No plotted model has a time per task on FrontierCode 2.0. Pick another benchmark to weigh time too.",
+				"No plotted model has a time per task on Cognition FrontierCode 2.0. Pick another benchmark to weigh time too.",
 		});
 	});
 });

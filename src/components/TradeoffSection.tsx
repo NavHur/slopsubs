@@ -12,9 +12,7 @@ import { linePoints } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import type { ChartPlot } from "#/lib/pagePlot";
 import type { PricingStyle, Series } from "#/lib/series";
-import type { ChartView } from "#/lib/view";
 import { ChartSection } from "./ChartSection";
-import { PromoToggle } from "./PromoToggle";
 import { Segmented } from "./Segmented";
 import { type Plotted, TradeoffKey, tradeoffPng } from "./TradeoffKey";
 
@@ -76,13 +74,9 @@ function TradeoffPlot({
  */
 export function TradeoffSection({
 	plot,
-	view,
-	onViewChange,
 	pricings,
 	benchmark,
 }: {
-	view: Pick<ChartView, "promos">;
-	onViewChange: (patch: Partial<ChartView>) => void;
 	/** The lines' timed options to draw, or why there are none; see pagePlot. */
 	plot: ChartPlot<Series<TimedPoint>>;
 	/** Every pricing on the page, which the key lists. */
@@ -94,8 +88,6 @@ export function TradeoffSection({
 	return (
 		<ChartSection
 			id="tradeoffs"
-			controls={<PromoToggle view={view} onViewChange={onViewChange} />}
-			title="Cost, time and score"
 			plot={plot}
 			draw={(shown) => (
 				<TradeoffPlot

@@ -34,7 +34,7 @@ import { BENCHMARK_IDS, type BenchmarkId } from "#/domain/enums";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { type ChartSelection, pickPatch } from "#/lib/fitCharts";
 import { pagePlot } from "#/lib/pagePlot";
-import { plansPriced } from "#/lib/promos";
+
 import { useRenderedView, useSettleLinkedView } from "#/lib/sharedLink";
 import { SCROLL_END_ID, useSectionNav } from "#/lib/useSectionNav";
 import {
@@ -52,6 +52,7 @@ import {
 	PIN_PARAMS,
 	planToggled,
 	SCROLL_ONLY_PARAMS,
+	SECTION_NAMES,
 	type ViewSearch,
 	parseViewSearch,
 } from "#/lib/view";
@@ -62,16 +63,9 @@ export const Route = createFileRoute("/")({
 	component: ValueView,
 });
 
-const SECTION_LABELS: Record<ChartSectionId, string> = {
-	"plan-fit": "Which plan fits",
-	"cost-vs-score": "Cost vs score",
-	tradeoffs: "Cost, time, score",
-	"tasks-per-week": "Tasks per week",
-	"ranked-cost": "Cost per task",
-};
 const SECTION_LINKS = CHART_SECTIONS.map((id) => ({
 	id,
-	label: SECTION_LABELS[id],
+	label: SECTION_NAMES[id],
 }));
 
 function coverageOf(id: BenchmarkId): Coverage {
@@ -273,10 +267,9 @@ function ValueView() {
 							What a task really costs on a subscription
 						</h1>
 						<p className="mt-1.5 max-w-[70ch] text-[14px] leading-5 text-pretty text-muted">
-							slopsubs compares AI coding subscriptions by effective cost per
-							task: a benchmark task's API price divided by the plan's value
-							multiple, the API-priced dollars each subscription dollar buys at
-							the plan's weekly cap, including any bundled API credit.
+							Compare AI coding subscriptions by what a benchmark task costs on
+							each plan. Answer three questions to find the cheapest plan that
+							covers your week, or go straight to the charts.
 						</p>
 					</div>
 					<div className="sticky top-(--above-nav-h) z-10 flex h-(--section-nav-h) shrink-0 items-center border-b border-line bg-bg px-4 sm:px-7">
@@ -300,22 +293,12 @@ function ValueView() {
 						onViewChange={update}
 					/>
 					<TradeoffSection
-						view={view}
-						onViewChange={update}
 						plot={charts.tradeoffs}
 						pricings={pricingStyles}
 						benchmark={benchmark}
 					/>
-					<TasksSection
-						plot={charts["tasks-per-week"]}
-						view={view}
-						onViewChange={update}
-					/>
-					<RankedSection
-						plot={charts["ranked-cost"]}
-						view={view}
-						onViewChange={update}
-					/>
+					<TasksSection plot={charts["tasks-per-week"]} view={view} />
+					<RankedSection plot={charts["ranked-cost"]} view={view} />
 					<PageFooter
 						benchmark={benchmark}
 						fetchedAt={leaderboards[view.benchmark].fetchedAt}
@@ -339,12 +322,11 @@ function ValueView() {
 				>
 					<PickerPanel id="plans" tab={tab}>
 						<PlanList
-							plans={plansPriced(view.promos)}
 							selected={plot.checkedPlans}
 							styles={pricings}
-							showApi={view.api}
+							view={view}
+							onViewChange={update}
 							onToggle={(id) => update(planToggled(view, id))}
-							onToggleApi={() => update({ api: !view.api })}
 						/>
 					</PickerPanel>
 					<PickerPanel id="models" tab={tab}>

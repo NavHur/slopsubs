@@ -6,8 +6,6 @@ import type { Footing } from "#/lib/footing";
 import type { ChartPlot } from "#/lib/pagePlot";
 import type { ChartView } from "#/lib/view";
 import { ChartSection } from "./ChartSection";
-import { PromoToggle } from "./PromoToggle";
-import { Toggle } from "./Segmented";
 
 function chart(rows: readonly CostRow[]) {
 	return <RankedChart rows={rows} />;
@@ -20,29 +18,16 @@ const RANKED_FOOTINGS: readonly Footing[] = ["plan", "estimated", "api"];
 export function RankedSection({
 	plot,
 	view,
-	onViewChange,
 }: {
 	/** The rows to rank, or why there are none; see pagePlot. */
 	plot: ChartPlot<CostRow>;
 	view: ChartView;
-	onViewChange: (patch: Partial<ChartView>) => void;
 }) {
 	const benchmark = BENCHMARK_VIEWS[view.benchmark];
 	return (
 		<ChartSection
 			id="ranked-cost"
-			title="Effective cost per task, cheapest first"
 			plot={plot}
-			controls={
-				<>
-					<Toggle
-						label="API prices"
-						checked={view.api}
-						onChange={(api) => onViewChange({ api })}
-					/>
-					<PromoToggle view={view} onViewChange={onViewChange} />
-				</>
-			}
 			lede={
 				<>
 					<p className="mb-3 max-w-[72ch] text-[13px] leading-5 text-muted">

@@ -150,27 +150,38 @@ function useOverflowEdges(ref: RefObject<HTMLElement | null>): Overflow {
 	return overflow;
 }
 
-/** Scrolls the row, and only the row, to its current link. The row is
+/** Scrolls the row, and only the row, to one of its controls. The row is
  * positioned, so `offsetLeft` measures from its own left edge. */
-function revealCurrent(row: HTMLElement) {
-	const current = row.querySelector<HTMLElement>("[aria-current]");
-	if (!current) return;
+function revealControl(row: HTMLElement, control: HTMLElement) {
 	row.scrollLeft = revealScrollLeft({
-		left: current.offsetLeft,
-		width: current.offsetWidth,
+		left: control.offsetLeft,
+		width: control.offsetWidth,
 		scrollLeft: row.scrollLeft,
 		clientWidth: row.clientWidth,
 		margin: FADE_PX,
 	});
 }
 
+function revealCurrent(row: HTMLElement) {
+	const current = row.querySelector<HTMLElement>("[aria-current]");
+	if (current) revealControl(row, current);
+}
+
+/** A keyboard user's place in the row comes before the current link. */
+function revealFocusedOrCurrent(row: HTMLElement) {
+	const focused = row.querySelector<HTMLElement>(":focus-visible");
+	if (focused) revealControl(row, focused);
+	else revealCurrent(row);
+}
+
 /**
- * Reveals the current link when `selectedKey` changes, web fonts finish
- * loading, or the row resizes. A narrower row can hide the link.
+ * Reveals the current link when `selectedKey` changes. When web fonts finish
+ * loading, or the row or its content resizes, any of which can hide a
+ * control, reveals the keyboard-focused one, else the current link.
  */
 function useRevealSelected(
 	ref: RefObject<HTMLElement | null>,
-	selectedKey: string,
+	selectedKey: string | undefined,
 ) {
 	// The key is the trigger; the current link is read from the DOM.
 	useEffect(() => {
@@ -180,10 +191,12 @@ function useRevealSelected(
 	useEffect(() => {
 		const row = ref.current;
 		if (!row) return;
-		const reveal = () => revealCurrent(row);
+		const reveal = () => revealFocusedOrCurrent(row);
 		document.fonts.addEventListener("loadingdone", reveal);
 		const observer = new ResizeObserver(reveal);
 		observer.observe(row);
+		// Removing a control moves the ones after it without resizing the row.
+		if (row.firstElementChild) observer.observe(row.firstElementChild);
 		return () => {
 			observer.disconnect();
 			document.fonts.removeEventListener("loadingdone", reveal);
@@ -263,14 +276,14 @@ function EdgeArrow({
 }
 
 /**
- * A single line of links that scrolls sideways instead of widening the
- * page, fading each edge that hides content, turning a vertical mouse wheel
- * into sideways scrolling, offering an arrow at each hiding edge to fine
- * pointers, and bringing the current link into view whenever
- * `selectedKey` changes, fonts load, or the row resizes.
- * `className` places the whole control, arrows
- * included, in its parent (a bleed margin belongs here, so the arrows follow
- * the fade); `rowClassName` styles the scrolling row itself.
+ * A single row of controls (links or buttons) that scrolls sideways instead
+ * of widening the page, fading each edge that hides content, turning a
+ * vertical mouse wheel into sideways scrolling and offering an arrow at each
+ * hiding edge to fine pointers. It reveals a control that takes keyboard
+ * focus, the `aria-current` one when `selectedKey` changes, and, on a font
+ * load or resize, the keyboard-focused one, else the current one. `className`
+ * places the whole control, arrows included, in its parent (a bleed margin
+ * belongs here, so the arrows follow the fade); `rowClassName` styles the row.
  */
 export function ScrollRow({
 	selectedKey,
@@ -278,7 +291,7 @@ export function ScrollRow({
 	rowClassName,
 	children,
 }: {
-	selectedKey: string;
+	selectedKey?: string;
 	className?: string;
 	rowClassName?: string;
 	children: ReactNode;
@@ -299,6 +312,11 @@ export function ScrollRow({
 					rowClassName,
 				)}
 				style={{ maskImage: mask, WebkitMaskImage: mask }}
+				// Chromium leaves a partly visible focused control where it is.
+				onFocus={({ currentTarget, target }) => {
+					if (target.matches(":focus-visible"))
+						revealControl(currentTarget, target);
+				}}
 			>
 				{children}
 			</div>

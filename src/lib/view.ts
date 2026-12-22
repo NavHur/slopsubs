@@ -20,6 +20,15 @@ export type PinnableChart = (typeof PINNABLE_CHARTS)[number];
 export const CHART_SECTIONS = ["plan-fit", ...PINNABLE_CHARTS] as const;
 export type ChartSectionId = (typeof CHART_SECTIONS)[number];
 
+/** Each section's name, in its nav link and its heading. */
+export const SECTION_NAMES: Record<ChartSectionId, string> = {
+	"plan-fit": "Which plan fits",
+	"cost-vs-score": "Cost vs score",
+	tradeoffs: "Cost, time, score",
+	"tasks-per-week": "Tasks per week",
+	"ranked-cost": "Cost per task",
+};
+
 // SAFETY: frontier keys are family ids from the same dataset.
 const FRONTIER = Object.keys(frontier) as FamilyId[];
 

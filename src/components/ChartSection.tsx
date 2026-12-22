@@ -3,13 +3,18 @@ import type { NonEmptyReadonlyArray } from "effect/Array";
 import { type ReactNode, useEffect, useEffectEvent } from "react";
 import { type ChartPng, exportChartPng } from "#/lib/chart-export";
 import type { ChartPlot, DrawnItem } from "#/lib/pagePlot";
-import { NO_LINKED_PINS, type PinnableChart, sectionLink } from "#/lib/view";
+import {
+	NO_LINKED_PINS,
+	type PinnableChart,
+	SECTION_NAMES,
+	sectionLink,
+} from "#/lib/view";
 import { useLinkedPins } from "#/lib/viewRoute";
 import { PinLinkContext } from "./chart/pinLink";
 import { CopyLinkButton, DownloadPngButton } from "./HeaderActions";
 
 /** The PNG, its title saying when its figures count a promotion: the image
- * leaves the page, and the toggle and caveats that say so. */
+ * leaves the page, and the note and caveats that say so. */
 function promoTitled(png: ChartPng): ChartPng {
 	return { ...png, title: `${png.title} (promo pricing)` };
 }
@@ -27,14 +32,13 @@ function downloadHandler<T>(
 
 /**
  * One plotted chart on the page, read from its page plot entry: an anchor
- * the section nav scrolls to, its title and controls, then what the entry
+ * the section nav scrolls to, its name and controls, then what the entry
  * draws or why it is empty. Its link lands on the section with its pin. Its
  * PNG download (hidden on phones, which share the link instead) exports what
  * the entry draws, and is off when it is empty.
  */
 export function ChartSection<C extends PinnableChart>({
 	id,
-	title,
 	plot,
 	draw,
 	png,
@@ -43,7 +47,6 @@ export function ChartSection<C extends PinnableChart>({
 	className,
 }: {
 	id: C;
-	title: string;
 	/** The chart's page plot entry. */
 	plot: ChartPlot<DrawnItem[C]>;
 	/** The chart, and anything drawn with it, for what the entry holds. */
@@ -71,16 +74,21 @@ export function ChartSection<C extends PinnableChart>({
 				className,
 			)}
 		>
-			{/* Keep desktop tab order. On phones, focus moves from the second-row controls back up to Copy link beside the title. */}
+			{/* Keep desktop tab order. On phones, focus moves from the controls below the heading back up to Copy link beside the title. */}
 			<div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
 				<h2
 					id={titleId}
 					tabIndex={-1}
 					className="text-[17px] font-semibold outline-none max-sm:min-w-0 max-sm:flex-1"
 				>
-					{title}
+					{SECTION_NAMES[id]}
 				</h2>
 				<div className="flex flex-wrap items-center gap-x-6 max-sm:contents">
+					{plot.kind === "draws" && plot.promoted && (
+						<p className="text-[13px] text-subtle max-sm:order-last max-sm:w-full">
+							Includes promo pricing
+						</p>
+					)}
 					{controls && (
 						<div className="flex flex-wrap items-center gap-x-6 max-sm:order-last max-sm:w-full max-sm:justify-between">
 							{controls}

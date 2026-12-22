@@ -15,6 +15,7 @@ import {
 	restarted,
 	wentBack,
 } from "#/lib/fitQuiz";
+import { SECTION_NAMES } from "#/lib/view";
 import { QuizQuestion } from "./QuizQuestion";
 import { type ChartsAction, QuizResult } from "./QuizResult";
 
@@ -74,7 +75,7 @@ export function PlanFitSection({
 				tabIndex={-1}
 				className="mb-5 text-[17px] font-semibold outline-none"
 			>
-				Which plan fits
+				{SECTION_NAMES["plan-fit"]}
 			</h2>
 			{screen.kind === "question" ? (
 				<QuizQuestion

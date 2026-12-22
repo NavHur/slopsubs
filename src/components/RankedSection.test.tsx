@@ -16,9 +16,7 @@ function ranked() {
 	const view = parseViewSearch({ api: true });
 	const plot = pagePlot(view).charts["ranked-cost"];
 	if (plot.kind === "empty") throw new Error(plot.reason);
-	const html = renderToStaticMarkup(
-		<RankedSection plot={plot} view={view} onViewChange={() => {}} />,
-	);
+	const html = renderToStaticMarkup(<RankedSection plot={plot} view={view} />);
 	return { rows: plot.drawn, html };
 }
 
