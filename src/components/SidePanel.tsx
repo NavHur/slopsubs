@@ -93,7 +93,7 @@ export function SidePanel({
 			ref={panelRef}
 			aria-label={title}
 			className={cn(
-				"border-line bg-bg lg:block lg:overflow-y-auto lg:border-l",
+				"scroll-pt-[60px] lg:scroll-pt-(--section-nav-h) border-line bg-bg lg:block lg:overflow-y-auto lg:border-l",
 				open
 					? "max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:overflow-y-auto max-lg:overscroll-contain"
 					: "max-lg:hidden",
