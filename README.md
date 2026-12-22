@@ -235,7 +235,8 @@ vp fmt
 TSRS_FAST=1 vp check # format, lint, and type-aware checks together
 ```
 
-`TSRS_FAST=1` selects the tsrs fast preset used by CI and the pre-push hook.
+`TSRS_FAST=1` selects the tsrs fast preset used by CI, the pre-push hook,
+and the `lint` script.
 `vite.config.ts` sets `typeCheck`, so Vite+'s built-in tsrs-lint also reports
 TypeScript's compiler errors. There is no separate typecheck command.
 `bun run format` runs `vp fmt`; `bun run lint` runs the suppression policy
