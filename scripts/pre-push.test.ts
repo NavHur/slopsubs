@@ -19,6 +19,7 @@ function isolatedEnv() {
 	for (const key of gitEnvVars) {
 		delete env[key];
 	}
+	delete env.TSRS_FAST;
 	return env;
 }
 
@@ -58,9 +59,9 @@ function initRepo(path: string, name: string) {
 
 function initFixture() {
 	initRepo(repo, "Test");
-	writeFileSync(join(repo, "vp"), '#!/bin/sh\nprintf "%s\\n" "$*"\n', {
-		mode: 0o755,
-	});
+	const stub =
+		'#!/bin/sh\nprintf "%s%s\\n" "$*" "${TSRS_FAST+ TSRS_FAST=$TSRS_FAST}"\n';
+	writeFileSync(join(repo, "vp"), stub, { mode: 0o755 });
 }
 
 beforeEach(() => {
@@ -85,7 +86,9 @@ it("checks affected tests for committed branch changes", () => {
 
 it("runs all tests when main is unavailable", () => {
 	initFixture();
-	expect(runHook()).toBe("check\nrun lint:policy\nrun doctor\ntest run\n");
+	expect(runHook()).toBe(
+		"check TSRS_FAST=1\nrun lint:policy\nrun doctor\ntest run\n",
+	);
 });
 
 it("isolates fixture commands and the hook from the caller's repository", () => {
@@ -96,7 +99,9 @@ it("isolates fixture commands and the hook from the caller's repository", () => 
 	vi.stubEnv("GIT_DIR", join(external, ".git"));
 
 	initFixture();
-	expect(runHook()).toBe("check\nrun lint:policy\nrun doctor\ntest run\n");
+	expect(runHook()).toBe(
+		"check TSRS_FAST=1\nrun lint:policy\nrun doctor\ntest run\n",
+	);
 	git("commit", "-q", "--allow-empty", "-m", "Fixture change");
 	const fixtureHead = git("rev-parse", "HEAD");
 	git("update-ref", "refs/remotes/origin/main", fixtureHead);
