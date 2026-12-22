@@ -150,18 +150,21 @@ function useOverflowEdges(ref: RefObject<HTMLElement | null>): Overflow {
 	return overflow;
 }
 
-/** Scrolls the row, and only the row, to its current link. The row is
+/** Scrolls the row, and only the row, to one of its controls. The row is
  * positioned, so `offsetLeft` measures from its own left edge. */
-function revealCurrent(row: HTMLElement) {
-	const current = row.querySelector<HTMLElement>("[aria-current]");
-	if (!current) return;
+function revealControl(row: HTMLElement, control: HTMLElement) {
 	row.scrollLeft = revealScrollLeft({
-		left: current.offsetLeft,
-		width: current.offsetWidth,
+		left: control.offsetLeft,
+		width: control.offsetWidth,
 		scrollLeft: row.scrollLeft,
 		clientWidth: row.clientWidth,
 		margin: FADE_PX,
 	});
+}
+
+function revealCurrent(row: HTMLElement) {
+	const current = row.querySelector<HTMLElement>("[aria-current]");
+	if (current) revealControl(row, current);
 }
 
 /**
@@ -266,8 +269,9 @@ function EdgeArrow({
  * A single row of controls (links or buttons) that scrolls sideways instead
  * of widening the page, fading each edge that hides content, turning a
  * vertical mouse wheel into sideways scrolling, offering an arrow at each
- * hiding edge to fine pointers, and revealing its `aria-current` control, if
- * any, whenever `selectedKey` changes, fonts load, or the row resizes.
+ * hiding edge to fine pointers, revealing a control that takes keyboard focus,
+ * and revealing its `aria-current` control, if any, whenever `selectedKey`
+ * changes, fonts load, or the row resizes.
  * `className` places the whole control, arrows included, in its parent (a bleed margin belongs here, so the arrows follow
  * the fade); `rowClassName` styles the scrolling row itself.
  */
@@ -298,6 +302,11 @@ export function ScrollRow({
 					rowClassName,
 				)}
 				style={{ maskImage: mask, WebkitMaskImage: mask }}
+				// Chromium leaves a partly visible focused control where it is.
+				onFocus={({ currentTarget, target }) => {
+					if (target.matches(":focus-visible"))
+						revealControl(currentTarget, target);
+				}}
 			>
 				{children}
 			</div>

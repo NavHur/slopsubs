@@ -77,19 +77,37 @@ async function focusRingInside(row: Locator) {
 		throw new Error(`Chip focus ring spills ${spill}px`);
 }
 
+/** How much of a chip shows at the row's edge before focus reaches it. */
+const SLIVER_PX = 8;
+
+/** Scrolls the row so only a sliver of the chip shows at one edge. */
+async function leaveSliver(chip: Locator, edge: "left" | "right") {
+	await chip.evaluate(
+		(el: HTMLElement, { edge, sliverPx }) => {
+			const row = el.closest("ul")?.parentElement;
+			if (!row) throw new Error("Chip is outside its row");
+			const left =
+				edge === "right"
+					? el.offsetLeft + sliverPx - row.clientWidth
+					: el.offsetLeft + el.offsetWidth - sliverPx;
+			row.scrollTo({ left });
+		},
+		{ edge, sliverPx: SLIVER_PX },
+	);
+}
+
 /**
- * Tabs onto the last and then the first chip, so `:focus-visible` applies. The
- * row is scrolled to that end first: Chromium leaves a focused chip that is
- * already partly in view where it is.
+ * Tabs onto the last and then the first chip, so `:focus-visible` applies.
+ * Each starts partly in view: Chromium does not scroll such a chip itself.
  */
 async function chipFocusRings(page: Page, row: Locator) {
 	const chips = row.getByRole("button");
 	await chips.nth(-2).focus();
-	await row.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+	await leaveSliver(chips.last(), "right");
 	await page.keyboard.press("Tab");
 	await focusRingInside(row);
 	await chips.nth(1).focus();
-	await row.evaluate((el) => el.scrollTo({ left: 0 }));
+	await leaveSliver(chips.first(), "left");
 	await page.keyboard.press("Shift+Tab");
 	await focusRingInside(row);
 }
