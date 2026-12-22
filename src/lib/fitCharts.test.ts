@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { leaderboards } from "#/data";
 import type { FamilyId, PlanId } from "#/domain/model";
 import { recommendPlans } from "#/domain/recommend";
-import { type FitSearch, fitInputs, fitWorkload, PLAN_VALUES } from "./fit";
+import { type FitSearch, fitInputs, fitWorkload, planValues } from "./fit";
 import { type ChartPick, chartPick, isPickShown, pickPatch } from "./fitCharts";
 import { showInChartsLabel } from "./fitCopy";
 import {
@@ -22,7 +22,7 @@ function pickFor(fit: FitSearch): ChartPick | null {
 	const inputs = fitInputs(fit);
 	const result = Effect.runSync(
 		recommendPlans({
-			plans: PLAN_VALUES,
+			plans: planValues(false),
 			points: leaderboards.intelligence.models,
 			workload: fitWorkload(inputs),
 		}),

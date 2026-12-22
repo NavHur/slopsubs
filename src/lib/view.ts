@@ -118,6 +118,8 @@ const ViewSearch = Schema.Struct({
 	scale: withFallback(Schema.Literals(["log", "linear"]), "log"),
 	pareto: withFallback(Schema.Boolean, false),
 	api: withFallback(Schema.Boolean, true),
+	/** Whether plans are valued with their usage promotions; see promos.ts. */
+	promos: withFallback(Schema.Boolean, true),
 	/** Model names at the right end of each line; off gives the plot more room. */
 	labels: withFallback(Schema.Boolean, true),
 	// Plain strings, not brands: structural sharing needs JSON shapes and reads a

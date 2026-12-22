@@ -1,7 +1,7 @@
 // Each plan's benchmarked families, sidebar group, chart label and cap source.
 // import-benchmarks keeps the AA models these name; build-plans builds from them.
 
-import type { Effort } from "../src/domain/model.ts";
+import type { Effort, Promotion } from "../src/domain/model.ts";
 import {
 	type CapSource,
 	credit,
@@ -11,7 +11,11 @@ import {
 	UNMEASURED,
 	weeklyCredits,
 } from "./cap-source.ts";
-import { CLAUDE_TIMES_PRO, CLAUDE_ULTRA } from "./claude-caps.ts";
+import {
+	CLAUDE_HOLIDAY_2026,
+	CLAUDE_TIMES_PRO,
+	CLAUDE_ULTRA,
+} from "./claude-caps.ts";
 import { copilot, jetbrains, mimo, ollama, warp } from "./credit-vendors.ts";
 import { GO_PRICING } from "./go-pricing.ts";
 import { MUSE_EVERYDAY, MUSE_TIMES_EVERYDAY } from "./muse-caps.ts";
@@ -62,6 +66,9 @@ export type PlanEntry = {
 	maxEffortByFamily?: Readonly<Record<string, Effort>>;
 	/** Where the plan's usage cap comes from: exactly one source. */
 	cap: CapSource;
+	/** An offer that raises the cap of every family here while it runs. The cap
+	 * stays the regular one, so the site can show either. */
+	usagePromotion?: Required<Promotion>;
 };
 
 // The benchmarked models each credit plan serves, from the vendors' model
@@ -138,7 +145,11 @@ const WARP_MODELS = [
 	"qwen3-8-max",
 ];
 
-const CLAUDE_CODE = { lab: "anthropic", vendor: "Claude Code" };
+const CLAUDE_CODE = {
+	lab: "anthropic",
+	vendor: "Claude Code",
+	usagePromotion: CLAUDE_HOLIDAY_2026,
+};
 const CODEX = { lab: "openai", vendor: "Codex", families: OPENAI };
 const GO = {
 	lab: "opencode",

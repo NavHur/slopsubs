@@ -119,6 +119,13 @@ describe("labels", () => {
 	});
 });
 
+describe("promos", () => {
+	it("counts promotions unless the URL turns them off", () => {
+		expect(view({}).promos).toBe(true);
+		expect(view({ promos: false }).promos).toBe(false);
+	});
+});
+
 describe("old shared links", () => {
 	it("still load when they carry the removed usage profile", () => {
 		expect(() => view({ profile: "heavy" })).not.toThrow();

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import "./promoFixture";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as Effect from "effect/Effect";
 import type { ReactElement } from "react";
@@ -8,9 +9,10 @@ import {
 	expect,
 	expectTypeOf,
 	it,
+	onTestFinished,
 	vi,
 } from "vite-plus/test";
-import { plans } from "#/data";
+import { leaderboards, plans } from "#/data";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { exportChartPng } from "#/lib/chart-export";
 import { familyName } from "#/lib/families";
@@ -91,6 +93,8 @@ const SECTIONS: {
 		label: ({ charts }) => familyName(first(charts.tradeoffs).modelId),
 		section: ({ charts, pricings }, view) => (
 			<TradeoffSection
+				view={view}
+				onViewChange={ignoreChange}
 				plot={charts.tradeoffs}
 				pricings={[...pricings.values()]}
 				benchmark={BENCHMARK_VIEWS[view.benchmark]}
@@ -106,7 +110,8 @@ const SECTIONS: {
 		section: ({ charts }, view) => (
 			<TasksSection
 				plot={charts["tasks-per-week"]}
-				benchmark={BENCHMARK_VIEWS[view.benchmark]}
+				view={view}
+				onViewChange={ignoreChange}
 			/>
 		),
 		emptyOn: { plans: [] },
@@ -164,7 +169,7 @@ describe.each(SECTIONS)("the $chart section", (entry) => {
 	});
 
 	it("draws what its entry holds and exports it under its title and file name", () => {
-		const { plot, root } = mount(entry, {});
+		const { plot, root } = mount(entry, { promos: false });
 		const label = entry.label(plot);
 		expect(drawnChart(root)?.textContent).toContain(label);
 		fireEvent.click(downloadButton());
@@ -178,6 +183,13 @@ describe.each(SECTIONS)("the $chart section", (entry) => {
 				fileName: entry.fileName,
 			}),
 		);
+	});
+
+	it("says in the PNG's title that its figures count a promotion", () => {
+		mount(entry, { plans: ["claude-max-20x"] });
+		fireEvent.click(downloadButton());
+		const [[png]] = vi.mocked(exportChartPng).mock.calls;
+		expect(png.title).toBe(`${entry.title} (promo pricing)`);
 	});
 });
 
@@ -265,4 +277,29 @@ describe("the cost-vs-score section", () => {
 		fireEvent.click(point());
 		expect(screen.getByRole("button", details)).toBeTruthy();
 	});
+});
+
+it("offers the toggle but omits promo pricing when only regular points have times", () => {
+	// Time only GPT, whatever the live data times; Claude alone is promoted.
+	const board = leaderboards.intelligence;
+	const live = board.models;
+	onTestFinished(() => {
+		Object.assign(board, { models: live });
+	});
+	Object.assign(board, {
+		models: live.map((model) => ({
+			...model,
+			secondsPerTask: model.lab === "anthropic" ? null : 60,
+		})),
+	});
+	const { plot } = mount(SECTIONS[1], {
+		plans: ["claude-pro", "chatgpt-plus"],
+		families: ["claude-opus-5-6", "gpt-6-1-terra"],
+	});
+	expect(plot.charts["cost-vs-score"]).toMatchObject({ promoted: true });
+	expect(screen.getByRole("checkbox", { name: "Promo pricing" })).toBeTruthy();
+	fireEvent.click(downloadButton());
+	expect(vi.mocked(exportChartPng).mock.calls[0][0].title).toBe(
+		SECTIONS[1].title,
+	);
 });

@@ -1,5 +1,6 @@
 // Claude's reported weekly caps, per model, from Theo's Ultra measurement.
 
+import type { Promotion } from "../src/domain/model.ts";
 import type { KnownTier } from "./tier-ladder.ts";
 
 // Theo's 2026-11-11 Ultra measurement: figures in research/plans.md ("Claude's
@@ -42,4 +43,16 @@ export const CLAUDE_ULTRA: KnownTier = {
 		url: THEO_ULTRA,
 		basis: "Theo measured Ultra from 1.1M requests",
 	},
+};
+
+/**
+ * "What you use counts half as much toward your five-hour and weekly limits",
+ * Fable included on Max and Ultra. It leaves out API credit. It ends on
+ * January 3 at 4pm PT, which is midnight UTC on January 4.
+ */
+export const CLAUDE_HOLIDAY_2026: Required<Promotion> = {
+	summary: "Claude usage counts half toward plan limits, so a week buys 2x",
+	endsOn: "2027-01-03",
+	url: "https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion",
+	usageFactor: 2,
 };

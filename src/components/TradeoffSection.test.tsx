@@ -45,6 +45,8 @@ function markupOf(
 ) {
 	return renderToStaticMarkup(
 		<TradeoffSection
+			view={{ promos: true }}
+			onViewChange={() => {}}
 			plot={charts.tradeoffs}
 			pricings={[...pricings.values()]}
 			benchmark={BENCHMARK_VIEWS[benchmark]}

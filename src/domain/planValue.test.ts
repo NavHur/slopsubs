@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { FamilyId, LimitSample, Plan, PlanId } from "./model";
-import { planValue, WEEKS_PER_MONTH } from "./value";
+import {
+	atRegularUsage,
+	planValue,
+	promotionsOn,
+	WEEKS_PER_MONTH,
+} from "./value";
 
 const opus = "claude-opus-5-5" as FamilyId;
 const fable = "claude-fable-5-2" as FamilyId;
@@ -184,6 +189,67 @@ describe("planValue per family", () => {
 		expect(valueOf(promoted, sonnet).valueMultiple).toBeCloseTo(
 			2 * valueOf(promoted, opus).valueMultiple,
 		);
+	});
+
+	const doubled = {
+		summary: "2x usage",
+		endsOn: "2027-01-03",
+		url: "https://example.com/holiday",
+		usageFactor: 2,
+	};
+	const holiday: Plan = {
+		...plan,
+		families: [opus, fable],
+		includedApiCreditUsd: 200,
+		weeklyShareByFamily: { [fable]: 0.5 },
+		reportedCap: {
+			...reportedCap,
+			weeklyCapApiUsdByFamily: { [opus]: 1000, [fable]: 400 },
+		},
+		promotionByFamily: { [opus]: doubled, [fable]: doubled },
+	};
+
+	it("multiplies the cap by a usage promotion, but not the bundled API credit", () => {
+		const value = valueOf(holiday, opus);
+		expect(value.allowance.apiUsd).toBe(2000);
+		expect(value.valueMultiple).toBeCloseTo(
+			(2000 * WEEKS_PER_MONTH + 200) / 200,
+		);
+	});
+
+	it("keeps a promoted family's share and its fill rate against the others", () => {
+		expect(valueOf(holiday, fable).allowance).toMatchObject({
+			apiUsd: 400,
+			capApiUsd: 800,
+			fillsFaster: { times: 2.5, than: opus },
+		});
+	});
+
+	it("values a plan at its regular cap without its usage promotions", () => {
+		const regular = atRegularUsage(holiday);
+		expect(regular.promotionByFamily).toEqual({});
+		expect(valueOf(regular, opus).allowance.apiUsd).toBe(1000);
+	});
+
+	it("keeps a promotion its cap figures already count at regular usage", () => {
+		const { usageFactor: _, ...counted } = doubled;
+		const promotionByFamily = { [opus]: counted, [fable]: doubled };
+		expect(
+			atRegularUsage({ ...holiday, promotionByFamily }).promotionByFamily,
+		).toEqual({ [opus]: counted });
+	});
+
+	it("lists one offer on several families once", () => {
+		expect(promotionsOn(holiday, [opus, fable])).toEqual([doubled]);
+		expect(promotionsOn(holiday, [sonnet])).toEqual([]);
+	});
+
+	it("lists promotions with one page and wording but different end dates apart", () => {
+		const later = { ...doubled, endsOn: "2027-01-10" };
+		const promotionByFamily = { [opus]: doubled, [fable]: later };
+		expect(
+			promotionsOn({ ...holiday, promotionByFamily }, [opus, fable]),
+		).toEqual([doubled, later]);
 	});
 
 	it("serves a family up to its effort cap, and any effort without one", () => {

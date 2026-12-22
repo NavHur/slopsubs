@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { leaderboards } from "#/data";
 import type { FamilyId } from "#/domain/model";
 import { type PlanShort, recommendPlans } from "#/domain/recommend";
-import { type FitSearch, fitInputs, fitWorkload, PLAN_VALUES } from "./fit";
+import { type FitSearch, fitInputs, fitWorkload, planValues } from "./fit";
 import {
 	answersSummary,
 	baselineLine,
@@ -38,7 +38,7 @@ function answer(fit: FitSearch | undefined) {
 	const inputs = fitInputs(fit);
 	const result = Effect.runSync(
 		recommendPlans({
-			plans: PLAN_VALUES,
+			plans: planValues(false),
 			points,
 			workload: fitWorkload(inputs),
 		}),
@@ -231,7 +231,7 @@ describe("the quoted crossing", () => {
 
 describe("shortDetail", () => {
 	const short = (families: FamilyId[], binding: FamilyId): PlanShort => ({
-		plan: PLAN_VALUES[0].plan,
+		plan: planValues(false)[0].plan,
 		families,
 		basis: "measured",
 		kind: "short",
@@ -279,7 +279,7 @@ describe("a week with reasoning off", () => {
 		const inputs = fitInputs({ ...week, models: [opus] });
 		const result = Effect.runSync(
 			recommendPlans({
-				plans: PLAN_VALUES,
+				plans: planValues(false),
 				points,
 				workload: fitWorkload(inputs),
 			}),

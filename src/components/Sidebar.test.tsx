@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
-import { plans } from "#/data";
+import { plans, samples } from "#/data";
 import type { Plan, PlanId } from "#/domain/model";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
@@ -188,4 +188,49 @@ describe("PlanList", () => {
 		);
 		expect(html).toContain('aria-label="Limits for Unmeasured"');
 	});
+});
+
+it("links the measured multiple to its promotion only at promotional usage", () => {
+	const plan = {
+		...uncoveredPlan,
+		publishedAllowance: null,
+		promotionByFamily: {
+			[scored]: {
+				summary: "Double usage",
+				url: "https://example.com/promo",
+				endsOn: "2027-01-03",
+				usageFactor: 2,
+			},
+		},
+	};
+	const row = (value: Plan) =>
+		renderToStaticMarkup(
+			<PlanList
+				plans={[value]}
+				selected={[]}
+				styles={new Map()}
+				showApi={false}
+				onToggle={() => {}}
+				onToggleApi={() => {}}
+			/>,
+		);
+	samples.push({
+		plan: plan.id,
+		from: "2026-11-01T00:00:00Z",
+		to: "2026-11-02T00:00:00Z",
+		startUsedPercent: 0,
+		endUsedPercent: 50,
+		apiUsd: 100,
+		apiUsdByFamily: { [scored]: 100 },
+		host: "test",
+	});
+	try {
+		expect(row(plan)).toContain("weekly gauge observed");
+		expect(row(plan)).toMatch(
+			/href="https:\/\/example.com\/promo"[^>]+Double usage">2× promo/,
+		);
+		expect(row({ ...plan, promotionByFamily: {} })).not.toContain("2× promo");
+	} finally {
+		samples.pop();
+	}
 });

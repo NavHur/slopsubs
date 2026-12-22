@@ -2,6 +2,7 @@
 // ends, which halts every scheduled refresh, so it warns ahead of that day.
 
 import type { Plan, PlanId } from "../src/domain/model.ts";
+import { offerIdentity } from "../src/domain/offer-identity.ts";
 import type { IsoDate } from "../src/domain/wire-schemas.ts";
 import type { ResearchPlan } from "./plan-builder.ts";
 
@@ -10,11 +11,11 @@ export const EXPIRY_WARNING_DAYS = 7;
 
 const MS_PER_DAY = 86_400_000;
 
-/** A shipped plan's offer, or one family's promotion on it, whose last day is
+/** A shipped plan's offer, or promotion on it, whose last day is
  * `daysLeft` days from today: 0 on its last day. */
 export type EndingSoon =
 	| {
-			kind: "offer";
+			kind: "offer" | "usage";
 			planId: PlanId;
 			endsOn: typeof IsoDate.Type;
 			daysLeft: number;
@@ -44,12 +45,21 @@ function offersAndPromotions(
 		...(offerEndsOn
 			? [{ kind: "offer" as const, planId: plan.id, endsOn: offerEndsOn }]
 			: []),
-		...Object.entries(plan.promotionByFamily).map(([family, promotion]) => ({
-			kind: "promo" as const,
-			planId: plan.id,
-			family,
-			endsOn: promotion.endsOn,
-		})),
+		...[
+			...Map.groupBy(Object.entries(plan.promotionByFamily), ([, p]) =>
+				offerIdentity(p),
+			).values(),
+		].map((group) => {
+			const [, promotion] = group[0];
+			const details = { planId: plan.id, endsOn: promotion.endsOn };
+			return promotion.usageFactor
+				? { ...details, kind: "usage" as const }
+				: {
+						...details,
+						kind: "promo" as const,
+						family: group.map(([family]) => family).join(", "),
+					};
+		}),
 	];
 }
 
@@ -82,7 +92,9 @@ const RUNBOOK = "docs/agents/data-refresh.md, “Offers ending soon”";
 /** One line naming what ends, when, and the file to edit before it does. */
 export function describeEndingSoon(offer: EndingSoon): string {
 	const ends = `ends on ${offer.endsOn} (${relativeDay(offer.daysLeft)}), and build-plans refuses it the day after`;
-	if (offer.kind === "offer")
+	if (offer.kind === "usage")
+		return `${offer.planId}: the usage promotion ${ends}. Remove usagePromotion from scripts/plan-families.ts and leave the regular cap unchanged (${RUNBOOK}).`;
+	if (offer.kind !== "promo")
 		return `${offer.planId}: the offer ${ends}. Remove its row from research/plans/<vendor>.json and its PLAN_FAMILIES entry in scripts/plan-families.ts (${RUNBOOK}).`;
 	return `${offer.planId}: the ${offer.family} promotion ${ends}. Confirm the promotion ends and the family's new rates or allowance, update those if needed, and remove the ended promotion from the plan's promos in scripts/go-pricing.ts or scripts/credit-vendors.ts (${RUNBOOK}).`;
 }

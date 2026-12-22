@@ -11,6 +11,18 @@ const promotion = (endsOn: string) => ({
 });
 
 describe("endingSoon", () => {
+	it("warns once per plan to remove a shared usage promotion", () => {
+		const promo = { ...promotion(TODAY), usageFactor: 2 };
+		const warnings = endingSoon(
+			[],
+			[{ id: planId, promotionByFamily: { alpha: promo, beta: { ...promo } } }],
+			TODAY,
+		).map(describeEndingSoon);
+		expect(warnings).toEqual([
+			expect.stringContaining("Remove usagePromotion"),
+		]);
+		expect(warnings[0]).not.toContain("new rates");
+	});
 	it.each([
 		["2026-11-27", -1, false],
 		["2026-11-28", 0, true],

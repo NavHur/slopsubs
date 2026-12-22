@@ -33,7 +33,26 @@
     "publishedAllowance": null,
     "weeklyShareByFamily": {},
     "maxEffortByFamily": {},
-    "promotionByFamily": {}
+    "promotionByFamily": {
+      "claude-opus-5-6": {
+        "summary": "Claude usage counts half toward plan limits, so a week buys 2x",
+        "endsOn": "2027-01-03",
+        "url": "https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion",
+        "usageFactor": 2
+      },
+      "claude-sonnet-5-6": {
+        "summary": "Claude usage counts half toward plan limits, so a week buys 2x",
+        "endsOn": "2027-01-03",
+        "url": "https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion",
+        "usageFactor": 2
+      },
+      "claude-haiku-5-5": {
+        "summary": "Claude usage counts half toward plan limits, so a week buys 2x",
+        "endsOn": "2027-01-03",
+        "url": "https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion",
+        "usageFactor": 2
+      }
+    }
   },
   {
     "id": "claude-max-5x",
@@ -73,7 +92,32 @@
       "claude-fable-5-2": 0.5
     },
     "maxEffortByFamily": {},
-    "promotionByFamily": {}
+    "promotionByFamily": {
+      "claude-opus-5-6": {
+        "summary": "Claude usage counts half toward plan limits, so a week buys 2x",
+        "endsOn": "2027-01-03",
+        "url": "https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion",
+        "usageFactor": 2
+      },
+      "claude-sonnet-5-6": {
+        "summary": "Claude usage counts half toward plan limits, so a week buys 2x",
+        "endsOn": "2027-01-03",
+        "url": "https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion",
+        "usageFactor": 2
+      },
+      "claude-haiku-5-5": {
+        "summary": "Claude usage counts half toward plan limits, so a week buys 2x",
+        "endsOn": "2027-01-03",
+        "url": "https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion",
+        "usageFactor": 2
+      },
+      "claude-fable-5-2": {
+        "summary": "Claude usage counts half toward plan limits, so a week buys 2x",
+        "endsOn": "2027-01-03",
+        "url": "https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion",
+        "usageFactor": 2
+      }
+    }
   },
   {
     "id": "claude-max-20x",
@@ -113,7 +157,32 @@
       "claude-fable-5-2": 0.5
     },
     "maxEffortByFamily": {},
-    "promotionByFamily": {}
+    "promotionByFamily": {
+      "claude-opus-5-6": {
+        "summary": "Claude usage counts half toward plan limits, so a week buys 2x",
+        "endsOn": "2027-01-03",
+        "url": "https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion",
+        "usageFactor": 2
+      },
+      "claude-sonnet-5-6": {
+        "summary": "Claude usage counts half toward plan limits, so a week buys 2x",
+        "endsOn": "2027-01-03",
+        "url": "https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion",
+        "usageFactor": 2
+      },
+      "claude-haiku-5-5": {
+        "summary": "Claude usage counts half toward plan limits, so a week buys 2x",
+        "endsOn": "2027-01-03",
+        "url": "https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion",
+        "usageFactor": 2
+      },
+      "claude-fable-5-2": {
+        "summary": "Claude usage counts half toward plan limits, so a week buys 2x",
+        "endsOn": "2027-01-03",
+        "url": "https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion",
+        "usageFactor": 2
+      }
+    }
   },
   {
     "id": "copilot-pro",

@@ -68,6 +68,19 @@ function markup(onPlan = plan, benchmarks = [benchmark]) {
 }
 
 describe("TasksChart", () => {
+	it("says a usage promotion raises the cap above its source's figure", () => {
+		const promotion = {
+			summary: "Usage counts half",
+			endsOn: "2027-01-03",
+			url: "https://example.com/holiday",
+			usageFactor: 2,
+		};
+		const html = markup({ ...plan, promotionByFamily: { [opus]: promotion } });
+		expect(html).toContain("$100 a week at API prices");
+		expect(html).toContain("2× promo until Jan 3, 2027: Usage counts half.");
+		expect(markup()).not.toContain("promo");
+	});
+
 	it("shows where a plan's cap comes from as visible text", () => {
 		const text = `${capBasis}. Not measured by us yet.`;
 		const elementText = markup().replaceAll("&#x27;", "'");

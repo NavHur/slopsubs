@@ -28,6 +28,7 @@ function mountResult(fit: FitSearch, shown = SAMPLE_CHARTS) {
 	const result = (selection: ChartSelection) => (
 		<PlanFitSection
 			benchmark="intelligence"
+			promos={false}
 			fit={fit}
 			onChange={() => {}}
 			charts={{ shown: selection, onShow }}

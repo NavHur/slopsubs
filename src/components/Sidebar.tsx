@@ -6,6 +6,7 @@ import {
 	type PlanCapacity,
 	type PlanValue,
 	planValue,
+	usagePromotionsOn,
 	unsampledNote,
 } from "#/domain/value";
 import {
@@ -15,7 +16,7 @@ import {
 	familyMatches,
 	familyName,
 } from "#/lib/families";
-import { formatMultiple } from "#/lib/format";
+import { formatDay, formatMultiple } from "#/lib/format";
 import type { PricingId, PricingStyle } from "#/lib/series";
 import { isTextEntryTarget } from "#/lib/textEntry";
 import {
@@ -98,7 +99,7 @@ function SourceLink({
 	);
 }
 
-function PlanMultiple({ value }: { value: ValuedPlan }) {
+function MultipleSource({ value }: { value: ValuedPlan }) {
 	const { capacity } = value;
 	const text = multipleText(value);
 	if (capacity.kind === "measured") {
@@ -118,8 +119,7 @@ function PlanMultiple({ value }: { value: ValuedPlan }) {
 	const boosts =
 		capacity.kind === "reported" ? capacity.report.boostByFamily : undefined;
 	return (
-		// Stacked links keep their 24px targets apart.
-		<span className="flex flex-col items-end gap-1.5 text-[12px] text-muted">
+		<>
 			<SourceLink
 				href={source.url}
 				title={`${source.basis}. ${unsampledNote(by)}`}
@@ -132,6 +132,25 @@ function PlanMultiple({ value }: { value: ValuedPlan }) {
 					{familyName(family as FamilyId)} {boost.factor}×
 				</SourceLink>
 			))}
+		</>
+	);
+}
+
+function PlanMultiple({ value }: { value: ValuedPlan }) {
+	return (
+		<span className="flex flex-col items-end gap-1.5 text-[12px] text-muted">
+			<MultipleSource value={value} />
+			{usagePromotionsOn(value.plan, value.plan.families).map(
+				({ summary, endsOn, url, usageFactor }) => (
+					<SourceLink
+						key={summary}
+						href={url}
+						title={`Until ${formatDay(endsOn)}: ${summary}`}
+					>
+						{usageFactor}× promo
+					</SourceLink>
+				),
+			)}
 		</span>
 	);
 }

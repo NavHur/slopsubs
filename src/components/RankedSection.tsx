@@ -6,6 +6,7 @@ import type { Footing } from "#/lib/footing";
 import type { ChartPlot } from "#/lib/pagePlot";
 import type { ChartView } from "#/lib/view";
 import { ChartSection } from "./ChartSection";
+import { PromoToggle } from "./PromoToggle";
 import { Toggle } from "./Segmented";
 
 function chart(rows: readonly CostRow[]) {
@@ -33,11 +34,14 @@ export function RankedSection({
 			title="Effective cost per task, cheapest first"
 			plot={plot}
 			controls={
-				<Toggle
-					label="API prices"
-					checked={view.api}
-					onChange={(api) => onViewChange({ api })}
-				/>
+				<>
+					<Toggle
+						label="API prices"
+						checked={view.api}
+						onChange={(api) => onViewChange({ api })}
+					/>
+					<PromoToggle view={view} onViewChange={onViewChange} />
+				</>
 			}
 			lede={
 				<>

@@ -8,6 +8,23 @@ import { useLinkedPins } from "#/lib/viewRoute";
 import { PinLinkContext } from "./chart/pinLink";
 import { CopyLinkButton, DownloadPngButton } from "./HeaderActions";
 
+/** The PNG, its title saying when its figures count a promotion: the image
+ * leaves the page, and the toggle and caveats that say so. */
+function promoTitled(png: ChartPng): ChartPng {
+	return { ...png, title: `${png.title} (promo pricing)` };
+}
+
+function downloadHandler<T>(
+	plot: ChartPlot<T>,
+	png: (items: NonEmptyReadonlyArray<T>) => ChartPng,
+) {
+	if (plot.kind === "empty") return null;
+	return () => {
+		const image = png(plot.drawn);
+		return exportChartPng(plot.promoted ? promoTitled(image) : image);
+	};
+}
+
 /**
  * One plotted chart on the page, read from its page plot entry: an anchor
  * the section nav scrolls to, its title and controls, then what the entry
@@ -44,8 +61,7 @@ export function ChartSection<C extends PinnableChart>({
 		if (plot.kind === "empty" && link.pinned) clearPins();
 	}, [plot.kind, link.pinned]);
 	const titleId = `${id}-title`;
-	const exportPng =
-		plot.kind === "draws" ? () => exportChartPng(png(plot.drawn)) : null;
+	const exportPng = downloadHandler(plot, png);
 	return (
 		<section
 			id={id}

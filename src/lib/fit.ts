@@ -4,6 +4,7 @@ import { REASONING_LEVELS } from "#/domain/enums";
 import type { Effort, FamilyId } from "#/domain/model";
 import type { Workload } from "#/domain/recommend";
 import { type PlanValue, planValue } from "#/domain/value";
+import { plansPriced } from "./promos";
 import { knownItems, optionalValid } from "./search-schema";
 
 /**
@@ -154,7 +155,15 @@ export function unitChange(unit: FitUnit): Partial<FitSearch> {
 	return { unit, amount: DEFAULT_AMOUNT[unit] };
 }
 
-/** Every plan's value, worked out once. */
-export const PLAN_VALUES: readonly PlanValue[] = plans.map((plan) =>
-	planValue(plan, samples),
-);
+/** Every plan's value, worked out once with promo pricing and once without. */
+const PROMO_VALUES = valuesOf(true);
+const REGULAR_VALUES = valuesOf(false);
+
+function valuesOf(promos: boolean): readonly PlanValue[] {
+	return plansPriced(promos).map((plan) => planValue(plan, samples));
+}
+
+/** Every plan's value, with promo pricing or at its regular usage. */
+export function planValues(promos: boolean): readonly PlanValue[] {
+	return promos ? PROMO_VALUES : REGULAR_VALUES;
+}

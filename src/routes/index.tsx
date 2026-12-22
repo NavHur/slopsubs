@@ -25,11 +25,12 @@ import { SidePanel } from "#/components/SidePanel";
 import { TasksSection } from "#/components/TasksSection";
 import { TradeoffSection } from "#/components/TradeoffSection";
 import { ValueSection } from "#/components/ValueSection";
-import { leaderboards, plans } from "#/data";
+import { leaderboards } from "#/data";
 import { BENCHMARK_IDS, type BenchmarkId } from "#/domain/enums";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { type ChartSelection, pickPatch } from "#/lib/fitCharts";
 import { pagePlot } from "#/lib/pagePlot";
+import { plansPriced } from "#/lib/promos";
 import { useRenderedView, useSettleLinkedView } from "#/lib/sharedLink";
 import { SCROLL_END_ID, useSectionNav } from "#/lib/useSectionNav";
 import {
@@ -164,10 +165,12 @@ function useRenderedFit() {
  */
 function LinkedPlanFit({
 	benchmark,
+	promos,
 	shown,
 	jumpTo,
 }: {
 	benchmark: BenchmarkId;
+	promos: boolean;
 	shown: ChartSelection;
 	jumpTo: SectionJump;
 }) {
@@ -176,6 +179,7 @@ function LinkedPlanFit({
 	return (
 		<PlanFitSection
 			benchmark={benchmark}
+			promos={promos}
 			fit={fit}
 			onChange={(next) => update({ fit: next })}
 			charts={{
@@ -293,6 +297,7 @@ function ValueView() {
 					</div>
 					<LinkedPlanFit
 						benchmark={view.benchmark}
+						promos={view.promos}
 						shown={{
 							plans: plot.checkedPlans,
 							families: plot.shownFamilies,
@@ -308,11 +313,17 @@ function ValueView() {
 						onViewChange={update}
 					/>
 					<TradeoffSection
+						view={view}
+						onViewChange={update}
 						plot={charts.tradeoffs}
 						pricings={pricingStyles}
 						benchmark={benchmark}
 					/>
-					<TasksSection plot={charts["tasks-per-week"]} benchmark={benchmark} />
+					<TasksSection
+						plot={charts["tasks-per-week"]}
+						view={view}
+						onViewChange={update}
+					/>
 					<RankedSection
 						plot={charts["ranked-cost"]}
 						view={view}
@@ -336,7 +347,7 @@ function ValueView() {
 					opener={panelOpenerRef}
 				>
 					<PlanList
-						plans={plans}
+						plans={plansPriced(view.promos)}
 						selected={plot.checkedPlans}
 						styles={pricings}
 						showApi={view.api}

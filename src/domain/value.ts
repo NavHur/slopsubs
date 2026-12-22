@@ -5,9 +5,11 @@ import type {
 	FamilyId,
 	LimitSample,
 	Plan,
+	Promotion,
 	PublishedAllowance,
 	ReportedCap,
 } from "./model";
+import { offerIdentity } from "./offer-identity";
 
 export const WEEKS_PER_MONTH = 52 / 12;
 const FULL_GAUGE_PERCENT = 100;
@@ -90,6 +92,56 @@ export type WeeklyAllowance = CapSource & {
  */
 export type FasterFill = { times: number; than: FamilyId };
 
+/** The plan's distinct promotions on `families`: one offer on several models
+ * counts once. */
+export function promotionsOn(
+	plan: Pick<Plan, "promotionByFamily">,
+	families: readonly FamilyId[],
+): Promotion[] {
+	const running = families.flatMap((f) => plan.promotionByFamily[f] ?? []);
+	return [...new Map(running.map((p) => [offerIdentity(p), p])).values()];
+}
+
+export function usagePromotionsOn(
+	plan: Pick<Plan, "promotionByFamily">,
+	families: readonly FamilyId[],
+) {
+	return promotionsOn(plan, families).filter(
+		(p): p is Required<Promotion> => p.usageFactor !== undefined,
+	);
+}
+
+/** Whether a promotion raises the plan's regular caps, so that leaving it out
+ * changes the plan's value. */
+export function hasUsagePromotion(
+	plan: Pick<Plan, "promotionByFamily">,
+): boolean {
+	return Object.values(plan.promotionByFamily).some(
+		(promotion) => promotion.usageFactor !== undefined,
+	);
+}
+
+/** The plan without the promotions that raise its regular caps. One its cap
+ * figures already count stays, since those figures still include it. */
+export function atRegularUsage(plan: Plan): Plan {
+	if (!hasUsagePromotion(plan)) return plan;
+	return {
+		...plan,
+		promotionByFamily: Object.fromEntries(
+			Object.entries(plan.promotionByFamily).filter(
+				([, promotion]) => promotion.usageFactor === undefined,
+			),
+		),
+	};
+}
+
+/** What a promotion multiplies the family's regular cap by; 1 without one. */
+// ceiling: samples measured while the promotion runs already include it and
+// would count it twice; tag samples with the promotion if one is ever measured.
+function usageFactor(plan: Plan, family: FamilyId): number {
+	return plan.promotionByFamily[family]?.usageFactor ?? 1;
+}
+
 /**
  * The family's weekly allowance on the plan, or null when the plan's capacity
  * is unknown or doesn't cover the family. A monthly allowance becomes its
@@ -102,27 +154,34 @@ function weeklyAllowance(
 ): WeeklyAllowance | null {
 	const share = plan.weeklyShareByFamily[family] ?? 1;
 	const whole = wholeWeeklyAllowance(capacity, family);
-	return (
-		whole && {
-			...whole,
-			apiUsd: whole.apiUsd * share,
-			capApiUsd: whole.apiUsd,
-			share,
-			fillsFaster:
-				capacity.kind === "reported"
-					? fasterFill(capacity.report, whole.apiUsd)
-					: null,
-		}
-	);
+	if (whole === null) return null;
+	const capApiUsd = whole.apiUsd * usageFactor(plan, family);
+	return {
+		...whole,
+		apiUsd: capApiUsd * share,
+		capApiUsd,
+		share,
+		fillsFaster:
+			capacity.kind === "reported"
+				? fasterFill(plan, capacity.report, capApiUsd)
+				: null,
+	};
 }
 
-/** How much faster a cap of `capApiUsd` fills than the report's largest; ties
- * for the largest go to the first listed family. */
-function fasterFill(report: ReportedCap, capApiUsd: number): FasterFill | null {
-	const caps = Object.entries(report.weeklyCapApiUsdByFamily) as [
+/** How much faster a cap of `capApiUsd` fills than the plan's largest,
+ * promotions counted; ties for the largest go to the first listed family. */
+function fasterFill(
+	plan: Plan,
+	report: ReportedCap,
+	capApiUsd: number,
+): FasterFill | null {
+	const reported = Object.entries(report.weeklyCapApiUsdByFamily) as [
 		FamilyId,
 		number,
 	][];
+	const caps = reported.map(
+		([family, cap]) => [family, cap * usageFactor(plan, family)] as const,
+	);
 	const [than, fullest] = caps.reduce((best, entry) =>
 		entry[1] > best[1] ? entry : best,
 	);

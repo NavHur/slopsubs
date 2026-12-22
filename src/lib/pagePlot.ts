@@ -2,7 +2,7 @@ import {
 	isReadonlyArrayNonEmpty,
 	type NonEmptyReadonlyArray,
 } from "effect/Array";
-import { leaderboards, plans, samples } from "#/data";
+import { leaderboards, samples } from "#/data";
 import type { FamilyId, PlanId } from "#/domain/model";
 import {
 	type CostRow,
@@ -11,8 +11,9 @@ import {
 	tasksPerWeek,
 } from "#/domain/ranges";
 import type { TimedPoint } from "#/domain/tradeoffs";
-import { type ValueLine, valueLines } from "#/domain/value";
+import { usagePromotionsOn, type ValueLine, valueLines } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "./benchmarks";
+import { plansPriced } from "./promos";
 import {
 	buildSeries,
 	type PricingId,
@@ -32,7 +33,12 @@ import {
 
 /** A chart that draws its items, never none, or draws nothing and says why. */
 export type ChartPlot<Item> =
-	| { kind: "draws"; drawn: NonEmptyReadonlyArray<Item> }
+	| {
+			kind: "draws";
+			drawn: NonEmptyReadonlyArray<Item>;
+			/** Whether a plotted family counts a usage promotion. */
+			promoted: boolean;
+	  }
 	| { kind: "empty"; reason: string };
 
 /** What each plotted chart draws one of. */
@@ -86,10 +92,19 @@ const NO_KNOWN_CAP = "No selected plan has a known cap for these models.";
 function chartPlot<Item>(
 	items: readonly Item[],
 	reason: string,
+	promoted: boolean,
 ): ChartPlot<Item> {
 	return isReadonlyArrayNonEmpty(items)
-		? { kind: "draws", drawn: items }
+		? { kind: "draws", drawn: items, promoted }
 		: { kind: "empty", reason };
+}
+
+function countsPromotion({ modelId, points }: Series) {
+	const { pricing } = points[0];
+	return (
+		pricing.kind === "plan" &&
+		usagePromotionsOn(pricing.plan, [modelId]).length > 0
+	);
 }
 
 function chartPlots({
@@ -104,14 +119,21 @@ function chartPlots({
 	series: readonly Series[];
 }): ChartPlots {
 	const nothing = nothingToPlot(plansChecked);
+	const timed = timedSeries(series);
+	const promoted = series.some(countsPromotion);
 	return {
-		"cost-vs-score": chartPlot(series, nothing),
+		"cost-vs-score": chartPlot(series, nothing, promoted),
 		tradeoffs: chartPlot(
-			timedSeries(series),
+			timed,
 			series.length > 0 ? nothingTimed(view) : nothing,
+			timed.some(countsPromotion),
 		),
-		"tasks-per-week": chartPlot(tasksPerWeek(lines), NO_KNOWN_CAP),
-		"ranked-cost": chartPlot(rankedCost(lines), nothingToRank(plansChecked)),
+		"tasks-per-week": chartPlot(tasksPerWeek(lines), NO_KNOWN_CAP, promoted),
+		"ranked-cost": chartPlot(
+			rankedCost(lines),
+			nothingToRank(plansChecked),
+			promoted,
+		),
 	};
 }
 
@@ -128,7 +150,7 @@ export function pagePlot(view: ChartView): PagePlot {
 	const lines = valueLines({
 		benchmarks: leaderboards[view.benchmark].models,
 		families: shownFamilies,
-		plans: plans.filter((p) => checked.has(p.id)),
+		plans: plansPriced(view.promos).filter((p) => checked.has(p.id)),
 		samples,
 		showApi: view.api,
 		hiddenEfforts,
