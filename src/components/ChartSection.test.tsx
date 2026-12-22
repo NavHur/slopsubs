@@ -9,9 +9,10 @@ import {
 	expect,
 	expectTypeOf,
 	it,
+	onTestFinished,
 	vi,
 } from "vite-plus/test";
-import { plans } from "#/data";
+import { leaderboards, plans } from "#/data";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { exportChartPng } from "#/lib/chart-export";
 import { familyName } from "#/lib/families";
@@ -279,6 +280,18 @@ describe("the cost-vs-score section", () => {
 });
 
 it("offers the toggle but omits promo pricing when only regular points have times", () => {
+	// Time only GPT, whatever the live data times; Claude alone is promoted.
+	const board = leaderboards.intelligence;
+	const live = board.models;
+	onTestFinished(() => {
+		Object.assign(board, { models: live });
+	});
+	Object.assign(board, {
+		models: live.map((model) => ({
+			...model,
+			secondsPerTask: model.lab === "anthropic" ? null : 60,
+		})),
+	});
 	const { plot } = mount(SECTIONS[1], {
 		plans: ["claude-pro", "chatgpt-plus"],
 		families: ["claude-opus-5-6", "gpt-6-1-terra"],
