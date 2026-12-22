@@ -35,7 +35,7 @@ const COGNITION = {
 	url: "https://cognition.com/frontiercode",
 };
 
-/** An Intelligence Index eval as a chart tab, scored on the AA website. */
+/** An Intelligence Index eval the charts can plot, scored on the AA website. */
 function aaEval(
 	id: AaEvalId,
 	tabLabel: string,
