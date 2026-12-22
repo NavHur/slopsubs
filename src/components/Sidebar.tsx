@@ -117,7 +117,9 @@ export function SkipToPlans({
 			onClick={(event) => {
 				event.preventDefault();
 				flushSync(onShowPlans);
-				document.getElementById(PLAN_LIST_ID)?.focus();
+				const list = document.getElementById(PLAN_LIST_ID);
+				const first = list?.querySelector<HTMLElement>("input[type=checkbox]");
+				(first ?? list)?.focus();
 			}}
 			className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-sm focus:border focus:border-line focus:bg-panel focus:px-3 focus:py-2 focus:text-[14px] focus:font-medium focus:text-fg max-lg:hidden"
 		>
@@ -153,7 +155,7 @@ function CheckedPlans({
 			{plans.length === 0 ? (
 				<p className="text-[13px] text-muted">No plan selected.</p>
 			) : (
-				<ScrollRow selectedKey="" className="w-full">
+				<ScrollRow className="w-full">
 					<ul
 						ref={listRef}
 						aria-label="Selected plans"
@@ -165,7 +167,7 @@ function CheckedPlans({
 									type="button"
 									aria-label={`Remove ${plan.label}`}
 									onClick={() => remove(index, plan.id)}
-									className="flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md border border-line px-2 text-[12px] text-fg transition-colors hover:border-subtle max-lg:h-11 max-lg:px-3 max-lg:text-[14px]"
+									className="flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md border border-line px-2 text-[12px] text-fg transition-colors hover:border-subtle focus-visible:-outline-offset-2 max-lg:h-11 max-lg:px-3 max-lg:text-[14px]"
 								>
 									{plan.label}
 									<span aria-hidden="true" className="text-subtle">
@@ -263,7 +265,10 @@ export function PlanRows({
 						className="mb-3 grid grid-cols-[1fr_auto] gap-x-2 gap-y-1 text-[12px] text-muted"
 					>
 						<h3 className="font-medium text-subtle">{vendor}</h3>
-						<ul className="col-span-2 row-start-2">
+						<div className="flex gap-2">
+							<PromotionLinks promotions={shared} />
+						</div>
+						<ul className="col-span-2">
 							{rows.map(({ value, promotions }) => (
 								<li key={value.plan.id}>
 									<PricingRow
@@ -279,9 +284,6 @@ export function PlanRows({
 								</li>
 							))}
 						</ul>
-						<div className="col-start-2 row-start-1 flex gap-2">
-							<PromotionLinks promotions={shared} />
-						</div>
 					</div>
 				))}
 				{unmeasured.length > 0 && <UnmeasuredPlans plans={unmeasured} />}

@@ -65,6 +65,20 @@ it("names a promotion on every plan of a vendor once, in its heading", () => {
 		expect(link.closest("li")).toBeNull();
 	}
 });
+it("tabs to a vendor-wide promo before any of that vendor's plans", async () => {
+	const user = userEvent.setup();
+	render(<Picker initial={[]} />);
+	const [link] = screen.getAllByRole("link", { name: "2× promo" });
+	const vendor = link.closest<HTMLElement>("fieldset > div")!;
+	link.focus();
+	await user.tab();
+	expect(document.activeElement).toBe(
+		within(vendor).getAllByRole("checkbox")[0],
+	);
+	await user.tab({ shift: true });
+	await user.tab({ shift: true });
+	expect(vendor.contains(document.activeElement)).toBe(false);
+});
 it("keeps an offer unique to one plan on its row", () => {
 	const group = plans
 		.filter((p) => p.id === "claude-pro" || p.id === "chatgpt-plus")

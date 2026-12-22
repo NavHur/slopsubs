@@ -1,10 +1,14 @@
-import type { Page } from "playwright-core";
+import type { Locator, Page } from "playwright-core";
+import plans from "../src/data/plans.json" with { type: "json" };
 import {
 	CLEARANCE_TOLERANCE_PX,
 	EDGE_SLACK_PX,
 	FADE_PX,
 	readLinkClearance,
 } from "./link-clearance.ts";
+
+/** Sub-pixel rounding allowed around a focus ring. */
+const RING_TOLERANCE_PX = 0.5;
 
 async function reverseTab(page: Page, tab: string, selector: string) {
 	const aside = page.locator("aside");
@@ -22,25 +26,116 @@ async function reverseTab(page: Page, tab: string, selector: string) {
 	}
 }
 
-async function chipEdges(page: Page) {
+/** How far the chips' row can still scroll right. */
+const hiddenRight = (row: Locator) =>
+	row.evaluate((el) => el.scrollWidth - el.clientWidth - el.scrollLeft);
+
+/** Waits until the right arrow shows exactly when the row hides content. */
+async function arrowMatchesOverflow(page: Page, row: Locator) {
+	await page.waitForFunction(
+		({ el, slackPx }) => {
+			if (!el) return false;
+			const hidden = el.scrollWidth - el.clientWidth - el.scrollLeft;
+			const arrow = el.parentElement?.querySelector(
+				'[aria-label="Scroll right"]',
+			);
+			return Boolean(arrow) === hidden > slackPx;
+		},
+		{ el: await row.elementHandle(), slackPx: EDGE_SLACK_PX },
+	);
+}
+
+/** How far the focused chip's outline reaches past the row, in pixels. */
+async function focusRingSpill(row: Locator) {
+	const chip = row.locator("button:focus-visible");
+	const ring = await chip.evaluate((el) => {
+		const style = getComputedStyle(el);
+		const grow =
+			parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+		const { top, right, bottom, left } = el.getBoundingClientRect();
+		return { line: style.outlineStyle, grow, top, right, bottom, left };
+	});
+	if (ring.line === "none") throw new Error("Focused chip has no outline");
+	const box = await row.evaluate((el) => {
+		const { top, right, bottom, left } = el.getBoundingClientRect();
+		return { top, right, bottom, left };
+	});
+	return (
+		ring.grow +
+		Math.max(
+			box.top - ring.top,
+			ring.bottom - box.bottom,
+			box.left - ring.left,
+			ring.right - box.right,
+		)
+	);
+}
+
+async function focusRingInside(row: Locator) {
+	const spill = await focusRingSpill(row);
+	if (spill > RING_TOLERANCE_PX)
+		throw new Error(`Chip focus ring spills ${spill}px`);
+}
+
+/**
+ * Tabs onto the last and then the first chip, so `:focus-visible` applies. The
+ * row is scrolled to that end first: Chromium leaves a focused chip that is
+ * already partly in view where it is.
+ */
+async function chipFocusRings(page: Page, row: Locator) {
+	const chips = row.getByRole("button");
+	await chips.nth(-2).focus();
+	await row.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+	await page.keyboard.press("Tab");
+	await focusRingInside(row);
+	await chips.nth(1).focus();
+	await row.evaluate((el) => el.scrollTo({ left: 0 }));
+	await page.keyboard.press("Shift+Tab");
+	await focusRingInside(row);
+}
+
+async function arrowToEnd(page: Page, row: Locator, right: Locator) {
+	while ((await hiddenRight(row)) > EDGE_SLACK_PX) {
+		const scrolled = row.evaluate(
+			(el) =>
+				new Promise<void>((resolve) =>
+					el.addEventListener("scrollend", () => resolve(), { once: true }),
+				),
+		);
+		await right.click();
+		await scrolled;
+		await arrowMatchesOverflow(page, row);
+	}
+	await right.waitFor({ state: "detached" });
+}
+
+async function chipEdges(page: Page, origin: string) {
+	const url = new URL(origin);
+	url.searchParams.set("plans", JSON.stringify(plans.map((plan) => plan.id)));
+	await page.goto(url.href, { waitUntil: "networkidle" });
 	const list = page.getByRole("list", { name: "Selected plans" });
-	const right = list
-		.locator("../..")
-		.getByRole("button", { name: "Scroll right" });
+	const row = list.locator("..");
+	const right = row.locator("..").getByRole("button", { name: "Scroll right" });
+	await list
+		.getByRole("button")
+		.nth(plans.length - 1)
+		.waitFor();
 	await right.waitFor();
-	await list.getByRole("button").first().click();
-	await right.waitFor({ state: "detached" });
-	await page.locator("#plans input:not(:checked)").first().check();
-	await right.click();
-	await right.waitFor({ state: "detached" });
-	await page.locator("#plans input:not(:checked)").last().check();
+	if ((await hiddenRight(row)) <= (await row.evaluate((el) => el.clientWidth)))
+		throw new Error("Selected plans do not overflow by a wide margin");
+	await chipFocusRings(page, row);
+	await arrowToEnd(page, row, right);
+	const box = page.locator("#plans input").first();
+	await box.uncheck();
+	await arrowMatchesOverflow(page, row);
+	await box.check();
 	await right.waitFor();
+	await arrowMatchesOverflow(page, row);
 }
 
 export async function pickerRegressions(page: Page, origin: string) {
 	await page.setViewportSize({ width: 1280, height: 800 });
-	await page.goto(origin, { waitUntil: "networkidle" });
-	await chipEdges(page);
+	await chipEdges(page, origin);
 	await reverseTab(page, "Plans", "#plans input, #plans a:visible");
 	await reverseTab(page, "Models", "button[aria-pressed]:visible");
 	await page.setViewportSize({ width: 620, height: 844 });

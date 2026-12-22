@@ -5,12 +5,12 @@ import { afterEach, expect, it } from "vite-plus/test";
 import { samples } from "#/data";
 import { planValue } from "#/domain/value";
 import { plansPriced } from "#/lib/promos";
-import { PlanList, SkipToPlans } from "./Sidebar";
+import { PlanList, PlanRows, SkipToPlans } from "./Sidebar";
 
 afterEach(cleanup);
 
 it.each([true, false])(
-	"promos=%s takes the first Tab and moves focus to the plans, whose first checkbox is the next Tab",
+	"promos=%s takes the first Tab and moves focus to the first plan's checkbox",
 	async (promos) => {
 		const plans = plansPriced(promos);
 		const first = plans.find(
@@ -38,11 +38,33 @@ it.each([true, false])(
 		);
 		await user.keyboard("{Enter}");
 		expect(document.activeElement).toBe(
-			screen.getByRole("group", { name: "Plans" }),
+			screen
+				.getByRole("group", { name: "Plans" })
+				.querySelector('input[type="checkbox"]'),
 		);
-		await user.tab();
 		await user.keyboard(" ");
 		expect(toggled).toEqual([first.id]);
 		expect(window.location.hash).toBe("");
 	},
 );
+
+it("moves focus to the plans' group when there is no plan to check", async () => {
+	const user = userEvent.setup();
+	render(
+		<>
+			<SkipToPlans onShowPlans={() => {}} />
+			<PlanRows
+				plans={[]}
+				selected={[]}
+				styles={new Map()}
+				view={{ api: false, promos: false }}
+				onToggle={() => {}}
+				onViewChange={() => {}}
+			/>
+		</>,
+	);
+	await user.click(screen.getByRole("link", { name: "Skip to plans" }));
+	expect(document.activeElement).toBe(
+		screen.getByRole("group", { name: "Plans" }),
+	);
+});

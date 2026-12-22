@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { BENCHMARK_IDS } from "#/domain/enums";
+import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { PlotFilters } from "./PlotFilters";
 
 afterEach(cleanup);
@@ -33,6 +34,21 @@ describe("PlotFilters", () => {
 		expect([...values].sort()).toEqual([...BENCHMARK_IDS].sort());
 		const cognition = within(select).getByRole("group", { name: "Cognition" });
 		expect(within(cognition).getAllByRole("option")).toHaveLength(1);
+	});
+
+	// A closed select on a phone truncates the end of a label, not its start.
+	it("starts each FrontierCode option with its source", () => {
+		const { select } = renderFilters();
+		const names = within(select)
+			.getAllByRole("option", { name: /FrontierCode/ })
+			.map((option) => option.textContent);
+		expect(names.sort()).toEqual([
+			"AA FrontierCode 2.0",
+			"Cognition FrontierCode 2.0",
+		]);
+		expect(BENCHMARK_VIEWS.frontiercode.chartTitle).toBe(
+			"Effective cost vs FrontierCode 2.0 (Cognition)",
+		);
 	});
 
 	it("reports the picked benchmark", async () => {

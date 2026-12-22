@@ -170,7 +170,7 @@ function revealCurrent(row: HTMLElement) {
  */
 function useRevealSelected(
 	ref: RefObject<HTMLElement | null>,
-	selectedKey: string,
+	selectedKey: string | undefined,
 ) {
 	// The key is the trigger; the current link is read from the DOM.
 	useEffect(() => {
@@ -263,13 +263,12 @@ function EdgeArrow({
 }
 
 /**
- * A single line of links that scrolls sideways instead of widening the
- * page, fading each edge that hides content, turning a vertical mouse wheel
- * into sideways scrolling, offering an arrow at each hiding edge to fine
- * pointers, and bringing the current link into view whenever
- * `selectedKey` changes, fonts load, or the row resizes.
- * `className` places the whole control, arrows
- * included, in its parent (a bleed margin belongs here, so the arrows follow
+ * A single row of controls (links or buttons) that scrolls sideways instead
+ * of widening the page, fading each edge that hides content, turning a
+ * vertical mouse wheel into sideways scrolling, offering an arrow at each
+ * hiding edge to fine pointers, and revealing its `aria-current` control, if
+ * any, whenever `selectedKey` changes, fonts load, or the row resizes.
+ * `className` places the whole control, arrows included, in its parent (a bleed margin belongs here, so the arrows follow
  * the fade); `rowClassName` styles the scrolling row itself.
  */
 export function ScrollRow({
@@ -278,7 +277,7 @@ export function ScrollRow({
 	rowClassName,
 	children,
 }: {
-	selectedKey: string;
+	selectedKey?: string;
 	className?: string;
 	rowClassName?: string;
 	children: ReactNode;

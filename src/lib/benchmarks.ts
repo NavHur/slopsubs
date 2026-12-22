@@ -74,7 +74,7 @@ export const BENCHMARK_VIEWS: Record<BenchmarkId, BenchmarkView> = {
 	},
 	frontiercode: {
 		id: "frontiercode",
-		tabLabel: "FrontierCode 2.0 (Cognition)",
+		tabLabel: "Cognition FrontierCode 2.0",
 		chartTitle: "Effective cost vs FrontierCode 2.0 (Cognition)",
 		axisLabel: "FrontierCode score (%)",
 		scoreLabel: "FrontierCode score",
@@ -96,7 +96,7 @@ export const BENCHMARK_VIEWS: Record<BenchmarkId, BenchmarkView> = {
 	),
 	"frontiercode-2-0": aaEval(
 		"frontiercode-2-0",
-		"FrontierCode 2.0 (AA)",
+		"AA FrontierCode 2.0",
 		"FrontierCode 2.0 score",
 	),
 	omniscience: aaEval("omniscience", "Omniscience", "Omniscience"),
