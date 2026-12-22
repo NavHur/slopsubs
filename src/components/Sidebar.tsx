@@ -18,6 +18,7 @@ import {
 	familyMatches,
 	familyName,
 } from "#/lib/families";
+import { plansPriced } from "#/lib/promos";
 import type { PricingId, PricingStyle } from "#/lib/series";
 import { isTextEntryTarget } from "#/lib/textEntry";
 import {
@@ -74,7 +75,7 @@ function PricingGroup({
 		<div className="mb-3">
 			<h3 className="mb-1 text-[12px] font-medium text-subtle">Pricing</h3>
 			<PricingRow
-				label="API"
+				label="Pay per token (API)"
 				checked={view.api}
 				onChange={() => onViewChange({ api: !view.api })}
 				lineStyle={apiStyle}
@@ -156,7 +157,7 @@ function CheckedPlans({
 					<ul
 						ref={listRef}
 						aria-label="Selected plans"
-						className="flex gap-1.5"
+						className="flex w-max gap-1.5"
 					>
 						{plans.map((plan, index) => (
 							<li key={plan.id}>
@@ -187,8 +188,11 @@ function vendorPromotions(group: readonly ValuedPlan[]) {
 		usagePromotionsOn(plan, plan.families),
 	);
 	const offers = byPlan.map((promos) => new Set(promos.map(offerIdentity)));
+	const sharedIds = new Set(
+		[...offers[0]].filter((id) => offers.every((ids) => ids.has(id))),
+	);
 	const onEvery = (promo: UsagePromotion) =>
-		offers.every((offer) => offer.has(offerIdentity(promo)));
+		sharedIds.has(offerIdentity(promo));
 	return {
 		shared: (byPlan[0] ?? []).filter(onEvery),
 		rows: group.map((value, index) => ({
@@ -198,14 +202,7 @@ function vendorPromotions(group: readonly ValuedPlan[]) {
 	};
 }
 
-export function PlanList({
-	plans,
-	selected,
-	styles,
-	view,
-	onViewChange,
-	onToggle,
-}: {
+type PlanRowsProps = {
 	plans: readonly Plan[];
 	selected: readonly PlanId[];
 	/** How the chart draws each pricing it has lines for. */
@@ -213,7 +210,18 @@ export function PlanList({
 	view: PricingView;
 	onViewChange: (patch: Partial<PricingView>) => void;
 	onToggle: (plan: PlanId) => void;
-}) {
+};
+export function PlanList(props: Omit<PlanRowsProps, "plans">) {
+	return <PlanRows {...props} plans={plansPriced(props.view.promos)} />;
+}
+export function PlanRows({
+	plans,
+	selected,
+	styles,
+	view,
+	onViewChange,
+	onToggle,
+}: PlanRowsProps) {
 	const { valued, unmeasured } = byCapacity(plans);
 	const checked = new Set(selected);
 	const vendors = [...Map.groupBy(valued, (v) => v.plan.vendor)].map(
@@ -250,12 +258,12 @@ export function PlanList({
 					</p>
 				)}
 				{vendors.map(({ vendor, shared, rows }) => (
-					<div key={vendor} className="mb-3">
-						<div className="mb-1 flex justify-between gap-2 text-[12px] text-muted">
-							<h3 className="font-medium text-subtle">{vendor}</h3>
-							<PromotionLinks promotions={shared} />
-						</div>
-						<ul>
+					<div
+						key={vendor}
+						className="mb-3 grid grid-cols-[1fr_auto] gap-x-2 gap-y-1 text-[12px] text-muted"
+					>
+						<h3 className="font-medium text-subtle">{vendor}</h3>
+						<ul className="col-span-2 row-start-2">
 							{rows.map(({ value, promotions }) => (
 								<li key={value.plan.id}>
 									<PricingRow
@@ -271,6 +279,9 @@ export function PlanList({
 								</li>
 							))}
 						</ul>
+						<div className="col-start-2 row-start-1 flex gap-2">
+							<PromotionLinks promotions={shared} />
+						</div>
 					</div>
 				))}
 				{unmeasured.length > 0 && <UnmeasuredPlans plans={unmeasured} />}

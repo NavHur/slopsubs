@@ -74,7 +74,7 @@ export function ChartSection<C extends PinnableChart>({
 				className,
 			)}
 		>
-			{/* Keep desktop tab order. On phones, focus moves from the second-row controls back up to Copy link beside the title. */}
+			{/* Keep desktop tab order. On phones, focus moves from the controls below the heading back up to Copy link beside the title. */}
 			<div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
 				<h2
 					id={titleId}

@@ -19,6 +19,7 @@ import {
 } from "./effects/browser.ts";
 import { TextFiles } from "./effects/files.ts";
 import { VIEWPORTS } from "./page-session.ts";
+import { pickerRegressions } from "./picker-regressions.ts";
 import { baselineDirectory } from "./smoke-dirs.ts";
 
 const Options = Schema.Struct({
@@ -471,6 +472,10 @@ const viewport = Effect.fnUntraced(function* (
 	yield* navigation(page);
 	yield* quizResultRow(page, origin, width);
 	if (width === VIEWPORTS.desktop.width) yield* crowdedLegend(page, origin);
+	if (width === VIEWPORTS.desktop.width)
+		yield* browserOperation("Picker regressions", () =>
+			pickerRegressions(page, origin),
+		);
 	yield* checkDeepEqual(errors, []);
 
 	console.log(

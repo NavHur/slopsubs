@@ -46,9 +46,10 @@ export function ValueSection({
 			id="cost-vs-score"
 			lede={
 				<p className="mb-3 max-w-[72ch] text-[13px] leading-5 text-muted">
-					Effective cost is a benchmark task's API price divided by the plan's
-					value multiple: the API-priced dollars each subscription dollar buys
-					at the plan's weekly cap, including any bundled API credit.
+					Effective cost is a benchmark task's API price divided by that model
+					family's value multiple for the plan: the API-priced dollars each
+					subscription dollar buys at the plan's weekly cap, including any
+					bundled API credit.
 				</p>
 			}
 			plot={plot}

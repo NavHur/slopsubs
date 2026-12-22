@@ -34,7 +34,7 @@ import { BENCHMARK_IDS, type BenchmarkId } from "#/domain/enums";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { type ChartSelection, pickPatch } from "#/lib/fitCharts";
 import { pagePlot } from "#/lib/pagePlot";
-import { plansPriced } from "#/lib/promos";
+
 import { useRenderedView, useSettleLinkedView } from "#/lib/sharedLink";
 import { SCROLL_END_ID, useSectionNav } from "#/lib/useSectionNav";
 import {
@@ -322,7 +322,6 @@ function ValueView() {
 				>
 					<PickerPanel id="plans" tab={tab}>
 						<PlanList
-							plans={plansPriced(view.promos)}
 							selected={plot.checkedPlans}
 							styles={pricings}
 							view={view}

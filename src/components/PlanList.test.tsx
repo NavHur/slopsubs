@@ -7,7 +7,7 @@ import { afterEach, expect, it } from "vite-plus/test";
 import { plans } from "#/data";
 import type { PlanId } from "#/domain/model";
 import { toggled } from "#/lib/view";
-import { PlanList } from "./Sidebar";
+import { PlanList, PlanRows } from "./Sidebar";
 
 // ScrollRow listens for font loads, which happy-dom does not have.
 Object.defineProperty(document, "fonts", {
@@ -21,7 +21,6 @@ function Picker({ initial }: { initial: PlanId[] }) {
 	const [selected, setSelected] = useState(initial);
 	return (
 		<PlanList
-			plans={plans}
 			selected={selected}
 			styles={new Map()}
 			view={{ api: true, promos: true }}
@@ -58,6 +57,30 @@ it("names a promotion on every plan of a vendor once, in its heading", () => {
 		plans.filter((plan) => plan.lab === "anthropic").map((plan) => plan.vendor),
 	);
 	expect(links).toHaveLength(vendors.size);
-	for (const row of screen.getAllByRole("listitem"))
-		expect(within(row).queryByRole("link", { name: "2× promo" })).toBeNull();
+	for (const vendor of vendors) {
+		const heading = screen.getByRole("heading", { name: vendor });
+		const link = within(heading.parentElement!).getByRole("link", {
+			name: "2× promo",
+		});
+		expect(link.closest("li")).toBeNull();
+	}
+});
+it("keeps an offer unique to one plan on its row", () => {
+	const group = plans
+		.filter((p) => p.id === "claude-pro" || p.id === "chatgpt-plus")
+		.map((p) => ({ ...p, vendor: "Test" }));
+	render(
+		<PlanRows
+			plans={group}
+			selected={[]}
+			styles={new Map()}
+			view={{ api: true, promos: true }}
+			onViewChange={() => {}}
+			onToggle={() => {}}
+		/>,
+	);
+	const row = screen.getByRole("link", { name: "2× promo" }).closest("li");
+	expect(row?.textContent).toContain(
+		plans.find((p) => p.id === "claude-pro")?.label,
+	);
 });
