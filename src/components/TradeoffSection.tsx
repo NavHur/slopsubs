@@ -88,7 +88,6 @@ export function TradeoffSection({
 	return (
 		<ChartSection
 			id="tradeoffs"
-			title="Cost, time and score"
 			plot={plot}
 			draw={(shown) => (
 				<TradeoffPlot

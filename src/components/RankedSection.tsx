@@ -27,7 +27,6 @@ export function RankedSection({
 	return (
 		<ChartSection
 			id="ranked-cost"
-			title="Effective cost per task, cheapest first"
 			plot={plot}
 			lede={
 				<>

@@ -24,6 +24,7 @@ import {
 	NO_LINKED_PINS,
 	type PinnableChart,
 	parseViewSearch,
+	SECTION_NAMES,
 	type ViewSearch,
 } from "#/lib/view";
 import { useLinkedPins } from "#/lib/viewRoute";
@@ -157,6 +158,13 @@ describe.each(SECTIONS)("the $chart section", (entry) => {
 		expect(root.textContent).toContain(chart.reason);
 		expect(drawnChart(root)).toBeNull();
 		expect(downloadButton().disabled).toBe(true);
+	});
+
+	it("is headed by the name its nav link carries", () => {
+		mount(entry, {});
+		expect(
+			screen.getByRole("heading", { name: SECTION_NAMES[entry.chart] }),
+		).toBeTruthy();
 	});
 
 	it("draws what its entry holds and exports it under its title and file name", () => {

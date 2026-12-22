@@ -27,7 +27,6 @@ export function TasksSection({
 	return (
 		<ChartSection
 			id="tasks-per-week"
-			title="Tasks per week on each plan"
 			plot={plot}
 			lede={
 				<>

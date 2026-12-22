@@ -74,7 +74,7 @@ export const BENCHMARK_VIEWS: Record<BenchmarkId, BenchmarkView> = {
 	},
 	frontiercode: {
 		id: "frontiercode",
-		tabLabel: "FrontierCode 2.0",
+		tabLabel: "FrontierCode 2.0 (Cognition)",
 		chartTitle: "Effective cost vs FrontierCode 2.0",
 		axisLabel: "FrontierCode score (%)",
 		scoreLabel: "FrontierCode score",

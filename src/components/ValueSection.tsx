@@ -44,7 +44,13 @@ export function ValueSection({
 	return (
 		<ChartSection
 			id="cost-vs-score"
-			title={benchmark.chartTitle}
+			lede={
+				<p className="mb-3 max-w-[72ch] text-[13px] leading-5 text-muted">
+					Effective cost is a benchmark task's API price divided by the plan's
+					value multiple: the API-priced dollars each subscription dollar buys
+					at the plan's weekly cap, including any bundled API credit.
+				</p>
+			}
 			plot={plot}
 			// Sized by its content, so the pricing key adds its own height.
 			className="lg:min-h-[540px] lg:shrink-0"
