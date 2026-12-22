@@ -112,6 +112,31 @@ async function chipFocusRings(page: Page, row: Locator) {
 	await focusRingInside(row);
 }
 
+/** Waits for layout, and the observers it wakes, to have run. */
+const twoFrames = (page: Page) =>
+	page.evaluate(
+		() =>
+			new Promise<void>((resolve) =>
+				requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+			),
+	);
+
+/** Removes a chip from the keyboard while it is mostly past the left edge, so
+ * the chip that takes focus moves into its place. */
+async function chipRemovalRing(page: Page, row: Locator) {
+	const chip = row.getByRole("button").nth(3);
+	await chip.focus();
+	await leaveSliver(chip, "left");
+	const count = await row.getByRole("button").count();
+	await page.keyboard.press("Enter");
+	await row
+		.getByRole("button")
+		.nth(count - 1)
+		.waitFor({ state: "detached" });
+	await twoFrames(page);
+	await focusRingInside(row);
+}
+
 async function arrowToEnd(page: Page, row: Locator, right: Locator) {
 	while ((await hiddenRight(row)) > EDGE_SLACK_PX) {
 		const scrolled = row.evaluate(
@@ -142,6 +167,7 @@ async function chipEdges(page: Page, origin: string) {
 	if ((await hiddenRight(row)) <= (await row.evaluate((el) => el.clientWidth)))
 		throw new Error("Selected plans do not overflow by a wide margin");
 	await chipFocusRings(page, row);
+	await chipRemovalRing(page, row);
 	await arrowToEnd(page, row, right);
 	const box = page.locator("#plans input").first();
 	await box.uncheck();
@@ -161,12 +187,7 @@ export async function pickerRegressions(page: Page, origin: string) {
 	const current = page.locator('nav [aria-current][href*="ranked-cost"]');
 	await current.waitFor();
 	await page.setViewportSize({ width: 390, height: 844 });
-	await page.evaluate(
-		() =>
-			new Promise<void>((resolve) =>
-				requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-			),
-	);
+	await twoFrames(page);
 	await current.waitFor();
 	const clearance = await page.evaluate(readLinkClearance, {
 		nav: 'nav[aria-label="Charts"]',

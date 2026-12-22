@@ -167,9 +167,17 @@ function revealCurrent(row: HTMLElement) {
 	if (current) revealControl(row, current);
 }
 
+/** A keyboard user's place in the row comes before the current link. */
+function revealFocusedOrCurrent(row: HTMLElement) {
+	const focused = row.querySelector<HTMLElement>(":focus-visible");
+	if (focused) revealControl(row, focused);
+	else revealCurrent(row);
+}
+
 /**
- * Reveals the current link when `selectedKey` changes, web fonts finish
- * loading, or the row resizes. A narrower row can hide the link.
+ * Reveals the current link when `selectedKey` changes. When web fonts finish
+ * loading, or the row or its content resizes, any of which can hide a
+ * control, reveals the keyboard-focused one, else the current link.
  */
 function useRevealSelected(
 	ref: RefObject<HTMLElement | null>,
@@ -183,10 +191,12 @@ function useRevealSelected(
 	useEffect(() => {
 		const row = ref.current;
 		if (!row) return;
-		const reveal = () => revealCurrent(row);
+		const reveal = () => revealFocusedOrCurrent(row);
 		document.fonts.addEventListener("loadingdone", reveal);
 		const observer = new ResizeObserver(reveal);
 		observer.observe(row);
+		// Removing a control moves the ones after it without resizing the row.
+		if (row.firstElementChild) observer.observe(row.firstElementChild);
 		return () => {
 			observer.disconnect();
 			document.fonts.removeEventListener("loadingdone", reveal);
@@ -269,9 +279,8 @@ function EdgeArrow({
  * A single row of controls (links or buttons) that scrolls sideways instead
  * of widening the page, fading each edge that hides content, turning a
  * vertical mouse wheel into sideways scrolling, offering an arrow at each
- * hiding edge to fine pointers, revealing a control that takes keyboard focus,
- * and revealing its `aria-current` control, if any, whenever `selectedKey`
- * changes, fonts load, or the row resizes.
+ * hiding edge to fine pointers, revealing the control with keyboard focus,
+ * and, when none has it, its `aria-current` control, if any.
  * `className` places the whole control, arrows included, in its parent (a bleed margin belongs here, so the arrows follow
  * the fade); `rowClassName` styles the scrolling row itself.
  */
