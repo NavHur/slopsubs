@@ -1,3 +1,10 @@
+/** ScrollRow.tsx's FADE_PX; Node cannot load that JSX module. */
+export const FADE_PX = 24;
+/** ScrollRow.tsx's EDGE_SLACK_PX; Node cannot load that JSX module. */
+export const EDGE_SLACK_PX = 2;
+/** Sub-pixel rounding below the fade's edge that still counts as clear. */
+export const CLEARANCE_TOLERANCE_PX = 0.5;
+
 // Serialized as source by page.evaluate: the function may use only itself and
 // browser globals, never module constants or helpers.
 

@@ -165,8 +165,8 @@ function revealCurrent(row: HTMLElement) {
 }
 
 /**
- * Reveals the current link when `selectedKey` changes, and again when web
- * fonts finish loading, since the swap widens the content under it.
+ * Reveals the current link when `selectedKey` changes, web fonts finish
+ * loading, or the row resizes. A narrower row can hide the link.
  */
 function useRevealSelected(
 	ref: RefObject<HTMLElement | null>,
@@ -267,7 +267,8 @@ function EdgeArrow({
  * page, fading each edge that hides content, turning a vertical mouse wheel
  * into sideways scrolling, offering an arrow at each hiding edge to fine
  * pointers, and bringing the current link into view whenever
- * `selectedKey` changes. `className` places the whole control, arrows
+ * `selectedKey` changes, fonts load, or the row resizes.
+ * `className` places the whole control, arrows
  * included, in its parent (a bleed margin belongs here, so the arrows follow
  * the fade); `rowClassName` styles the scrolling row itself.
  */

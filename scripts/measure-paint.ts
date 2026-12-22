@@ -19,7 +19,12 @@ import {
 	routeRequests,
 	siteOrigin,
 } from "./effects/browser.ts";
-import { readLinkClearance } from "./link-clearance.ts";
+import {
+	CLEARANCE_TOLERANCE_PX,
+	EDGE_SLACK_PX,
+	FADE_PX,
+	readLinkClearance,
+} from "./link-clearance.ts";
 import { median, requirePainted } from "./paint-stats.ts";
 
 const PHONE = { width: 390, height: 844 };
@@ -64,12 +69,6 @@ const Options = Schema.Struct({
 const CONNECT_RTTS = 3;
 /** Late shifts (a font swap) land after network idle; wait this long for them. */
 const SETTLE_MS = 1000;
-/** ScrollRow.tsx's FADE_PX; Node cannot load that JSX module. */
-const FADE_PX = 24;
-/** ScrollRow.tsx's EDGE_SLACK_PX; Node cannot load that JSX module. */
-const EDGE_SLACK_PX = 2;
-/** Sub-pixel rounding below the fade's edge that still counts as clear. */
-const CLEARANCE_TOLERANCE_PX = 0.5;
 const NAV = 'nav[aria-label="Charts"]';
 
 type PaintSample = {
