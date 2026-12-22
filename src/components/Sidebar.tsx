@@ -9,13 +9,7 @@ import {
 import { flushSync } from "react-dom";
 import { samples } from "#/data";
 import type { FamilyId, Plan, PlanId } from "#/domain/model";
-import {
-	type PlanCapacity,
-	type PlanValue,
-	planValue,
-	usagePromotionsOn,
-	unsampledNote,
-} from "#/domain/value";
+import { planValue } from "#/domain/value";
 import {
 	familyColor,
 	familyLab,
@@ -23,7 +17,6 @@ import {
 	familyMatches,
 	familyName,
 } from "#/lib/families";
-import { formatDay, formatMultiple } from "#/lib/format";
 import type { PricingId, PricingStyle } from "#/lib/series";
 import { isTextEntryTarget } from "#/lib/textEntry";
 import {
@@ -36,17 +29,15 @@ import {
 	toggled,
 	toggledGroup,
 } from "#/lib/view";
-import { PricingSwatch, SwatchSpace } from "./chart/PricingKey";
+import {
+	isValued,
+	PlanMultiple,
+	PlanPrice,
+	PricingRow,
+	type ValuedPlan,
+} from "./PricingRow";
 import { ProviderLogo } from "./ProviderLogo";
 import { Chip } from "./Segmented";
-import { UnverifiedPrice } from "./UnverifiedPrice";
-
-type KnownCapacity = Exclude<PlanCapacity, { kind: "unmeasured" }>;
-type ValuedPlan = PlanValue & { capacity: KnownCapacity };
-
-function isValued(value: PlanValue): value is ValuedPlan {
-	return value.capacity.kind !== "unmeasured";
-}
 
 /** Splits plans by whether their weekly cap is known, working each out once. */
 function byCapacity(plans: readonly Plan[]): {
@@ -61,158 +52,6 @@ function byCapacity(plans: readonly Plan[]): {
 		else unmeasured.push(plan);
 	}
 	return { valued, unmeasured };
-}
-
-/** Shown when the cap covers none of the plan's models, as a published
- * allowance may: there is no multiple to give. */
-const NO_MULTIPLE = "—";
-
-/** "12×", or "1.5–6×" when the multiple differs by model. */
-function multipleText(value: PlanValue): string {
-	const multiples = [...value.families.values()].map((f) => f.valueMultiple);
-	if (multiples.length === 0) return NO_MULTIPLE;
-	const low = Math.min(...multiples);
-	const high = Math.max(...multiples);
-	if (formatMultiple(low) === formatMultiple(high)) return formatMultiple(low);
-	return `${formatMultiple(low).replace("×", "")}–${formatMultiple(high)}`;
-}
-
-/**
- * A source's link beside a plan's figure: a 24px tall target whose negative
- * margins give back all but its 18px line of text, so a row keeps its height.
- */
-function SourceLink({
-	href,
-	title,
-	className = "",
-	children,
-}: {
-	href: string;
-	title: string;
-	className?: string;
-	children: React.ReactNode;
-}) {
-	return (
-		<a
-			href={href}
-			target="_blank"
-			rel="noreferrer"
-			onClick={(event) => event.stopPropagation()}
-			className={`-my-[3px] inline-flex min-h-6 items-center whitespace-nowrap underline decoration-dotted underline-offset-2 hover:text-fg ${className}`.trimEnd()}
-			title={title}
-		>
-			{children}
-		</a>
-	);
-}
-
-function MultipleSource({ value }: { value: ValuedPlan }) {
-	const { capacity } = value;
-	const text = multipleText(value);
-	if (capacity.kind === "measured") {
-		return (
-			<span
-				className="whitespace-nowrap tabular-nums text-[12px] text-fg"
-				title={`${capacity.sampleCount} samples, ${capacity.gaugePercentObserved.toFixed(0)}% of the weekly gauge observed`}
-			>
-				{text}
-			</span>
-		);
-	}
-	const [source, by] =
-		capacity.kind === "published"
-			? [capacity.allowance, undefined]
-			: [capacity.report, capacity.report.by];
-	const boosts =
-		capacity.kind === "reported" ? capacity.report.boostByFamily : undefined;
-	return (
-		<>
-			<SourceLink
-				href={source.url}
-				title={`${source.basis}. ${unsampledNote(by)}`}
-				className="tabular-nums"
-			>
-				{text}
-			</SourceLink>
-			{Object.entries(boosts ?? {}).map(([family, boost]) => (
-				<SourceLink key={family} href={boost.url} title={boost.note}>
-					{familyName(family as FamilyId)} {boost.factor}×
-				</SourceLink>
-			))}
-		</>
-	);
-}
-
-function PlanMultiple({ value }: { value: ValuedPlan }) {
-	return (
-		<span className="flex flex-col items-end gap-1.5 text-[12px] text-muted">
-			<MultipleSource value={value} />
-			{usagePromotionsOn(value.plan, value.plan.families).map(
-				({ summary, endsOn, url, usageFactor }) => (
-					<SourceLink
-						key={summary}
-						href={url}
-						title={`Until ${formatDay(endsOn)}: ${summary}`}
-					>
-						{usageFactor}× promo
-					</SourceLink>
-				),
-			)}
-		</span>
-	);
-}
-
-function PlanPrice({ plan }: { plan: Plan }) {
-	return (
-		<span className="text-[11px] text-subtle">
-			<UnverifiedPrice plan={plan}>${plan.monthlyPriceUsd}</UnverifiedPrice>
-			{plan.allowanceKind === "credit" && (
-				<span
-					className="ml-1.5"
-					title="A fixed amount of usage a month at the vendor's rates, not a rate window"
-				>
-					credit
-				</span>
-			)}
-		</span>
-	);
-}
-
-/**
- * A checkbox that puts a pricing on the chart, beside the line style the
- * chart draws it with while it has lines there.
- */
-function PricingRow({
-	label,
-	checked,
-	onChange,
-	lineStyle,
-	detail,
-	value,
-}: {
-	label: string;
-	checked: boolean;
-	onChange: () => void;
-	lineStyle: PricingStyle | undefined;
-	detail: ReactNode;
-	value: ReactNode;
-}) {
-	return (
-		<label className="flex cursor-pointer items-center gap-1.5 py-1 text-[13px] hover:text-fg max-lg:min-h-11 max-lg:gap-2 max-lg:text-[15px]">
-			<input
-				type="checkbox"
-				checked={checked}
-				onChange={onChange}
-				className="size-3.5 accent-accent"
-			/>
-			<span className="flex text-muted">
-				{lineStyle ? <PricingSwatch pricing={lineStyle} /> : <SwatchSpace />}
-			</span>
-			<span className={checked ? "text-fg" : "text-muted"}>{label}</span>
-			{detail}
-			<span className="ml-auto">{value}</span>
-		</label>
-	);
 }
 
 /** API prices: the baseline every value multiple is measured against. */
