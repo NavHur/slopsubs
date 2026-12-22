@@ -18,7 +18,7 @@ const QUIZ_RESULT =
 	'{"models":["claude-fable-5-2"],"unit":"tasks","amount":40}';
 
 /**
- * Each link, the benchmark tab it must end on, what it must show, and
+ * Each link, the benchmark it must end on, what it must show, and
  * the section whose top must end up against the bottom of the sticky nav.
  */
 const LINKS: {
@@ -81,16 +81,14 @@ const VIEWPORTS = [
 	{ width: 1440, height: 900 },
 	{ width: 390, height: 844 },
 	{ width: 1280, height: 800 },
+	{ width: 752, height: 900 },
 ];
 
 /** Long enough for the view to show and a linked section's jump to settle. */
 const SETTLE_MS = 1500;
 
-/**
- * How far below the nav's bottom a landed section's top may sit: the
- * sections' scroll margin clears the phone's two-row nav by 8 px.
- */
-const LANDING_SLACK_PX = 12;
+/** How far below the nav's bottom a landed section's top may sit: rounding. */
+const LANDING_SLACK_PX = 1;
 /** How far a landed section's top may tuck under the nav: rounding. */
 const ROUNDING_PX = 1;
 
@@ -110,7 +108,7 @@ function recordLayoutShift() {
 
 const LinkState = Schema.Struct({
 	pending: Schema.Boolean,
-	pressed: Schema.UndefinedOr(Schema.NullOr(Schema.String)),
+	picked: Schema.UndefinedOr(Schema.NullOr(Schema.String)),
 	shown: Schema.Boolean,
 	layoutShift: Schema.Finite,
 });
@@ -175,9 +173,9 @@ const checkLink = Effect.fnUntraced(function* (
 			(shows) => ({
 				pending: "viewPending" in document.documentElement.dataset,
 				shown: shows === undefined || document.querySelector(shows) !== null,
-				pressed: document
-					.querySelector('[aria-label="Benchmark that defines a task"]')
-					?.querySelector("[aria-pressed=true]")?.textContent,
+				picked: document.querySelector<HTMLSelectElement>(
+					'select[aria-label="Benchmark that defines a task"]',
+				)?.selectedOptions[0]?.textContent,
 				layoutShift: (window as unknown as { layoutShift: number }).layoutShift,
 			}),
 			shows,
@@ -187,8 +185,8 @@ const checkLink = Effect.fnUntraced(function* (
 	problems.push(...(yield* landingProblems(page, lands)));
 	if (state.pending) problems.push("the view is still hidden");
 	if (!state.shown) problems.push(`the page does not show ${shows}`);
-	if (state.pressed !== benchmark)
-		problems.push(`benchmark is ${state.pressed}, not ${benchmark}`);
+	if (state.picked !== benchmark)
+		problems.push(`benchmark is ${state.picked}, not ${benchmark}`);
 	return { problems, layoutShift: state.layoutShift };
 }, Effect.scoped);
 
@@ -267,9 +265,12 @@ const checkViewport = Effect.fnUntraced(function* (
 const main = Effect.gen(function* () {
 	const origin = yield* siteOrigin();
 	const browser = yield* launchBrowser();
-	let failures = 0;
-	for (const viewport of VIEWPORTS)
-		failures += yield* checkViewport(browser, origin, viewport);
+	const failed = yield* Effect.forEach(
+		VIEWPORTS,
+		(viewport) => checkViewport(browser, origin, viewport),
+		{ concurrency: 2 },
+	);
+	let failures = failed.reduce((total, count) => total + count, 0);
 	const slowUrl = new URL("?benchmark=omniscience", origin).href;
 	const hidden = yield* staysHiddenWhileSlow(browser, slowUrl);
 	if (!hidden) failures++;

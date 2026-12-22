@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { readPickerClearance } from "./picker-clearance.ts";
+import { readLinkClearance } from "./link-clearance.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
-function picker(scrollLeft: number, left: number, right: number) {
+function clearance(scrollLeft: number, left: number, right: number) {
 	const row = {
 		scrollLeft,
 		scrollWidth: 600,
@@ -16,10 +16,10 @@ function picker(scrollLeft: number, left: number, right: number) {
 			querySelector: () => ({ getBoundingClientRect: () => ({ left, right }) }),
 		}),
 	});
-	return readPickerClearance({ picker: "fieldset", fadePx: 24, slackPx: 2 });
+	return readLinkClearance({ nav: "nav", fadePx: 24, slackPx: 2 });
 }
 
-describe("picker clearance", () => {
+describe("link clearance", () => {
 	it.each([
 		[0, 10, 110, 0],
 		[100, 34, 286, 0],
@@ -31,13 +31,13 @@ describe("picker clearance", () => {
 	])(
 		"measures the unfaded band at scroll %s",
 		(scroll, left, right, expected) => {
-			expect(picker(scroll, left, right)).toBe(expected);
+			expect(clearance(scroll, left, right)).toBe(expected);
 		},
 	);
-	it("rejects a missing picker", () => {
+	it("rejects a missing nav", () => {
 		vi.stubGlobal("document", { querySelector: () => null });
 		expect(() =>
-			readPickerClearance({ picker: "fieldset", fadePx: 24, slackPx: 2 }),
-		).toThrow("No benchmark picker");
+			readLinkClearance({ nav: "nav", fadePx: 24, slackPx: 2 }),
+		).toThrow("No current section link");
 	});
 });

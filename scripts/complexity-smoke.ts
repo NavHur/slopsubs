@@ -235,12 +235,10 @@ const navigation = Effect.fnUntraced(function* (page: Page) {
 });
 
 const overflow = Effect.fnUntraced(function* (page: Page) {
-	const picker = page.locator(
-		'fieldset[aria-label="Benchmark that defines a task"]',
-	);
-	const frame = picker.locator("../..");
+	const nav = page.getByRole("navigation", { name: "Charts", exact: true });
+	const frame = nav.locator("../..");
 	yield* browserOperation("evaluate", () =>
-		picker.locator("..").evaluate((row) => {
+		nav.locator("..").evaluate((row) => {
 			row.scrollLeft = row.scrollWidth;
 			row.dispatchEvent(new Event("scroll"));
 		}),
@@ -260,12 +258,19 @@ const overflow = Effect.fnUntraced(function* (page: Page) {
 	yield* browserOperation("waitFor", () =>
 		frame.getByRole("button", { name: "Scroll right", exact: true }).waitFor(),
 	);
-	yield* checkEqual(
-		yield* countOf(
-			frame.getByRole("button", { name: "Scroll left", exact: true }),
-		),
-		0,
+	const revealed = yield* browserRead(
+		Schema.Boolean,
+		"Check the current link is in view",
+		() =>
+			nav.locator('[aria-current="location"]').evaluate((link) => {
+				const row = link.closest("nav")?.parentElement;
+				if (!row) return false;
+				const linkBox = link.getBoundingClientRect();
+				const rowBox = row.getBoundingClientRect();
+				return linkBox.left >= rowBox.left && linkBox.right <= rowBox.right;
+			}),
 	);
+	yield* checkTrue(revealed, "The current section link is out of view");
 });
 
 function headerFailures(id: string) {
@@ -462,14 +467,14 @@ const viewport = Effect.fnUntraced(function* (
 		[],
 	);
 	yield* points(page);
-	yield* overflow(page);
+	if (width === VIEWPORTS.phone.width) yield* overflow(page);
 	yield* navigation(page);
 	yield* quizResultRow(page, origin, width);
 	if (width === VIEWPORTS.desktop.width) yield* crowdedLegend(page, origin);
 	yield* checkDeepEqual(errors, []);
 
 	console.log(
-		`${width}px: section header rows, axis halos, point pinning, overflow arrows, section jumps and the quiz result row passed, ${paths.baselineDir === undefined ? "screenshots recorded" : "screenshots matched"} (settings on desktop)`,
+		`${width}px: section header rows, axis halos, point pinning, section jumps and the quiz result row passed, ${paths.baselineDir === undefined ? "screenshots recorded" : "screenshots matched"} (settings on desktop, overflow arrows on the phone)`,
 	);
 }, Effect.scoped);
 
