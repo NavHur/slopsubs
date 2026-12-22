@@ -45,7 +45,25 @@
   --bg: light-dark(#fbfaf8, #000000);
   --header-h: 60px;
   --section-nav-h: 45px;
+  /* What stays above the section links: the phone's filter row, then the
+     whole header, then nothing once the charts scroll beneath it. */
+  --filters-h: 52px;
+  --above-nav-h: var(--filters-h);
+  /* All that covers a section's top when a link jumps to it. */
+  --sticky-h: calc(var(--above-nav-h) + var(--section-nav-h));
   scrollbar-color: var(--color-grid) transparent;
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --above-nav-h: var(--header-h);
+  }
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --above-nav-h: 0px;
+  }
 }
 
 :root[data-theme="light"] {

@@ -45,7 +45,7 @@ function knownSelection<T extends string>(known: readonly T[]) {
 }
 
 /** AA's index replaced Terminal-Bench 4.0 with 4.1, so a link to the 4.0
- * tab opens its successor rather than the default benchmark. */
+ * benchmark opens its successor rather than the default benchmark. */
 const SupersededBenchmark = Schema.Literal(SUPERSEDED_AA_EVAL.id).pipe(
 	Schema.decodeTo(
 		Schema.Literal(SUPERSEDED_AA_EVAL.successor),

@@ -305,16 +305,6 @@ function scrollToSection<T extends string>(
 	revealSection(section);
 }
 
-function scrollBelowNav(section: HTMLElement, navHeight: number) {
-	const margin = Number.parseFloat(getComputedStyle(section).scrollMarginTop);
-	if (navHeight > margin) {
-		const previous = section.style.scrollMarginTop;
-		section.style.scrollMarginTop = `${navHeight}px`;
-		section.scrollIntoView();
-		section.style.scrollMarginTop = previous;
-	} else section.scrollIntoView();
-}
-
 /**
  * Jumps to the section named by the URL, at most once. The page calls it
  * once the link's view has settled, since anything the link renders above
@@ -326,15 +316,13 @@ function useLinkedJump<T extends string>(
 	beginJump: () => void,
 ) {
 	const linked = useRef(current);
-	const jumpToLinked = (navHeight: number) => {
+	const jumpToLinked = () => {
 		const id = linked.current;
 		if (!id) return;
 		linked.current = undefined;
 		beginJump();
 		onFound(id);
-		const section = document.getElementById(id);
-		if (!section) return;
-		scrollBelowNav(section, navHeight);
+		document.getElementById(id)?.scrollIntoView();
 	};
 	return {
 		jumpToLinked,

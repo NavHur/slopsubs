@@ -17,7 +17,7 @@ vi.mock("#/lib/viewRoute", () => ({
 	useLinkedPins: () => ({ pinned: null, held: null, onChange: vi.fn() }),
 }));
 
-/** What the page plots for a link's search, on its benchmark tab. */
+/** What the page plots for a link's search, on its benchmark. */
 function plotOf(search: Partial<ViewSearch>) {
 	return pagePlot(parseViewSearch(search));
 }

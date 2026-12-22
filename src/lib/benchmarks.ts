@@ -1,4 +1,4 @@
-import type { BenchmarkId } from "#/domain/enums";
+import { BENCHMARK_IDS, type BenchmarkId } from "#/domain/enums";
 import { AA_EVAL_UNITS, type AaEvalId } from "#/domain/eval-units";
 import type { BenchmarkPoint } from "#/domain/model";
 import { formatIntelligence, formatPercent } from "./format";
@@ -35,7 +35,7 @@ const COGNITION = {
 	url: "https://cognition.com/frontiercode",
 };
 
-/** An Intelligence Index eval as a chart tab, scored on the AA website. */
+/** An Intelligence Index eval the charts can plot, scored on the AA website. */
 function aaEval(
 	id: AaEvalId,
 	tabLabel: string,
@@ -113,3 +113,11 @@ export const BENCHMARK_VIEWS: Record<BenchmarkId, BenchmarkView> = {
 		"Terminal-Bench Science score",
 	),
 };
+
+/** Benchmarks grouped by publisher, preserving BENCHMARK_IDS order within each group. */
+export const BENCHMARK_GROUPS: readonly {
+	source: string;
+	ids: readonly BenchmarkId[];
+}[] = [
+	...Map.groupBy(BENCHMARK_IDS, (id) => BENCHMARK_VIEWS[id].source.name),
+].map(([source, ids]) => ({ source, ids }));

@@ -136,6 +136,7 @@ function useOverflowEdges(ref: RefObject<HTMLElement | null>): Overflow {
 		update();
 		const observer = new ResizeObserver(update);
 		observer.observe(row);
+		if (row.firstElementChild) observer.observe(row.firstElementChild);
 		row.addEventListener("scroll", update, { passive: true });
 		// A font swap widens the content without resizing or scrolling the row.
 		document.fonts.addEventListener("loadingdone", update);
@@ -149,14 +150,14 @@ function useOverflowEdges(ref: RefObject<HTMLElement | null>): Overflow {
 	return overflow;
 }
 
-/** Scrolls the row, and only the row, to its pressed control. The row is
+/** Scrolls the row, and only the row, to its current link. The row is
  * positioned, so `offsetLeft` measures from its own left edge. */
-function revealPressed(row: HTMLElement) {
-	const pressed = row.querySelector<HTMLElement>("[aria-pressed=true]");
-	if (!pressed) return;
+function revealCurrent(row: HTMLElement) {
+	const current = row.querySelector<HTMLElement>("[aria-current]");
+	if (!current) return;
 	row.scrollLeft = revealScrollLeft({
-		left: pressed.offsetLeft,
-		width: pressed.offsetWidth,
+		left: current.offsetLeft,
+		width: current.offsetWidth,
 		scrollLeft: row.scrollLeft,
 		clientWidth: row.clientWidth,
 		margin: FADE_PX,
@@ -164,24 +165,29 @@ function revealPressed(row: HTMLElement) {
 }
 
 /**
- * Reveals the pressed control when `selectedKey` changes, and again when web
- * fonts finish loading, since the swap widens the content under it.
+ * Reveals the current link when `selectedKey` changes, web fonts finish
+ * loading, or the row resizes. A narrower row can hide the link.
  */
 function useRevealSelected(
 	ref: RefObject<HTMLElement | null>,
 	selectedKey: string,
 ) {
-	// The key is the trigger; the pressed control is read from the DOM.
+	// The key is the trigger; the current link is read from the DOM.
 	useEffect(() => {
-		if (ref.current) revealPressed(ref.current);
+		if (ref.current) revealCurrent(ref.current);
 	}, [ref, selectedKey]);
 
 	useEffect(() => {
 		const row = ref.current;
 		if (!row) return;
-		const reveal = () => revealPressed(row);
+		const reveal = () => revealCurrent(row);
 		document.fonts.addEventListener("loadingdone", reveal);
-		return () => document.fonts.removeEventListener("loadingdone", reveal);
+		const observer = new ResizeObserver(reveal);
+		observer.observe(row);
+		return () => {
+			observer.disconnect();
+			document.fonts.removeEventListener("loadingdone", reveal);
+		};
 	}, [ref]);
 }
 
@@ -257,11 +263,12 @@ function EdgeArrow({
 }
 
 /**
- * A single line of controls that scrolls sideways instead of widening the
+ * A single line of links that scrolls sideways instead of widening the
  * page, fading each edge that hides content, turning a vertical mouse wheel
  * into sideways scrolling, offering an arrow at each hiding edge to fine
- * pointers, and bringing the pressed control into view whenever
- * `selectedKey` changes. `className` places the whole control, arrows
+ * pointers, and bringing the current link into view whenever
+ * `selectedKey` changes, fonts load, or the row resizes.
+ * `className` places the whole control, arrows
  * included, in its parent (a bleed margin belongs here, so the arrows follow
  * the fade); `rowClassName` styles the scrolling row itself.
  */

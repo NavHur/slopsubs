@@ -45,7 +45,7 @@ export const RETIRED_AA_EVAL = {
 	successor: "frontierphysics",
 } as const satisfies { id: string; successor: (typeof AA_EVAL_IDS)[number] };
 
-/** The benchmarks the chart can plot, in tab order. */
+/** The benchmarks the chart can plot, in the order they are listed. */
 export const BENCHMARK_IDS = [
 	"intelligence",
 	"frontiercode",

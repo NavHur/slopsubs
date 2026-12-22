@@ -10,7 +10,7 @@ export function Segmented<T extends string>({
 	options: readonly { value: T; label: string }[];
 	value: T;
 	onChange: (value: T) => void;
-	/** Lets the options fall onto more rows; off, they stay in one row for a ScrollRow. */
+	/** Lets the options fall onto more rows; off, they stay in one row. */
 	wrap?: boolean;
 }) {
 	return (

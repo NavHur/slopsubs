@@ -16,10 +16,9 @@ import {
 	type PickerTab,
 	PickerTabs,
 } from "#/components/PickerTabs";
+import { PlotFilters } from "#/components/PlotFilters";
 import { RankedSection } from "#/components/RankedSection";
-import { ScrollRow } from "#/components/ScrollRow";
 import { SectionNav } from "#/components/SectionNav";
-import { Segmented } from "#/components/Segmented";
 import {
 	type Coverage,
 	FamilyList,
@@ -63,11 +62,6 @@ export const Route = createFileRoute("/")({
 	component: ValueView,
 });
 
-const BENCHMARK_OPTIONS = BENCHMARK_IDS.map((id) => ({
-	value: id,
-	label: BENCHMARK_VIEWS[id].tabLabel,
-}));
-
 const SECTION_LABELS: Record<ChartSectionId, string> = {
 	"plan-fit": "Which plan fits",
 	"cost-vs-score": "Cost vs score",
@@ -98,7 +92,7 @@ type SectionJump = (id: ChartSectionId) => void;
 /** What ChartNav lends the page: its jumps to a section and to the linked one. */
 type SectionNavHandle = {
 	scrollTo: SectionJump;
-	jumpToLinked: (navHeight: number) => void;
+	jumpToLinked: () => void;
 };
 
 /**
@@ -208,55 +202,62 @@ function ValueView() {
 	);
 	const update = useViewUpdate();
 	const sectionNav = useRef<SectionNavHandle>(null);
-	const stickyNav = useRef<HTMLDivElement>(null);
 	useSettleLinkedView(() => {
-		sectionNav.current?.jumpToLinked(stickyNav.current!.offsetHeight);
+		sectionNav.current?.jumpToLinked();
 	});
 	const [panelOpen, setPanelOpen] = useState(false);
 	const [tab, setTab] = useState<PickerTab>("plans");
 	const panelOpenerRef = useRef<HTMLButtonElement>(null);
 	const closePanel = useCallback(() => setPanelOpen(false), []);
+	const openPanel = (list: PickerTab, opener: HTMLButtonElement) => {
+		panelOpenerRef.current = opener;
+		setTab(list);
+		setPanelOpen(true);
+	};
 
 	const benchmark = BENCHMARK_VIEWS[view.benchmark];
 	const plot = useMemo(() => pagePlot(view), [view]);
 	const { pricings, charts } = plot;
 	const pricingStyles = [...pricings.values()];
+	const pickedCounts = {
+		plans: plot.checkedPlans.length,
+		models: plot.shownFamilies.length,
+	};
 
 	return (
 		<div className="flex min-h-dvh flex-col bg-bg text-fg lg:h-dvh">
 			<SkipToPlans onShowPlans={() => setTab("plans")} />
+			{/* One sticky row from sm. On phones its two halves part: the logo scrolls away and the filters stick. */}
 			<header
 				inert={panelOpen}
-				className="flex h-(--header-h) shrink-0 items-center gap-8 border-b border-line px-4 sm:px-7"
+				className="z-20 shrink-0 border-line bg-bg max-sm:contents sm:sticky sm:top-0 sm:flex sm:h-(--header-h) sm:items-center sm:gap-3 sm:border-b sm:px-7 lg:static"
 			>
-				{/* A design call, not a fix: the full reload resets the page's client state (open panels, hover), which a router Link would keep. */}
-				{/* react-doctor-disable-next-line react-doctor/tanstack-start-no-anchor-element */}
-				<a href="/" className="text-[22px] font-semibold tracking-tight">
-					slop<span className="text-accent">subs</span>
-				</a>
-				<div
-					data-view-dependent
-					className="-mr-2 ml-auto flex items-center gap-1"
-				>
-					<ThemeToggle />
-					<div className="max-sm:hidden">
-						<ChartSettingsMenu
-							labels={view.labels}
-							onLabelsChange={(labels) => update({ labels })}
-						/>
-					</div>
-					<button
-						ref={panelOpenerRef}
-						type="button"
-						onClick={() => setPanelOpen(true)}
-						className="flex min-h-11 items-center gap-2 px-2 text-[15px] font-medium lg:hidden"
+				<div className="flex h-[52px] shrink-0 items-center px-4 sm:flex-1 sm:px-0">
+					{/* A design call, not a fix: the full reload resets the page's client state (open panels, hover), which a router Link would keep. */}
+					{/* react-doctor-disable-next-line react-doctor/tanstack-start-no-anchor-element */}
+					<a href="/" className="text-[22px] font-semibold tracking-tight">
+						slop<span className="text-accent">subs</span>
+					</a>
+					<div
+						data-view-dependent
+						className="ml-auto flex items-center gap-1 max-sm:-mr-3"
 					>
-						Plans &amp; models
-						<span className="text-[13px] font-normal text-subtle tabular-nums">
-							{plot.checkedPlans.length + plot.shownFamilies.length}
-						</span>
-					</button>
+						<ThemeToggle />
+						<div className="max-sm:hidden">
+							<ChartSettingsMenu
+								labels={view.labels}
+								onLabelsChange={(labels) => update({ labels })}
+							/>
+						</div>
+					</div>
 				</div>
+				<PlotFilters
+					benchmark={view.benchmark}
+					onBenchmarkChange={(id) => update({ benchmark: id })}
+					counts={pickedCounts}
+					onOpenPicker={openPanel}
+					className="border-line bg-bg max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:h-(--filters-h) max-sm:border-y max-sm:px-4"
+				/>
 			</header>
 			<div
 				data-view-dependent
@@ -278,28 +279,8 @@ function ValueView() {
 							the plan's weekly cap, including any bundled API credit.
 						</p>
 					</div>
-					<div
-						ref={stickyNav}
-						className="@container sticky top-0 z-10 flex min-h-(--section-nav-h) shrink-0 flex-wrap items-center gap-x-6 border-b border-line bg-bg px-4 sm:px-7"
-					>
+					<div className="sticky top-(--above-nav-h) z-10 flex h-(--section-nav-h) shrink-0 items-center border-b border-line bg-bg px-4 sm:px-7">
 						<ChartNav navRef={sectionNav} />
-						<div className="flex min-w-0 flex-1 basis-[26rem] items-center gap-3 @min-[50rem]:border-l @min-[50rem]:border-line @min-[50rem]:pl-6">
-							<span aria-hidden className="shrink-0 text-[12px] text-subtle">
-								Benchmark
-							</span>
-							<ScrollRow
-								selectedKey={view.benchmark}
-								className="-mr-4 sm:mr-0"
-								rowClassName="pr-4 sm:pr-0"
-							>
-								<Segmented
-									label="Benchmark that defines a task"
-									options={BENCHMARK_OPTIONS}
-									value={view.benchmark}
-									onChange={(id) => update({ benchmark: id })}
-								/>
-							</ScrollRow>
-						</div>
 					</div>
 					<LinkedPlanFit
 						benchmark={view.benchmark}
@@ -349,14 +330,7 @@ function ValueView() {
 				<SidePanel
 					title="Plans & models"
 					tabs={
-						<PickerTabs
-							tab={tab}
-							counts={{
-								plans: plot.checkedPlans.length,
-								models: plot.shownFamilies.length,
-							}}
-							onSelect={setTab}
-						/>
+						<PickerTabs tab={tab} counts={pickedCounts} onSelect={setTab} />
 					}
 					view={tab}
 					open={panelOpen}
