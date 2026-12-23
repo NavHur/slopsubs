@@ -2,23 +2,29 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import webPreset from "@navhur/oxlint-rules/web-preset";
+import { Schema } from "effect";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 import config from "../../vite.config.ts";
-import { runOxlint } from "./run-oxlint.ts";
+import { reportedMessages, runOxlint } from "./run-oxlint.ts";
+
+const LocalPlugin = Schema.Struct({
+	name: Schema.String,
+	specifier: Schema.String,
+});
 
 const directory = mkdtempSync(join(tmpdir(), "slopsubs-limits-"));
 afterAll(() => rmSync(directory, { recursive: true, force: true }));
 
 // The config lands in a temporary directory, so each package specifier is
 // resolved from here to an absolute path first.
-const plugins = (config.lint?.jsPlugins ?? []).flatMap((plugin) =>
-	typeof plugin === "object" && plugin.specifier.startsWith("@navhur/")
-		? [
-				{
-					...plugin,
-					specifier: fileURLToPath(import.meta.resolve(plugin.specifier)),
-				},
-			]
+function resolved({ name, specifier }: typeof LocalPlugin.Type) {
+	return { name, specifier: fileURLToPath(import.meta.resolve(specifier)) };
+}
+
+const plugins = (webPreset.jsPlugins ?? []).flatMap((plugin) =>
+	JSON.stringify(plugin).includes('"@navhur/')
+		? [resolved(Schema.decodeUnknownSync(LocalPlugin)(plugin))]
 		: [],
 );
 const ruleIds = [
@@ -28,40 +34,49 @@ const ruleIds = [
 	"nested-conditional/no-nested-ternary",
 ] as const;
 const rules = Object.fromEntries(
-	ruleIds.map((id) => [id, config.lint?.rules?.[id]]),
+	ruleIds.map((id) => [id, config.lint?.rules?.[id] ?? webPreset.rules?.[id]]),
 );
 
 function messages(file: string, source: string, expectedStatus: 0 | 1) {
 	const path = join(directory, file);
 	writeFileSync(path, source);
 	const result = runOxlint(directory, plugins, rules, path);
-	expect(result.status, result.stderr).toBe(expectedStatus);
-	return JSON.parse(result.stdout).diagnostics.map(
-		({ message }: { message: string }) => message,
-	);
+	expect({ status: result.status, stderr: result.stderr }).toMatchObject({
+		status: expectedStatus,
+	});
+	return reportedMessages(result);
+}
+
+function checks(count: number) {
+	return "if (x) x--;".repeat(count);
+}
+
+function coalesce(count: number) {
+	return `function f(x) { return ${Array(count).fill("x").join(" ?? ")}; }`;
+}
+
+function component(count: number) {
+	const names = Array.from({ length: count }, (_, i) => `p${i}`);
+	return `export function C({ ${names.join(", ")} }: { ${names.map((name) => `${name}: string`).join("; ")} }) { return <p>{${names.join(" + ")}}</p>; }`;
 }
 
 describe("repository lint limits", () => {
+	it("takes them from the shared preset", () => {
+		expect(config.lint?.extends).toContain(webPreset);
+	});
 	it("allows cognitive complexity 6 and reports 7", () => {
-		const checks = (count: number) => "if (x) x--;".repeat(count);
 		expect(messages("ok.ts", `function f(x) { ${checks(6)} }`, 0)).toEqual([]);
 		expect(messages("bad.ts", `function f(x) { ${checks(7)} }`, 1)).toEqual([
 			expect.stringContaining("cognitive complexity 7"),
 		]);
 	});
 	it("allows cyclomatic complexity 18 and reports 19", () => {
-		const coalesce = (count: number) =>
-			`function f(x) { return ${Array(count).fill("x").join(" ?? ")}; }`;
 		expect(messages("ok.ts", coalesce(18), 0)).toEqual([]);
 		expect(messages("bad.ts", coalesce(19), 1)).toEqual([
 			expect.stringContaining("complexity of 19"),
 		]);
 	});
 	it("allows eight props and reports nine", () => {
-		const component = (count: number) => {
-			const names = Array.from({ length: count }, (_, i) => `p${i}`);
-			return `export function C({ ${names.join(", ")} }: { ${names.map((name) => `${name}: string`).join("; ")} }) { return <p>{${names.join(" + ")}}</p>; }`;
-		};
 		expect(messages("ok.tsx", component(8), 0)).toEqual([]);
 		expect(messages("bad.tsx", component(9), 1)).toEqual([
 			expect.stringContaining("9 application-defined props"),

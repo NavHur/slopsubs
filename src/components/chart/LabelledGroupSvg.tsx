@@ -6,11 +6,5 @@ type LabelledGroupSvgProps = Omit<ComponentProps<"svg">, "role"> & {
 
 /** A chart's SVG root, named as a group so the buttons inside stay reachable. */
 export function LabelledGroupSvg(props: LabelledGroupSvgProps) {
-	return (
-		<svg
-			{...props}
-			// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an SVG root cannot be a fieldset; role=img would hide the buttons inside
-			role="group"
-		/>
-	);
+	return <svg {...props} role="group" />;
 }

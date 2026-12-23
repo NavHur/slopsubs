@@ -2,6 +2,8 @@ import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
+import { Schema } from "effect";
+import type { UserConfig } from "vite-plus";
 import { expect } from "vite-plus/test";
 
 // oxlint is vite-plus's dependency; resolve it from there so the path holds
@@ -15,12 +17,13 @@ const oxlint = join(
 );
 
 type Plugin = { name: string; specifier: string };
+type RuleSettings = NonNullable<NonNullable<UserConfig["lint"]>["rules"]>;
 
 /** Lints `target` with the given plugins and rules; the config lands in `directory`. */
 export function runOxlint(
 	directory: string,
 	plugins: Plugin[],
-	rules: object,
+	rules: RuleSettings,
 	target: string,
 	options: { settings?: object; plugins?: readonly string[] } = {},
 ) {
@@ -40,6 +43,18 @@ export function runOxlint(
 		{ encoding: "utf8" },
 	);
 	expect(result.error).toBeUndefined();
-	expect(result.status, result.stderr).not.toBeNull();
+	if (result.status === null) throw new Error(result.stderr);
 	return result;
+}
+
+const Report = Schema.fromJsonString(
+	Schema.Struct({
+		diagnostics: Schema.Array(Schema.Struct({ message: Schema.String })),
+	}),
+);
+
+/** The messages in a run's JSON report. */
+export function reportedMessages(result: { stdout: string }): string[] {
+	const { diagnostics } = Schema.decodeUnknownSync(Report)(result.stdout);
+	return diagnostics.map(({ message }) => message);
 }

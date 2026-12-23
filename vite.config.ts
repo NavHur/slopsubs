@@ -1,3 +1,8 @@
+import webPreset, {
+	reactPreset,
+	testPreset,
+	typeAwareRules,
+} from "@navhur/oxlint-rules/web-preset";
 import { defineConfig, lazyPlugins } from "vite-plus";
 
 // The pre-commit hook sets VP_FAST_LINT=1 so lint skips type information and
@@ -30,51 +35,13 @@ const config = defineConfig({
 		],
 	},
 	lint: {
-		// Stands in for Biome's recommended set: oxlint's correctness category,
-		// plus the recommended Biome rules it files under other categories.
-		plugins: ["oxc", "typescript", "unicorn", "react", "jsx-a11y", "import"],
-		categories: { correctness: "error" },
-		// The a11y rules read these wrappers as the elements they render, so a
-		// call site's own attributes (tabIndex, handlers) are still checked.
+		extends: [webPreset, reactPreset, testPreset],
 		settings: {
 			"jsx-a11y": {
 				components: { FocusablePoint: "g", LabelledGroupSvg: "svg" },
 			},
 		},
-		jsPlugins: [
-			{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
-			{ name: "pbp", specifier: "@navhur/oxlint-rules/cognitive-complexity" },
-			{ name: "props", specifier: "@navhur/oxlint-rules/max-props" },
-			{
-				name: "nested-conditional",
-				specifier: "@navhur/oxlint-rules/nested-ternary",
-			},
-		],
-		rules: {
-			complexity: ["error", { max: 18 }],
-			"pbp/cognitive-complexity": ["error", { max: 6 }],
-			"props/max-props": ["error", { max: 8 }],
-			// Also a conditional inside a callback inside a conditional.
-			"nested-conditional/no-nested-ternary": [
-				"error",
-				{ acrossFunctions: true },
-			],
-			"vite-plus/prefer-vite-plus-imports": "error",
-			eqeqeq: "error",
-			"no-var": "error",
-			"prefer-const": "error",
-			"no-param-reassign": "error",
-			"no-self-compare": "error",
-			"no-useless-constructor": "error",
-			"jsx-a11y/no-aria-hidden-on-focusable": "error",
-			"react/button-has-type": "error",
-			"react/no-array-index-key": "error",
-			"react/no-danger": "error",
-			"react/rules-of-hooks": "error",
-			"typescript/no-explicit-any": "error",
-			"typescript/no-inferrable-types": "error",
-			"unicorn/prefer-node-protocol": "error",
-		},
+		rules: fastLint ? {} : typeAwareRules,
 		overrides: [
 			{
 				// Keep the generated dataset schemas out of the client bundle.
@@ -110,6 +77,12 @@ const config = defineConfig({
 					"**/*.test.tsx",
 				],
 				rules: { "no-restricted-imports": "off" },
+			},
+			{
+				// SVG has no native button or group element, so these two shared
+				// primitives need an explicit role.
+				files: ["src/components/chart/{FocusablePoint,LabelledGroupSvg}.tsx"],
+				rules: { "design/native-semantics": "off" },
 			},
 		],
 		ignorePatterns: ["src/routeTree.gen.ts", "src/data/*.json"],

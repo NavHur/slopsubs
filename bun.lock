@@ -17,7 +17,7 @@
         "tailwindcss": "^4.3.5",
       },
       "devDependencies": {
-        "@navhur/oxlint-rules": "0.3.0",
+        "@navhur/oxlint-rules": "0.5.1",
         "@tanstack/router-cli": "^1.168.2",
         "@testing-library/dom": "10.4.2",
         "@testing-library/react": "16.3.3",
@@ -262,7 +262,7 @@
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.6", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2" } }, "sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw=="],
 
-    "@navhur/oxlint-rules": ["@navhur/oxlint-rules@0.3.0", "", {}, "sha512-sXU/TYiMRkaTC9XLmXkooyzRPn06kAYODxU2cKp5S0SEhvnPT2iMi70crBBSMBWYIFYArNYJq6nXv2IyI0uJYg=="],
+    "@navhur/oxlint-rules": ["@navhur/oxlint-rules@0.5.1", "", { "peerDependencies": { "eslint-plugin-svelte": ">=3.24.1", "vite-plus": ">=1.11.1" }, "optionalPeers": ["eslint-plugin-svelte", "vite-plus"] }, "sha512-y6za60089C8cAo+rQMdwU6xTSXvdMxCZsl9TnurTopw7ugqQeP00ptrjsSKTkNGnT6+fhF0rZGRIF+WC5KWg3Q=="],
 
     "@oozcitak/dom": ["@oozcitak/dom@2.0.2", "", { "dependencies": { "@oozcitak/infra": "^2.0.2", "@oozcitak/url": "^3.0.0", "@oozcitak/util": "^10.0.0" } }, "sha512-GjpKhkSYC3Mj4+lfwEyI1dqnsKTgwGy48ytZEhm4A/xnH/8z9M3ZVXKr/YGQi3uCLs1AEBS+x5T2JPiueEDW8w=="],
 

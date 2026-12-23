@@ -23,7 +23,6 @@ export function FocusablePoint({
 		<g
 			{...props}
 			{...roving}
-			// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- SVG has no native button; the point takes focus to expose its details or toggle its model
 			role="button"
 			tabIndex={roving.tabIndex}
 			onFocus={(event) => {
