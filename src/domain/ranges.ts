@@ -71,9 +71,10 @@ export function rankedCost(lines: readonly ValueLine[]): CostRow[] {
 			value: p.costPerTaskUsd,
 		})),
 	}));
-	const cheapest = (row: CostRow) =>
-		Math.min(...row.efforts.map((e) => e.value));
-	return rows.sort(
+	function cheapest(row: CostRow) {
+		return Math.min(...row.efforts.map((e) => e.value));
+	}
+	return rows.toSorted(
 		(a, b) => cheapest(a) - cheapest(b) || a.lineKey.localeCompare(b.lineKey),
 	);
 }

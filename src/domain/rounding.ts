@@ -1,10 +1,16 @@
-import type { Brand } from "effect";
+import { Brand } from "effect";
 
 export type PrintedScore = number & Brand.Brand<"PrintedScore">;
+const toPrintedScore = Brand.nominal<PrintedScore>();
 
-/** A number rounded to `digits` decimals; null for anything that is not one. */
-export function roundedOrNull(value: unknown, digits: number): number | null {
-	return typeof value === "number" ? Number(value.toFixed(digits)) : null;
+/** A number rounded to `digits` decimals; null where there is none. */
+export function roundedOrNull(
+	value: number | null | undefined,
+	digits: number,
+): number | null {
+	return value === null || value === undefined
+		? null
+		: Number(value.toFixed(digits));
 }
 
 /** The decimals every benchmark score is printed at, on the site and in
@@ -15,7 +21,7 @@ export const SCORE_DECIMALS = 1;
  * stored as 31.6499…, prints 31.6, where `Math.round(316.5)` would give 31.7. */
 export function printedScore(score: number): PrintedScore {
 	const rounded = Number(score.toFixed(SCORE_DECIMALS));
-	return (rounded === 0 ? 0 : rounded) as PrintedScore;
+	return toPrintedScore(rounded === 0 ? 0 : rounded);
 }
 
 /** How far one printed score is from another, without the float error of

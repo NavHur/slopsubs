@@ -1,7 +1,9 @@
 import { Data, Effect } from "effect";
 import { isArrayNonEmpty } from "effect/Array";
 import type { BenchmarkPoint, Effort, FamilyId, Plan } from "./model";
+import { breakEvenScale, payOffRanges } from "./pay-off";
 import { type FamilyNeed, planFit, type PlanFitOutcome } from "./planFit";
+import { sumOf } from "./sum";
 import { type PlanValue, WEEKS_PER_MONTH, type WeeklyAllowance } from "./value";
 
 /** How much the week uses, in one unit or the other, never both. */
@@ -104,57 +106,93 @@ export const recommendPlans = Effect.fnUntraced(function* ({
 }) {
 	const priced = yield* demands(workload, points);
 	if (priced.kind === "unpriced") return priced;
-	const { options } = priced;
 	const effort = workload.usage.unit === "tasks" ? workload.usage.effort : null;
-	const budget = workload.monthlyBudgetUsd ?? Infinity;
+	return rankPlans(plans, { options: priced.options, effort }, workload);
+});
+
+/** The ways to run the week, at the effort it is costed at. */
+type Week = { options: Demand[]; effort: Effort | null };
+
+function rankPlans(
+	plans: readonly PlanValue[],
+	week: Week,
+	{ monthlyBudgetUsd }: Workload,
+): RankedRecommendation {
+	const budget = monthlyBudgetUsd ?? Infinity;
 	const inBudget = plans.filter((p) => p.plan.monthlyPriceUsd <= budget);
 	const overBudget = plans.filter((p) => p.plan.monthlyPriceUsd > budget);
-	const verdictsOf = (values: readonly PlanValue[]) =>
-		values.map((p) => bestVerdict(p, options, effort, 1));
-	const verdicts = verdictsOf(inBudget);
+	const verdicts = verdictsOf(inBudget, week);
 	const fits = cheapestFirst(verdicts);
-	const overBudgetFits = cheapestFirst(verdictsOf(overBudget));
-	const apiUsdPerMonth =
-		Math.min(...options.map(weeklyTotal)) * WEEKS_PER_MONTH;
+	const overBudgetFits = cheapestFirst(verdictsOf(overBudget, week));
 	// Plans above the budget are dearer than any within it, so this is the
 	// cheapest plan that fits at all.
 	const cheapestFit = fits.at(0) ?? overBudgetFits.at(0);
+	return {
+		kind: "ranked",
+		...againstApi(week, { inBudget, fits, cheapestFit }),
+		fits,
+		monthlyBudgetUsd,
+		cheapestOverBudget: overBudgetFits.at(0) ?? null,
+		...setAside(verdicts),
+		overBudget: overBudget.map((p) => p.plan),
+	} satisfies Recommendation;
+}
+
+function verdictsOf(values: readonly PlanValue[], { options, effort }: Week) {
+	return values.map((p) => bestVerdict(p, options, effort, 1));
+}
+
+/** How paying per token compares with the plans, over a month. */
+function againstApi(
+	{ options, effort }: Week,
+	{
+		inBudget,
+		fits,
+		cheapestFit,
+	}: {
+		inBudget: readonly PlanValue[];
+		fits: readonly PlanFit[];
+		cheapestFit: PlanFit | undefined;
+	},
+) {
+	const apiUsdPerMonth =
+		Math.min(...options.map(weeklyTotal)) * WEEKS_PER_MONTH;
 	const apiCheaper =
 		cheapestFit !== undefined &&
 		apiUsdPerMonth < cheapestFit.plan.monthlyPriceUsd;
-	const fitsAt = (p: PlanValue, scale: number) =>
-		bestVerdict(p, options, effort, scale).kind === "fits";
+	function fitsAt(p: PlanValue, scale: number) {
+		return bestVerdict(p, options, effort, scale).kind === "fits";
+	}
+	const ranges =
+		fits.length > 0 ? payOffRanges(inBudget, fitsAt, apiUsdPerMonth) : [];
 	return {
-		kind: "ranked",
 		apiUsdPerMonth,
 		apiCheaper,
-		breakEvenScale: breakEvenScale({
-			ranges:
-				fits.length > 0 ? payOffRanges(inBudget, fitsAt, apiUsdPerMonth) : [],
-			apiCheaper,
-		}),
-		fits,
-		monthlyBudgetUsd: workload.monthlyBudgetUsd,
-		cheapestOverBudget: overBudgetFits.at(0) ?? null,
+		breakEvenScale: breakEvenScale({ ranges, apiCheaper }),
+	};
+}
+
+/** The plans within budget that don't cover the week, by why. */
+function setAside(verdicts: readonly Verdict[]) {
+	return {
 		short: verdicts
 			.filter((v) => v.kind === "short")
-			.sort((a, b) => b.coverage - a.coverage),
+			.toSorted((a, b) => b.coverage - a.coverage),
 		unsized: verdicts.filter((v) => v.kind === "unsized").map((v) => v.plan),
 		gaps: verdicts
 			.filter((v) => v.kind === "gap")
 			.map(({ plan, family, gap }) => ({ plan, family, gap })),
-		overBudget: overBudget.map((p) => p.plan),
-	} satisfies Recommendation;
-});
+	};
+}
 
 function cheapestFirst(verdicts: readonly Verdict[]): PlanFit[] {
 	return verdicts
 		.filter((v) => v.kind === "fits")
-		.sort((a, b) => a.plan.monthlyPriceUsd - b.plan.monthlyPriceUsd);
+		.toSorted((a, b) => a.plan.monthlyPriceUsd - b.plan.monthlyPriceUsd);
 }
 
 function weeklyTotal(demand: Demand): number {
-	return demand.reduce((sum, d) => sum + d.apiUsdPerWeek, 0);
+	return sumOf(demand, (d) => d.apiUsdPerWeek);
 }
 
 type Priced =
@@ -166,12 +204,12 @@ const demands = Effect.fnUntraced(function* (
 	{ models, usage }: Workload,
 	points: readonly BenchmarkPoint[],
 ) {
-	const weekly = (family: FamilyId, part: number) => {
+	function weekly(family: FamilyId, part: number) {
 		const price = apiUsdPerUnit(usage, family, points);
 		return price === null
 			? null
 			: { family, apiUsdPerWeek: price * amount(usage) * part };
-	};
+	}
 	return models.kind === "any"
 		? anyDemands(models.families, weekly)
 		: yield* chosenDemands(models.weights, weekly);
@@ -195,7 +233,7 @@ const chosenDemands = Effect.fnUntraced(function* (
 	weights: readonly FamilyWeight[],
 	weekly: WeeklyNeed,
 ) {
-	const total = weights.reduce((sum, w) => sum + w.weight, 0);
+	const total = sumOf(weights, (w) => w.weight);
 	const demand: FamilyDemand[] = [];
 	const unpriced: FamilyId[] = [];
 	for (const { family, weight } of weights) {
@@ -236,11 +274,13 @@ function bestVerdict(
 	effort: Effort | null,
 	scale: number,
 ): Verdict {
-	return options
-		.map((demand) => verdictFor(value, demand, effort, scale))
-		.reduce((best, next) =>
-			verdictRank(next) < verdictRank(best) ? next : best,
-		);
+	const [first, ...rest] = options.map((demand) =>
+		verdictFor(value, demand, effort, scale),
+	);
+	let best = first;
+	for (const next of rest)
+		if (verdictRank(next) < verdictRank(best)) best = next;
+	return best;
 }
 
 /** Lower is better: any fit beats any shortfall, which beats an unknown. */
@@ -254,6 +294,8 @@ function verdictRank(verdict: Verdict): number {
 			return 3;
 		case "gap":
 			return 4;
+		default:
+			return verdict satisfies never;
 	}
 }
 
@@ -292,13 +334,13 @@ function leastCertainBasis([first, ...rest]: [
 	FamilyNeed,
 	...FamilyNeed[],
 ]): CapBasis {
-	return rest.reduce(
-		(basis, { allowance }) =>
-			BASIS_CERTAINTY.indexOf(allowance.basis) < BASIS_CERTAINTY.indexOf(basis)
-				? allowance.basis
-				: basis,
-		first.allowance.basis,
-	);
+	let least = first.allowance.basis;
+	for (const { allowance } of rest)
+		if (
+			BASIS_CERTAINTY.indexOf(allowance.basis) < BASIS_CERTAINTY.indexOf(least)
+		)
+			least = allowance.basis;
+	return least;
 }
 
 function gapIn(
@@ -309,102 +351,4 @@ function gapIn(
 	if (!plan.families.includes(family)) return { plan, family, gap: "model" };
 	const unservedEffort = effort !== null && !serves(family, effort);
 	return unservedEffort ? { plan, family, gap: "effort" } : null;
-}
-
-/** The usage multiples at which a plan costs no more than paying per token. */
-type PayOffRange = { from: number; to: number };
-
-/** A plan whose cap ends at its price's worth of usage ties; it never saves. */
-const TIE_MARGIN = 1e-9;
-
-/** Each plan's range: from its price's worth of API usage to where its cap runs out. */
-function payOffRanges(
-	plans: readonly PlanValue[],
-	fitsAt: (plan: PlanValue, scale: number) => boolean,
-	apiUsdPerMonth: number,
-): PayOffRange[] {
-	return plans.flatMap((p) => {
-		const from = p.plan.monthlyPriceUsd / apiUsdPerMonth;
-		if (!Number.isFinite(from)) return [];
-		const to = largestFittingScale(
-			(scale) => fitsAt(p, scale),
-			Math.max(MAX_SCALE, 2 * from),
-		);
-		return to > from * (1 + TIE_MARGIN) ? [{ from, to }] : [];
-	});
-}
-
-const MAX_SCALE = 2 ** 40;
-const BISECTIONS = 60;
-
-/**
- * The most the week can grow and still fit: a plan fits up to some multiple of
- * it. Infinity once a probe that fits reaches `limit`; -Infinity if it never fits.
- */
-function largestFittingScale(
-	fitsAt: (scale: number) => boolean,
-	limit: number,
-): number {
-	if (!fitsAt(0)) return -Infinity;
-	let lo = 0;
-	let hi = 1;
-	while (fitsAt(hi)) {
-		if (hi >= limit) return Infinity;
-		lo = hi;
-		hi *= 2;
-	}
-	return bisectFit(fitsAt, lo, hi);
-}
-
-/** The edge between a scale that fits and one that doesn't, from above. */
-function bisectFit(
-	fitsAt: (scale: number) => boolean,
-	fits: number,
-	short: number,
-): number {
-	const [, edge] = Array.from({ length: BISECTIONS }).reduce<
-		readonly [number, number]
-	>(
-		([lo, hi]) => {
-			const mid = (lo + hi) / 2;
-			return fitsAt(mid) ? [mid, hi] : [lo, mid];
-		},
-		[fits, short],
-	);
-	return edge;
-}
-
-/**
- * The edge of the run of usage around this week's (scale 1) that the cheaper
- * side holds: the next scale where a plan starts to pay off if paying per
- * token is cheaper now, else the scale below which paying per token wins.
- */
-function breakEvenScale({
-	ranges,
-	apiCheaper,
-}: {
-	ranges: readonly PayOffRange[];
-	apiCheaper: boolean;
-}): number | null {
-	if (ranges.length === 0) return null;
-	return apiCheaper ? nextPayOff(ranges) : payOffStart(ranges);
-}
-
-function nextPayOff(ranges: readonly PayOffRange[]): number | null {
-	const starts = ranges.map((r) => r.from).filter((from) => from > 1);
-	return starts.length > 0 ? Math.min(...starts) : null;
-}
-
-/** Where the unbroken run of plans paying off that holds scale 1 begins. */
-function payOffStart(ranges: readonly PayOffRange[]): number | null {
-	let start = 1;
-	for (let next = lowestReaching(ranges, 1); next < start;) {
-		start = next;
-		next = lowestReaching(ranges, start);
-	}
-	return start > 0 ? start : null;
-}
-
-function lowestReaching(ranges: readonly PayOffRange[], at: number): number {
-	return Math.min(at, ...ranges.filter((r) => r.to >= at).map((r) => r.from));
 }
