@@ -5,18 +5,23 @@ import { type ChartPlot, type PagePlot, pagePlot } from "./pagePlot";
 import { parseViewSearch, type ViewSearch } from "./view";
 
 /** What the page plots for a link with this search. */
-const plotOf = (search: Partial<ViewSearch>) =>
-	pagePlot(parseViewSearch(search));
+function plotOf(search: Partial<ViewSearch>) {
+	return pagePlot(parseViewSearch(search));
+}
 
 /** What a chart draws; nothing when it is empty. */
-const drawnOf = <Item>(chart: ChartPlot<Item>): readonly Item[] =>
-	chart.kind === "draws" ? chart.drawn : [];
+function drawnOf<Item>(chart: ChartPlot<Item>): readonly Item[] {
+	return chart.kind === "draws" ? chart.drawn : [];
+}
 
 /** The plot's lines, as the cost and score chart draws them. */
-const linesOf = (plot: PagePlot) => drawnOf(plot.charts["cost-vs-score"]);
+function linesOf(plot: PagePlot) {
+	return drawnOf(plot.charts["cost-vs-score"]);
+}
 
-const isApi = (p: { pricing: ValuePoint["pricing"] }) =>
-	p.pricing.kind === "api";
+function isApi(p: { pricing: ValuePoint["pricing"] }) {
+	return p.pricing.kind === "api";
+}
 
 /** The families that draw a line under the pricings `keep` picks. */
 function familiesWhere(
@@ -26,37 +31,29 @@ function familiesWhere(
 	return new Set(points.filter(keep).map((p) => p.benchmark.family));
 }
 
-describe("pagePlot on a link with no query string", () => {
-	const plot = plotOf({});
-	const points = linePoints(linesOf(plot));
+function timedOnly(points: readonly ValuePoint[]) {
+	const timed = [];
+	for (const p of points) {
+		const { secondsPerTask } = p.benchmark;
+		if (secondsPerTask !== null) timed.push({ ...p, secondsPerTask });
+	}
+	return timed;
+}
 
-	it("draws plan lines for the checked plans and API lines for their families only", () => {
-		const planIds = new Set(
-			points.flatMap((p) =>
-				p.pricing.kind === "plan" ? [p.pricing.plan.id] : [],
-			),
-		);
-		expect([...planIds].every((id) => plot.checkedPlans.includes(id))).toBe(
-			true,
-		);
-		const planFamilies = familiesWhere(points, (p) => !isApi(p));
-		const apiFamilies = familiesWhere(points, isApi);
-		expect(apiFamilies.size).toBeGreaterThan(0);
-		expect([...apiFamilies].filter((f) => !planFamilies.has(f))).toEqual([]);
-		expect([...planFamilies].every((f) => plot.shownFamilies.includes(f))).toBe(
-			true,
-		);
+/** Each line cut to its timed points; a line with none is left out. */
+function timedLines(lines: ReturnType<typeof linesOf>) {
+	return lines.flatMap((s) => {
+		const timed = timedOnly(s.points);
+		return timed.length > 0 ? [{ ...s, points: timed }] : [];
 	});
+}
 
-	it("hides the non-reasoning variants, as the Models panel does by default", () => {
-		expect(plot.hiddenEfforts).toEqual(["none"]);
-		expect(points.filter((p) => p.benchmark.effort === "none")).toEqual([]);
-		const shown = linePoints(linesOf(plotOf({ hideReasoning: [] })));
-		expect(shown.some((p) => p.benchmark.effort === "none")).toBe(true);
-	});
+const defaultPlot = plotOf({});
+const defaultPoints = linePoints(linesOf(defaultPlot));
 
-	const remaining = ["high", "low", "medium", "xhigh"];
-	const allEfforts = [...remaining, "minimal"].sort();
+const remaining = ["high", "low", "medium", "xhigh"];
+const allEfforts = [...remaining, "minimal"].toSorted();
+describe("pagePlot's served efforts", () => {
 	it.each([
 		["google-ai-pro", remaining],
 		["google-ai-pro-deal-4-99", remaining],
@@ -70,16 +67,18 @@ describe("pagePlot on a link with no query string", () => {
 		"shows the served Helium efforts for %s and respects hidden efforts",
 		(plan, expected) => {
 			const helium = { plans: [plan], families: ["gemini-helium"] };
-			const pointsOf = (hideReasoning: ViewSearch["hideReasoning"]) =>
-				linePoints(linesOf(plotOf({ ...helium, hideReasoning })));
-			const efforts = (
-				points: ReturnType<typeof pointsOf>,
+			function pointsOf(hideReasoning: ViewSearch["hideReasoning"]) {
+				return linePoints(linesOf(plotOf({ ...helium, hideReasoning })));
+			}
+			function efforts(
+				shownPoints: ReturnType<typeof pointsOf>,
 				kind: ValuePoint["pricing"]["kind"],
-			) =>
-				points
+			) {
+				return shownPoints
 					.filter((p) => p.pricing.kind === kind)
 					.map((p) => p.benchmark.effort)
-					.sort();
+					.toSorted();
+			}
 			const visible = pointsOf([]);
 			expect(efforts(visible, "plan")).toEqual(expected);
 			expect(efforts(visible, "api")).toEqual(allEfforts);
@@ -89,44 +88,70 @@ describe("pagePlot on a link with no query string", () => {
 			expect(efforts(hidden, "api")).toEqual(remaining);
 		},
 	);
+});
 
-	it("draws each pricing in one style on every line, as the side panel shows it", () => {
-		expect(plot.pricings.size).toBeGreaterThan(1);
-		for (const s of linesOf(plot)) {
-			expect(plot.pricings.get(s.pricing.id)).toEqual(s.pricing);
-		}
+describe("pagePlot on a link with no query string", () => {
+	it("draws plan lines for the checked plans and API lines for their families only", () => {
+		const planIds = new Set(
+			defaultPoints.flatMap((p) =>
+				p.pricing.kind === "plan" ? [p.pricing.plan.id] : [],
+			),
+		);
+		expect(
+			[...planIds].every((id) => defaultPlot.checkedPlans.includes(id)),
+		).toBe(true);
+		const planFamilies = familiesWhere(defaultPoints, (p) => !isApi(p));
+		const apiFamilies = familiesWhere(defaultPoints, isApi);
+		expect(apiFamilies.size).toBeGreaterThan(0);
+		expect([...apiFamilies].filter((f) => !planFamilies.has(f))).toEqual([]);
+		expect(
+			[...planFamilies].every((f) => defaultPlot.shownFamilies.includes(f)),
+		).toBe(true);
 	});
 
+	it("hides the non-reasoning variants, as the Models panel does by default", () => {
+		expect(defaultPlot.hiddenEfforts).toEqual(["none"]);
+		expect(defaultPoints.filter((p) => p.benchmark.effort === "none")).toEqual(
+			[],
+		);
+		const shown = linePoints(linesOf(plotOf({ hideReasoning: [] })));
+		expect(shown.some((p) => p.benchmark.effort === "none")).toBe(true);
+	});
+
+	it("draws each pricing in one style on every line, as the side panel shows it", () => {
+		expect(defaultPlot.pricings.size).toBeGreaterThan(1);
+		for (const s of linesOf(defaultPlot)) {
+			expect(defaultPlot.pricings.get(s.pricing.id)).toEqual(s.pricing);
+		}
+	});
+});
+
+describe("pagePlot's other charts on a link with no query string", () => {
 	it("ranks API rows only for the models a checked plan draws", () => {
-		const planFamilies = familiesWhere(points, (p) => !isApi(p));
-		const apiRows = drawnOf(plot.charts["ranked-cost"]).filter(isApi);
+		const planFamilies = familiesWhere(defaultPoints, (p) => !isApi(p));
+		const apiRows = drawnOf(defaultPlot.charts["ranked-cost"]).filter(isApi);
 		expect(apiRows.length).toBeGreaterThan(0);
 		expect(apiRows.filter((r) => !planFamilies.has(r.family))).toEqual([]);
 	});
 
 	it("counts tasks per week for plans only", () => {
-		const tasksPlans = drawnOf(plot.charts["tasks-per-week"]).map(
+		const tasksPlans = drawnOf(defaultPlot.charts["tasks-per-week"]).map(
 			(t) => t.plan.id,
 		);
 		expect(tasksPlans.length).toBeGreaterThan(0);
-		expect(tasksPlans.every((id) => plot.checkedPlans.includes(id))).toBe(true);
+		expect(
+			tasksPlans.every((id) => defaultPlot.checkedPlans.includes(id)),
+		).toBe(true);
 	});
 
 	it("leaves no chart empty", () => {
-		const kinds = Object.values(plot.charts).map((chart) => chart.kind);
+		const kinds = Object.values(defaultPlot.charts).map((chart) => chart.kind);
 		expect(kinds).toEqual(["draws", "draws", "draws", "draws"]);
 	});
 
-	it("draws each plotted line's timed points on the trade-off chart", () => {
-		const timed = drawnOf(plot.charts.tradeoffs);
-		const expected = linesOf(plot)
-			.map((s) => ({
-				...s,
-				points: s.points
-					.filter((p) => p.benchmark.secondsPerTask !== null)
-					.map((p) => ({ ...p, secondsPerTask: p.benchmark.secondsPerTask })),
-			}))
-			.filter((s) => s.points.length > 0);
+	it("draws each plotted line's timed defaultPoints on the trade-off chart", () => {
+		const timed = drawnOf(defaultPlot.charts.tradeoffs);
+		const expected = timedLines(linesOf(defaultPlot));
 		expect(expected.length).toBeGreaterThan(0);
 		expect(timed).toEqual(expected);
 	});
@@ -148,7 +173,7 @@ describe("pagePlot on a link that picks one plan and one model", () => {
 		expect(new Set(points.map((p) => p.benchmark.family))).toEqual(
 			new Set(["claude-sonnet-5-6"]),
 		);
-		expect([...plot.pricings.keys()].sort()).toEqual(["api", "claude-pro"]);
+		expect([...plot.pricings.keys()].toSorted()).toEqual(["api", "claude-pro"]);
 		expect(
 			new Set(drawnOf(plot.charts["ranked-cost"]).map((r) => r.family)),
 		).toEqual(new Set(["claude-sonnet-5-6"]));
