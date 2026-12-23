@@ -3,22 +3,22 @@ import { createElement, Fragment, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { DEFAULT_HEIGHT } from "#/components/chart/geometry";
 import { DM_SANS, DM_SANS_LATIN_URL } from "#/lib/webFont";
-import { ChartExportError, exportOperation } from "./chart-export";
+import { ChartExportError } from "./chart-export";
 import { cachedFontDataUrl, FontAssets } from "./export-font";
+import { type Box, rasterize, type Rendered, type TextRun } from "./rasterize";
+import { requireInstance } from "./requireValue";
 
 /** The chart lays out at this size for export, whatever the screen size, so
  * phones export the wide desktop layout too, not their compact one. A chart
  * that fills its box gets the default height, stable whether or not the host
  * fills the screen; one sized by its content keeps its own height. */
 const CHART_SIZE = { width: 1200, height: DEFAULT_HEIGHT };
-const PADDING_PX = 32;
 const TITLE_FONT = `600 20px "${DM_SANS}", sans-serif`;
 /** One line of the header: the 20px title and a single-row legend both sit
  * level in it. A wrapped legend makes the header taller. */
 const HEADER_ROW_PX = 24;
 /** Space between the header and the chart. */
 const HEADER_GAP_PX = 16;
-const PIXEL_RATIO = 2;
 /** Frames to wait for the offscreen chart to measure itself and re-render. */
 const MAX_LAYOUT_FRAMES = 20;
 /** How long the PNG's blob URL outlives the download click. Safari cancels a
@@ -39,19 +39,6 @@ const INLINED_STYLES = [
 	"font-weight",
 	"font-variant-numeric",
 ] as const;
-
-/** A laid-out piece of the image, placed relative to the header's top left. */
-type Box = { x: number; y: number; width: number; height: number };
-type SvgLayer = Box & { svg: string };
-/** HTML text, such as the title and the legend's labels. */
-type TextRun = Box & { text: string; font: string; color: string };
-type Rendered = {
-	/** The measured height of the header and chart together. */
-	height: number;
-	layers: SvgLayer[];
-	texts: TextRun[];
-	background: string;
-};
 
 /**
  * Renders `chart` offscreen and downloads it as a PNG titled `title`, with
@@ -77,7 +64,7 @@ export const downloadChartPng = Effect.fnUntraced(function* ({
 		[renderOffscreen({ chart, legend, title, height }), embeddedFontCss()],
 		{ concurrency: "unbounded" },
 	);
-	const blob = yield* rasterize(rendered, fontCss);
+	const blob = yield* rasterize(rendered, CHART_SIZE.width, fontCss);
 	const url = URL.createObjectURL(blob);
 	const link = document.createElement("a");
 	link.href = url;
@@ -175,10 +162,11 @@ function readRendered(host: HTMLElement): Rendered {
 	const origin = host.getBoundingClientRect();
 	return {
 		height: origin.height,
-		layers: outerSvgs(host).map((svg) => ({
-			...boxIn(svg.getBoundingClientRect(), origin),
-			svg: serializeWithStyles(svg),
-		})),
+		layers: outerSvgs(host).map((svg) =>
+			Object.assign(boxIn(svg.getBoundingClientRect(), origin), {
+				svg: serializeWithStyles(svg),
+			}),
+		),
 		texts: htmlTexts(host, origin),
 		background: getComputedStyle(host).backgroundColor,
 	};
@@ -193,7 +181,7 @@ const waitForLayout = Effect.fnUntraced(function* (host: HTMLElement) {
 	for (let frame = 0; frame < MAX_LAYOUT_FRAMES; frame++) {
 		yield* nextFrame;
 		const laidOut = `[data-chart-width="${CHART_SIZE.width}"]`;
-		if (host.querySelector(laidOut)) return;
+		if (host.querySelector(laidOut)) return undefined;
 	}
 	return yield* new ChartExportError({
 		message: "The chart never laid out at its export size",
@@ -216,37 +204,56 @@ function outerSvgs(host: HTMLElement): SVGSVGElement[] {
 	);
 }
 
+/** One text node as drawn; null for blank text and text inside an SVG. */
+function textRun(node: Node, origin: DOMRect, range: Range): TextRun | null {
+	const parent = node.parentElement;
+	const text = node.textContent?.trim();
+	if (!parent || !text || parent.closest("svg")) return null;
+	range.selectNodeContents(node);
+	const computed = getComputedStyle(parent);
+	return {
+		...boxIn(range.getBoundingClientRect(), origin),
+		text,
+		font: `${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`,
+		color: computed.color,
+	};
+}
+
 function htmlTexts(host: HTMLElement, origin: DOMRect): TextRun[] {
 	const runs: TextRun[] = [];
 	const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
 	const range = document.createRange();
 	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-		const parent = node.parentElement;
-		const text = node.textContent?.trim();
-		if (!parent || !text || parent.closest("svg")) continue;
-		range.selectNodeContents(node);
-		const computed = getComputedStyle(parent);
-		runs.push({
-			...boxIn(range.getBoundingClientRect(), origin),
-			text,
-			font: `${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`,
-			color: computed.color,
-		});
+		const run = textRun(node, origin, range);
+		if (run) runs.push(run);
 	}
 	return runs;
 }
 
+/** An element with an inline style: SVG, or HTML inside a foreignObject. */
+function styledElement(element: Element | undefined) {
+	if (element instanceof SVGElement || element instanceof HTMLElement)
+		return element;
+	throw new Error("Expected a cloned element that takes inline styles");
+}
+
+function inlineStyles(source: Element, target: Element | undefined) {
+	const computed = getComputedStyle(source);
+	const { style } = styledElement(target);
+	for (const property of INLINED_STYLES) {
+		style.setProperty(property, computed.getPropertyValue(property));
+	}
+}
+
 function serializeWithStyles(svg: SVGSVGElement): string {
-	const clone = svg.cloneNode(true) as SVGSVGElement;
+	const clone = requireInstance(
+		svg.cloneNode(true),
+		SVGSVGElement,
+		"chart clone",
+	);
 	const sources = [svg, ...svg.querySelectorAll("*")];
 	const targets = [clone, ...clone.querySelectorAll("*")];
-	sources.forEach((source, i) => {
-		const computed = getComputedStyle(source);
-		const target = targets[i] as SVGElement;
-		for (const property of INLINED_STYLES) {
-			target.style.setProperty(property, computed.getPropertyValue(property));
-		}
-	});
+	for (const [i, source] of sources.entries()) inlineStyles(source, targets[i]);
 	clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
 	return new XMLSerializer().serializeToString(clone);
 }
@@ -259,71 +266,4 @@ const fontDataUrl = cachedFontDataUrl(DM_SANS_LATIN_URL).pipe(
 const embeddedFontCss = Effect.fnUntraced(function* () {
 	const dataUrl = yield* fontDataUrl;
 	return `@font-face { font-family: "${DM_SANS}"; font-weight: 100 1000; src: url(${dataUrl}) format("woff2"); }`;
-});
-
-const svgImage = Effect.fnUntraced(function* (svg: string, fontCss: string) {
-	const withFonts = svg.replace(/^<svg[^>]*>/, (open) => {
-		return `${open}<style>${fontCss}</style>`;
-	});
-	const image = new Image();
-	image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(withFonts)}`;
-	yield* exportOperation("Cannot decode SVG image", () => image.decode());
-	return image;
-});
-
-const rasterize = Effect.fnUntraced(function* (
-	{ height: contentHeight, layers, texts, background }: Rendered,
-	fontCss: string,
-) {
-	const fonts = new Set(texts.map((t) => t.font));
-	const [images] = yield* Effect.all(
-		[
-			Effect.forEach(layers, (layer) => svgImage(layer.svg, fontCss), {
-				concurrency: "unbounded",
-			}),
-			Effect.forEach(
-				fonts,
-				(font) =>
-					exportOperation("Cannot load chart font", () =>
-						document.fonts.load(font),
-					),
-				{ concurrency: "unbounded" },
-			),
-		],
-		{ concurrency: "unbounded" },
-	);
-
-	const width = CHART_SIZE.width + PADDING_PX * 2;
-	const height = Math.ceil(PADDING_PX * 2 + contentHeight);
-	const canvas = document.createElement("canvas");
-	canvas.width = width * PIXEL_RATIO;
-	canvas.height = height * PIXEL_RATIO;
-	const context = canvas.getContext("2d");
-	if (!context)
-		return yield* new ChartExportError({ message: "Canvas 2D is unavailable" });
-	context.scale(PIXEL_RATIO, PIXEL_RATIO);
-	context.fillStyle = background;
-	context.fillRect(0, 0, width, height);
-
-	context.translate(PADDING_PX, PADDING_PX);
-	layers.forEach((layer, i) => {
-		context.drawImage(images[i], layer.x, layer.y, layer.width, layer.height);
-	});
-	context.textBaseline = "middle";
-	for (const run of texts) {
-		context.fillStyle = run.color;
-		context.font = run.font;
-		context.fillText(run.text, run.x, run.y + run.height / 2);
-	}
-	return yield* exportOperation(
-		"PNG encoding failed",
-		() =>
-			new Promise<Blob>((resolve, reject) =>
-				canvas.toBlob(
-					(blob) =>
-						blob ? resolve(blob) : reject(new Error("PNG encoding failed")),
-					"image/png",
-				),
-			),
-	);
 });

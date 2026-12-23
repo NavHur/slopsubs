@@ -39,8 +39,8 @@ function readFont(url: string) {
 	});
 }
 
-const Woff2Header = Schema.decodeUnknownEffect(Schema.Literal("wOF2"));
-const DataUrl = Schema.decodeUnknownEffect(
+const decodeWoff2Header = Schema.decodeUnknownEffect(Schema.Literal("wOF2"));
+const decodeDataUrl = Schema.decodeUnknownEffect(
 	Schema.String.check(Schema.isPattern(/^data:[^,]*;base64,/)),
 );
 
@@ -54,7 +54,7 @@ function verifyFontHeader(url: string, blob: Blob) {
 			}),
 	}).pipe(
 		Effect.flatMap((header) =>
-			Woff2Header(header).pipe(
+			decodeWoff2Header(header).pipe(
 				Effect.mapError(
 					(cause) =>
 						new FontAssetError({
@@ -70,17 +70,17 @@ function verifyFontHeader(url: string, blob: Blob) {
 function readDataUrl(url: string, blob: Blob) {
 	return Effect.callback<string, FontAssetError>((resume) => {
 		const reader = new FileReader();
-		reader.onload = () => {
+		reader.addEventListener("load", () => {
 			resume(
-				DataUrl(reader.result).pipe(
+				decodeDataUrl(reader.result).pipe(
 					Effect.mapError(
 						(cause) =>
 							new FontAssetError({ message: `Cannot embed ${url}`, cause }),
 					),
 				),
 			);
-		};
-		reader.onerror = () =>
+		});
+		reader.addEventListener("error", () =>
 			resume(
 				Effect.fail(
 					new FontAssetError({
@@ -88,7 +88,8 @@ function readDataUrl(url: string, blob: Blob) {
 						cause: reader.error,
 					}),
 				),
-			);
+			),
+		);
 		reader.readAsDataURL(blob);
 		return Effect.sync(() => {
 			if (reader.readyState === FileReader.LOADING) reader.abort();

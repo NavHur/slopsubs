@@ -23,10 +23,9 @@ describe("chart font", () => {
 			_tag: "FontAssetError",
 			message: `${url} is not a WOFF2 font`,
 		});
-		for (let i = 0; i < 2; i++)
-			await expect(Effect.runPromise(download)).resolves.toBe(
-				"data:font/woff2;base64,d09GMmZvbnQ=",
-			);
+		const converted = "data:font/woff2;base64,d09GMmZvbnQ=";
+		await expect(Effect.runPromise(download)).resolves.toBe(converted);
+		await expect(Effect.runPromise(download)).resolves.toBe(converted);
 		expect(reads).toBe(2);
 	});
 });

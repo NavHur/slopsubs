@@ -1,8 +1,10 @@
 import type { ValuePoint } from "#/domain/value";
 
 /** Points no other point beats on both cost (lower) and score (higher). */
-export function paretoFrontier(points: readonly ValuePoint[]): ValuePoint[] {
-	const byCost = [...points].sort(
+export function paretoFrontier<
+	P extends Pick<ValuePoint, "costPerTaskUsd" | "score">,
+>(points: readonly P[]): P[] {
+	const byCost = points.toSorted(
 		(a, b) => a.costPerTaskUsd - b.costPerTaskUsd || b.score - a.score,
 	);
 	let best = Number.NEGATIVE_INFINITY;
@@ -28,11 +30,11 @@ export function spreadLabels<A extends { id: string; anchorY: number }>({
 	top: number;
 	bottom: number;
 }): (A & { y: number })[] {
-	const sorted = [...anchors].sort((a, b) => a.anchorY - b.anchorY);
-	const placed = sorted.map((a) => ({ ...a, y: a.anchorY }));
-	for (let i = 0; i < placed.length; i++) {
-		const floor = i === 0 ? top : placed[i - 1].y + gap;
-		placed[i].y = Math.max(placed[i].y, floor);
+	const placed: (A & { y: number })[] = [];
+	for (const anchor of anchors.toSorted((a, b) => a.anchorY - b.anchorY)) {
+		const previous = placed.at(-1);
+		const floor = previous ? previous.y + gap : top;
+		placed.push({ ...anchor, y: Math.max(anchor.anchorY, floor) });
 	}
 	for (let i = placed.length - 1; i >= 0; i--) {
 		const ceiling = i === placed.length - 1 ? bottom : placed[i + 1].y - gap;

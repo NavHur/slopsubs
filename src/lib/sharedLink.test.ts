@@ -27,8 +27,8 @@ describe("PENDING_VIEW_SCRIPT", () => {
 	});
 
 	it("lets a failure reach the console instead of swallowing it", () => {
-		expect(() =>
-			runInNewContext(PENDING_VIEW_SCRIPT, { URLSearchParams }),
-		).toThrow(/location/);
+		expect(() => {
+			runInNewContext(PENDING_VIEW_SCRIPT, { URLSearchParams });
+		}).toThrow(/location/);
 	});
 });

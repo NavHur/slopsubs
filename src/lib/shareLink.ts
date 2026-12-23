@@ -16,8 +16,9 @@ function hasShareSheet() {
 }
 
 /** Closing the sheet without picking a target rejects with an AbortError. */
-const isDismissal = (cause: unknown) =>
-	cause instanceof DOMException && cause.name === "AbortError";
+function isDismissal(cause: unknown) {
+	return cause instanceof DOMException && cause.name === "AbortError";
+}
 
 function copyLink(url: string): Effect.Effect<"copied", LinkShareError> {
 	if (!("clipboard" in navigator)) {

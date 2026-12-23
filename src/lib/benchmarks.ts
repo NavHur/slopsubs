@@ -56,7 +56,7 @@ function aaEval(
 	};
 }
 
-export const BENCHMARK_VIEWS: Record<BenchmarkId, BenchmarkView> = {
+export const BENCHMARK_VIEWS = {
 	intelligence: {
 		id: "intelligence",
 		tabLabel: "Intelligence Index",
@@ -112,7 +112,7 @@ export const BENCHMARK_VIEWS: Record<BenchmarkId, BenchmarkView> = {
 		"Terminal-Bench Science",
 		"Terminal-Bench Science score",
 	),
-};
+} satisfies Record<BenchmarkId, BenchmarkView>;
 
 /** Benchmarks grouped by publisher, preserving BENCHMARK_IDS order within each group. */
 export const BENCHMARK_GROUPS: readonly {

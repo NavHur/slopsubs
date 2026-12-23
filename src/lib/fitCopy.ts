@@ -30,11 +30,13 @@ export function formatAmount(
 		: `${formatCount(amount)} ${benchmarkName} tasks`;
 }
 
-const effortClause = (effort: Effort) =>
-	effort === "none" ? "with reasoning off" : `at ${effort} effort`;
+function effortClause(effort: Effort) {
+	return effort === "none" ? "with reasoning off" : `at ${effort} effort`;
+}
 
-const effortAdjective = (effort: Effort) =>
-	effort === "none" ? "non-reasoning" : `${effort}-effort`;
+function effortAdjective(effort: Effort) {
+	return effort === "none" ? "non-reasoning" : `${effort}-effort`;
+}
 
 /**
  * The quiz's answers in one line, above its result: "Opus 5.5 · $250 of API
