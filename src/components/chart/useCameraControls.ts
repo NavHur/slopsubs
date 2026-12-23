@@ -18,10 +18,10 @@ export function useCameraControls(
 ) {
 	const start = useRef<DragStart | null>(null);
 	const [dragging, setDragging] = useState(false);
-	const stop = () => {
+	function stop() {
 		start.current = null;
 		setDragging(false);
-	};
+	}
 	return {
 		dragging,
 		handlers: {
