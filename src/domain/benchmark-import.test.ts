@@ -6,13 +6,14 @@ import {
 	importBenchmarks as importBenchmarksEffect,
 } from "./benchmark-import";
 
-const importBenchmarks = (...args: Parameters<typeof importBenchmarksEffect>) =>
-	Effect.runSync(importBenchmarksEffect(...args));
+function importBenchmarks(...args: Parameters<typeof importBenchmarksEffect>) {
+	return Effect.runSync(importBenchmarksEffect(...args));
+}
 
 const FAMILY = SONNET.slug;
 
 /** A slopalytics catalog point as its bundle lays it out. */
-function wirePoint(over: Record<string, unknown> = {}) {
+function wirePoint(over: Record<string, string | number | boolean> = {}) {
 	return {
 		id: FAMILY,
 		family: FAMILY,
@@ -117,7 +118,9 @@ describe("importBenchmarks", () => {
 			expect(() => run({ records })).toThrow(/AA index|AA has no index/);
 		},
 	);
+});
 
+describe("importBenchmarks missing figures", () => {
 	it("keeps AA time and tokens when only cost is missing", () => {
 		const records = [{ ...modelRecord(), intelligenceIndexCostPerTask: null }];
 		for (const [sourceHash, costPerTaskUsd] of [
@@ -166,7 +169,9 @@ describe("importBenchmarks", () => {
 			/AA index 30, slopalytics 29.5/,
 		);
 	});
+});
 
+describe("importBenchmarks AA-only points", () => {
 	it("fills a family's one reasoning row with the AA record that names no effort", () => {
 		const unnamed = { ...modelRecord(), effort: null };
 		const { models } = run({ records: [unnamed] });
