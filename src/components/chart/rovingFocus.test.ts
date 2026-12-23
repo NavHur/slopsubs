@@ -6,12 +6,15 @@ const lines = [
 	["a0", "a1", "a2"],
 	["b0", "b5"],
 ];
-const centerOf = (key: string) => ({
-	x: Number(key.slice(1)),
-	y: key.startsWith("a") ? 0 : 1,
-});
-const press = (from: string, key: string) =>
-	rovingTarget(lines, from, key, centerOf);
+function centerOf(key: string) {
+	return {
+		x: Number(key.slice(1)),
+		y: key.startsWith("a") ? 0 : 1,
+	};
+}
+function press(from: string, key: string) {
+	return rovingTarget(lines, from, key, centerOf);
+}
 
 describe("rovingTarget", () => {
 	it("steps along a line and stops at its ends", () => {

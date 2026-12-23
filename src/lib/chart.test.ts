@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { ValuePoint } from "#/domain/value";
 import { paretoFrontier, spreadLabels } from "./chart";
 
 function point(lineKey: string, cost: number, score: number) {
-	// SAFETY: paretoFrontier reads only cost, score and identity.
-	return { lineKey, costPerTaskUsd: cost, score } as ValuePoint;
+	return { lineKey, costPerTaskUsd: cost, score };
 }
 
 describe("paretoFrontier", () => {

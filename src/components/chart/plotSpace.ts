@@ -5,7 +5,7 @@ import {
 	scaleLog,
 } from "d3-scale";
 import type { TimedPoint } from "#/domain/tradeoffs";
-import { LOG_TICK_MANTISSAS, logTickValues } from "./geometry";
+import { LOG_TICK_MANTISSAS, logTickValues } from "./axisLabels";
 import type { Vec3 } from "./projection";
 
 /**
@@ -33,6 +33,11 @@ export const AXES = {
 	score: [ORIGIN, [FLOOR_MIN, FLOOR_MIN, SCORE_HEIGHT]],
 } as const satisfies Record<string, readonly [Vec3, Vec3]>;
 export type AxisId = keyof typeof AXES;
+export const AXIS_IDS = [
+	"minutes",
+	"cost",
+	"score",
+] as const satisfies readonly AxisId[];
 
 /** The floor's corners and the score axis's top. The camera fits these
  * whatever the points, so the frame holds still as they change; it also fits
@@ -108,7 +113,9 @@ export function plotSpace(
 	};
 }
 
-const isFree = (cost: number) => cost <= 0;
+function isFree(cost: number) {
+	return cost <= 0;
+}
 
 /** The $0 label on the cheap edge, where free options sit. */
 const FREE_TICK: AxisTick = { value: 0, at: 0 };

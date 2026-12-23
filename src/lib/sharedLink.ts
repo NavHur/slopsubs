@@ -22,7 +22,7 @@ export function useSettleLinkedView(settle: () => void) {
 	const hydrated = useHydrated();
 	const onSettled = useEffectEvent(settle);
 	useEffect(() => {
-		if (!hydrated) return;
+		if (!hydrated) return undefined;
 		let frame = requestAnimationFrame(() => {
 			frame = requestAnimationFrame(() => {
 				onSettled();

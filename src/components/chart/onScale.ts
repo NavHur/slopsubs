@@ -2,12 +2,12 @@ import { scaleLinear } from "d3-scale";
 import type { NonEmptyReadonlyArray } from "effect/Array";
 import { linePoints, type ValuePoint } from "#/domain/value";
 import type { Series } from "#/lib/series";
+import { textWidth } from "./axisLabels";
 import {
 	type AxisScale,
 	type CostAxis,
 	type CostScore,
 	costAxis,
-	textWidth,
 } from "./geometry";
 
 /**
@@ -82,7 +82,9 @@ export function runsWithin(
 	points: readonly CostScore[],
 	maxCost: number,
 ): CostScore[][] {
-	const within = (p: CostScore) => isOnScale(p, maxCost);
+	function within(p: CostScore) {
+		return isOnScale(p, maxCost);
+	}
 	const traced = points.flatMap((point, i): (CostScore | null)[] => {
 		const prev: CostScore | undefined = points[i - 1];
 		const edge =

@@ -1,64 +1,5 @@
-import type { ScaleLinear } from "d3-scale";
-import type { ValuePoint } from "#/domain/value";
-import type { BenchmarkView } from "#/lib/benchmarks";
-import { formatUsd } from "#/lib/format";
-import type { ShownDetails } from "./chartFocus";
-import {
-	type AxisReadout,
-	type AxisReadouts,
-	axisReadouts,
-	type Box,
-	type ChartLayout,
-	px,
-	separateReadouts,
-	type XScale,
-} from "./geometry";
-
-/** A point's effective cost and score on the axes, in the tick formats. */
-export function pointReadouts(
-	point: ValuePoint,
-	scales: { x: XScale; y: ScaleLinear<number, number> },
-	layout: ChartLayout,
-	chartWidth: number,
-	benchmark: BenchmarkView,
-): AxisReadouts {
-	return axisReadouts(
-		{ x: scales.x(point.costPerTaskUsd), y: scales.y(point.score) },
-		{
-			x: formatUsd(point.costPerTaskUsd),
-			y: benchmark.formatScore(point.score),
-		},
-		layout,
-		chartWidth,
-	);
-}
-
-/** A shown point with its pills; the selected point's guides draw solid. */
-export type ShownCrosshair = {
-	point: ValuePoint;
-	readouts: AxisReadouts;
-	solid: boolean;
-};
-
-/**
- * The shown points' crosshairs, the selected one first. The hovered point's
- * pills move off the selected one's where they would cover them.
- */
-export function shownCrosshairs(
-	details: ShownDetails | null,
-	project: (point: ValuePoint) => AxisReadouts,
-	bounds: Box,
-): ShownCrosshair[] {
-	if (!details) return [];
-	const readouts = project(details.point);
-	const hovered = { point: details.point, readouts, solid: false };
-	if (!details.selected) return [hovered];
-	const selected = project(details.selected);
-	return [
-		{ point: details.selected, readouts: selected, solid: true },
-		{ ...hovered, readouts: separateReadouts(selected, readouts, bounds) },
-	];
-}
+import type { AxisReadout, AxisReadouts } from "./axisReadouts";
+import { type ChartLayout, px } from "./geometry";
 
 const DASHED = "4 4";
 
@@ -87,7 +28,7 @@ export function Crosshair({
 		// oxlint-disable-next-line jsx-a11y/no-aria-hidden-on-focusable -- an SVG group is not focusable; the point's own label already reads these values
 		<g
 			aria-hidden="true"
-			className="pointer-events-none text-[12px] tabular-nums"
+			className="pointer-events-none text-12md tabular-nums"
 			style={{ color }}
 		>
 			<line

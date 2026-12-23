@@ -27,7 +27,7 @@ export function sectionInView<T extends string>(
 ): T | undefined {
 	const shown = ids.filter((id) => seen.reached.has(id));
 	if (seen.atEnd) return shown.at(-1);
-	return shown.filter((id) => seen.reached.get(id)).at(-1) ?? shown[0];
+	return shown.findLast((id) => seen.reached.get(id)) ?? shown[0];
 }
 
 /** The nearest ancestor that scrolls on its own; null when the page scrolls. */
@@ -161,12 +161,12 @@ const findEndMarker = Effect.fnUntraced(function* (count: number) {
  * line's margin come from the layout at the time, so `isCurrent` says when a
  * resize has moved them.
  */
-export const observeSections = <T extends string>(
+export function observeSections<T extends string>(
 	ids: readonly T[],
 	onChange: (seen: Sighting<T>) => void,
 	seen: Tracked<T> = { reached: new Map(), atEnd: false },
-) =>
-	Effect.gen(function* () {
+) {
+	return Effect.gen(function* () {
 		const sections = renderedSections(ids);
 		const endMarker = yield* findEndMarker(sections.length);
 		const scroller = sectionScroller(sections);
@@ -187,22 +187,23 @@ export const observeSections = <T extends string>(
 			},
 		};
 	});
+}
 
 /**
  * `observeSections`, made again whenever a resize moves the scroller (at a
  * breakpoint) or the reading line, keeping what the old observers saw.
  */
-export const observeAcrossResizes = <T extends string>(
+export function observeAcrossResizes<T extends string>(
 	ids: readonly T[],
 	onChange: (seen: Sighting<T>) => void,
-) =>
-	Effect.gen(function* () {
+) {
+	return Effect.gen(function* () {
 		let sections = yield* observeSections(ids, onChange);
-		const onResize = () => {
+		function onResize() {
 			if (sections.isCurrent()) return;
 			sections.stop();
 			sections = Effect.runSync(observeSections(ids, onChange, sections.seen));
-		};
+		}
 		window.addEventListener("resize", onResize, { passive: true });
 		return {
 			seen: sections.seen,
@@ -213,6 +214,7 @@ export const observeAcrossResizes = <T extends string>(
 			},
 		};
 	});
+}
 
 /**
  * Calls `onCross` with the section in view whenever it changes, from the
@@ -235,13 +237,13 @@ function watchSectionCrossings<T extends string>(
 ) {
 	let reported: T | undefined;
 	let scrolled = false;
-	const report = (seen: Sighting<T>) => {
+	function report(seen: Sighting<T>) {
 		if (!scrolled) return;
 		const id = sectionInView(ids, seen);
 		if (id === undefined || id === reported) return;
 		reported = id;
 		onCross(id);
-	};
+	}
 	const sections = Effect.runSync(observeAcrossResizes(ids, report));
 	// Quiet until the reader first scrolls: a tall screen keeps its URL on
 	// load even when a later section starts in view.
@@ -256,12 +258,14 @@ function watchSectionCrossings<T extends string>(
 }
 
 function onFirstSectionScroll(target: () => EventTarget, start: () => void) {
-	const stop = () => window.removeEventListener("scroll", onScroll, true);
-	const onScroll = (event: Event) => {
+	function stop() {
+		window.removeEventListener("scroll", onScroll, true);
+	}
+	function onScroll(event: Event) {
 		if (event.target !== target()) return;
 		stop();
 		start();
-	};
+	}
 	window.addEventListener("scroll", onScroll, { capture: true, passive: true });
 	return stop;
 }
@@ -316,14 +320,14 @@ function useLinkedJump<T extends string>(
 	beginJump: () => void,
 ) {
 	const linked = useRef(current);
-	const jumpToLinked = () => {
+	function jumpToLinked() {
 		const id = linked.current;
 		if (!id) return;
 		linked.current = undefined;
 		beginJump();
 		onFound(id);
 		document.getElementById(id)?.scrollIntoView();
-	};
+	}
 	return {
 		jumpToLinked,
 		cancel: () => {
@@ -348,10 +352,10 @@ export function useSectionNav<T extends string>(
 	// The page is prerendered at the top, so `current` takes over after mount.
 	const [active, setActive] = useState<T>(ids[0]);
 	const jump = useJumpWindow();
-	const select = (id: T) => {
+	function select(id: T) {
 		setActive(id);
 		if (id !== (current ?? ids[0])) onChange(id);
-	};
+	}
 
 	const { jumpToLinked, cancel } = useLinkedJump(
 		current,
@@ -363,7 +367,7 @@ export function useSectionNav<T extends string>(
 		cancel();
 		select(id);
 	});
-	const scrollTo = (id: T) =>
+	function scrollTo(id: T) {
 		scrollToSection(
 			id,
 			() => {
@@ -372,6 +376,7 @@ export function useSectionNav<T extends string>(
 			},
 			select,
 		);
+	}
 
 	return { active, scrollTo, jumpToLinked };
 }

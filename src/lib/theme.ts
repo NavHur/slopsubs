@@ -6,8 +6,8 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 const THEMES = ["light", "dark"] as const;
-const Theme = Schema.Literals(THEMES);
-type Theme = typeof Theme.Type;
+const ThemeSchema = Schema.Literals(THEMES);
+type Theme = typeof ThemeSchema.Type;
 
 const STORAGE_KEY = "theme";
 
@@ -18,7 +18,7 @@ const STORAGE_KEY = "theme";
  */
 export const THEME_SCRIPT = `try{var t=localStorage.getItem("${STORAGE_KEY}");if(${JSON.stringify(THEMES)}.includes(t))document.documentElement.dataset.theme=t}catch(e){}`;
 
-const decodeTheme = Schema.decodeUnknownOption(Theme);
+const decodeTheme = Schema.decodeUnknownOption(ThemeSchema);
 
 class ThemeStorageError extends Data.TaggedError("ThemeStorageError")<{
 	cause: unknown;

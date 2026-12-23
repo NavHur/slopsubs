@@ -6,12 +6,12 @@ import { API_DASH } from "#/lib/series";
 import type { ChartFocus } from "./chartFocus";
 import { FocusablePoint } from "./FocusablePoint";
 import { markerPath } from "./geometry";
-import type { AxisId } from "./plotSpace";
+import { AXIS_IDS, type AxisId } from "./plotSpace";
 import { PricingMarker } from "./PricingMarker";
+import { FLOOR_TITLE } from "./sceneLabels";
 import {
-	type AxisTitle,
 	type EffortStep,
-	FLOOR_TITLE,
+	MARKER_RADIUS_PX,
 	type ScenePoint,
 	type TradeoffScene,
 } from "./tradeoffScene";
@@ -57,7 +57,6 @@ export function SceneLabels({
 	/** Names the score axis. */
 	view: BenchmarkView;
 }) {
-	const titles = Object.entries(scene.axisTitles) as [AxisId, AxisTitle][];
 	return (
 		<g
 			aria-hidden="true"
@@ -67,7 +66,7 @@ export function SceneLabels({
 			strokeLinejoin="round"
 			paintOrder="stroke"
 		>
-			<g className="fill-muted text-[12px] tabular-nums">
+			<g className="fill-muted text-12md tabular-nums">
 				{scene.tickLabels.map((label) => (
 					<text
 						key={label.key}
@@ -79,23 +78,39 @@ export function SceneLabels({
 					</text>
 				))}
 			</g>
-			<g className="fill-subtle text-[12px] font-medium">
-				{titles.map(([id, title]) => (
-					<text
-						key={id}
-						x={title.x}
-						y={title.y}
-						textAnchor={title.anchor}
-						transform={
-							title.angle
-								? `rotate(${title.angle} ${title.x} ${title.y})`
-								: undefined
-						}
-					>
-						{axisTitle(id, view)}
-					</text>
-				))}
-			</g>
+			<SceneTitles scene={scene} view={view} />
+		</g>
+	);
+}
+
+function SceneTitles({
+	scene,
+	view,
+}: {
+	scene: TradeoffScene;
+	view: BenchmarkView;
+}) {
+	const titles = AXIS_IDS.flatMap((id) => {
+		const title = scene.axisTitles[id];
+		return title ? [{ id, title }] : [];
+	});
+	return (
+		<g className="fill-subtle text-12md font-medium">
+			{titles.map(({ id, title }) => (
+				<text
+					key={id}
+					x={title.x}
+					y={title.y}
+					textAnchor={title.anchor}
+					transform={
+						title.angle
+							? `rotate(${title.angle} ${title.x} ${title.y})`
+							: undefined
+					}
+				>
+					{axisTitle(id, view)}
+				</text>
+			))}
 		</g>
 	);
 }
@@ -156,10 +171,6 @@ function pointLabel(
 	const verdict = worthWeighing ? "" : ", beaten by another option";
 	return `${familyName(benchmark.family)}, ${benchmark.effortLabel}, ${pricing.label}, ${measures}${verdict}`;
 }
-
-/** Marker radius of an option worth weighing, a beaten one, and the one
- * whose details show (px). */
-export const MARKER_RADIUS_PX = { worth: 5, beaten: 4, active: 7 };
 
 /**
  * One option: the pricing's marker, filled to show its footing as on the

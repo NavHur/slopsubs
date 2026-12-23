@@ -21,25 +21,27 @@ export type RovingItemProps = {
 
 type Center = { x: number; y: number };
 
+type AlongLine = (line: readonly string[], at: number) => string | undefined;
+
 /** Moves along a line: by one, or to its ends. Neither wraps. */
-const ALONG_LINE: Record<
-	string,
-	(line: readonly string[], at: number) => string | undefined
-> = {
-	ArrowLeft: (line, at) => line[Math.max(at - 1, 0)],
-	ArrowRight: (line, at) => line[Math.min(at + 1, line.length - 1)],
-	Home: (line) => line[0],
-	End: (line) => line.at(-1),
-};
+const ALONG_LINE = new Map<string, AlongLine>([
+	["ArrowLeft", (line, at) => line[Math.max(at - 1, 0)]],
+	["ArrowRight", (line, at) => line[Math.min(at + 1, line.length - 1)]],
+	["Home", (line) => line[0]],
+	["End", (line) => line.at(-1)],
+]);
 
 /** Moves to the line before or after. */
-const ACROSS_LINES: Record<string, -1 | 1> = { ArrowUp: -1, ArrowDown: 1 };
+const ACROSS_LINES = new Map([
+	["ArrowUp", -1],
+	["ArrowDown", 1],
+]);
 
 /** In a group of one line, Up and Down step along it like Left and Right. */
-const ONE_LINE_ALIASES: Record<string, string> = {
-	ArrowUp: "ArrowLeft",
-	ArrowDown: "ArrowRight",
-};
+const ONE_LINE_ALIASES = new Map([
+	["ArrowUp", "ArrowLeft"],
+	["ArrowDown", "ArrowRight"],
+]);
 
 /**
  * The key `pressed` moves focus to from `from`: along its line, or to the
@@ -56,14 +58,28 @@ export function rovingTarget(
 	const line = lines[lineIndex];
 	if (!line) return null;
 	const key =
-		lines.length === 1 ? (ONE_LINE_ALIASES[pressed] ?? pressed) : pressed;
-	const along = ALONG_LINE[key];
+		lines.length === 1 ? (ONE_LINE_ALIASES.get(pressed) ?? pressed) : pressed;
+	const along = ALONG_LINE.get(key);
 	if (along) return along(line, line.indexOf(from)) ?? from;
-	const step = ACROSS_LINES[key];
+	const step = ACROSS_LINES.get(key);
 	if (step === undefined) return null;
-	const next = lines[lineIndex + step];
+	return acrossTarget(
+		lines[lineIndex + step],
+		line.indexOf(from),
+		from,
+		centerOf,
+	);
+}
+
+/** The item of `next` nearest `from`, or `from` past the first or last line. */
+function acrossTarget(
+	next: readonly string[] | undefined,
+	at: number,
+	from: string,
+	centerOf: (key: string) => Center | undefined,
+): string {
 	if (!next?.length) return from;
-	return nearest(next, line.indexOf(from), centerOf(from), centerOf);
+	return nearest(next, at, centerOf(from), centerOf);
 }
 
 /** Prefer the aligned item without positions or if tied for nearest.
@@ -76,14 +92,15 @@ function nearest(
 ): string {
 	const aligned = line[Math.min(at, line.length - 1)];
 	if (!origin) return aligned;
-	const distance = (key: string) => {
+	function distance(from: Center, key: string) {
 		const c = centerOf(key);
-		return c ? Math.hypot(c.x - origin.x, c.y - origin.y) : Infinity;
-	};
-	return line.reduce(
-		(best, key) => (distance(key) < distance(best) ? key : best),
-		aligned,
-	);
+		return c ? Math.hypot(c.x - from.x, c.y - from.y) : Infinity;
+	}
+	let best = aligned;
+	for (const key of line) {
+		if (distance(origin, key) < distance(origin, best)) best = key;
+	}
+	return best;
 }
 
 /** Every rendered item of the group, by key. */
@@ -111,11 +128,7 @@ function moveFocus(
 	from: string,
 ) {
 	if (event.altKey || event.ctrlKey || event.metaKey) return;
-	if (
-		!Object.hasOwn(ALONG_LINE, event.key) &&
-		!Object.hasOwn(ACROSS_LINES, event.key)
-	)
-		return;
+	if (!ALONG_LINE.has(event.key) && !ACROSS_LINES.has(event.key)) return;
 	const items = groupItems(group, event.currentTarget);
 	const target = rovingTarget(lines, from, event.key, (key) =>
 		centerOfElement(items.get(key)),

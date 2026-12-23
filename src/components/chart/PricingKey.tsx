@@ -69,7 +69,7 @@ export function PricingKey({
 		<ul
 			aria-label="Line styles"
 			className={cn(
-				"flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted",
+				"flex flex-wrap gap-x-4 gap-y-1 text-12md text-muted",
 				className,
 			)}
 		>

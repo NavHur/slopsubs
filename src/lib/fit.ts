@@ -7,6 +7,8 @@ import { type PlanValue, planValue } from "#/domain/value";
 import { plansPriced } from "./promos";
 import { knownItems, optionalValid } from "./search-schema";
 
+const COVERED = plans.flatMap((p) => p.families);
+
 /**
  * The models the "Which plan fits" section offers: frontier models some plan
  * covers, in the dataset's order. Read from the data, not view.ts, which
@@ -14,11 +16,9 @@ import { knownItems, optionalValid } from "./search-schema";
  */
 // ceiling: frontier families only, to keep the picker to a few chips; add
 // notable families behind a search if visitors ask for them.
-export const FIT_FAMILIES: readonly FamilyId[] =
-	// SAFETY: frontier keys are family ids from the same dataset.
-	(Object.keys(frontier) as FamilyId[]).filter((f) =>
-		plans.some((p) => p.families.includes(f)),
-	);
+export const FIT_FAMILIES: readonly FamilyId[] = Object.keys(frontier).flatMap(
+	(key) => COVERED.find((family) => family === key) ?? [],
+);
 
 /** "Any flagship": each plan's largest frontier model. */
 export const ANY_FAMILIES: readonly FamilyId[] = FIT_FAMILIES.filter(
@@ -37,10 +37,10 @@ export function effortLabel(effort: Effort): string {
 }
 
 /** The quiz's starting amount for a week, in each unit. */
-export const DEFAULT_AMOUNT: Record<FitUnit, number> = {
+export const DEFAULT_AMOUNT = {
 	apiUsd: 250,
 	tasks: 50,
-};
+} satisfies Record<FitUnit, number>;
 const DEFAULT_FAMILY = Schema.decodeUnknownSync(Schema.Literals(FIT_FAMILIES))(
 	"claude-opus-5-6",
 );
@@ -62,7 +62,7 @@ function fitSelection(kept: string[]) {
  * The section's inputs in the URL, one `fit` param. Each field falls back on
  * its own, so a link from an older or newer version still loads.
  */
-export const FitSearch = Schema.Struct({
+export const FitSearchSchema = Schema.Struct({
 	any: optionalValid(Schema.Boolean),
 	/** Plain strings: structural sharing reads a brand as String's methods. */
 	models: knownItems<string>(FIT_FAMILIES, fitSelection),
@@ -73,7 +73,7 @@ export const FitSearch = Schema.Struct({
 	effort: optionalValid(Schema.Literals(QUIZ_EFFORTS)),
 	budget: optionalValid(Positive),
 });
-export type FitSearch = typeof FitSearch.Type;
+export type FitSearch = typeof FitSearchSchema.Type;
 
 /** The inputs with every default filled in, as the section shows them. */
 export type FitInputs = {
@@ -86,12 +86,18 @@ export type FitInputs = {
 	budget: number | null;
 };
 
+/** Quiz drafts bypass URL decoding but still need nonempty family IDs. */
+const isFamilyIds = Schema.is(
+	Schema.mutable(
+		Schema.Array(Schema.NonEmptyString.pipe(Schema.brand("FamilyId"))),
+	),
+);
+
 export function fitInputs(fit: FitSearch | undefined): FitInputs {
 	const unit = fit?.unit ?? "apiUsd";
 	return {
 		any: fit?.any ?? false,
-		// SAFETY: the schema keeps only ids from FIT_FAMILIES.
-		models: (fit?.models as FamilyId[] | undefined) ?? [DEFAULT_FAMILY],
+		models: isFamilyIds(fit?.models) ? fit.models : [DEFAULT_FAMILY],
 		weights: fit?.weights ?? {},
 		unit,
 		amount: fit?.amount ?? DEFAULT_AMOUNT[unit],

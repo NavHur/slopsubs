@@ -84,7 +84,7 @@ export function formatApiComparison(valueMultiple: number): string {
  * A ratio of either side as a multiple of at least 1: 0.4 and 2.5 are both
  * "2.5×". `same` is true when it rounds to "1.0×".
  */
-export function ratioFactor(ratio: number): { factor: string; same: boolean } {
+export function ratioFactor(ratio: number) {
 	const factor = formatMultiple(Math.max(ratio, 1 / ratio));
 	return { factor, same: factor === formatMultiple(1) };
 }

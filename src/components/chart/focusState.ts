@@ -59,8 +59,9 @@ const NO_POINTS: FocusState["points"] = {
 };
 export const NO_FOCUS: FocusState = { models: NO_MODELS, points: NO_POINTS };
 
-export const pointKey = (point: ValuePoint) =>
-	`${point.lineKey}/${point.benchmark.id}`;
+export function pointKey(point: ValuePoint) {
+	return `${point.lineKey}/${point.benchmark.id}`;
+}
 
 export function updateFocus(state: FocusState, event: FocusChange): FocusState {
 	switch (event.type) {
@@ -87,6 +88,8 @@ export function updateFocus(state: FocusState, event: FocusChange): FocusState {
 			return { ...state, models: NO_MODELS };
 		case "prune":
 			return pruned(state, event.points);
+		default:
+			return event satisfies never;
 	}
 }
 
@@ -126,7 +129,9 @@ function toggleModel(
 	if (!models.pinned.includes(modelId)) {
 		return { ...models, pinned: [...models.pinned, modelId] };
 	}
-	const unless = (id: FamilyId | null) => (id === modelId ? null : id);
+	function unless(id: FamilyId | null) {
+		return id === modelId ? null : id;
+	}
 	return {
 		pinned: models.pinned.filter((id) => id !== modelId),
 		hovered: unless(models.hovered),
@@ -197,8 +202,9 @@ function plottedModels(
 	models: FocusState["models"],
 	plotted: ReadonlySet<FamilyId>,
 ): FocusState["models"] {
-	const keep = (id: FamilyId | null) =>
-		id !== null && plotted.has(id) ? id : null;
+	function keep(id: FamilyId | null) {
+		return id !== null && plotted.has(id) ? id : null;
+	}
 	const next = {
 		pinned: models.pinned.filter((id) => plotted.has(id)),
 		hovered: keep(models.hovered),
@@ -215,8 +221,9 @@ function plottedPoints(
 	points: FocusState["points"],
 	current: ReadonlyMap<string, ValuePoint>,
 ): FocusState["points"] {
-	const renewed = (point: ValuePoint | null) =>
-		point && (current.get(pointKey(point)) ?? null);
+	function renewed(point: ValuePoint | null) {
+		return point && (current.get(pointKey(point)) ?? null);
+	}
 	const next = {
 		hovered: renewed(points.hovered),
 		focused: renewed(points.focused),
@@ -236,8 +243,9 @@ function plottedPins(
 	points: FocusState["points"],
 	current: ReadonlyMap<string, ValuePoint>,
 ): Pick<FocusState["points"], "pinned" | "held" | "holdNext"> {
-	const plotted = (key: string | null) =>
-		key !== null && current.has(key) ? key : null;
+	function plotted(key: string | null) {
+		return key !== null && current.has(key) ? key : null;
+	}
 	const pinned = plotted(points.pinned);
 	if (pinned === null) return { pinned, held: null, holdNext: false };
 	return { pinned, held: plotted(points.held), holdNext: points.holdNext };

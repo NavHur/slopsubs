@@ -13,6 +13,12 @@ const opus = "claude-opus-5-6" as FamilyId;
 const fable = "claude-fable-5-2" as FamilyId;
 const parseFit = (fit: unknown) => fitInputs(parseViewSearch({ fit }).fit);
 
+it("falls back to the default family for an empty draft ID", () => {
+	expect(fitInputs({ models: [""] }).models).toEqual(
+		fitInputs(undefined).models,
+	);
+});
+
 describe("the fit param", () => {
 	it("loads defaults for a link from before the section existed", () => {
 		expect(

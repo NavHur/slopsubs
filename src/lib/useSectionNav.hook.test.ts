@@ -1,3 +1,5 @@
+// @vitest-environment happy-dom
+import { act, cleanup, renderHook } from "@testing-library/react";
 import {
 	afterEach,
 	beforeEach,
@@ -6,164 +8,75 @@ import {
 	it,
 	vi,
 } from "vite-plus/test";
-import { createFakeObservers } from "./fakeIntersectionObserver";
-import { SCROLL_END_ID, useSectionNav } from "./useSectionNav";
+import {
+	buildSectionsPage,
+	type Id,
+	motionPreference,
+	SECTIONS,
+} from "./fakeSectionsPage";
+import { useSectionNav } from "./useSectionNav";
 
-// No DOM environment is installed, so `react` is mocked with a runner that mounts once and runs the effects against the fake browser.
-const runner = vi.hoisted(() => {
-	const effects: Array<() => void | (() => void)> = [];
-	const runEffect = (effect: () => void | (() => void)) => {
-		const cleanup = effect();
-		if (cleanup) runner.cleanups.push(cleanup);
-	};
-	return {
-		effects,
-		cleanups: [] as Array<() => void>,
-		mount: <R>(hook: () => R): R => {
-			const result = hook();
-			for (const effect of effects) runEffect(effect);
-			return result;
-		},
-		reset: () => {
-			for (const cleanup of runner.cleanups) cleanup();
-			runner.cleanups.length = 0;
-			effects.length = 0;
-		},
-	};
-});
-
-vi.mock("react", () => ({
-	useState: <S>(initial: S) => [initial, () => {}],
-	useRef: <S>(current: S) => ({ current }),
-	useEffectEvent: <F>(fn: F) => fn,
-	useEffect: (effect: () => void | (() => void)) => {
-		runner.effects.push(effect);
-	},
-}));
-
-const VIEWPORT = 1000;
-const SECTIONS = [
-	{ id: "cost", offset: 0, height: 800 },
-	{ id: "tasks", offset: 800, height: 300 },
-	{ id: "ranked", offset: 1100, height: 1500 },
-] as const;
 const ids = SECTIONS.map((s) => s.id);
-type Id = (typeof ids)[number];
+const idsAndGhost = [...ids, "ghost"];
 
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-
-/** A matchMedia that matches only the reduced-motion query, and only when `reduced`. */
-const motionPreference = (reduced: boolean) => (query: string) => ({
-	matches: reduced && query === REDUCED_MOTION_QUERY,
-});
-
-/** A section element at `offset` that records its scroll and heading focus calls. */
-function fakeElement(
-	id: string,
-	offset: number,
-	height: number,
-	scrollY: () => number,
-) {
-	const heading = { focus: vi.fn() };
-	return {
-		id,
-		parentElement: null,
-		heading,
-		span: () => ({
-			top: offset - scrollY(),
-			bottom: offset + height - scrollY(),
-		}),
-		scrollIntoView: vi.fn(),
-		querySelector: (selector: string) => (selector === "h2" ? heading : null),
-	};
-}
-
-function buildBrowser() {
-	let scrollY = 0;
-	const fake = createFakeObservers(() => VIEWPORT);
-	const element = (id: string, offset: number, height: number) =>
-		fakeElement(id, offset, height, () => scrollY);
-	const elements = new Map([
-		...SECTIONS.map((s) => [s.id, element(s.id, s.offset, s.height)] as const),
-		[SCROLL_END_ID, element(SCROLL_END_ID, 2600, 1)],
-	]);
-	const page = { scrollHeight: 2601, clientHeight: VIEWPORT };
-	const scrollListeners = new Set<(event: Pick<Event, "target">) => void>();
-	vi.stubGlobal("IntersectionObserver", fake.FakeIntersectionObserver);
-	vi.stubGlobal("window", {
-		innerHeight: VIEWPORT,
-		addEventListener: (
-			type: string,
-			listener: (event: Pick<Event, "target">) => void,
-		) => {
-			if (type === "scroll") scrollListeners.add(listener);
-		},
-		removeEventListener: (
-			type: string,
-			listener: (event: Pick<Event, "target">) => void,
-		) => {
-			if (type === "scroll") scrollListeners.delete(listener);
-		},
-		setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
-		clearTimeout: (id: number) => clearTimeout(id),
-	});
-	vi.stubGlobal("matchMedia", motionPreference(true));
-	vi.stubGlobal("getComputedStyle", () => ({ overflowY: "visible" }));
-	vi.stubGlobal("document", {
-		getElementById: (id: string) => elements.get(id) ?? null,
-		scrollingElement: page,
-		documentElement: page,
-	});
-	return {
-		/** A rendered section's element, whose scroll and heading focus calls are recorded. */
-		section: (id: Id) => elements.get(id)!,
-		/** Scrolls the page to `y` and lets the observers see it. */
-		scrollTo: (y: number) => {
-			scrollY = y;
-			fake.deliver();
-		},
-		/** The reader's scroll event, which the page fires on every scroll. */
-		fireScroll: () => {
-			for (const listener of scrollListeners) listener({ target: document });
-		},
-	};
-}
-
-describe("useSectionNav", () => {
-	let browser: ReturnType<typeof buildBrowser>;
+/** A fresh page for each test, and the hook mounted on it. */
+function setupSectionsPage() {
+	let page: ReturnType<typeof buildSectionsPage>;
 	const onChange = vi.fn<(id: Id | undefined) => void>();
 
 	beforeEach(() => {
 		vi.useFakeTimers();
 		onChange.mockClear();
-		browser = buildBrowser();
+		page = buildSectionsPage();
 	});
 
 	afterEach(() => {
-		runner.reset();
+		cleanup();
+		document.body.replaceChildren();
 		vi.useRealTimers();
 		vi.unstubAllGlobals();
 	});
 
+	function mount(current: Id | undefined) {
+		const { result, unmount } = renderHook(() =>
+			useSectionNav(ids, current, onChange),
+		);
+		const nav = {
+			active: () => result.current.active,
+			scrollTo: (id: Id) => act(() => result.current.scrollTo(id)),
+			jumpToLinked: () => act(() => result.current.jumpToLinked()),
+		};
+		return { ...nav, unmount };
+	}
+	return { onChange, mount, browser: () => page };
+}
+
+describe("useSectionNav reporting on load", () => {
+	const { mount, onChange, browser } = setupSectionsPage();
+
 	it("reports the first section when returning from another section", () => {
-		const nav = runner.mount(() => useSectionNav(ids, "ranked", onChange));
+		const nav = mount("ranked");
 		nav.scrollTo("cost");
 		expect(onChange).toHaveBeenCalledWith("cost");
 	});
 
 	it("leaves the URL alone on load until the reader scrolls", () => {
-		const nav = runner.mount(() => useSectionNav(ids, undefined, onChange));
-		expect(nav.active).toBe("cost");
-		browser.scrollTo(500);
+		const nav = mount(undefined);
+		expect(nav.active()).toBe("cost");
+		browser().scrollTo(500);
 		expect(onChange).not.toHaveBeenCalled();
 
-		browser.fireScroll();
+		browser().fireScroll();
 		expect(onChange).toHaveBeenCalledExactlyOnceWith("tasks");
 	});
+});
+
+describe("useSectionNav and the linked section", () => {
+	const { mount, onChange, browser } = setupSectionsPage();
 
 	it("waits for the page to settle before jumping to the linked section", () => {
-		const nav = runner.mount(() => useSectionNav(ids, "ranked", onChange));
-		const ranked = browser.section("ranked");
+		const nav = mount("ranked");
+		const ranked = browser().section("ranked");
 		expect(ranked.scrollIntoView).not.toHaveBeenCalled();
 
 		nav.jumpToLinked();
@@ -172,128 +85,144 @@ describe("useSectionNav", () => {
 	});
 
 	it("keeps the reader's scroll selection when the linked view settles", () => {
-		const nav = runner.mount(() => useSectionNav(ids, "ranked", onChange));
-		browser.scrollTo(500);
-		browser.fireScroll();
+		const nav = mount("ranked");
+		browser().scrollTo(500);
+		browser().fireScroll();
 		nav.jumpToLinked();
 		expect(onChange).toHaveBeenCalledExactlyOnceWith("tasks");
-		expect(browser.section("ranked").scrollIntoView).not.toHaveBeenCalled();
+		expect(browser().section("ranked").scrollIntoView).not.toHaveBeenCalled();
 	});
+});
+
+describe("useSectionNav after the linked jump", () => {
+	const { mount, onChange, browser } = setupSectionsPage();
 
 	it("jumps to the linked section only once", () => {
-		const nav = runner.mount(() => useSectionNav(ids, "ranked", onChange));
+		const nav = mount("ranked");
 		nav.jumpToLinked();
 		nav.jumpToLinked();
-		expect(browser.section("ranked").scrollIntoView).toHaveBeenCalledOnce();
+		expect(browser().section("ranked").scrollIntoView).toHaveBeenCalledOnce();
 	});
 
 	it("ignores the linked jump's scroll like any other jump", () => {
-		const nav = runner.mount(() => useSectionNav(ids, "ranked", onChange));
+		const nav = mount("ranked");
 		nav.jumpToLinked();
-		browser.fireScroll();
-		browser.scrollTo(500);
+		browser().fireScroll();
+		browser().scrollTo(500);
 		expect(onChange).not.toHaveBeenCalled();
 
 		vi.advanceTimersByTime(1000);
-		browser.scrollTo(0);
+		browser().scrollTo(0);
 		expect(onChange).toHaveBeenCalledExactlyOnceWith("cost");
 	});
 
 	it("keeps the reader's selection when the initial link settles later", () => {
-		const nav = runner.mount(() => useSectionNav(ids, "ranked", onChange));
+		const nav = mount("ranked");
 		nav.scrollTo("tasks");
 		nav.jumpToLinked();
-		expect(browser.section("tasks").scrollIntoView).toHaveBeenCalledTimes(1);
-		expect(browser.section("ranked").scrollIntoView).not.toHaveBeenCalled();
+		expect(browser().section("tasks").scrollIntoView).toHaveBeenCalledTimes(1);
+		expect(browser().section("ranked").scrollIntoView).not.toHaveBeenCalled();
 		expect(onChange).toHaveBeenCalledExactlyOnceWith("tasks");
 	});
 
 	it("has no linked jump without a linked section", () => {
-		const nav = runner.mount(() => useSectionNav(ids, undefined, onChange));
+		const nav = mount(undefined);
 		nav.jumpToLinked();
 		for (const id of ids)
-			expect(browser.section(id).scrollIntoView).not.toHaveBeenCalled();
+			expect(browser().section(id).scrollIntoView).not.toHaveBeenCalled();
 	});
+});
+
+describe("useSectionNav reporting crossings", () => {
+	const { mount, onChange, browser } = setupSectionsPage();
 
 	it("reports a section once while the reader stays inside it", () => {
-		runner.mount(() => useSectionNav(ids, undefined, onChange));
-		browser.scrollTo(1300);
-		browser.fireScroll();
+		mount(undefined);
+		browser().scrollTo(1300);
+		browser().fireScroll();
 		expect(onChange).toHaveBeenCalledExactlyOnceWith("ranked");
 
-		browser.scrollTo(1601);
+		browser().scrollTo(1601);
 		expect(onChange).toHaveBeenCalledTimes(1);
 	});
 
 	it("reports nothing once the page unmounts", () => {
-		runner.mount(() => useSectionNav(ids, undefined, onChange));
-		browser.scrollTo(500);
-		browser.fireScroll();
+		const nav = mount(undefined);
+		browser().scrollTo(500);
+		browser().fireScroll();
 		expect(onChange).toHaveBeenCalledExactlyOnceWith("tasks");
 
-		runner.reset();
-		browser.scrollTo(1300);
-		browser.fireScroll();
+		nav.unmount();
+		browser().scrollTo(1300);
+		browser().fireScroll();
 		expect(onChange).toHaveBeenCalledTimes(1);
 	});
 
 	it("drops the first-scroll listener when the page unmounts before any scroll", () => {
-		runner.mount(() => useSectionNav(ids, undefined, onChange));
-		browser.scrollTo(500);
+		const nav = mount(undefined);
+		browser().scrollTo(500);
 
-		runner.reset();
-		browser.fireScroll();
+		nav.unmount();
+		browser().fireScroll();
 		expect(onChange).not.toHaveBeenCalled();
 	});
+});
+
+describe("useSectionNav jumping to a section", () => {
+	const { mount, onChange, browser } = setupSectionsPage();
 
 	it("ignores what the observers see while a jump to a section runs", () => {
-		const nav = runner.mount(() => useSectionNav(ids, undefined, onChange));
-		browser.fireScroll();
+		const nav = mount(undefined);
+		browser().fireScroll();
 		nav.scrollTo("ranked");
 		expect(onChange).toHaveBeenCalledExactlyOnceWith("ranked");
 
-		browser.scrollTo(500);
+		browser().scrollTo(500);
 		expect(onChange).toHaveBeenCalledTimes(1);
 
 		vi.advanceTimersByTime(1000);
-		browser.scrollTo(1300);
+		browser().scrollTo(1300);
 		expect(onChange).toHaveBeenCalledTimes(2);
 	});
+});
+
+describe("useSectionNav revealing a section", () => {
+	const { mount, browser } = setupSectionsPage();
 
 	it("scrolls to the section and focuses its heading without scrolling again", () => {
-		const nav = runner.mount(() => useSectionNav(ids, undefined, onChange));
+		const nav = mount(undefined);
 		nav.scrollTo("tasks");
 
-		const tasks = browser.section("tasks");
+		const tasks = browser().section("tasks");
 		expect(tasks.scrollIntoView).toHaveBeenCalledExactlyOnceWith({
 			behavior: "auto",
 		});
 		expect(tasks.heading.focus).toHaveBeenCalledExactlyOnceWith({
 			preventScroll: true,
 		});
-		expect(browser.section("cost").scrollIntoView).not.toHaveBeenCalled();
+		expect(browser().section("cost").scrollIntoView).not.toHaveBeenCalled();
 	});
 
 	it("scrolls smoothly unless the reader prefers reduced motion", () => {
 		vi.stubGlobal("matchMedia", motionPreference(false));
-		const nav = runner.mount(() => useSectionNav(ids, undefined, onChange));
+		const nav = mount(undefined);
 		nav.scrollTo("ranked");
 
-		expect(browser.section("ranked").scrollIntoView).toHaveBeenCalledWith({
+		expect(browser().section("ranked").scrollIntoView).toHaveBeenCalledWith({
 			behavior: "smooth",
 		});
 	});
 
 	it("starts no jump for a section that is not rendered", () => {
-		const unselected = vi.fn<(id: string | undefined) => void>();
-		const nav = runner.mount(() =>
-			useSectionNav([...ids, "ghost"], undefined, unselected),
+		const unselected = vi.fn<(id: string) => void>();
+		const { result } = renderHook(() =>
+			useSectionNav(idsAndGhost, undefined, unselected),
 		);
-		browser.fireScroll();
-		nav.scrollTo("ghost");
+		browser().fireScroll();
+		act(() => result.current.scrollTo("ghost"));
 		expect(unselected).not.toHaveBeenCalled();
 
-		browser.scrollTo(500);
+		browser().scrollTo(500);
 		expect(unselected).toHaveBeenCalledExactlyOnceWith("tasks");
 	});
 });

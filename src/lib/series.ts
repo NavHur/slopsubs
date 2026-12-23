@@ -1,7 +1,6 @@
 import type { FamilyId, Plan, PlanId } from "#/domain/model";
 import { type TimedPoint, timedPoints } from "#/domain/tradeoffs";
-import type { WeeklyAllowance } from "#/domain/value";
-import type { ValueLine, ValuePoint } from "#/domain/value";
+import type { ValueLine, ValuePoint, WeeklyAllowance } from "#/domain/value";
 import { familyColor, familyName } from "#/lib/families";
 import { capFooting, type Footing } from "./footing";
 

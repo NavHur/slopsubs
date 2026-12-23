@@ -5,10 +5,12 @@ const ids = ["cost", "tasks", "ranked"] as const;
 type Id = (typeof ids)[number];
 
 function seen(reached: Partial<Record<Id, boolean>>, atEnd = false) {
-	return {
-		reached: new Map(Object.entries(reached)) as Map<Id, boolean>,
-		atEnd,
-	};
+	const tops = new Map<Id, boolean>();
+	for (const id of ids) {
+		const top = reached[id];
+		if (top !== undefined) tops.set(id, top);
+	}
+	return { reached: tops, atEnd };
 }
 
 describe("sectionInView", () => {

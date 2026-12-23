@@ -2,12 +2,8 @@ import type { CostRow } from "#/domain/ranges";
 import type { Pricing } from "#/domain/value";
 import { capFooting, type Footing } from "#/lib/footing";
 import { formatUsd } from "#/lib/format";
-import {
-	modelRow,
-	RangeChart,
-	type RangeRow,
-	type RangeUnits,
-} from "./RangeChart";
+import { RangeChart } from "./RangeChart";
+import { modelRow, type RangeRow, type RangeUnits } from "./rangeRows";
 
 const COST_UNITS: RangeUnits = {
 	format: formatUsd,

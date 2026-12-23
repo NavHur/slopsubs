@@ -8,7 +8,7 @@ import {
 	SUPERSEDED_AA_EVAL,
 } from "#/domain/enums";
 import type { FamilyId, Frontier, PlanId } from "#/domain/model";
-import { FitSearch } from "./fit";
+import { FitSearchSchema } from "./fit";
 import { PINNABLE_CHARTS } from "./pinnable-charts";
 import { knownItems, optionalValid, withFallback } from "./search-schema";
 
@@ -21,21 +21,20 @@ export const CHART_SECTIONS = ["plan-fit", ...PINNABLE_CHARTS] as const;
 export type ChartSectionId = (typeof CHART_SECTIONS)[number];
 
 /** Each section's name, in its nav link and its heading. */
-export const SECTION_NAMES: Record<ChartSectionId, string> = {
+export const SECTION_NAMES = {
 	"plan-fit": "Which plan fits",
 	"cost-vs-score": "Cost vs score",
 	tradeoffs: "Cost, time, score",
 	"tasks-per-week": "Tasks per week",
 	"ranked-cost": "Cost per task",
-};
+} satisfies Record<ChartSectionId, string>;
 
-// SAFETY: frontier keys are family ids from the same dataset.
-const FRONTIER = Object.keys(frontier) as FamilyId[];
+const FRONTIER: readonly string[] = Object.keys(frontier);
 
 /** Families a plan covers, frontier first, in dataset order. */
 export const COVERED_FAMILIES: FamilyId[] = [
 	...new Set(plans.flatMap((p) => p.families)),
-].sort((a, b) => rank(a) - rank(b));
+].toSorted((a, b) => rank(a) - rank(b));
 
 function rank(family: FamilyId): number {
 	const index = FRONTIER.indexOf(family);
@@ -98,7 +97,7 @@ function isKnownPointRef(ref: string): boolean {
 }
 
 /** The chart a pin is on, and the pinned point. */
-function splitPin(pin: string): { chart: string; point: string } {
+function splitPin(pin: string) {
 	const at = pin.indexOf(REF_SEPARATOR);
 	return { chart: pin.slice(0, at), point: pin.slice(at + 1) };
 }
@@ -122,7 +121,7 @@ const PinRef = Schema.String.check(
  * version does not know (a retired benchmark, a hand-edited link) falls back
  * to its default. The router validates search before passing it to the page.
  */
-const ViewSearch = Schema.Struct({
+const ViewSearchSchema = Schema.Struct({
 	benchmark: withFallback(Benchmark, "intelligence"),
 	scale: withFallback(Schema.Literals(["log", "linear"]), "log"),
 	pareto: withFallback(Schema.Boolean, false),
@@ -137,7 +136,7 @@ const ViewSearch = Schema.Struct({
 	families: knownSelection<string>(COVERED_FAMILIES),
 	hideReasoning: knownSelection(REASONING_LEVELS),
 	/** The "Which plan fits" inputs; see fit.ts. */
-	fit: optionalValid(FitSearch),
+	fit: optionalValid(FitSearchSchema),
 	/** The section in view; unset is the pin's section when there is a pin, else the top of the page. */
 	chart: optionalValid(Schema.Literals(CHART_SECTIONS)),
 	/** The pinned point: its chart, then its point ref, as in
@@ -146,14 +145,26 @@ const ViewSearch = Schema.Struct({
 	/** The point held against the pin, on the pin's chart. */
 	vs: optionalValid(PointRef),
 });
-export type ViewSearch = typeof ViewSearch.Type;
-const decodeView = Schema.decodeUnknownSync(ViewSearch);
-export function parseViewSearch(input: unknown): ViewSearch {
-	const view = decodeView(input);
+export type ViewSearch = typeof ViewSearchSchema.Type;
+
+/** A held point means nothing without a pin, so it is dropped. */
+function dropLoneHeld(view: ViewSearch): ViewSearch {
 	return view.pin === undefined && view.vs !== undefined
 		? { ...view, vs: undefined }
 		: view;
 }
+
+export const parseViewSearch = Schema.decodeUnknownSync(
+	ViewSearchSchema.pipe(
+		Schema.decodeTo(
+			Schema.toType(ViewSearchSchema),
+			SchemaTransformation.transform({
+				decode: dropLoneHeld,
+				encode: (view) => view,
+			}),
+		),
+	),
+);
 
 /** Params that only pick the section to scroll to, so they draw nothing. */
 export const SCROLL_ONLY_PARAMS = [
@@ -161,7 +172,7 @@ export const SCROLL_ONLY_PARAMS = [
 ] as const satisfies readonly (keyof ViewSearch)[];
 
 /** Search keys that change what the prerendered page draws. */
-export const DRAWN_PARAMS = Object.keys(ViewSearch.fields).filter(
+export const DRAWN_PARAMS = Object.keys(ViewSearchSchema.fields).filter(
 	(key) => !SCROLL_ONLY_PARAMS.some((scrollKey) => scrollKey === key),
 );
 
@@ -266,7 +277,7 @@ export function selectedPlans(view: ViewSearch): PlanId[] {
 }
 
 /** Popular models shown by default alongside the frontier. */
-const DEFAULT_EXTRA_FAMILIES: string[] = ["muse-spark-1-3"];
+const DEFAULT_EXTRA_FAMILIES: ReadonlySet<string> = new Set(["muse-spark-1-3"]);
 
 /**
  * Labs whose plans are bought for every model they serve, so selecting one
@@ -290,7 +301,7 @@ function defaultFamilies(view: ViewSearch): FamilyId[] {
 	return COVERED_FAMILIES.filter(
 		(f) =>
 			FRONTIER.includes(f) ||
-			DEFAULT_EXTRA_FAMILIES.includes(f) ||
+			DEFAULT_EXTRA_FAMILIES.has(f) ||
 			shown.includes(f),
 	);
 }

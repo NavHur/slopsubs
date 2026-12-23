@@ -25,12 +25,13 @@ function question(screen: QuizScreen): Question {
 describe("the plan-fit quiz", () => {
 	it("stores a share exactly as entered, however small", () => {
 		const draft = { models: ["claude-opus-5-5", "claude-fable-5-2"] };
-		const at = (value: number) =>
-			entered(
+		function at(value: number) {
+			return entered(
 				question(quizScreen(undefined, { step: 0, draft, invalid: [] })),
 				shareField("claude-fable-5-2"),
 				{ kind: "number", value },
 			);
+		}
 		expect(at(33.33).draft.weights).toEqual({ "claude-fable-5-2": 33.33 });
 		const tiny = at(0.04);
 		expect(tiny.draft.weights).toEqual({ "claude-fable-5-2": 0.04 });
@@ -60,7 +61,9 @@ describe("the plan-fit quiz", () => {
 	it("opens a shared link's answers straight to the result", () => {
 		expect(quizScreen({ amount: 500 }, null)).toEqual({ kind: "result" });
 	});
+});
 
+describe("moving through the quiz", () => {
 	it("keeps answers out of the URL until the last question", () => {
 		let screen = question(quizScreen(undefined, null));
 		screen = question(quizScreen(undefined, answered(screen, { any: true })));
@@ -85,10 +88,10 @@ describe("the plan-fit quiz", () => {
 	});
 
 	it("goes back with the answers kept, and off the first question to the result", () => {
-		const usage = question(
+		const atUsage = question(
 			quizScreen(undefined, { step: 1, draft: { amount: 9 }, invalid: [] }),
 		);
-		expect(wentBack(usage)).toEqual({
+		expect(wentBack(atUsage)).toEqual({
 			step: 0,
 			draft: { amount: 9 },
 			invalid: [],
@@ -152,7 +155,9 @@ describe("number fields in the quiz", () => {
 		expect(canAdvance(fixed)).toBe(true);
 		expect(advanced(fixed).kind).toBe("question");
 	});
+});
 
+describe("shares and budgets in the quiz", () => {
 	it("returns an emptied share to its equal part", () => {
 		const field = shareField("claude-opus-5-5");
 		const set = question(
@@ -175,7 +180,9 @@ describe("number fields in the quiz", () => {
 		expect(fixed.draft.weights).toEqual({ "claude-opus-5-5": 60 });
 		expect(fixed.invalid).toEqual([]);
 	});
+});
 
+describe("budgets and blocked entries in the quiz", () => {
 	it("reads a blank budget as no budget, and a zero budget as a mistake", () => {
 		const budget = question(
 			quizScreen(undefined, { step: 2, draft: { budget: 50 }, invalid: [] }),
