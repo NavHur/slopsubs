@@ -23,7 +23,7 @@ type RuleSettings = NonNullable<NonNullable<UserConfig["lint"]>["rules"]>;
 export function runOxlint(
 	directory: string,
 	plugins: Plugin[],
-	rules: RuleSettings,
+	rules: RuleSettings | Schema.JsonObject,
 	target: string,
 	options: { settings?: object; plugins?: readonly string[] } = {},
 ) {

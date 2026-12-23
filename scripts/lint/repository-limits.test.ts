@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -33,14 +34,23 @@ const ruleIds = [
 	"props/max-props",
 	"nested-conditional/no-nested-ternary",
 ] as const;
-const rules = Object.fromEntries(
-	ruleIds.map((id) => [id, config.lint?.rules?.[id] ?? webPreset.rules?.[id]]),
+const PrintedConfig = Schema.fromJsonString(
+	Schema.Struct({ rules: Schema.Record(Schema.String, Schema.Json) }),
 );
+
+function effectiveRules(file: string) {
+	const output = execFileSync("vp", ["lint", "--print-config", file], {
+		encoding: "utf8",
+		stdio: ["ignore", "pipe", "pipe"],
+	});
+	const { rules } = Schema.decodeUnknownSync(PrintedConfig)(output);
+	return Object.fromEntries(ruleIds.map((id) => [id, rules[id]]));
+}
 
 function messages(file: string, source: string, expectedStatus: 0 | 1) {
 	const path = join(directory, file);
 	writeFileSync(path, source);
-	const result = runOxlint(directory, plugins, rules, path);
+	const result = runOxlint(directory, plugins, effectiveRules(file), path);
 	expect({ status: result.status, stderr: result.stderr }).toMatchObject({
 		status: expectedStatus,
 	});

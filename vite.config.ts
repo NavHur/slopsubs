@@ -79,8 +79,8 @@ const config = defineConfig({
 				rules: { "no-restricted-imports": "off" },
 			},
 			{
-				// SVG has no native button or group element, so these two shared
-				// primitives need an explicit role.
+				// SVG lacks a native button. The chart root needs group semantics
+				// to keep its interactive descendants reachable.
 				files: ["src/components/chart/{FocusablePoint,LabelledGroupSvg}.tsx"],
 				rules: { "design/native-semantics": "off" },
 			},
