@@ -4,7 +4,7 @@ import {
 	reuseOverflow,
 	revealScrollLeft,
 	wheelScrollLeft,
-} from "./ScrollRow";
+} from "./scrollGeometry";
 
 describe("reuseOverflow", () => {
 	const previous = { start: false, end: true };

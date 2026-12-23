@@ -16,7 +16,7 @@ export function ProviderLogo({
 	x?: number;
 	y?: number;
 }) {
-	const paths = PROVIDER_MARKS[lab];
+	const paths = PROVIDER_MARKS.get(lab);
 	if (!paths) return null;
 	return (
 		<svg

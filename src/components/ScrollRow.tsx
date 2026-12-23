@@ -6,26 +6,17 @@ import {
 	useRef,
 	useState,
 } from "react";
+import {
+	FADE_PX,
+	type Overflow,
+	overflowOf,
+	reuseOverflow,
+	revealScrollLeft,
+	wheelScrollLeft,
+} from "./scrollGeometry";
 
-/** Which ends of a row still hide content past its edge. */
-type Overflow = { start: boolean; end: boolean };
-
-/** Within this many pixels of an edge, the row counts as scrolled to it. */
-const EDGE_SLACK_PX = 2;
-/** Width of the faded band at a hiding edge; the mask and the reveal share it. */
-export const FADE_PX = 24;
 /** Share of the row's width one arrow press scrolls; the rest stays as context. */
 const ARROW_PAGE_SHARE = 0.8;
-/** Pixels in one line of a line-mode wheel step (deltaMode 1). */
-const WHEEL_LINE_PX = 16;
-
-function overflowOf(row: HTMLElement): Overflow {
-	const maxScroll = row.scrollWidth - row.clientWidth;
-	return {
-		start: row.scrollLeft > EDGE_SLACK_PX,
-		end: row.scrollLeft < maxScroll - EDGE_SLACK_PX,
-	};
-}
 
 function fadeMask({ start, end }: Overflow): string | undefined {
 	if (!start && !end) return undefined;
@@ -34,56 +25,17 @@ function fadeMask({ start, end }: Overflow): string | undefined {
 	return `linear-gradient(to right, ${from}, ${to})`;
 }
 
-type Reveal = {
-	left: number;
-	width: number;
-	scrollLeft: number;
-	clientWidth: number;
-	margin: number;
-};
-
-/**
- * The scrollLeft that puts a control fully inside the row, `margin` clear of
- * both edges, or the current one if it already is. The browser clamps the
- * result to the scrollable range, so a first or last control (no fade on
- * that side) lands flush.
- */
-export function revealScrollLeft(r: Reveal): number {
-	const right = r.left + r.width;
-	if (r.left < r.scrollLeft + r.margin) return Math.max(0, r.left - r.margin);
-	if (right > r.scrollLeft + r.clientWidth - r.margin)
-		return right + r.margin - r.clientWidth;
-	return r.scrollLeft;
-}
-
-type WheelStep = Pick<
-	WheelEvent,
-	"deltaX" | "deltaY" | "deltaMode" | "ctrlKey"
->;
-type RowScroll = Pick<
-	HTMLElement,
-	"scrollLeft" | "scrollWidth" | "clientWidth"
->;
-
-/**
- * The scrollLeft a vertical wheel step moves the row to, or null when the
- * step is not the row's: a pinch, a sideways gesture (the browser scrolls
- * the row natively), or a push past an end the row has reached, which goes
- * on to scroll the page.
- */
-export function wheelScrollLeft(
-	step: WheelStep,
-	row: RowScroll,
-): number | null {
-	if (step.ctrlKey || Math.abs(step.deltaX) >= Math.abs(step.deltaY))
-		return null;
-	const unitPx = [1, WHEEL_LINE_PX, row.clientWidth][step.deltaMode] ?? 1;
-	const maxScroll = Math.max(0, row.scrollWidth - row.clientWidth);
-	const next = Math.min(
-		maxScroll,
-		Math.max(0, row.scrollLeft + step.deltaY * unitPx),
-	);
-	return Math.abs(next - row.scrollLeft) < 1 ? null : next;
+function listenForWheel(frame: HTMLElement, row: HTMLElement) {
+	// React's onWheel listener is passive, so it cannot stop the page
+	// scrolling as well.
+	function onWheel(event: WheelEvent) {
+		const next = wheelScrollLeft(event, row);
+		if (next === null) return;
+		event.preventDefault();
+		row.scrollLeft = next;
+	}
+	frame.addEventListener("wheel", onWheel, { passive: false });
+	return () => frame.removeEventListener("wheel", onWheel);
 }
 
 /**
@@ -98,25 +50,28 @@ function useWheelScroll(
 	useEffect(() => {
 		const frame = frameRef.current;
 		const row = rowRef.current;
-		if (!frame || !row) return;
-		// React's onWheel listener is passive, so it cannot stop the page
-		// scrolling as well.
-		const onWheel = (event: WheelEvent) => {
-			const next = wheelScrollLeft(event, row);
-			if (next === null) return;
-			event.preventDefault();
-			row.scrollLeft = next;
-		};
-		frame.addEventListener("wheel", onWheel, { passive: false });
-		return () => frame.removeEventListener("wheel", onWheel);
+		if (!frame || !row) return undefined;
+		return listenForWheel(frame, row);
 	}, [frameRef, rowRef]);
 }
 
-/** Reuses unchanged edges so a scroll event does not cause another render. */
-export function reuseOverflow(previous: Overflow, next: Overflow): Overflow {
-	return previous.start === next.start && previous.end === next.end
-		? previous
-		: next;
+/** Reports the row's hidden edges now, and whenever they may have changed. */
+function watchOverflow(row: HTMLElement, report: (overflow: Overflow) => void) {
+	function update() {
+		report(overflowOf(row));
+	}
+	update();
+	const observer = new ResizeObserver(update);
+	observer.observe(row);
+	if (row.firstElementChild) observer.observe(row.firstElementChild);
+	row.addEventListener("scroll", update, { passive: true });
+	// A font swap widens the content without resizing or scrolling the row.
+	document.fonts.addEventListener("loadingdone", update);
+	return () => {
+		observer.disconnect();
+		row.removeEventListener("scroll", update);
+		document.fonts.removeEventListener("loadingdone", update);
+	};
 }
 
 /** Tracks which ends of the row hide content; only a changed edge re-renders. */
@@ -128,23 +83,10 @@ function useOverflowEdges(ref: RefObject<HTMLElement | null>): Overflow {
 
 	useEffect(() => {
 		const row = ref.current;
-		if (!row) return;
-		const update = () => {
-			const next = overflowOf(row);
-			setOverflow((prev) => reuseOverflow(prev, next));
-		};
-		update();
-		const observer = new ResizeObserver(update);
-		observer.observe(row);
-		if (row.firstElementChild) observer.observe(row.firstElementChild);
-		row.addEventListener("scroll", update, { passive: true });
-		// A font swap widens the content without resizing or scrolling the row.
-		document.fonts.addEventListener("loadingdone", update);
-		return () => {
-			observer.disconnect();
-			row.removeEventListener("scroll", update);
-			document.fonts.removeEventListener("loadingdone", update);
-		};
+		if (!row) return undefined;
+		return watchOverflow(row, (next) =>
+			setOverflow((prev) => reuseOverflow(prev, next)),
+		);
 	}, [ref]);
 
 	return overflow;
@@ -174,6 +116,30 @@ function revealFocusedOrCurrent(row: HTMLElement) {
 	else revealCurrent(row);
 }
 
+/** Reveals again after anything that can hide a control; returns the stop. */
+function watchReveal(row: HTMLElement) {
+	function reveal() {
+		revealFocusedOrCurrent(row);
+	}
+	document.fonts.addEventListener("loadingdone", reveal);
+	const observer = new ResizeObserver(reveal);
+	observer.observe(row);
+	// Removing a control moves the ones after it without resizing the row.
+	if (row.firstElementChild) observer.observe(row.firstElementChild);
+	return () => {
+		observer.disconnect();
+		document.fonts.removeEventListener("loadingdone", reveal);
+	};
+}
+
+/** Whether the last reveal, if any, was for `key`. */
+function isRevealed(
+	last: { key: string | undefined } | null,
+	key: string | undefined,
+) {
+	return last !== null && last.key === key;
+}
+
 /**
  * Reveals the current link when `selectedKey` changes. When web fonts finish
  * loading, or the row or its content resizes, any of which can hide a
@@ -183,33 +149,24 @@ function useRevealSelected(
 	ref: RefObject<HTMLElement | null>,
 	selectedKey: string | undefined,
 ) {
-	// The key is the trigger; the current link is read from the DOM.
+	// Null until the first reveal, so mounting reveals even with no key.
+	const revealed = useRef<{ key: string | undefined }>(null);
 	useEffect(() => {
+		if (isRevealed(revealed.current, selectedKey)) return;
+		revealed.current = { key: selectedKey };
 		if (ref.current) revealCurrent(ref.current);
 	}, [ref, selectedKey]);
 
 	useEffect(() => {
 		const row = ref.current;
-		if (!row) return;
-		const reveal = () => revealFocusedOrCurrent(row);
-		document.fonts.addEventListener("loadingdone", reveal);
-		const observer = new ResizeObserver(reveal);
-		observer.observe(row);
-		// Removing a control moves the ones after it without resizing the row.
-		if (row.firstElementChild) observer.observe(row.firstElementChild);
-		return () => {
-			observer.disconnect();
-			document.fonts.removeEventListener("loadingdone", reveal);
-		};
+		if (!row) return undefined;
+		return watchReveal(row);
 	}, [ref]);
 }
 
 type Edge = keyof Overflow;
 
-const ARROWS: Record<
-	Edge,
-	{ label: string; path: string; inset: string; direction: -1 | 1 }
-> = {
+const ARROWS = {
 	start: {
 		label: "Scroll left",
 		path: "m15 6-6 6 6 6",
@@ -223,7 +180,10 @@ const ARROWS: Record<
 		inset: "-right-1.5 max-sm:right-0",
 		direction: 1,
 	},
-};
+} satisfies Record<
+	Edge,
+	{ label: string; path: string; inset: string; direction: -1 | 1 }
+>;
 
 function scrollRowPage(row: HTMLElement, direction: -1 | 1) {
 	const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -259,19 +219,25 @@ function EdgeArrow({
 				arrow.inset,
 			)}
 		>
-			<svg
-				aria-hidden="true"
-				viewBox="0 0 24 24"
-				className="size-3.5"
-				fill="none"
-				stroke="currentColor"
-				strokeWidth={1.75}
-				strokeLinecap="round"
-				strokeLinejoin="round"
-			>
-				<path d={arrow.path} />
-			</svg>
+			<ArrowIcon path={arrow.path} />
 		</button>
+	);
+}
+
+function ArrowIcon({ path }: { path: string }) {
+	return (
+		<svg
+			aria-hidden="true"
+			viewBox="0 0 24 24"
+			className="size-3.5"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth={1.75}
+			strokeLinecap="round"
+			strokeLinejoin="round"
+		>
+			<path d={path} />
+		</svg>
 	);
 }
 
