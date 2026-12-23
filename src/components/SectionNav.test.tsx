@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vite-plus/test";
-import { isPlainPrimaryClick, SectionNav } from "./SectionNav";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { isPlainPrimaryClick } from "./plainClick";
+import { SectionNav } from "./SectionNav";
 
 const plain = {
 	button: 0,
@@ -38,7 +39,7 @@ describe("SectionNav", () => {
 				]}
 				active="a"
 				hrefFor={(id) => (id === "a" ? "/?scale=log" : `/?chart=${id}`)}
-				onSelect={() => {}}
+				onSelect={vi.fn<() => void>()}
 			/>,
 		);
 		expect(html).toContain('href="/?scale=log"');
