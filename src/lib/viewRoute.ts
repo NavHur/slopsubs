@@ -29,5 +29,10 @@ export function useLinkedPins(chart: PinnableChart): PinLink {
 		NO_LINKED_PINS,
 	);
 	const update = useViewUpdate();
-	return { ...pins, onChange: (next) => update(pinsPatch(chart, next)) };
+	return {
+		...pins,
+		onChange: (next) => {
+			void update(pinsPatch(chart, next));
+		},
+	};
 }
