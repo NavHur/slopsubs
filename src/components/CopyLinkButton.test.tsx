@@ -7,7 +7,7 @@ import {
 	waitFor,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { CopyLinkButton } from "./HeaderActions";
+import { CopyLinkButton } from "./CopyLinkButton";
 
 const LINK = "https://slopsubs.com/?chart=tradeoffs";
 
@@ -18,10 +18,14 @@ afterEach(() => {
 });
 
 /** The button by what its label says, idle labels for both pointers included. */
-const button = (name: RegExp) => screen.getByRole("button", { name });
+function button(name: RegExp) {
+	return screen.getByRole("button", { name });
+}
 
-function stubClipboard(writeText: (text: string) => Promise<void>) {
-	const clipboard = { writeText: vi.fn(writeText) };
+type WriteText = (text: string) => Promise<void>;
+
+function stubClipboard(writeText: WriteText) {
+	const clipboard = { writeText: vi.fn<WriteText>(writeText) };
 	vi.stubGlobal("navigator", { clipboard });
 	return clipboard;
 }
@@ -39,7 +43,7 @@ describe("CopyLinkButton", () => {
 	});
 
 	it("shows a failed copy until the next press", async () => {
-		vi.spyOn(console, "error").mockImplementation(() => {});
+		vi.stubGlobal("reportError", vi.fn());
 		const clipboard = stubClipboard(() =>
 			Promise.reject(new DOMException("Denied", "NotAllowedError")),
 		);
@@ -48,28 +52,34 @@ describe("CopyLinkButton", () => {
 		await screen.findByRole("button", { name: "Copy failed" });
 		clipboard.writeText.mockResolvedValueOnce(undefined);
 		fireEvent.click(button(/Copy failed/));
-		await screen.findByRole("button", { name: "Link copied" });
+		expect(
+			await screen.findByRole("button", { name: "Link copied" }),
+		).toBeDefined();
 	});
 
 	it("fails visibly where there is no clipboard", async () => {
-		vi.spyOn(console, "error").mockImplementation(() => {});
+		vi.stubGlobal("reportError", vi.fn());
 		vi.stubGlobal("navigator", {});
 		render(<CopyLinkButton link={() => LINK} />);
 		fireEvent.click(button(/Copy link/));
-		await screen.findByRole("button", { name: "Copy failed" });
+		expect(
+			await screen.findByRole("button", { name: "Copy failed" }),
+		).toBeDefined();
 	});
+});
 
-	function touchShare(share: () => Promise<void>) {
-		const clipboard = { writeText: vi.fn(() => Promise.resolve()) };
-		vi.stubGlobal("navigator", { share, clipboard });
-		vi.stubGlobal("matchMedia", (query: string) => ({
-			matches: query === "(pointer: coarse)",
-		}));
-		render(<CopyLinkButton link={() => LINK} />);
-		fireEvent.click(button(/Share link/));
-		return clipboard;
-	}
+function touchShare(share: () => Promise<void>) {
+	const clipboard = { writeText: vi.fn<WriteText>(() => Promise.resolve()) };
+	vi.stubGlobal("navigator", { share, clipboard });
+	vi.stubGlobal("matchMedia", (query: string) => ({
+		matches: query === "(pointer: coarse)",
+	}));
+	render(<CopyLinkButton link={() => LINK} />);
+	fireEvent.click(button(/Share link/));
+	return clipboard;
+}
 
+describe("CopyLinkButton on a touch screen", () => {
 	it("copies when the share sheet fails", async () => {
 		const clipboard = touchShare(() =>
 			Promise.reject(new DOMException("Unavailable", "NotSupportedError")),
@@ -79,7 +89,7 @@ describe("CopyLinkButton", () => {
 	});
 
 	it("returns to idle without copying when the sheet is dismissed", async () => {
-		const share = vi.fn(() =>
+		const share = vi.fn<() => Promise<void>>(() =>
 			Promise.reject(new DOMException("Cancelled", "AbortError")),
 		);
 		const clipboard = touchShare(share);
@@ -89,7 +99,7 @@ describe("CopyLinkButton", () => {
 	});
 
 	it("hands the link to the share sheet on a touch screen", async () => {
-		const share = vi.fn(() => Promise.resolve());
+		const share = vi.fn<() => Promise<void>>(() => Promise.resolve());
 		const clipboard = touchShare(share);
 		await waitFor(() => expect(share).toHaveBeenCalledWith({ url: LINK }));
 		expect(clipboard.writeText).not.toHaveBeenCalled();
