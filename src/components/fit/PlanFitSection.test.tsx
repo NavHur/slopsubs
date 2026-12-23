@@ -1,6 +1,7 @@
-import "../promoFixture";
+import { TEST_PROMO } from "../promoFixture";
+
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { FitSearch } from "#/lib/fit";
 import type { QuestionScreen } from "#/lib/fitQuiz";
 import { parseViewSearch } from "#/lib/view";
@@ -11,18 +12,18 @@ import type { ChartsAction } from "./QuizResult";
 /** Charts with nothing checked; these tests leave them alone. */
 const NO_CHARTS: ChartsAction = {
 	shown: { plans: [], families: [], api: true, hiddenReasoning: [] },
-	onShow: () => {},
+	onShow: vi.fn<() => void>(),
 };
 
 /** The section's text for a `fit` param, parsed the way the page parses it. */
-function text(fit?: unknown, promos = false): string {
+function text(fit?: FitSearch, promos = false): string {
 	const parsed = parseViewSearch(fit === undefined ? {} : { fit }).fit;
 	const html = renderToStaticMarkup(
 		<PlanFitSection
 			benchmark="intelligence"
 			promos={promos}
 			fit={parsed satisfies FitSearch | undefined}
-			onChange={() => {}}
+			onChange={vi.fn<() => void>()}
 			charts={NO_CHARTS}
 		/>,
 	);
@@ -41,16 +42,19 @@ function screen(
 	return { kind: "question", index, draft, invalid };
 }
 
-function questionHtml(question: QuestionScreen): string {
+function questionHtml(
+	question: QuestionScreen,
+	backLabel: string | null = "Back",
+): string {
 	return renderToStaticMarkup(
 		<QuizQuestion
 			screen={question}
 			benchmarkName="Intelligence Index"
-			backLabel="Back"
-			onAnswer={() => {}}
-			onEntry={() => {}}
-			onBack={() => {}}
-			onNext={() => {}}
+			backLabel={backLabel}
+			onAnswer={vi.fn<() => void>()}
+			onEntry={vi.fn<() => void>()}
+			onBack={vi.fn<() => void>()}
+			onNext={vi.fn<() => void>()}
 		/>,
 	);
 }
@@ -58,8 +62,8 @@ function questionHtml(question: QuestionScreen): string {
 describe("PlanFitSection", () => {
 	it("counts and explains promoted usage in the quiz", () => {
 		expect(text({}, true)).toContain("Claude Pro fits with 63% headroom.");
-		expect(text({}, true)).toContain("Double test usage");
-		expect(text({})).not.toContain("Double test usage");
+		expect(text({}, true)).toContain(TEST_PROMO.summary);
+		expect(text({})).not.toContain(TEST_PROMO.summary);
 	});
 	it("opens on the quiz's first question when no answers are in the URL", () => {
 		expect(text()).toContain("1 of 3 Which models do you use?");
@@ -79,7 +83,9 @@ describe("PlanFitSection", () => {
 		expect(text({})).toContain("Like this quiz? Build your own with LiteQuiz");
 		expect(text()).not.toContain("LiteQuiz");
 	});
+});
 
+describe("PlanFitSection's ranking", () => {
 	it("says when paying per token is cheaper", () => {
 		expect(text({ amount: 1 })).toContain("Paying per token is cheaper");
 	});
@@ -108,21 +114,24 @@ describe("PlanFitSection", () => {
 		expect(capped).toContain("Over your budget:");
 		expect(capped).not.toContain("Claude Max fits");
 	});
+});
 
+describe("PlanFitSection's shortfall", () => {
+	it("says how far short the closest plan falls", () => {
+		expect(text({ amount: 5000 })).toMatch(
+			/comes closest, at \d+% of it and \$[\d,]+ a month short\./,
+		);
+	});
+});
+
+describe("QuizQuestion", () => {
 	it("shows the split it counts when the shares don't add up to 100%", () => {
-		const html = renderToStaticMarkup(
-			<QuizQuestion
-				screen={screen(0, {
-					models: ["claude-opus-5-6", "claude-fable-5-2"],
-					weights: { "claude-fable-5-2": 150 },
-				})}
-				benchmarkName="Intelligence Index"
-				backLabel={null}
-				onAnswer={() => {}}
-				onEntry={() => {}}
-				onBack={() => {}}
-				onNext={() => {}}
-			/>,
+		const html = questionHtml(
+			screen(0, {
+				models: ["claude-opus-5-6", "claude-fable-5-2"],
+				weights: { "claude-fable-5-2": 150 },
+			}),
+			null,
 		);
 		expect(html).toContain("Counted as Opus 5.6 25%, Fable 5.2 75%.");
 	});
@@ -154,15 +163,12 @@ describe("PlanFitSection", () => {
 
 	it("wraps the effort choices at phone width, and no other control", () => {
 		const usage = questionHtml(screen(1, { unit: "tasks" }));
-		const fieldset = (name: string) =>
-			usage.match(new RegExp(`<fieldset aria-label="${name}"[^>]*>`))?.[0];
+		function fieldset(name: string) {
+			return usage.match(
+				new RegExp(`<fieldset aria-label="${name}"[^>]*>`),
+			)?.[0];
+		}
 		expect(fieldset("Reasoning effort")).toContain("flex-wrap");
 		expect(fieldset("Usage unit")).not.toContain("flex-wrap");
-	});
-
-	it("says how far short the closest plan falls", () => {
-		expect(text({ amount: 5000 })).toMatch(
-			/comes closest, at \d+% of it and \$[\d,]+ a month short\./,
-		);
 	});
 });
