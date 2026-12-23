@@ -5,8 +5,9 @@ import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { restoreLibc } from "./restore-lockfile-libc";
 
-const line = (name: string, extra = "") =>
-	`    "${name}": ["${name}@1.0.0", "", { "os": "linux", "cpu": "x64"${extra} }, "sha512-x"],`;
+function line(name: string, extra = "") {
+	return `    "${name}": ["${name}@1.0.0", "", { "os": "linux", "cpu": "x64"${extra} }, "sha512-x"],`;
+}
 
 test("adds libc from an exact gnu/musl suffix and leaves other lines alone", () => {
 	const input = [
@@ -33,44 +34,55 @@ test("copies libc from the reference lockfile when the name has no suffix", () =
 	expect(out[1]).toBe(line("@esbuild/linux-x64"));
 });
 
-test("CLI restores from origin/main or the requested ref and rejects invalid arguments before writing", ({
-	onTestFinished,
-}) => {
-	const cwd = mkdtempSync(join(tmpdir(), "restore-libc-"));
-	onTestFinished(() => rmSync(cwd, { recursive: true, force: true }));
+const NAME = "@img/sharp-linuxmusl-x64";
+
+function commitBothLibcs(git: (...args: string[]) => void, path: string) {
+	git("init", "-q");
+	for (const libc of ["musl", "glibc"]) {
+		writeFileSync(path, line(NAME, `, "libc": "${libc}"`));
+		git("add", "bun.lock");
+		git("commit", "-qm", libc);
+	}
+	git("update-ref", "refs/remotes/origin/main", "HEAD~1");
+}
+
+/** Runs the CLI against a fresh lockfile, in a repository whose origin/main
+ * locks musl and whose HEAD locks glibc. */
+function lockfileRepository(cwd: string) {
 	const env = { PATH: process.env.PATH, HOME: cwd };
-	const git = (...args: string[]) =>
+	const path = join(cwd, "bun.lock");
+	commitBothLibcs((...args) => {
 		execFileSync(
 			"git",
 			["-c", "user.name=test", "-c", "user.email=test@example.org", ...args],
 			{ cwd, env },
 		);
-	const path = join(cwd, "bun.lock");
+	}, path);
 	const script = join(import.meta.dirname, "restore-lockfile-libc.ts");
-	const run = (...args: string[]) =>
-		spawnSync("bun", [script, ...args], { cwd, env, encoding: "utf8" });
-	git("init", "-q");
-	const name = "@img/sharp-linuxmusl-x64";
-	for (const libc of ["musl", "glibc"]) {
-		writeFileSync(path, line(name, `, "libc": "${libc}"`));
-		git("add", "bun.lock");
-		git("commit", "-qm", libc);
-	}
-	git("update-ref", "refs/remotes/origin/main", "HEAD~1");
-	for (const [args, libc] of [
-		[[], "musl"],
-		[["HEAD"], "glibc"],
-	] as const) {
-		writeFileSync(path, line(name));
-		const result = run(...args);
-		expect(result.status, result.stderr).toBe(0);
-		expect(readFileSync(path, "utf8")).toBe(line(name, `, "libc": "${libc}"`));
-	}
-	writeFileSync(path, line(name));
+	return (...args: string[]) => {
+		writeFileSync(path, line(NAME));
+		const options = { cwd, env, encoding: "utf8" } as const;
+		const { status, stderr } = spawnSync("bun", [script, ...args], options);
+		const lockfile = readFileSync(path, "utf8");
+		return { status, stderr, lockfile };
+	};
+}
+
+function restoredTo(libc: string) {
+	return { status: 0, lockfile: line(NAME, `, "libc": "${libc}"`) };
+}
+
+test("cLI restores from origin/main or the requested ref and rejects invalid arguments before writing", ({
+	onTestFinished,
+}) => {
+	const cwd = mkdtempSync(join(tmpdir(), "restore-libc-"));
+	onTestFinished(() => rmSync(cwd, { recursive: true, force: true }));
+	const restore = lockfileRepository(cwd);
+	expect(restore()).toMatchObject(restoredTo("musl"));
+	expect(restore("HEAD")).toMatchObject(restoredTo("glibc"));
 	for (const args of [[""], ["HEAD", "extra"]]) {
-		const result = run(...args);
-		expect(result.status).toBe(1);
-		expect(result.stderr).toContain("Expected at most one");
-		expect(readFileSync(path, "utf8")).toBe(line(name));
+		const { status, stderr, lockfile } = restore(...args);
+		expect({ status, lockfile }).toEqual({ status: 1, lockfile: line(NAME) });
+		expect(stderr).toContain("Expected at most one");
 	}
 });

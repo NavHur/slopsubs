@@ -1,8 +1,9 @@
 // Times a wheel pass on the built page with Chrome's CPU profiler, splitting
 // script time into React's work and layout reads (see README, Profiling).
 
-import { Effect, Schema } from "effect";
-import type { Browser } from "playwright-core";
+import { Effect, Schema, Struct } from "effect";
+import type { Browser, Page } from "playwright-core";
+import { requireValue } from "../src/lib/requireValue.ts";
 import { BrowserCheckError, browserOperation } from "./effects/browser.ts";
 import { uncountedProbe } from "./page-probe.ts";
 import { openPage, pointAtGutter, type ViewportName } from "./page-session.ts";
@@ -26,7 +27,7 @@ const BUCKETS = {
 } as const;
 
 /** The parts of a CDP Profiler.Profile the split reads. */
-const Profile = Schema.Struct({
+const ProfileSchema = Schema.Struct({
 	nodes: Schema.Array(
 		Schema.Struct({
 			id: Schema.Int,
@@ -37,7 +38,7 @@ const Profile = Schema.Struct({
 	samples: Schema.Array(Schema.Int),
 	timeDeltas: Schema.Array(Schema.Finite),
 });
-type Profile = typeof Profile.Type;
+type Profile = typeof ProfileSchema.Type;
 
 type Split = { script: number } & Record<keyof typeof BUCKETS, number>;
 
@@ -65,35 +66,65 @@ function stacksOf(profile: Profile) {
 
 /** The buckets whose frames appear in a stack. */
 function bucketsIn(stack: readonly string[]) {
-	// SAFETY: Object.entries(BUCKETS) yields exactly the keys of BUCKETS.
-	const entries = Object.entries(BUCKETS) as [
-		keyof typeof BUCKETS,
-		readonly string[],
-	][];
-	return entries
-		.filter(([, fns]) => fns.some((fn) => stack.includes(fn)))
-		.map(([bucket]) => bucket);
+	return Struct.keys(BUCKETS).filter((bucket) =>
+		BUCKETS[bucket].some((fn) => stack.includes(fn)),
+	);
 }
 
-/** Milliseconds of script, and of each bucket, in a profile. */
-export const split = Effect.fnUntraced(function* (raw: unknown) {
-	const profile = yield* Schema.decodeUnknownEffect(Profile)(raw);
+function totalsOf(profile: Profile) {
 	const { samples, timeDeltas } = profile;
-	if (timeDeltas.length < samples.length)
-		return yield* new BrowserCheckError({
-			message: "Chrome profile has fewer timeDeltas than samples",
-		});
 	const stackOf = stacksOf(profile);
 	const totals: Split = { script: 0, react: 0, layoutReads: 0 };
-	samples.forEach((id, i) => {
+	for (const [i, id] of samples.entries()) {
 		// A sample lasts until the next one; the last has none.
 		const ms = (timeDeltas[i + 1] ?? 0) / 1000;
 		const stack = stackOf(id);
-		if (NOT_SCRIPT.has(stack[0])) return;
+		if (NOT_SCRIPT.has(stack[0])) continue;
 		totals.script += ms;
 		for (const bucket of bucketsIn(stack)) totals[bucket] += ms;
-	});
+	}
 	return totals;
+}
+
+/** Milliseconds of script, and of each bucket, in a profile. */
+export const split = Effect.fnUntraced(function* (
+	raw: Partial<typeof ProfileSchema.Encoded>,
+) {
+	const profile = yield* Schema.decodeUnknownEffect(ProfileSchema)(raw);
+	if (profile.timeDeltas.length < profile.samples.length)
+		yield* new BrowserCheckError({
+			message: "Chrome profile has fewer timeDeltas than samples",
+		});
+	return totalsOf(profile);
+});
+
+/** A throttled CDP session with the CPU profiler ready to start. */
+const startProfiler = Effect.fnUntraced(function* (page: Page) {
+	const cdp = yield* browserOperation("newCDPSession", () =>
+		page.context().newCDPSession(page),
+	);
+	yield* browserOperation("send", () =>
+		cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU_SLOWDOWN }),
+	);
+	yield* browserOperation("send", () => cdp.send("Profiler.enable"));
+	yield* browserOperation("send", () =>
+		cdp.send("Profiler.setSamplingInterval", {
+			interval: SAMPLING_INTERVAL_US,
+		}),
+	);
+	return cdp;
+});
+
+const replayWheel = Effect.fnUntraced(function* (
+	page: Page,
+	wheel: readonly number[],
+) {
+	for (const delta of wheel) {
+		yield* browserOperation("wheel", () => page.mouse.wheel(0, delta));
+		yield* browserOperation("waitForTimeout", () =>
+			page.waitForTimeout(STEP_MS),
+		);
+	}
 });
 
 /**
@@ -107,26 +138,10 @@ const timedScroll = Effect.fnUntraced(function* (
 	wheel: readonly number[],
 ) {
 	const page = yield* openPage(browser, origin, viewport, uncountedProbe);
-	const cdp = yield* browserOperation("newCDPSession", () =>
-		page.context().newCDPSession(page),
-	);
-	yield* browserOperation("send", () =>
-		cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU_SLOWDOWN }),
-	);
-	yield* browserOperation("send", () => cdp.send("Profiler.enable"));
-	yield* browserOperation("send", () =>
-		cdp.send("Profiler.setSamplingInterval", {
-			interval: SAMPLING_INTERVAL_US,
-		}),
-	);
+	const cdp = yield* startProfiler(page);
 	yield* pointAtGutter(page, viewport);
 	yield* browserOperation("send", () => cdp.send("Profiler.start"));
-	for (const delta of wheel) {
-		yield* browserOperation("wheel", () => page.mouse.wheel(0, delta));
-		yield* browserOperation("waitForTimeout", () =>
-			page.waitForTimeout(STEP_MS),
-		);
-	}
+	yield* replayWheel(page, wheel);
 	const { profile } = yield* browserOperation("send", () =>
 		cdp.send("Profiler.stop"),
 	);
@@ -150,8 +165,7 @@ export const scrollTimings = Effect.fnUntraced(function* (
 	for (let i = 0; i < TIMED_RUNS; i++) {
 		runs.push(yield* timedScroll(browser, origin, viewport, wheel));
 	}
-	// SAFETY: every run is a Split, so its keys are the keys of Split.
-	const names = Object.keys(runs[0]) as (keyof Split)[];
+	const names = Struct.keys(requireValue(runs[0], "first timed run"));
 	return Object.fromEntries(
 		names.map((name) => {
 			const values = runs.map((run) => Math.round(run[name]));

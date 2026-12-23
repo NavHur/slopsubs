@@ -20,13 +20,13 @@ export type ReportedMultiple = {
 
 // Plus and Pro get about 3x as much use on 6.3 Astra as 6.2 at Standard speed
 // (help.openai.com/en/articles/20001275, read 2026-12-12).
-const ASTRA_6_3_BOOST: Record<string, FamilyBoost> = {
+const ASTRA_6_3_BOOST = {
 	"gpt-6-3-astra": {
 		factor: 3,
 		url: "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex",
 		note: "OpenAI gives GPT-6.3 Astra about 3x the usage of GPT-6.2 Astra at Standard speed for an undisclosed time that may end without notice",
 	},
-};
+} satisfies Record<string, FamilyBoost>;
 
 // Theo (t3.gg), "OpenAI is getting desperate", 2026-11-02, 5:08: "on the $500
 // plan, you now get around $10.5,000 of usage. And on the $200 plan... 4.3K".

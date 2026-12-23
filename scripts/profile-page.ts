@@ -2,8 +2,8 @@
 // README, "Profiling The Home Page". Run: node scripts/profile-page.ts
 
 import { parseArgs } from "node:util";
-import { Effect, Schema } from "effect";
-import { type Browser, type Page } from "playwright-core";
+import { Console, Effect, Schema, Struct } from "effect";
+import type { Browser, Page } from "playwright-core";
 import { commandOptions } from "./effects/arguments.ts";
 import {
 	browserOperation,
@@ -20,6 +20,7 @@ import {
 	VIEWPORTS,
 	type ViewportName,
 } from "./page-session.ts";
+import { summarize } from "./profile-report.ts";
 import { CPU_SLOWDOWN, scrollTimings } from "./scroll-timing.ts";
 import { stepUntil } from "./step-until.ts";
 
@@ -39,10 +40,10 @@ type ScrollPass = { steps: Step[]; wheel: number[]; probe: ProbeStats };
 
 const resetProbe = Effect.fnUntraced(function* (page: Page) {
 	return yield* browserOperation("resetProbe", () =>
-		page.evaluate(() =>
-			// SAFETY: the init script set window.__probe before the page loaded.
-			(window as unknown as { __probe: { reset: () => void } }).__probe.reset(),
-		),
+		page.evaluate(() => {
+			if (!window.renderProbe) throw new Error("No render probe to reset");
+			window.renderProbe.reset();
+		}),
 	);
 });
 
@@ -65,12 +66,7 @@ const PointCentresWire = Schema.Array(
 
 const readProbe = Effect.fnUntraced(function* (page: Page) {
 	return yield* browserRead(ProbeStatsWire, "Read probe", () =>
-		page.evaluate(() =>
-			structuredClone(
-				// SAFETY: the init script set window.__probe before the page loaded.
-				(window as unknown as { __probe: { stats: ProbeStats } }).__probe.stats,
-			),
-		),
+		page.evaluate(() => structuredClone(window.renderProbe?.stats)),
 	);
 });
 
@@ -174,6 +170,36 @@ const pointCentres = Effect.fnUntraced(function* (page: Page, chart: string) {
 	);
 });
 
+/** Moves the pointer off every chart. */
+function pointerAway(page: Page) {
+	return browserOperation("move", () => page.mouse.move(6, 600));
+}
+
+const visitPoints = Effect.fnUntraced(function* (
+	page: Page,
+	centres: readonly { x: number; y: number }[],
+) {
+	for (const { x, y } of centres) {
+		yield* browserOperation("move", () => page.mouse.move(x, y));
+		yield* settle(page);
+	}
+});
+
+/** One chart's renders while the pointer visits its points and leaves. */
+const hoverChart = Effect.fnUntraced(function* (page: Page, chart: string) {
+	yield* browserOperation("evaluate", () =>
+		page.locator(`#${chart}`).evaluate((el) => el.scrollIntoView()),
+	);
+	yield* settle(page, 300);
+	const centres = yield* pointCentres(page, chart);
+	yield* pointerAway(page);
+	yield* resetProbe(page);
+	yield* visitPoints(page, centres);
+	yield* pointerAway(page);
+	yield* settle(page);
+	return { hovered: centres.length, ...(yield* readProbe(page)) };
+});
+
 /** Renders while the pointer visits each chart's points and leaves. */
 const countedHover = Effect.fnUntraced(function* (
 	browser: Browser,
@@ -182,24 +208,30 @@ const countedHover = Effect.fnUntraced(function* (
 	const page = yield* openPage(browser, origin, "desktop", countedProbe);
 	const result: Record<string, ProbeStats & { hovered: number }> = {};
 	for (const chart of CHARTS) {
-		yield* browserOperation("evaluate", () =>
-			page.locator(`#${chart}`).evaluate((el) => el.scrollIntoView()),
-		);
-		yield* settle(page, 300);
-		const centres = yield* pointCentres(page, chart);
-		yield* browserOperation("move", () => page.mouse.move(6, 600));
-		yield* resetProbe(page);
-		for (const { x, y } of centres) {
-			yield* browserOperation("move", () => page.mouse.move(x, y));
-			yield* settle(page);
-		}
-		yield* browserOperation("move", () => page.mouse.move(6, 600));
-		yield* settle(page);
-		result[chart] = { hovered: centres.length, ...(yield* readProbe(page)) };
+		result[chart] = yield* hoverChart(page, chart);
 	}
 
 	return result;
 }, Effect.scoped);
+
+/** Where the nav and URL stand once a jump has settled. */
+const landed = Effect.fnUntraced(function* (page: Page) {
+	yield* settle(page, JUMP_SETTLE_MS);
+	const { atEnd: _, ...step } = yield* readStep(page);
+	return step;
+});
+
+const clickJumps = Effect.fnUntraced(function* (page: Page) {
+	const result: Record<string, Step> = {};
+	const nav = page.getByRole("navigation", { name: "Charts" });
+	for (const label of ["Cost per task", "Tasks per week", "Cost vs score"]) {
+		yield* browserOperation("click", () =>
+			nav.getByRole("link", { name: label }).click(),
+		);
+		result[`click ${label}`] = yield* landed(page);
+	}
+	return result;
+});
 
 /** Where the nav and URL land after each link click, and after a deep link. */
 const navJumps = Effect.fnUntraced(function* (
@@ -207,24 +239,11 @@ const navJumps = Effect.fnUntraced(function* (
 	origin: string,
 ) {
 	const page = yield* openPage(browser, origin, "desktop", uncountedProbe);
-	const landed = () =>
-		Effect.gen(function* () {
-			yield* settle(page, JUMP_SETTLE_MS);
-			const { atEnd: _, ...step } = yield* readStep(page);
-			return step;
-		});
-	const result: Record<string, Step> = {};
-	const nav = page.getByRole("navigation", { name: "Charts" });
-	for (const label of ["Cost per task", "Tasks per week", "Cost vs score"]) {
-		yield* browserOperation("click", () =>
-			nav.getByRole("link", { name: label }).click(),
-		);
-		result[`click ${label}`] = yield* landed();
-	}
+	const result = yield* clickJumps(page);
 	yield* browserOperation("goto", () =>
 		page.goto(`${origin}?chart=ranked-cost`, { waitUntil: "networkidle" }),
 	);
-	result["open ?chart=ranked-cost"] = yield* landed();
+	result["open ?chart=ranked-cost"] = yield* landed(page);
 
 	return result;
 }, Effect.scoped);
@@ -235,26 +254,34 @@ function sectionChanges(steps: readonly Step[]) {
 		.length;
 }
 
-function totalRenders(probe: ProbeStats) {
-	return Object.values(probe.renders).reduce((sum, n) => sum + n, 0);
-}
-
-function summarize(name: string, probe: ProbeStats, extra: object = {}) {
-	const top = Object.entries(probe.renders)
-		.sort((a, b) => b[1] - a[1])
-		.slice(0, 8)
-		.map(([component, n]) => `${component} ${n}`)
-		.join(", ");
-	console.log(`\n${name}`, {
-		...extra,
-		commits: probe.commits,
-		renders: totalRenders(probe),
-		scrollEvents: probe.scrollEvents,
-		rectReads: probe.rectReads,
-		styleReads: probe.styleReads,
+/** One viewport's counted and timed scroll passes, printed as they land. */
+const profileScroll = Effect.fnUntraced(function* (
+	browser: Browser,
+	origin: string,
+	viewport: ViewportName,
+) {
+	const counted: ScrollPass = yield* countedScroll(browser, origin, viewport);
+	const timed = yield* scrollTimings(browser, origin, viewport, counted.wheel);
+	yield* summarize(`scroll, ${viewport}`, counted.probe, {
+		steps: counted.steps.length,
+		sectionChanges: sectionChanges(counted.steps),
 	});
-	console.log(`  most rendered: ${top || "none"}`);
-}
+	yield* Console.log(`  timed at ${CPU_SLOWDOWN}x slowdown:`, timed);
+	return [`scroll-${viewport}`, { ...counted, timed }] as const;
+});
+
+const profile = Effect.fnUntraced(function* (browser: Browser, origin: string) {
+	const scrolls = yield* Effect.forEach(Struct.keys(VIEWPORTS), (viewport) =>
+		profileScroll(browser, origin, viewport),
+	);
+	const jumps = yield* navJumps(browser, origin);
+	yield* Console.log("\nnav jumps", jumps);
+	const hover = yield* countedHover(browser, origin);
+	for (const [chart, probe] of Object.entries(hover)) {
+		yield* summarize(`hover, ${chart}`, probe, { hovered: probe.hovered });
+	}
+	return { ...Object.fromEntries(scrolls), jumps, hover };
+});
 
 const main = Effect.gen(function* () {
 	const values = yield* commandOptions(
@@ -266,29 +293,7 @@ const main = Effect.gen(function* () {
 	const browser = yield* launchBrowser({
 		args: ["--disable-smooth-scrolling"],
 	});
-	const report: Record<string, unknown> = {};
-	for (const viewport of Object.keys(VIEWPORTS) as ViewportName[]) {
-		const counted: ScrollPass = yield* countedScroll(browser, origin, viewport);
-		const timed = yield* scrollTimings(
-			browser,
-			origin,
-			viewport,
-			counted.wheel,
-		);
-		report[`scroll-${viewport}`] = { ...counted, timed };
-		summarize(`scroll, ${viewport}`, counted.probe, {
-			steps: counted.steps.length,
-			sectionChanges: sectionChanges(counted.steps),
-		});
-		console.log(`  timed at ${CPU_SLOWDOWN}x slowdown:`, timed);
-	}
-	report.jumps = yield* navJumps(browser, origin);
-	console.log("\nnav jumps", report.jumps);
-	const hover = yield* countedHover(browser, origin);
-	report.hover = hover;
-	for (const [chart, probe] of Object.entries(hover)) {
-		summarize(`hover, ${chart}`, probe, { hovered: probe.hovered });
-	}
+	const report = yield* profile(browser, origin);
 	if (values.out)
 		yield* files.write(values.out, JSON.stringify(report, null, "\t"));
 });

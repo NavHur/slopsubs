@@ -1,7 +1,7 @@
 // Runs the four data imports, then reports what changed since --base.
 // Flags and behavior: README.md, "Benchmark Data".
 
-import { Data, Effect, Layer, Schema } from "effect";
+import { Data, Effect, Layer, Schema, Console } from "effect";
 import { hasDataChanges } from "../src/domain/data-changes.ts";
 import { readEndingSoon } from "./build-plans.ts";
 import { renderDataChanges } from "./data-changes-markdown.ts";
@@ -52,6 +52,8 @@ function parseArgs(argv: string[]) {
 						`${flag} needs a value`,
 					);
 					break;
+				default:
+					flag satisfies never;
 			}
 		}
 		return args;
@@ -83,7 +85,7 @@ class RefreshStepFailed extends Data.TaggedError("RefreshStepFailed")<{
 
 function runStep(script: string, args: string[]) {
 	return Effect.gen(function* () {
-		console.log(`\n▶ ${script} ${args.join(" ")}`.trimEnd());
+		yield* Console.log(`\n▶ ${script} ${args.join(" ")}`.trimEnd());
 		const commands = yield* Commands;
 		const result = yield* commands
 			.inherit("bun", ["run", script, ...args])
@@ -94,7 +96,7 @@ function runStep(script: string, args: string[]) {
 				),
 			);
 		if (result.status !== 0)
-			return yield* new RefreshStepFailed({
+			yield* new RefreshStepFailed({
 				script,
 				status: result.status,
 				signal: result.signal,
@@ -113,7 +115,7 @@ const main = Effect.gen(function* () {
 	const summary = renderDataChanges(changes, yield* readEndingSoon);
 	const files = yield* TextFiles;
 	if (args.summary) yield* files.write(args.summary, `${summary}\n`);
-	console.log(
+	yield* Console.log(
 		changed
 			? `\nData changed since ${args.base}:\n\n${summary}`
 			: `\nNo data changed since ${args.base}; kept its files and fetch dates.`,
@@ -123,9 +125,9 @@ const main = Effect.gen(function* () {
 await Effect.runPromise(
 	main.pipe(
 		Effect.catchTag("RefreshStepFailed", (error) =>
-			Effect.sync(() => {
-				console.error(`\n${error.message}`);
-				if (error.cause) console.error(error.cause);
+			Effect.gen(function* () {
+				yield* Console.error(`\n${error.message}`);
+				if (error.cause) yield* Console.error(error.cause);
 				process.exitCode = error.status;
 			}),
 		),
