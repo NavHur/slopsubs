@@ -15,12 +15,11 @@ let root: string;
 let repo: string;
 
 function isolatedEnv() {
-	const env = { ...process.env };
-	for (const key of gitEnvVars) {
-		delete env[key];
-	}
-	delete env.TSRS_FAST;
-	return env;
+	return Object.fromEntries(
+		Object.entries(process.env).filter(
+			([key]) => key !== "TSRS_FAST" && !gitEnvVars.includes(key),
+		),
+	);
 }
 
 function gitAt(cwd: string, ...args: string[]) {
@@ -44,7 +43,7 @@ function runHook() {
 		env: {
 			...isolatedEnv(),
 			HOST_CHECK_ACTIVE: "1",
-			PATH: repo + ":" + process.env.PATH,
+			PATH: `${repo}:${process.env.PATH}`,
 		},
 	});
 }
@@ -91,24 +90,39 @@ it("runs all tests when main is unavailable", () => {
 	);
 });
 
+/** A repository outside the fixture, with its own origin/main. */
+function initExternal(path: string) {
+	initRepo(path, "Original");
+	const head = gitAt(path, "rev-parse", "HEAD");
+	gitAt(path, "update-ref", "refs/remotes/origin/main", head);
+	return head;
+}
+
+function commitFixtureChange() {
+	git("commit", "-q", "--allow-empty", "-m", "Fixture change");
+	const head = git("rev-parse", "HEAD");
+	git("update-ref", "refs/remotes/origin/main", head);
+	return head;
+}
+
+function expectUntouched(path: string, head: string) {
+	expect(gitAt(path, "rev-parse", "HEAD")).toBe(head);
+	expect(gitAt(path, "rev-parse", "refs/remotes/origin/main")).toBe(head);
+	expect(gitAt(path, "config", "user.name")).toBe("Original");
+}
+
 it("isolates fixture commands and the hook from the caller's repository", () => {
 	const external = join(root, "external");
-	initRepo(external, "Original");
-	const head = gitAt(external, "rev-parse", "HEAD");
-	gitAt(external, "update-ref", "refs/remotes/origin/main", head);
+	const head = initExternal(external);
 	vi.stubEnv("GIT_DIR", join(external, ".git"));
 
 	initFixture();
 	expect(runHook()).toBe(
 		"check TSRS_FAST=1\nrun lint:policy\nrun doctor\ntest run\n",
 	);
-	git("commit", "-q", "--allow-empty", "-m", "Fixture change");
-	const fixtureHead = git("rev-parse", "HEAD");
-	git("update-ref", "refs/remotes/origin/main", fixtureHead);
+	const fixtureHead = commitFixtureChange();
 	expect(runHook()).toContain(
 		`test run --changed ${fixtureHead} --passWithNoTests\n`,
 	);
-	expect(gitAt(external, "rev-parse", "HEAD")).toBe(head);
-	expect(gitAt(external, "rev-parse", "refs/remotes/origin/main")).toBe(head);
-	expect(gitAt(external, "config", "user.name")).toBe("Original");
+	expectUntouched(external, head);
 });

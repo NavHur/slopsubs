@@ -2,38 +2,23 @@
 // on the built site. Build first; see README.md, "Paint Metrics".
 
 import { parseArgs } from "node:util";
-import { Deferred, Effect, Schema } from "effect";
-import {
-	type Browser,
-	type Page,
-	type Request,
-	type Route,
-} from "playwright-core";
+import { Console, Effect, Schema, Struct } from "effect";
+import type { Browser, Page, Request } from "playwright-core";
 import { PINNABLE_CHARTS } from "../src/lib/pinnable-charts.ts";
+import { requireValue } from "../src/lib/requireValue.ts";
 import { commandOptions } from "./effects/arguments.ts";
 import {
 	browserOperation,
 	browserRead,
 	BrowserCheckError,
 	launchBrowser,
-	routeRequests,
 	siteOrigin,
 } from "./effects/browser.ts";
-import {
-	CLEARANCE_TOLERANCE_PX,
-	EDGE_SLACK_PX,
-	FADE_PX,
-	readLinkClearance,
-} from "./link-clearance.ts";
+import { linkClearance, SETTLE_MS } from "./font-clearance.ts";
+import { CLEARANCE_TOLERANCE_PX } from "./link-clearance.ts";
+import { type Throttle, throttledPage } from "./paint-page.ts";
 import { median, requirePainted } from "./paint-stats.ts";
 
-const PHONE = { width: 390, height: 844 };
-type Throttle = {
-	latencyMs: number;
-	downloadBytesPerSec: number;
-	uploadBytesPerSec: number;
-	cpuSlowdown: number;
-};
 const KBPS = 1024 / 8;
 /** Lighthouse's simulated networks and CPUs.
  * ceiling: Chromium splits bandwidth evenly where HTTP/2 sends CSS before a
@@ -58,18 +43,8 @@ const Options = Schema.Struct({
 		Schema.isGreaterThan(0),
 		Schema.isLessThanOrEqualTo(Number.MAX_SAFE_INTEGER),
 	),
-	throttle: Schema.Literals(
-		Object.keys(THROTTLES) as (keyof typeof THROTTLES)[],
-	),
+	throttle: Schema.Literals(Struct.keys(THROTTLES)),
 });
-
-/** DNS, TCP, and TLS before the first request to a new origin. Chromium's
- * throttle adds latency per request only, which would make a third-party
- * origin look free. */
-const CONNECT_RTTS = 3;
-/** Late shifts (a font swap) land after network idle; wait this long for them. */
-const SETTLE_MS = 1000;
-const NAV = 'nav[aria-label="Charts"]';
 
 type PaintSample = {
 	firstPaintMs: number;
@@ -79,101 +54,12 @@ type PaintSample = {
 	fontsDoneMs: number;
 };
 
-/** Collects layout shifts and the largest paint from the first byte on. */
-function observePaint() {
-	const paint = { cls: 0, lcp: 0 };
-	Object.assign(window, { __paint: paint });
-	new PerformanceObserver((list) => {
-		for (const entry of list.getEntries() as (PerformanceEntry & {
-			value: number;
-			hadRecentInput: boolean;
-		})[]) {
-			if (!entry.hadRecentInput) paint.cls += entry.value;
-		}
-	}).observe({ type: "layout-shift", buffered: true });
-	new PerformanceObserver((list) => {
-		paint.lcp = list.getEntries().at(-1)?.startTime ?? paint.lcp;
-	}).observe({ type: "largest-contentful-paint", buffered: true });
-}
-
-const continueRoute = (route: Route) =>
-	browserOperation("Continue request", () => route.continue());
-
-/** Holds each other origin's first request for a connection setup; returns a
- * watcher that fails if a held request cannot continue: race the work on it. */
-const chargeConnectionSetup = Effect.fnUntraced(function* (
-	page: Page,
-	siteOrigin: string,
-	throttle: Throttle,
-) {
-	const setupMs = CONNECT_RTTS * throttle.latencyMs;
-	const connections = new Map<string, Deferred.Deferred<void>>();
-	const awaitConnection = Effect.fnUntraced(function* (origin: string) {
-		const known = connections.get(origin);
-		if (known) return yield* Deferred.await(known);
-		const connected = yield* Deferred.make<void>();
-		connections.set(origin, connected);
-		yield* Effect.sleep(setupMs);
-		yield* Deferred.succeed(connected, undefined);
-	});
-	return yield* routeRequests(
-		page,
-		(url) => url.origin !== siteOrigin,
-		(route) =>
-			awaitConnection(new URL(route.request().url()).origin).pipe(
-				Effect.andThen(continueRoute(route)),
-			),
-	);
-});
-
-const throttledPage = Effect.fnUntraced(function* (
-	browser: Browser,
-	url: string,
-	throttle: Throttle,
-) {
-	const context = yield* Effect.acquireRelease(
-		browserOperation("Open paint context", () =>
-			browser.newContext({ viewport: PHONE, colorScheme: "light" }),
-		),
-		(context) =>
-			browserOperation("Close paint context", () => context.close()).pipe(
-				Effect.orDie,
-			),
-	);
-	const page = yield* browserOperation("newPage", () => context.newPage());
-	const cdp = yield* browserOperation("newCDPSession", () =>
-		context.newCDPSession(page),
-	);
-	yield* browserOperation("send", () =>
-		cdp.send("Network.emulateNetworkConditions", {
-			offline: false,
-			latency: throttle.latencyMs,
-			downloadThroughput: throttle.downloadBytesPerSec,
-			uploadThroughput: throttle.uploadBytesPerSec,
-		}),
-	);
-	yield* browserOperation("send", () =>
-		cdp.send("Emulation.setCPUThrottlingRate", {
-			rate: throttle.cpuSlowdown,
-		}),
-	);
-	const setupFailed = yield* chargeConnectionSetup(
-		page,
-		new URL(url).origin,
-		throttle,
-	);
-	yield* browserOperation("addInitScript", () =>
-		page.addInitScript(observePaint),
-	);
-	return { page, setupFailed };
-});
-
 const loadSettled = Effect.fnUntraced(function* (page: Page, url: string) {
 	const response = yield* browserOperation("goto", () =>
 		page.goto(url, { waitUntil: "networkidle" }),
 	);
 	if (!response?.ok()) {
-		return yield* new BrowserCheckError({
+		yield* new BrowserCheckError({
 			message: `${url} answered ${response?.status()}: build first`,
 		});
 	}
@@ -200,10 +86,11 @@ const FontTiming = Schema.Struct({
 });
 
 /** When the font finished arriving, in epoch ms. */
-const fontArrival = (request: Request) =>
-	browserRead(FontTiming, "Read font timing", async () =>
-		request.timing(),
+function fontArrival(request: Request) {
+	return browserRead(FontTiming, "Read font timing", () =>
+		Promise.resolve(request.timing()),
 	).pipe(Effect.map((timing) => timing.startTime + timing.responseEnd));
+}
 
 const PaintMetrics = Schema.Struct({
 	firstPaintMs: Schema.Number,
@@ -221,14 +108,13 @@ const measurePaint = Effect.fnUntraced(function* (
 	yield* loadSettled(page, url);
 	const sample = yield* browserRead(PaintMetrics, "Read paint metrics", () =>
 		page.evaluate(() => {
-			const { cls, lcp } = (
-				window as unknown as { __paint: { cls: number; lcp: number } }
-			).__paint;
-			const paintAt = (name: string) =>
-				performance.getEntriesByName(name)[0]?.startTime ?? Number.NaN;
+			if (!window.paintStats) throw new Error("No paint was observed");
+			const { cls, lcp } = window.paintStats;
+			const [firstPaint] = performance.getEntriesByName("first-paint");
+			const [fcp] = performance.getEntriesByName("first-contentful-paint");
 			return {
-				firstPaintMs: paintAt("first-paint"),
-				fcpMs: paintAt("first-contentful-paint"),
+				firstPaintMs: firstPaint?.startTime ?? Number.NaN,
+				fcpMs: fcp?.startTime ?? Number.NaN,
 				lcpMs: lcp,
 				cls,
 				timeOrigin: performance.timeOrigin,
@@ -259,96 +145,8 @@ const samplePaint = Effect.fnUntraced(function* (
 	return yield* Effect.raceFirst(measurePaint(page, url, fonts), setupFailed);
 }, Effect.scoped);
 
-/** Holds every font request until `release` runs; `fontsFailed` fails if a
- * held request cannot continue. */
-const holdFonts = Effect.fnUntraced(function* (page: Page) {
-	const gate = yield* Deferred.make<void>();
-	const fontsFailed = yield* routeRequests(page, "**/*.woff2", (route) =>
-		Deferred.await(gate).pipe(Effect.andThen(continueRoute(route))),
-	);
-	return { release: Deferred.succeed(gate, undefined), fontsFailed };
-});
-
-/** Waits until the page has jumped to the linked section, which is when
- * ScrollRow reveals its link, with the fonts still held. */
-const waitForFallbackReveal = Effect.fnUntraced(function* (
-	page: Page,
-	section: string,
-) {
-	yield* browserOperation("waitForFunction", () =>
-		page.waitForFunction(
-			({ nav, section }) => {
-				const current = document.querySelector<HTMLAnchorElement>(
-					`${nav} [aria-current]`,
-				);
-				const linked =
-					current && new URL(current.href).searchParams.get("chart");
-				return (
-					!("viewPending" in document.documentElement.dataset) &&
-					linked === section &&
-					document.fonts.status === "loading"
-				);
-			},
-			{ nav: NAV, section },
-		),
-	);
-	const clearance = yield* browserRead(
-		Schema.Finite,
-		"Fallback link clearance",
-		() =>
-			page.evaluate(readLinkClearance, {
-				nav: NAV,
-				fadePx: FADE_PX,
-				slackPx: EDGE_SLACK_PX,
-			}),
-	);
-	if (clearance < -CLEARANCE_TOLERANCE_PX)
-		return yield* new BrowserCheckError({
-			message: section + " hidden before font swap",
-		});
-});
-
-/** Lets the fonts arrive, then measures. */
-const measureClearance = Effect.fnUntraced(function* (page: Page) {
-	yield* browserOperation("evaluate", () =>
-		page.evaluate(() => document.fonts.ready),
-	);
-	yield* browserOperation("waitForTimeout", () =>
-		page.waitForTimeout(SETTLE_MS),
-	);
-	return yield* browserRead(Schema.Finite, "Read link clearance", () =>
-		page.evaluate(readLinkClearance, {
-			nav: NAV,
-			fadePx: FADE_PX,
-			slackPx: EDGE_SLACK_PX,
-		}),
-	);
-});
-
-/** Opens a link to the section with its fonts held until the reveal has run in the
- * fallback face, then lets them arrive and measures. */
-const linkClearance = Effect.fnUntraced(function* (
-	browser: Browser,
-	origin: string,
-	section: string,
-	throttle: Throttle,
-) {
-	const url = `${origin}?chart=${section}`;
-	const { page, setupFailed } = yield* throttledPage(browser, url, throttle);
-	const { release, fontsFailed } = yield* holdFonts(page);
-	const measured = Effect.gen(function* () {
-		yield* browserOperation("goto", () =>
-			page.goto(url, { waitUntil: "domcontentloaded" }),
-		);
-		yield* waitForFallbackReveal(page, section);
-		yield* release;
-		return yield* measureClearance(page);
-	}).pipe(Effect.ensuring(release));
-	return yield* Effect.raceAllFirst([measured, setupFailed, fontsFailed]);
-}, Effect.scoped);
-
 function summarize(samples: PaintSample[]) {
-	const keys = Object.keys(samples[0]) as (keyof PaintSample)[];
+	const keys = Struct.keys(requireValue(samples[0], "first paint sample"));
 	return Object.fromEntries(
 		keys.map((key) => {
 			const values = samples.map((sample) => sample[key]);
@@ -365,40 +163,62 @@ function summarize(samples: PaintSample[]) {
 	);
 }
 
-const main = Effect.gen(function* () {
-	const args = yield* commandOptions(
-		Options,
-		() =>
-			parseArgs({
-				options: {
-					runs: { type: "string", default: "5" },
-					throttle: { type: "string", default: "mobile" },
-				},
-			}).values,
-	);
-	const runs = args.runs;
-	const throttle = THROTTLES[args.throttle];
-	const origin = yield* siteOrigin();
-	const browser = yield* launchBrowser();
+const readOptions = commandOptions(
+	Options,
+	() =>
+		parseArgs({
+			options: {
+				runs: { type: "string", default: "5" },
+				throttle: { type: "string", default: "mobile" },
+			},
+		}).values,
+);
+
+const reportPaint = Effect.fnUntraced(function* (
+	browser: Browser,
+	origin: string,
+	{ runs, throttle }: typeof Options.Type,
+) {
 	const samples: PaintSample[] = [];
 	for (let run = 0; run < runs; run++) {
-		samples.push(yield* samplePaint(browser, origin, throttle));
+		samples.push(yield* samplePaint(browser, origin, THROTTLES[throttle]));
 	}
-	console.log(`Paint over ${runs} cold loads of /, ${args.throttle} throttle:`);
-	console.table(summarize(samples));
+	yield* Console.log(
+		`Paint over ${runs} cold loads of /, ${throttle} throttle:`,
+	);
+	yield* Console.table(summarize(samples));
+});
 
+const readClearances = Effect.fnUntraced(function* (
+	browser: Browser,
+	origin: string,
+	throttle: Throttle,
+) {
 	const clearance: Record<string, number> = {};
 	for (const id of PINNABLE_CHARTS) {
 		const px = yield* linkClearance(browser, origin, id, throttle);
 		clearance[id] = Math.round(px * 10) / 10;
 	}
-	console.log("Current section link's clearance from a fade, px:");
-	console.table(clearance);
+	return clearance;
+});
+
+const main = Effect.gen(function* () {
+	const args = yield* readOptions;
+	const origin = yield* siteOrigin();
+	const browser = yield* launchBrowser();
+	yield* reportPaint(browser, origin, args);
+	const clearance = yield* readClearances(
+		browser,
+		origin,
+		THROTTLES[args.throttle],
+	);
+	yield* Console.log("Current section link's clearance from a fade, px:");
+	yield* Console.table(clearance);
 	const hidden = Object.entries(clearance).filter(
 		([, px]) => px < -CLEARANCE_TOLERANCE_PX,
 	);
 	if (hidden.length > 0) {
-		return yield* new BrowserCheckError({
+		yield* new BrowserCheckError({
 			message: `Faded or hidden: ${hidden.map(([id]) => id).join(", ")}`,
 		});
 	}
