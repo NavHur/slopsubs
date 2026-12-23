@@ -1,11 +1,12 @@
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
-import type { FamilyId } from "../src/domain/model.ts";
+import { FamilyIdSchema } from "../src/domain/model.ts";
 import { CLAUDE_TIMES_PRO, CLAUDE_ULTRA } from "./claude-caps.ts";
 import { scaledCap as scaledCapEffect } from "./tier-ladder.ts";
 
-const scaledCap = (...args: Parameters<typeof scaledCapEffect>) =>
-	Effect.runSync(scaledCapEffect(...args));
+function scaledCap(...args: Parameters<typeof scaledCapEffect>) {
+	return Effect.runSync(scaledCapEffect(...args));
+}
 
 const DAYS_PER_WEEK = 7;
 const THEO_MONTH_DAYS = 30;
@@ -32,7 +33,9 @@ describe("CLAUDE_ULTRA", () => {
 			["claude-fable-5-2"],
 		);
 		expect(
-			max.weeklyCapApiUsdByFamily["claude-fable-5-2" as FamilyId],
+			max.weeklyCapApiUsdByFamily[
+				Schema.decodeSync(FamilyIdSchema)("claude-fable-5-2")
+			],
 		).toBeCloseTo(caps["claude-fable-5-2"] / 2);
 	});
 });

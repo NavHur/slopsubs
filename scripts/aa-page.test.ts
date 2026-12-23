@@ -13,16 +13,13 @@ type Load<A> = Effect.Effect<
 	Effect.Services<EvalLoad>
 >;
 
-function fetchPages<A = Effect.Success<EvalLoad>>(
-	status: number,
-	load: Load<A> = loadAaEvalPages(new Map()) as Load<A>,
-	files = TextFiles.layer,
-) {
-	const fetch = vi.fn<typeof globalThis.fetch>(
-		async (url) =>
+function fetchPages<A>(status: number, load: Load<A>, files = TextFiles.layer) {
+	const fetch = vi.fn<typeof globalThis.fetch>((url) =>
+		Promise.resolve(
 			new Response(url instanceof URL ? url.href : "<html></html>", {
 				status,
 			}),
+		),
 	);
 	const pages = Effect.runPromise(
 		load.pipe(
@@ -33,14 +30,35 @@ function fetchPages<A = Effect.Success<EvalLoad>>(
 	return { pages, fetch };
 }
 
+function fetchEvalPages(status: number) {
+	return fetchPages(status, loadAaEvalPages(new Map()));
+}
+
 describe("eval page loader", () => {
 	it("returns each eval's page HTML, by eval, on 200", async () => {
-		const pages = await fetchPages(200).pages;
+		const pages = await fetchEvalPages(200).pages;
 		expect([...pages.keys()]).toEqual(AA_EVAL_IDS);
 		expect(pages.get("frontierphysics")).toBe(
 			"https://artificialanalysis.ai/evaluations/frontierphysics",
 		);
 	});
+	it("throws naming the URL on a non-200 status", async () => {
+		await expect(fetchEvalPages(404).pages).rejects.toThrow(
+			/^https:\/\/artificialanalysis\.ai\/evaluations\/.+: HTTP 404$/,
+		);
+	});
+	it("throws on any other 2xx and on a redirect instead of following it", async () => {
+		await expect(fetchEvalPages(203).pages).rejects.toThrow("HTTP 203");
+		const { pages, fetch } = fetchEvalPages(301);
+		await expect(pages).rejects.toThrow("HTTP 301");
+		expect(fetch).toHaveBeenCalledWith(
+			expect.any(URL),
+			expect.objectContaining({ redirect: "manual" }),
+		);
+	});
+});
+
+describe("cached eval pages", () => {
 	it("associates each cached file with its named eval without fetching", async () => {
 		const contents = new Map([
 			["physics.html", "<html>physics</html>"],
@@ -80,20 +98,6 @@ describe("eval page loader", () => {
 			]),
 		);
 		expect(fetch).not.toHaveBeenCalled();
-	});
-	it("throws naming the URL on a non-200 status", async () => {
-		await expect(fetchPages(404).pages).rejects.toThrow(
-			/^https:\/\/artificialanalysis\.ai\/evaluations\/.+: HTTP 404$/,
-		);
-	});
-	it("throws on any other 2xx and on a redirect instead of following it", async () => {
-		await expect(fetchPages(203).pages).rejects.toThrow("HTTP 203");
-		const { pages, fetch } = fetchPages(301);
-		await expect(pages).rejects.toThrow("HTTP 301");
-		expect(fetch).toHaveBeenCalledWith(
-			expect.any(URL),
-			expect.objectContaining({ redirect: "manual" }),
-		);
 	});
 });
 

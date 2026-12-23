@@ -1,78 +1,36 @@
+import { Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
-import type {
-	DataChanges,
-	ScoreChange,
-	ValueChange,
-} from "../src/domain/data-changes.ts";
-import type { FamilyId, PlanId } from "../src/domain/model.ts";
+import type { ScoreChange } from "../src/domain/data-changes.ts";
+import { FamilyIdSchema } from "../src/domain/model.ts";
 import { printedScore } from "../src/domain/rounding.ts";
+import {
+	astra,
+	none,
+	point,
+	scoreChange,
+	valueChange,
+	VALUE_NUMBERS,
+	INPUT_PRICES,
+	OUTPUT_PRICES,
+	movesOf,
+} from "./data-changes-markdown-fixtures.ts";
 import { renderDataChanges } from "./data-changes-markdown.ts";
-import type { EndingSoon } from "./offer-expiry.ts";
-
-const astra = "gpt-6-astra" as FamilyId;
-
-const none: DataChanges = {
-	familiesAdded: [],
-	familiesRemoved: [],
-	scores: [],
-	prices: [],
-	planValues: [],
-	changedFiles: [],
-	refetchedFiles: [],
-};
-
-const point = {
-	benchmark: "intelligence",
-	family: astra,
-	name: "GPT-6 Astra",
-	effortLabel: "High",
-} as const;
-
-const scoreChange: ScoreChange = {
-	...point,
-	kind: "moved",
-	before: printedScore(70),
-	after: printedScore(72.5),
-};
-
-const valueChange: ValueChange = {
-	planId: "chatgpt-pro-200" as PlanId,
-	label: "Pro",
-	family: astra,
-	name: "GPT-6 Astra",
-	before: 21,
-	after: 25,
-};
-
-const VALUE_NUMBERS = /: (\S+) → (\S+) API value per dollar/;
-const INPUT_PRICES = /: (\S+) \/ \S+ → (\S+) \/ \S+ per MTok/;
-const OUTPUT_PRICES = /: \S+ \/ (\S+) → \S+ \/ (\S+) per MTok/;
-
-/** The printed before and after numbers a pattern captures from the body. */
-function movesOf(body: string, pattern: RegExp): [string, string] {
-	const match = pattern.exec(body);
-	if (!match) throw new Error(`No line matches ${pattern} in:\n${body}`);
-	return [match[1], match[2]];
-}
-
-const BRIEFCASE_HEADING = "### AA Briefcase moves over 3 Elo, taken from AA";
-
-function sectionLines(body: string, heading: string): string[] {
-	const lines = body.split("\n");
-	const start = lines.indexOf(heading);
-	if (start < 0) return [];
-	return lines.slice(start + 2, lines.indexOf("", start + 2));
-}
 
 describe("renderDataChanges", () => {
 	it("shows every kind of change", () => {
 		const body = renderDataChanges(
 			{
 				familiesAdded: [
-					{ family: "muse-spark-1-4" as FamilyId, name: "Muse Spark 1.4" },
+					{
+						family: Schema.decodeSync(FamilyIdSchema)("muse-spark-1-4"),
+						name: "Muse Spark 1.4",
+					},
 				],
 				familiesRemoved: [
-					{ family: "old-model" as FamilyId, name: "Old Model" },
+					{
+						family: Schema.decodeSync(FamilyIdSchema)("old-model"),
+						name: "Old Model",
+					},
 				],
 				scores: [scoreChange],
 				prices: [
@@ -101,72 +59,9 @@ describe("renderDataChanges", () => {
 		])
 			expect(body).toContain(text);
 	});
+});
 
-	describe("an AA Briefcase move over 3 Elo", () => {
-		const briefcase = (before: number, after: number): ScoreChange => ({
-			...point,
-			benchmark: "aa-briefcase",
-			kind: "moved",
-			before: printedScore(before),
-			after: printedScore(after),
-		});
-
-		it("is listed with its model, effort, old and new rating and gap", () => {
-			const body = renderDataChanges(
-				{
-					...none,
-					scores: [
-						briefcase(1670.7, 1664.2),
-						{ ...briefcase(1600, 1603.1), effortLabel: "Medium" },
-						{ ...briefcase(1797, 1796.9), effortLabel: "Low" },
-					],
-					changedFiles: ["aa-evals.json", "chart-benchmarks.json"],
-				},
-				[],
-			);
-			expect(sectionLines(body, BRIEFCASE_HEADING)).toEqual([
-				"- GPT-6 Astra (High): 1670.7 → 1664.2 (−6.5)",
-				"- GPT-6 Astra (Medium): 1600.0 → 1603.1 (+3.1)",
-			]);
-			expect(sectionLines(body, "### Scores")).toEqual([
-				"- AA Briefcase: GPT-6 Astra (High) 1670.7 → 1664.2 (−6.5)",
-				"- AA Briefcase: GPT-6 Astra (Medium) 1600.0 → 1603.1 (+3.1)",
-				"- AA Briefcase: GPT-6 Astra (Low) 1797.0 → 1796.9 (−0.1)",
-			]);
-		});
-
-		it("lists all 41 moves in both score sections", () => {
-			const scores = Array.from({ length: 41 }, (_, i) => ({
-				...briefcase(1600, 1604),
-				family: `model-${i}` as FamilyId,
-				name: `Model ${i + 1}`,
-			}));
-			const body = renderDataChanges({ ...none, scores }, []);
-			expect(sectionLines(body, BRIEFCASE_HEADING)).toEqual(
-				scores.map(({ name }) => `- ${name} (High): 1600.0 → 1604.0 (+4.0)`),
-			);
-			expect(sectionLines(body, "### Scores")).toEqual(
-				scores.map(
-					({ name }) => `- AA Briefcase: ${name} (High) 1600.0 → 1604.0 (+4.0)`,
-				),
-			);
-		});
-
-		it("leaves out a move of exactly 3 and other evals' moves", () => {
-			const body = renderDataChanges(
-				{
-					...none,
-					scores: [
-						briefcase(1600, 1603),
-						{ ...briefcase(40, 50), benchmark: "terminalbench-4-1" },
-					],
-				},
-				[],
-			);
-			expect(sectionLines(body, BRIEFCASE_HEADING)).toEqual([]);
-		});
-	});
-
+describe("values that round the same", () => {
 	it.each([
 		[21, 21.4],
 		[0.01, 0.01002],
@@ -181,7 +76,9 @@ describe("renderDataChanges", () => {
 		const [was, now] = movesOf(body, VALUE_NUMBERS);
 		expect(was).not.toBe(now);
 	});
+});
 
+describe("list prices that round the same", () => {
 	it.each([
 		["input", INPUT_PRICES, 0.141, 0.144],
 		["input", INPUT_PRICES, 2, 2.004],
@@ -208,7 +105,9 @@ describe("renderDataChanges", () => {
 			expect(before).not.toBe(after);
 		},
 	);
+});
 
+describe("a score move", () => {
 	it.each([
 		[
 			{
@@ -237,7 +136,9 @@ describe("renderDataChanges", () => {
 			expect(body.split("\n")).toContain(line);
 		},
 	);
+});
 
+describe("score points", () => {
 	it("shows a score point that appeared or lost its score", () => {
 		const body = renderDataChanges(
 			{
@@ -262,7 +163,9 @@ describe("renderDataChanges", () => {
 		expect(body).toContain("(Low) new");
 		expect(body).toContain("(Max) 70.0, no longer scored");
 	});
+});
 
+describe("the closing line", () => {
 	it("ends a refetch-only body with a line starting 'No data changed.'", () => {
 		const body = renderDataChanges(
 			{
@@ -287,56 +190,5 @@ describe("renderDataChanges", () => {
 		);
 		const lastLine = body.split("\n").at(-1) ?? "";
 		expect(lastLine.startsWith("No data changed.")).toBe(false);
-	});
-
-	it("leads with the offers ending soon, naming the file to edit", () => {
-		const body = renderDataChanges({ ...none, planValues: [valueChange] }, [
-			{
-				kind: "offer",
-				planId: "google-ai-pro-annual" as PlanId,
-				endsOn: "2026-12-01",
-				daysLeft: 0,
-			},
-			{
-				kind: "promo",
-				planId: "opencode-go" as PlanId,
-				family: "gemini-4-argon",
-				endsOn: "2026-12-04",
-				daysLeft: 3,
-			},
-		]);
-		expect(body.split("\n").slice(0, 4)).toEqual([
-			"### Offers ending soon",
-			"",
-			"- google-ai-pro-annual: the offer ends on 2026-12-01 (today), and build-plans refuses it the day after. Remove its row from research/plans/\\<vendor>.json and its PLAN_FAMILIES entry in scripts/plan-families.ts (docs/agents/data-refresh.md, “Offers ending soon”).",
-			"- opencode-go: the gemini-4-argon promotion ends on 2026-12-04 (in 3 days), and build-plans refuses it the day after. Confirm the promotion ends and the family's new rates or allowance, update those if needed, and remove the ended promotion from the plan's promos in scripts/go-pricing.ts or scripts/credit-vendors.ts (docs/agents/data-refresh.md, “Offers ending soon”).",
-		]);
-		expect(body).toContain("### Plan value multiples");
-	});
-
-	it("lists every expiry warning even when there are more than 40", () => {
-		const offers = Array.from(
-			{ length: 42 },
-			(_, index): Extract<EndingSoon, { kind: "promo" }> => ({
-				kind: "promo",
-				planId: "opencode-go" as PlanId,
-				family: `family-${index}`,
-				endsOn: "2026-12-01",
-				daysLeft: 0,
-			}),
-		);
-		const body = renderDataChanges(none, offers);
-		for (const offer of offers)
-			expect(body).toContain(
-				`- ${offer.planId}: the ${offer.family} promotion ends on 2026-12-01`,
-			);
-		expect(body).not.toContain("…and");
-	});
-
-	it("leaves the body as it was when nothing ends soon", () => {
-		const changes = { ...none, planValues: [valueChange] };
-		const body = renderDataChanges(changes, []);
-		expect(body).not.toContain("Offers ending soon");
-		expect(body.startsWith("### Plan value multiples")).toBe(true);
 	});
 });
