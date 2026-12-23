@@ -79,8 +79,6 @@ function successorId(id: string) {
 	);
 }
 
-/** Decode older snapshots with today's eval IDs. Terminal-Bench was
- * rescored, but FrontierPhysics has no comparable CritPt scores. */
 function isJsonArray(value: Schema.Json): value is Schema.JsonArray {
 	return Array.isArray(value);
 }
@@ -96,6 +94,8 @@ function isRetiredChart(
 	return key === RETIRED_AA_EVAL.id && isJsonObject(item);
 }
 
+/** Decode older snapshots with today's eval IDs. Terminal-Bench was
+ * rescored, but FrontierPhysics has no comparable CritPt scores. */
 function upgradeBaseEvals(value: Schema.Json): Schema.Json {
 	if (Predicate.isString(value)) return successorId(value);
 	if (isJsonArray(value))

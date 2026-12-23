@@ -1,6 +1,4 @@
 // @vitest-environment happy-dom
-import { PROMOTED_PLAN_ID } from "./promoFixture";
-
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as Effect from "effect/Effect";
 import * as Struct from "effect/Struct";
@@ -39,6 +37,7 @@ import {
 	openPointDetails,
 	pinWithDetails,
 } from "./pinSteps";
+import { fixturePlans, PROMOTED_PLAN_ID } from "./promoFixture";
 import { RankedSection } from "./RankedSection";
 import { TasksSection } from "./TasksSection";
 import { TradeoffSection } from "./TradeoffSection";
@@ -155,7 +154,7 @@ function mount(
 	search: Partial<ViewSearch>,
 ) {
 	const view = parseViewSearch(search);
-	const plot = pagePlot(view);
+	const plot = pagePlot(view, fixturePlans(view.promos));
 	const { container } = render(section(plot, view), {
 		wrapper: WithServices,
 	});
@@ -282,7 +281,7 @@ function pinnedSection() {
 	function on(search: Partial<ViewSearch>) {
 		const view = parseViewSearch(search);
 		useLinkedPins.mockReturnValue({ ...pins, onChange });
-		return value.section(pagePlot(view), view);
+		return value.section(pagePlot(view, fixturePlans(view.promos)), view);
 	}
 	return { on, pins: () => pins, emptyOn: value.emptyOn };
 }
