@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { BenchmarkPoint, FamilyId, Plan, PlanId } from "./model";
+import type { BenchmarkPoint, FamilyId, Plan } from "./model";
 import { rankedCost, tasksPerWeek } from "./ranges";
+import { familyId, planId } from "./test-ids";
 import { valueLines } from "./value";
 
-const opus = "claude-opus-5-5" as FamilyId;
-const fable = "claude-fable-5-1" as FamilyId;
+const opus = familyId("claude-opus-5-5");
+const fable = familyId("claude-fable-5-1");
 
 const ultra: Plan = {
-	id: "claude-max-20x" as PlanId,
+	id: planId("claude-max-20x"),
 	vendor: "Claude Code",
 	lab: "anthropic",
 	label: "Claude Ultra",
@@ -34,7 +35,7 @@ const ultra: Plan = {
 
 const go: Plan = {
 	...ultra,
-	id: "opencode-go" as PlanId,
+	id: planId("opencode-go"),
 	label: "OpenCode Go",
 	monthlyPriceUsd: 10,
 	families: [opus],
@@ -143,18 +144,18 @@ describe("tasksPerWeek", () => {
 	});
 });
 
-describe("rankedCost", () => {
-	function ranked(
-		plans: Plan[],
-		showApi: boolean,
-		chosen: BenchmarkPoint[] = benchmarks,
-	) {
-		return rankedCost(linesOf(plans, showApi, chosen)).map((row) => ({
-			id: row.lineKey,
-			costs: row.efforts.map((e) => [e.benchmark.effort, e.value]),
-		}));
-	}
+function ranked(
+	plans: Plan[],
+	showApi: boolean,
+	chosen: BenchmarkPoint[] = benchmarks,
+) {
+	return rankedCost(linesOf(plans, showApi, chosen)).map((row) => ({
+		id: row.lineKey,
+		costs: row.efforts.map((e) => [e.benchmark.effort, e.value]),
+	}));
+}
 
+describe("rankedCost", () => {
 	it("ranks rows by their cheapest effort, plan and API alike", () => {
 		// Ultra gives both models 3.17x (a half cap limits tasks, not price):
 		// Opus's $2 low effort beats Fable's $2.50, but its $4 max effort does not.
