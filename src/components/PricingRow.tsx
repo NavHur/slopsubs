@@ -1,19 +1,13 @@
+import * as Record from "effect/Record";
 import type { ReactNode } from "react";
-import type { PlanCapacity } from "#/domain/capacity";
-import type { FamilyId, Plan, Promotion } from "#/domain/model";
+import type { Plan } from "#/domain/model";
 import { type PlanValue, unsampledNote } from "#/domain/value";
 import { familyName } from "#/lib/families";
 import { formatDay, formatMultiple } from "#/lib/format";
 import type { PricingStyle } from "#/lib/series";
 import { PricingSwatch, SwatchSpace } from "./chart/PricingKey";
 import { UnverifiedPrice } from "./UnverifiedPrice";
-
-type KnownCapacity = Exclude<PlanCapacity, { kind: "unmeasured" }>;
-export type ValuedPlan = PlanValue & { capacity: KnownCapacity };
-
-export function isValued(value: PlanValue): value is ValuedPlan {
-	return value.capacity.kind !== "unmeasured";
-}
+import type { UsagePromotion, ValuedPlan } from "./valuedPlan";
 
 /** Shown when the cap covers none of the plan's models, as a published
  * allowance may: there is no multiple to give. */
@@ -64,7 +58,7 @@ function MultipleSource({ value }: { value: ValuedPlan }) {
 	if (capacity.kind === "measured") {
 		return (
 			<span
-				className="whitespace-nowrap tabular-nums text-[12px] text-fg"
+				className="whitespace-nowrap tabular-nums text-12md text-fg"
 				title={`${capacity.sampleCount} samples, ${capacity.gaugePercentObserved.toFixed(0)}% of the weekly gauge observed`}
 			>
 				{text}
@@ -86,17 +80,15 @@ function MultipleSource({ value }: { value: ValuedPlan }) {
 			>
 				{text}
 			</SourceLink>
-			{Object.entries(boosts ?? {}).map(([family, boost]) => (
-				<SourceLink key={family} href={boost.url} title={boost.note}>
-					{familyName(family as FamilyId)} {boost.factor}×
-				</SourceLink>
-			))}
+			{boosts &&
+				Record.toEntries(boosts).map(([family, boost]) => (
+					<SourceLink key={family} href={boost.url} title={boost.note}>
+						{familyName(family)} {boost.factor}×
+					</SourceLink>
+				))}
 		</>
 	);
 }
-
-/** A promotion that raises a plan's caps. */
-export type UsagePromotion = Required<Promotion>;
 
 /** Each promotion's usage factor, linked to its terms. */
 export function PromotionLinks({
@@ -124,7 +116,7 @@ export function PlanMultiple({
 	promotions: readonly UsagePromotion[];
 }) {
 	return (
-		<span className="flex flex-col items-end gap-1.5 text-[12px] text-muted">
+		<span className="flex flex-col items-end gap-1.5 text-12md text-muted">
 			<MultipleSource value={value} />
 			<PromotionLinks promotions={promotions} />
 		</span>
@@ -133,7 +125,7 @@ export function PlanMultiple({
 
 export function PlanPrice({ plan }: { plan: Plan }) {
 	return (
-		<span className="text-[11px] text-subtle">
+		<span className="text-11md text-subtle">
 			<UnverifiedPrice plan={plan}>${plan.monthlyPriceUsd}</UnverifiedPrice>
 			{plan.allowanceKind === "credit" && (
 				<span
@@ -167,7 +159,7 @@ export function PricingRow({
 	value: ReactNode;
 }) {
 	return (
-		<label className="flex cursor-pointer items-center gap-1.5 py-1 text-[13px] hover:text-fg max-lg:min-h-11 max-lg:gap-2 max-lg:text-[15px]">
+		<label className="flex cursor-pointer items-center gap-1.5 py-1 text-13md hover:text-fg max-lg:min-h-11 max-lg:gap-2 max-lg:text-15md">
 			<input
 				type="checkbox"
 				checked={checked}
