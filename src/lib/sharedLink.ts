@@ -19,11 +19,7 @@ export const PENDING_VIEW_SCRIPT = `var p=new URLSearchParams(location.search);i
  * where it settled.
  */
 export function useSettleLinkedView(settle: () => void) {
-	useSettleWhenHydrated(settle, useHydrated());
-}
-
-/** useSettleLinkedView for a page whose hydration the caller tracks. */
-export function useSettleWhenHydrated(settle: () => void, hydrated: boolean) {
+	const hydrated = useHydrated();
 	const onSettled = useEffectEvent(settle);
 	useEffect(() => {
 		if (!hydrated) return undefined;

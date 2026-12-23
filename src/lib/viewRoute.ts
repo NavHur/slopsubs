@@ -5,6 +5,7 @@ import {
 	linkedPinsOn,
 	NO_LINKED_PINS,
 	type PinnableChart,
+	type LinkedPins,
 	pinsPatch,
 	type ViewSearch,
 } from "./view";
@@ -28,11 +29,20 @@ export function useLinkedPins(chart: PinnableChart): PinLink {
 		}),
 		NO_LINKED_PINS,
 	);
-	const update = useViewUpdate();
+	return pinLink(chart, pins, useViewUpdate());
+}
+
+export function pinLink(
+	chart: PinnableChart,
+	pins: LinkedPins,
+	update: ReturnType<typeof useViewUpdate>,
+): PinLink {
 	return {
 		...pins,
 		onChange: (next) => {
-			void update(pinsPatch(chart, next));
+			update(pinsPatch(chart, next)).catch((cause: unknown) =>
+				reportError(cause),
+			);
 		},
 	};
 }

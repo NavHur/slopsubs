@@ -24,10 +24,10 @@ export function ModelTag({
 	/** Its place among the chart's tags, one roving group. */
 	roving: RovingItemProps;
 }) {
-	const { pinned } = focus.model(model.id);
+	const emphasis = focus.model(model.id);
 	return (
 		<FocusablePoint
-			aria-pressed={pinned}
+			aria-pressed={emphasis.pinned}
 			aria-label={`Highlight ${model.name}`}
 			{...focus.modelTarget(model.id)}
 			roving={roving}
@@ -35,7 +35,7 @@ export function ModelTag({
 			onPointerDown={(event) => event.stopPropagation()}
 			style={{ color: model.color }}
 		>
-			<TagContent model={model} from={from} at={at} focus={focus} />
+			<TagContent model={model} from={from} at={at} emphasis={emphasis} />
 		</FocusablePoint>
 	);
 }
@@ -45,14 +45,14 @@ function TagContent({
 	model,
 	from,
 	at,
-	focus,
+	emphasis,
 }: {
 	model: Pick<ModelGroup, "id" | "name">;
 	from: [number, number];
 	at: [number, number];
-	focus: ChartFocus;
+	emphasis: ReturnType<ChartFocus["model"]>;
 }) {
-	const { faded, tagOpacity } = focus.model(model.id);
+	const { faded, tagOpacity } = emphasis;
 	return (
 		<>
 			<g opacity={tagOpacity} className="transition-opacity">

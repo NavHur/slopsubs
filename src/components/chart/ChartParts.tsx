@@ -83,6 +83,7 @@ export function SeriesLine({
 				/>
 			</g>
 			<SeriesPoints
+				pointOpacity={emphasis.pointOpacity}
 				series={series}
 				x={x}
 				y={y}
@@ -94,6 +95,7 @@ export function SeriesLine({
 }
 
 function SeriesPoints({
+	pointOpacity,
 	series,
 	x,
 	y,
@@ -105,12 +107,12 @@ function SeriesPoints({
 	y: ScaleLinear<number, number>;
 	focus: ChartFocus;
 	benchmark: BenchmarkView;
+	pointOpacity: ReturnType<ChartFocus["series"]>["pointOpacity"];
 }) {
-	const emphasis = focus.series(series);
 	return series.points.map((p) => (
 		<g
 			key={p.benchmark.id}
-			opacity={emphasis.pointOpacity(p)}
+			opacity={pointOpacity(p)}
 			className="transition-opacity"
 		>
 			<SeriesPoint

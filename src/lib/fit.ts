@@ -86,9 +86,11 @@ export type FitInputs = {
 	budget: number | null;
 };
 
-/** Brands without filtering: a quiz draft's ids pass through undecoded. */
+/** Quiz drafts bypass URL decoding but still need nonempty family IDs. */
 const isFamilyIds = Schema.is(
-	Schema.mutable(Schema.Array(Schema.String.pipe(Schema.brand("FamilyId")))),
+	Schema.mutable(
+		Schema.Array(Schema.NonEmptyString.pipe(Schema.brand("FamilyId"))),
+	),
 );
 
 export function fitInputs(fit: FitSearch | undefined): FitInputs {

@@ -27,7 +27,7 @@ const svgImage = Effect.fnUntraced(function* (svg: string, fontCss: string) {
 	return image;
 });
 
-/** Decodes the layers, once the texts' fonts are loaded for the canvas too. */
+/** Decodes SVG layers and loads canvas fonts in parallel. */
 const loadImages = Effect.fnUntraced(function* (
 	{ layers, texts }: Rendered,
 	fontCss: string,

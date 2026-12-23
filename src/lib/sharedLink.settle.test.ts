@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { cleanup, renderHook } from "@testing-library/react";
+import { cleanup, render } from "@testing-library/react";
+import { createElement, useEffect } from "react";
 import {
 	afterEach,
 	beforeEach,
@@ -8,15 +9,18 @@ import {
 	it,
 	vi,
 } from "vite-plus/test";
-import { useSettleWhenHydrated } from "./sharedLink";
+import { useSettleLinkedView } from "./sharedLink";
 
-/** The hook with hydration still to come; `hydrate` brings it. */
-function settleBeforeHydration(settle: () => void) {
-	const view = renderHook(
-		(hydrated: boolean) => useSettleWhenHydrated(settle, hydrated),
-		{ initialProps: false },
-	);
-	return { ...view, hydrate: () => view.rerender(true) };
+/** During hydration the first effect sees the router's server snapshot. */
+function mountLinkedView(settle: () => void, beforeHydration: () => void) {
+	function LinkedView() {
+		useSettleLinkedView(settle);
+		useEffect(beforeHydration, []);
+		return null;
+	}
+	const element = createElement(LinkedView);
+	const view = render(element, { hydrate: true });
+	return { ...view, rerender: () => view.rerender(createElement(LinkedView)) };
 }
 
 /** Frames the page has asked for, run one at a time by `nextFrame`. */
@@ -49,6 +53,7 @@ function setupHiddenPage() {
 
 	afterEach(() => {
 		cleanup();
+
 		delete dataset.viewPending;
 		vi.unstubAllGlobals();
 	});
@@ -63,7 +68,7 @@ describe("useSettleLinkedView", () => {
 	const { dataset, nextFrames } = setupHiddenPage();
 
 	/** After `count` more frames, nothing has settled and the page is hidden. */
-	function expectStillPending(settle: () => boolean, count: number) {
+	function expectStillPending(settle: () => void, count: number) {
 		nextFrames(count);
 		expect(settle).not.toHaveBeenCalled();
 		expect("viewPending" in dataset).toBe(true);
@@ -77,23 +82,23 @@ describe("useSettleLinkedView", () => {
 
 	it("settles once two frames after hydration, before revealing the page", () => {
 		const settle = vi.fn<() => boolean>(() => "viewPending" in dataset);
-		const { rerender, hydrate } = settleBeforeHydration(settle);
-		expectStillPending(settle, 2);
-
-		hydrate();
+		const { rerender } = mountLinkedView(settle, () =>
+			expectStillPending(settle, 2),
+		);
 		expectStillPending(settle, 1);
 		nextFrames(1);
 		expectRevealed(settle);
 
-		rerender(true);
+		rerender();
 		nextFrames(2);
 		expect(settle).toHaveBeenCalledTimes(1);
 	});
 
 	it("neither settles nor shows a page that unmounts first", () => {
 		const settle = vi.fn<() => void>();
-		const { unmount, hydrate } = settleBeforeHydration(settle);
-		hydrate();
+		const { unmount } = mountLinkedView(settle, () =>
+			expectStillPending(settle, 2),
+		);
 		nextFrames(1);
 		unmount();
 		nextFrames(1);
