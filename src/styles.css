@@ -26,6 +26,17 @@
 @theme {
   --font-sans: "DM Sans Variable", "DM Sans Fallback", ui-sans-serif, system-ui,
     sans-serif;
+  /* Sizes only, so line height is inherited. `md` makes cn read them as sizes. */
+  --text-11md: 11px;
+  --text-12md: 12px;
+  --text-13md: 13px;
+  --text-14md: 14px;
+  --text-15md: 15px;
+  --text-16md: 16px;
+  --text-17md: 17px;
+  --text-18md: 18px;
+  --text-20md: 20px;
+  --text-22md: 22px;
   --color-bg: var(--bg);
   --color-panel: light-dark(#ffffff, #0d0b0a);
   --color-fg: light-dark(#20201e, #f4f1ee);
