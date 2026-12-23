@@ -1,22 +1,25 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vite-plus/test";
 import type { FamilyId } from "#/domain/model";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
 import { pagePlot } from "#/lib/pagePlot";
 import { parseViewSearch } from "#/lib/view";
 import { VIEW_PRESETS } from "./projection";
+import { stubChartSize } from "./stubChartSize";
 import { TradeoffChart } from "./TradeoffChart";
 
-vi.mock("./useChartRef", () => ({
-	useChartRef: () => ({
-		ref: () => {},
-		element: { current: null },
-		size: { width: 960, height: 620 },
-	}),
-}));
+const size = { width: 960, height: 620 };
 
+beforeEach(() => stubChartSize(size));
 afterEach(cleanup);
 
 /** The page's default plot on the intelligence benchmark, cut to timed options. */
@@ -30,26 +33,31 @@ function mountChart() {
 		<TradeoffChart
 			series={series}
 			angles={VIEW_PRESETS.perspective}
-			onAnglesChange={() => {}}
+			onAnglesChange={vi.fn<() => void>()}
 			view={BENCHMARK_VIEWS.intelligence}
 		/>,
 	);
 }
 
-const tag = (family: FamilyId) =>
-	screen.getByRole("button", { name: `Highlight ${familyName(family)}` });
+function tag(family: FamilyId) {
+	return screen.getByRole("button", {
+		name: `Highlight ${familyName(family)}`,
+	});
+}
 
 /** Every option's button; its parent group carries the option's opacity. */
-const optionButtons = () =>
-	screen
+function optionButtons() {
+	return screen
 		.getAllByRole("button")
 		.filter((b) => b.tagName.toLowerCase() === "g")
 		.filter((b) => !b.hasAttribute("aria-pressed"));
+}
 
-const familyOf = (button: Element) =>
-	families.find((f) =>
+function familyOf(button: Element) {
+	return families.find((f) =>
 		button.getAttribute("aria-label")?.startsWith(`${familyName(f)}, `),
 	);
+}
 
 /** Each family's set of option opacities, as drawn. */
 function familyOpacities() {
@@ -65,99 +73,129 @@ function familyOpacities() {
 }
 
 /** The families none of whose options fade for focus. */
-const litFamilies = () =>
-	new Set(
+function litFamilies() {
+	return new Set(
 		[...familyOpacities()]
 			.filter(([, opacities]) => !opacities.has(0.12))
 			.map(([family]) => family),
 	);
+}
 
-const escape = () => fireEvent.keyDown(window, { key: "Escape" });
+function optionOf(family: FamilyId) {
+	const button = optionButtons().find((b) => familyOf(b) === family);
+	if (!button) throw new Error(`no option of ${family}`);
+	return button;
+}
+
+/** Hovers then clicks a model's tag, which pins it. */
+function pinByTag(family: FamilyId) {
+	fireEvent.mouseEnter(tag(family));
+	expect(litFamilies()).toEqual(new Set([family]));
+	fireEvent.click(tag(family));
+	fireEvent.mouseLeave(tag(family));
+	expect(litFamilies()).toEqual(new Set([family]));
+	expect(tag(family).getAttribute("aria-pressed")).toBe("true");
+}
+
+/** A faded tag dims its logo and leader but keeps its name readable. */
+function expectFadedTag(family: FamilyId) {
+	expect(tag(family).querySelector("g")?.getAttribute("opacity")).toBe("0.25");
+	const name = tag(family).querySelector("text");
+	expect(name).toBeTruthy();
+	expect(
+		name?.closest('[opacity]:not([opacity="1"]), [style*=opacity]'),
+	).toBeNull();
+}
+
+/** Escape closes a pinned point's details, then the model pin on `pinned`. */
+function expectLayeredEscape(pinned: FamilyId) {
+	escape();
+	expect(litFamilies()).toEqual(new Set([pinned]));
+	escape();
+	expect(litFamilies()).toEqual(new Set(families));
+	expect(tag(pinned).getAttribute("aria-pressed")).toBe("false");
+}
+
+function escape() {
+	return fireEvent.keyDown(window, { key: "Escape" });
+}
 
 describe("TradeoffChart, singling out", () => {
 	it("fades other models while one is hovered or pinned, lights a pinned point's model, and peels Escape off in layers", () => {
 		expect(families.length).toBeGreaterThan(2);
 		const [pinned, other] = families;
 		mountChart();
-		const otherOption = () => {
-			const button = optionButtons().find((b) => familyOf(b) === other);
-			if (!button) throw new Error("no option of the second model");
-			return button;
-		};
 		expect(litFamilies()).toEqual(new Set(families));
 
-		fireEvent.mouseEnter(tag(pinned));
-		expect(litFamilies()).toEqual(new Set([pinned]));
-		fireEvent.click(tag(pinned));
-		fireEvent.mouseLeave(tag(pinned));
-		expect(litFamilies()).toEqual(new Set([pinned]));
-		expect(tag(pinned).getAttribute("aria-pressed")).toBe("true");
-		// A faded tag dims its logo and leader but keeps its name readable.
-		expect(tag(other).querySelector("g")?.getAttribute("opacity")).toBe("0.25");
-		const name = tag(other).querySelector("text");
-		expect(name).toBeTruthy();
-		expect(
-			name?.closest('[opacity]:not([opacity="1"]), [style*=opacity]'),
-		).toBeNull();
+		pinByTag(pinned);
+		expectFadedTag(other);
 
-		fireEvent.click(otherOption());
+		fireEvent.click(optionOf(other));
 		expect(litFamilies()).toEqual(new Set([other]));
-		expect(otherOption().parentElement?.getAttribute("opacity")).toBe("1");
+		expect(optionOf(other).parentElement?.getAttribute("opacity")).toBe("1");
 
-		escape();
-		expect(litFamilies()).toEqual(new Set([pinned]));
-		escape();
-		expect(litFamilies()).toEqual(new Set(families));
-		expect(tag(pinned).getAttribute("aria-pressed")).toBe("false");
+		expectLayeredEscape(pinned);
 	});
 });
 
+function beaten(button: Element) {
+	return button
+		.getAttribute("aria-label")
+		?.endsWith("beaten by another option");
+}
+
+/** Pinning then leaving a beaten option drops its line; another draws its own. */
+function expectPreviewOnly(first: Element, next: Element) {
+	fireEvent.mouseEnter(first);
+	expect(dropsLine(first)).toBe(true);
+	fireEvent.click(first);
+	fireEvent.mouseLeave(first);
+	expect(dropsLine(first)).toBe(false);
+	fireEvent.mouseEnter(next);
+	expect(dropsLine(next)).toBe(true);
+	expect(dropsLine(first)).toBe(false);
+}
+
 /** Whether an option draws a line down to the floor beside its button. */
-const dropsLine = (button: Element) =>
-	Boolean(button.parentElement?.querySelector(":scope > line"));
+function dropsLine(button: Element) {
+	return Boolean(button.parentElement?.querySelector(":scope > line"));
+}
 
 describe("TradeoffChart, drop lines", () => {
 	it("drops a line from each option worth weighing, and from a beaten one only during preview", () => {
 		mountChart();
-		const beaten = (b: Element) =>
-			b.getAttribute("aria-label")?.endsWith("beaten by another option");
 		const worth = optionButtons().filter((b) => !beaten(b));
 		const [hovered, ...rest] = optionButtons().filter(beaten);
 		if (!hovered) throw new Error("the default plot has a beaten option");
 		expect(worth.length).toBeGreaterThan(0);
 		expect(worth.every(dropsLine)).toBe(true);
 		expect([hovered, ...rest].some(dropsLine)).toBe(false);
-		fireEvent.mouseEnter(hovered);
-		expect(dropsLine(hovered)).toBe(true);
-		fireEvent.click(hovered);
-		fireEvent.mouseLeave(hovered);
-		expect(dropsLine(hovered)).toBe(false);
-		fireEvent.mouseEnter(rest[0]);
-		expect(dropsLine(rest[0])).toBe(true);
-		expect(dropsLine(hovered)).toBe(false);
+		expectPreviewOnly(hovered, rest[0]);
 	});
 });
 
 /** Each model tag's leader line. */
-const leaders = () =>
-	families.map((family) => {
+function leaders() {
+	return families.map((family) => {
 		const leader = tag(family).querySelector("line");
 		if (!leader) throw new Error(`no leader for ${family}`);
 		return leader;
 	});
+}
 
 /** The axes' tick labels and titles: the chart's text outside its tags. */
-const axisLabels = () => {
+function axisLabels() {
 	const chart = tag(families[0]).closest('[aria-roledescription="3D chart"]');
 	return [...(chart?.querySelectorAll("text") ?? [])].filter(
 		(text) => !text.closest("[role=button]"),
 	);
-};
+}
 
-const paintsAfter = (later: Node, earlier: Node) =>
-	Boolean(
+function paintsAfter(later: Node, earlier: Node) {
+	return Boolean(
 		earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING,
 	);
+}
 
 describe("TradeoffChart, axis labels", () => {
 	it("draws every axis label over the model tags' leaders", () => {
@@ -165,7 +203,7 @@ describe("TradeoffChart, axis labels", () => {
 			<TradeoffChart
 				series={series}
 				angles={VIEW_PRESETS.top}
-				onAnglesChange={() => {}}
+				onAnglesChange={vi.fn<() => void>()}
 				view={BENCHMARK_VIEWS.intelligence}
 			/>,
 		);
