@@ -32,7 +32,7 @@ type EvalIndexEntry = {
 	tasks: number;
 };
 
-export const AA_EVAL_INDEX: Record<AaEvalId, EvalIndexEntry> = {
+export const AA_EVAL_INDEX = {
 	"aa-briefcase": {
 		score: (r) => r.briefcaseBreakdown?.overall.elo,
 		page: "aa-briefcase",
@@ -87,8 +87,9 @@ export const AA_EVAL_INDEX: Record<AaEvalId, EvalIndexEntry> = {
 		weight: 0.15,
 		tasks: 70,
 	},
-};
+} satisfies Record<AaEvalId, EvalIndexEntry>;
 
 /** Whether AA's eval slug is one the importer has a weight for. */
-export const isAaEvalId = (slug: string): slug is AaEvalId =>
-	Object.hasOwn(AA_EVAL_INDEX, slug);
+export function isAaEvalId(slug: string): slug is AaEvalId {
+	return Object.hasOwn(AA_EVAL_INDEX, slug);
+}

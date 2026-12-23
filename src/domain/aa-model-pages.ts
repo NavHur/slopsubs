@@ -10,7 +10,7 @@ const Score = Schema.optional(Schema.NullOr(Schema.Finite));
 
 /** The fields either importer reads from one model record; the page carries
  * many more. */
-const AaRecord = Schema.Struct({
+const AaRecordSchema = Schema.Struct({
 	id: Schema.NonEmptyString,
 	slug: Schema.NonEmptyString,
 	name: Schema.NonEmptyString,
@@ -58,9 +58,9 @@ const AaRecord = Schema.Struct({
 	frontierphysics: Score,
 	terminalBenchScience: Score,
 });
-export type AaRecord = typeof AaRecord.Type;
+export type AaRecord = typeof AaRecordSchema.Type;
 
-const decodeAaRecord = Schema.decodeUnknownEffect(AaRecord);
+const decodeAaRecord = Schema.decodeUnknownEffect(AaRecordSchema);
 
 /** A place in the catalog: a family (AA's release) at one effort. */
 export type CatalogPlace = { family: string; effort: string };
@@ -89,7 +89,7 @@ function recordReading(record: AaRecord): string {
 			...cost,
 			evaluations: cost.evaluations
 				.map((entry) => JSON.stringify(entry))
-				.sort(),
+				.toSorted(),
 		},
 	});
 }

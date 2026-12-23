@@ -2,8 +2,9 @@ import { Effect, Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { extract } from "./bundle-literal";
 
-const read = (source: string, anchor: RegExp) =>
-	Effect.runSync(extract(source, anchor));
+function read(source: string, anchor: RegExp) {
+	return Effect.runSync(extract(source, anchor));
+}
 
 const ANCHOR = /=\{data:/;
 
@@ -54,7 +55,9 @@ describe("extract", () => {
 			data: { e1: 1, n: 2 },
 		});
 	});
+});
 
+describe("extract failures", () => {
 	it("throws when the anchor is missing", () => {
 		expect(() => read("x={other:1}", ANCHOR)).toThrow(
 			`Anchor ${ANCHOR} not found in bundle`,

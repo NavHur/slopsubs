@@ -8,14 +8,17 @@ export class BundleLayoutError extends Data.TaggedError("BundleLayoutError")<{
 }> {}
 
 const QUOTES = new Set(["`", '"', "'"]);
-const BRACE_DELTA: Record<string, number> = { "{": 1, "}": -1 };
+const BRACE_DELTA = new Map([
+	["{", 1],
+	["}", -1],
+]);
 
 /** End of the object literal opening at `start`, skipping string contents. */
 function objectEnd(source: string, start: number): Option.Option<number> {
 	let depth = 0;
 	for (let i = start; i < source.length; i++) {
 		if (QUOTES.has(source[i])) i = stringLiteralEnd(source, i);
-		else depth += BRACE_DELTA[source[i]] ?? 0;
+		else depth += BRACE_DELTA.get(source[i]) ?? 0;
 		if (depth === 0) return Option.some(i + 1);
 	}
 	return Option.none();
@@ -27,15 +30,15 @@ const TOKEN =
 	/`(?<backtick>[^`$\\]*)`|"(?:[^"\\]|\\.)*"|(?<boolean>!0|!1)|(?<key>[A-Za-z_$][\w$]*)(?=\s*:)|(?<number>-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)|[\s\S]/g;
 
 /** The JSON form of each rewritten token kind, by its group in TOKEN. */
-const TOKEN_TO_JSON: Record<string, (text: string) => string> = {
-	backtick: (text) => JSON.stringify(text),
-	boolean: (flag) => (flag === "!0" ? "true" : "false"),
-	key: (name) => JSON.stringify(name),
-	number: (digits) => String(Number(digits)),
-};
+const TOKEN_TO_JSON = new Map<string, (text: string) => string>([
+	["backtick", (text) => JSON.stringify(text)],
+	["boolean", (flag) => (flag === "!0" ? "true" : "false")],
+	["key", (name) => JSON.stringify(name)],
+	["number", (digits) => String(Number(digits))],
+]);
 
 function tokenToJson({ 0: token, groups = {} }: RegExpExecArray): string {
-	for (const [kind, toJson] of Object.entries(TOKEN_TO_JSON)) {
+	for (const [kind, toJson] of TOKEN_TO_JSON) {
 		const text = groups[kind];
 		if (text !== undefined) return toJson(text);
 	}

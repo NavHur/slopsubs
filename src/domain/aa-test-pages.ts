@@ -65,17 +65,19 @@ const LISTING = {
 	price1mOutputTokens: 15,
 };
 
-const identity = (who: Who = SONNET) => ({
-	id: who.id,
-	slug: who.slug,
-	name: who.slug,
-	creator: { slug: "lab", name: "Lab" },
-	...LISTING,
-	release: { slug: who.slug },
-	effort: { slug: "max" },
-	isReasoning: true,
-	intelligenceIndex: 30,
-});
+function identity(who: Who = SONNET) {
+	return {
+		id: who.id,
+		slug: who.slug,
+		name: who.slug,
+		creator: { slug: "lab", name: "Lab" },
+		...LISTING,
+		release: { slug: who.slug },
+		effort: { slug: "max" },
+		isReasoning: true,
+		intelligenceIndex: 30,
+	};
+}
 
 /** A model page's record: scores, and the index's cost and time per task. */
 export function modelRecord(over: ModelOverrides = {}) {
@@ -129,8 +131,9 @@ export function pageOf(records: object[]): string {
 }
 
 /** A model id in the payload's 36-character uuid form. */
-const uuidOf = (index: number) =>
-	`${String(index).padStart(8, "0")}-0000-0000-0000-000000000000`;
+function uuidOf(index: number) {
+	return `${String(index).padStart(8, "0")}-0000-0000-0000-000000000000`;
+}
 
 export type Fixture = {
 	release: string;
@@ -155,7 +158,7 @@ export function scoredRecord(
 		creator: { id: uuidOf(900 + index), slug: "lab", name: "Lab" },
 		...LISTING,
 		isReasoning: reasons,
-		...(effort ? { effort: { slug: effort } } : {}),
+		effort: effort ? { slug: effort } : undefined,
 		release: { slug: release },
 		intelligenceIndex: 30,
 		omniscience: score,

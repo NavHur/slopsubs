@@ -32,6 +32,8 @@ function* listOwners(flight: string) {
 				i = stringLiteralEnd(flight, i);
 				break;
 			}
+			default:
+				break;
 		}
 	}
 }
@@ -59,15 +61,17 @@ type TokenCounts = (typeof EvalPageRecord.Type)["tokenCounts"];
 
 /** Tokens per task for the eval; null when the record has no counts for it. */
 function evalTokens(evalId: AaEvalId, counts: TokenCounts): number | null {
-	if (typeof counts?.answerTokens !== "number") return null;
-	if (typeof counts.reasoningTokens !== "number") return null;
-	return (
-		(counts.answerTokens + counts.reasoningTokens) / AA_EVAL_INDEX[evalId].tasks
-	);
+	const answer = counts?.answerTokens ?? null;
+	const reasoning = counts?.reasoningTokens ?? null;
+	if (answer === null || reasoning === null) return null;
+	return (answer + reasoning) / AA_EVAL_INDEX[evalId].tasks;
 }
 
-const listLabel = ({ slug }: { slug?: unknown }) =>
-	typeof slug === "string" ? slug : "unlabeled";
+const isText = Schema.is(Schema.String);
+
+function listLabel({ slug }: { slug?: unknown }) {
+	return isText(slug) ? slug : "unlabeled";
+}
 
 /** The list labeled with this eval, or the sole unlabeled list on a
  * single-eval page. Fails unless exactly one matches. */
@@ -90,24 +94,33 @@ const modelList = Effect.fnUntraced(function* (
 	return found[0].initialModels;
 });
 
+type Readings = { slugs: Map<string, string>; ids: Map<string, string> };
+
+/** Whether the page lists the record's id for the first time. */
+const firstListing = Effect.fnUntraced(function* (
+	seen: Readings,
+	{ id, slug, tokenCounts }: typeof EvalPageRecord.Type,
+) {
+	const counts = [tokenCounts?.answerTokens, tokenCounts?.reasoningTokens];
+	yield* firstReading(seen.slugs, slug, JSON.stringify([id, ...counts]));
+	return yield* firstReading(seen.ids, id, JSON.stringify(counts));
+});
+
 /** Tokens per task on the eval's page, by record id. A record the page lists
  * twice must count the same both times. */
 const pageTokens = Effect.fnUntraced(function* (
 	evalId: AaEvalId,
 	flight: string,
 ) {
-	const seenSlugs = new Map<string, string>();
-	const seenIds = new Map<string, string>();
+	const seen: Readings = { slugs: new Map(), ids: new Map() };
 	const byRecord = new Map<string, number>();
 	const records = yield* decodeEvalPageRecords(
 		yield* modelList(evalId, flight),
 	);
-	for (const { id, slug, tokenCounts } of records) {
-		const counts = [tokenCounts?.answerTokens, tokenCounts?.reasoningTokens];
-		yield* firstReading(seenSlugs, slug, JSON.stringify([id, ...counts]));
-		const first = yield* firstReading(seenIds, id, JSON.stringify(counts));
-		const perTask = evalTokens(evalId, tokenCounts);
-		if (first && perTask !== null) byRecord.set(id, perTask);
+	for (const record of records) {
+		const first = yield* firstListing(seen, record);
+		const perTask = evalTokens(evalId, record.tokenCounts);
+		if (first && perTask !== null) byRecord.set(record.id, perTask);
 	}
 	return byRecord;
 });

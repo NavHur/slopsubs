@@ -11,10 +11,13 @@ import {
 	type Fixture,
 } from "./aa-test-pages";
 
-const readAaModelPages = (...args: Parameters<typeof readAaModelPagesEffect>) =>
-	Effect.runSync(readAaModelPagesEffect(...args));
+function readAaModelPages(...args: Parameters<typeof readAaModelPagesEffect>) {
+	return Effect.runSync(readAaModelPagesEffect(...args));
+}
 
-const page = (...records: Fixture[]) => pageOf(records.map(scoredRecord));
+function page(...records: Fixture[]) {
+	return pageOf(records.map(scoredRecord));
+}
 
 /** Each record's slug and the place it fills. */
 function placesOf(pages: string[], catalog: CatalogPlace[] = []) {
@@ -23,10 +26,12 @@ function placesOf(pages: string[], catalog: CatalogPlace[] = []) {
 	);
 }
 
-const place = (family: string, effort: string): CatalogPlace => ({
-	family,
-	effort,
-});
+function place(family: string, effort: string): CatalogPlace {
+	return {
+		family,
+		effort,
+	};
+}
 
 describe("readAaModelPages places", () => {
 	it("files a record under its release and its own named effort", () => {
@@ -61,7 +66,9 @@ describe("readAaModelPages places", () => {
 			placesOf(pages, [place("glm", "max"), place("glm", "none")]),
 		).toEqual(["glm → glm@max", "glm-non-reasoning → glm@none"]);
 	});
+});
 
+describe("readAaModelPages unnamed efforts", () => {
 	it("files an unnamed reasoning model under default beside a named one, though the catalog lists only the named one", () => {
 		const pages = [
 			page(
@@ -113,7 +120,9 @@ describe("readAaModelPages pages", () => {
 			placesOf([pageOf([alpha, { ...alpha, omniscience: 0.5 }])]),
 		).toThrow(/disagree on alpha/);
 	});
+});
 
+describe("readAaModelPages weighted costs", () => {
 	it("reads a model once regardless of weighted cost entry order", () => {
 		const record = modelRecord();
 		const cost = record.intelligenceIndexCostPerTask;
@@ -159,7 +168,9 @@ describe("readAaModelPages pages", () => {
 			/disagree on claude-sonnet-5-5/,
 		);
 	});
+});
 
+describe("readAaModelPages records", () => {
 	it("stops on a page with no model records", () => {
 		expect(() => placesOf([pageOf([])])).toThrow(/No model records/);
 	});
