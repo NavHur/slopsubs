@@ -1,4 +1,6 @@
-import { HAS_USAGE_PROMOTIONS } from "#/lib/promos";
+import { plans as datasetPlans } from "#/data";
+import type { Plan } from "#/domain/model";
+import { hasUsagePromotion } from "#/domain/value";
 import type { ChartView } from "#/lib/view";
 import { PricingRow } from "./PricingRow";
 
@@ -7,11 +9,13 @@ import { PricingRow } from "./PricingRow";
 export function PromoToggle({
 	view,
 	onViewChange,
+	plans = datasetPlans,
 }: {
 	view: Pick<ChartView, "promos">;
 	onViewChange: (patch: Pick<ChartView, "promos">) => void;
+	plans?: readonly Plan[];
 }) {
-	if (!HAS_USAGE_PROMOTIONS) return null;
+	if (!plans.some(hasUsagePromotion)) return null;
 	return (
 		<PricingRow
 			label="Promo pricing"
