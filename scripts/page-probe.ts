@@ -12,53 +12,70 @@ export type ProbeStats = {
 	styleReads: number;
 };
 
+declare global {
+	interface Window {
+		renderProbe?: { stats: ProbeStats; reset: () => void };
+	}
+}
+
 /** A React fiber, as far as the probe reads it. */
 type Fiber = {
 	tag: number;
 	flags: number;
-	type: unknown;
+	/** A component fiber holds a function or object with these names. */
+	type: {
+		displayName?: string;
+		name?: string;
+		render?: { name?: string };
+	} | null;
 	child: Fiber | null;
 	sibling: Fiber | null;
 	alternate: Fiber | null;
 };
 
-/** Counts layout reads and scroll events, and exposes `window.__probe`. */
-function installInstrumentation() {
-	// Inside the function: only its own source is serialized into the page.
-	const zeroed = (): ProbeStats => ({
+function zeroed(): ProbeStats {
+	return {
 		commits: 0,
 		renders: {},
 		scrollEvents: 0,
 		rectReads: 0,
 		styleReads: 0,
-	});
-	const stats = zeroed();
-	const reset = () => {
-		Object.assign(stats, zeroed());
 	};
-	Object.assign(window, { __probe: { stats, reset } });
+}
 
-	const patchLayoutReads = () => {
-		const measure = Object.getOwnPropertyDescriptor(
-			Element.prototype,
-			"getBoundingClientRect",
-		)?.value;
-		if (typeof measure !== "function") {
-			throw new Error(
-				"Element.prototype.getBoundingClientRect is not a function",
-			);
-		}
-		Element.prototype.getBoundingClientRect = function (this: Element) {
-			stats.rectReads++;
-			return measure.call(this);
-		};
-		const style = window.getComputedStyle.bind(window);
-		window.getComputedStyle = (element, pseudo) => {
-			stats.styleReads++;
-			return style(element, pseudo);
-		};
+/** Counts each call that reads layout or style. */
+function patchLayoutReads(stats: ProbeStats) {
+	const descriptor:
+		| TypedPropertyDescriptor<(this: Element) => DOMRect>
+		| undefined = Object.getOwnPropertyDescriptor(
+		Element.prototype,
+		"getBoundingClientRect",
+	);
+	const measure = descriptor?.value;
+	if (!measure) {
+		throw new Error(
+			"Element.prototype.getBoundingClientRect is not a function",
+		);
+	}
+	Element.prototype.getBoundingClientRect = function (this: Element) {
+		stats.rectReads++;
+		return measure.call(this);
 	};
-	patchLayoutReads();
+	const style = window.getComputedStyle.bind(window);
+	window.getComputedStyle = (element, pseudo) => {
+		stats.styleReads++;
+		return style(element, pseudo);
+	};
+}
+
+/** Counts layout reads and scroll events, and exposes `window.renderProbe`. */
+function installInstrumentation() {
+	const stats = zeroed();
+	function reset() {
+		Object.assign(stats, zeroed());
+	}
+	window.renderProbe = { stats, reset };
+	patchLayoutReads(stats);
 	window.addEventListener("scroll", () => stats.scrollEvents++, {
 		capture: true,
 		passive: true,
@@ -66,14 +83,9 @@ function installInstrumentation() {
 }
 
 /** The component's name, from the type React keeps on its fiber. */
-function fiberName(fiber: Fiber) {
-	// SAFETY: component fibers hold a function or object with these names.
-	const type = fiber.type as {
-		displayName?: string;
-		name?: string;
-		render?: { name?: string };
-	} | null;
-	return type?.displayName || type?.name || type?.render?.name || "?";
+function fiberName({ type }: Fiber) {
+	const names = [type?.displayName, type?.name, type?.render?.name];
+	return names.find(Boolean) ?? "?";
 }
 
 /** Whether a function, class, forwardRef or simple-memo fiber ran in this commit. */
@@ -101,18 +113,17 @@ function countFibers(stats: ProbeStats, next: Fiber, prev: Fiber | null) {
 
 /** Counts each commit's rendered components through the DevTools hook. */
 function installRenderCounter() {
-	// SAFETY: installInstrumentation ran first and set window.__probe.
-	const { stats } = (window as unknown as { __probe: { stats: ProbeStats } })
-		.__probe;
+	const stats = window.renderProbe?.stats;
+	if (!stats) throw new Error("No probe to count renders into");
 	Object.assign(window, {
 		__REACT_DEVTOOLS_GLOBAL_HOOK__: {
 			supportsFiber: true,
 			renderers: new Map(),
 			inject: () => 1,
-			checkDCE: () => {},
-			onScheduleFiberRoot: () => {},
-			onCommitFiberUnmount: () => {},
-			onPostCommitFiberRoot: () => {},
+			checkDCE: () => undefined,
+			onScheduleFiberRoot: () => undefined,
+			onCommitFiberUnmount: () => undefined,
+			onPostCommitFiberRoot: () => undefined,
 			onCommitFiberRoot: (_id: number, root: { current: Fiber }) => {
 				stats.commits++;
 				countFibers(stats, root.current, root.current.alternate);
@@ -125,7 +136,7 @@ function installRenderCounter() {
 export type ProbeScript = { content: string };
 
 /** Any function, to serialize it. */
-type Serializable = (...args: never[]) => unknown;
+type Serializable = (...args: never[]) => void;
 
 /** Declares each helper, then calls each setup, as soon as the script loads. */
 function scriptOf(
@@ -137,11 +148,15 @@ function scriptOf(
 	return { content: `${declared}\n${called}` };
 }
 
+const LAYOUT_HELPERS = [zeroed, patchLayoutReads];
+
 /** Init script for a page whose probe counts renders. */
 export const countedProbe = scriptOf(
-	[fiberName, renderedIn, countFibers],
+	[...LAYOUT_HELPERS, fiberName, renderedIn, countFibers],
 	[installInstrumentation, installRenderCounter],
 );
 
 /** Init script for a page that only counts layout reads and scrolls. */
-export const uncountedProbe = scriptOf([], [installInstrumentation]);
+export const uncountedProbe = scriptOf(LAYOUT_HELPERS, [
+	installInstrumentation,
+]);

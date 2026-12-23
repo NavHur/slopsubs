@@ -14,17 +14,21 @@ export const VIEWPORTS = {
 } as const;
 export type ViewportName = keyof typeof VIEWPORTS;
 
+const SETTLE_MS = 40;
+
 /** Two frames and `ms` more, so React commits and the URL catches up. */
-export const settle = Effect.fnUntraced(function* (page: Page, ms = 40) {
+export const settle = Effect.fnUntraced(function* (page: Page, ms?: number) {
 	yield* browserOperation("evaluate", () =>
 		page.evaluate(
 			() =>
-				new Promise((done) =>
-					requestAnimationFrame(() => requestAnimationFrame(done)),
+				new Promise<void>((done) =>
+					requestAnimationFrame(() => requestAnimationFrame(() => done())),
 				),
 		),
 	);
-	yield* browserOperation("waitForTimeout", () => page.waitForTimeout(ms));
+	yield* browserOperation("waitForTimeout", () =>
+		page.waitForTimeout(ms ?? SETTLE_MS),
+	);
 });
 
 /** The page at `viewport`, hydrated, with `probe` installed before it loads. */

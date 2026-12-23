@@ -52,13 +52,10 @@ function offersAndPromotions(
 		].map((group) => {
 			const [, promotion] = group[0];
 			const details = { planId: plan.id, endsOn: promotion.endsOn };
-			return promotion.usageFactor
-				? { ...details, kind: "usage" as const }
-				: {
-						...details,
-						kind: "promo" as const,
-						family: group.map(([family]) => family).join(", "),
-					};
+			if (promotion.usageFactor)
+				return Object.assign(details, { kind: "usage" as const });
+			const family = group.map(([name]) => name).join(", ");
+			return Object.assign(details, { kind: "promo" as const, family });
 		}),
 	];
 }
@@ -75,9 +72,11 @@ export function endingSoon(
 ): EndingSoon[] {
 	return plans
 		.flatMap((plan) => offersAndPromotions(research, plan))
-		.map((offer) => ({ ...offer, daysLeft: daysFrom(today, offer.endsOn) }))
+		.map((offer) =>
+			Object.assign({}, offer, { daysLeft: daysFrom(today, offer.endsOn) }),
+		)
 		.filter(({ daysLeft }) => daysLeft >= 0 && daysLeft <= EXPIRY_WARNING_DAYS)
-		.sort((a, b) => a.daysLeft - b.daysLeft);
+		.toSorted((a, b) => a.daysLeft - b.daysLeft);
 }
 
 /** "today", "tomorrow", or "in N days". */
