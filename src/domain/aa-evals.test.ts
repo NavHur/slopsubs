@@ -6,15 +6,19 @@ import {
 } from "./aa-evals";
 import { readAaModelPages } from "./aa-model-pages";
 import { pageOf, scoredRecord, type Fixture } from "./aa-test-pages";
-import type { BenchmarkPoint } from "./model";
+import type { BenchmarkPoint, Effort } from "./model";
+import { familyId } from "./test-ids";
+import { benchmarkPoint } from "./test-points";
 
-const readModels = (...args: Parameters<typeof readModelsEffect>) =>
-	Effect.runSync(readModelsEffect(...args));
-const resolveRows = (...args: Parameters<typeof resolveRowsEffect>) =>
-	Effect.runSync(resolveRowsEffect(...args));
+function readModels(...args: Parameters<typeof readModelsEffect>) {
+	return Effect.runSync(readModelsEffect(...args));
+}
+function resolveRows(...args: Parameters<typeof resolveRowsEffect>) {
+	return Effect.runSync(resolveRowsEffect(...args));
+}
 
-const rowsOf = (...pages: Fixture[][]) =>
-	readModels(
+function rowsOf(...pages: Fixture[][]) {
+	return readModels(
 		Effect.runSync(
 			readAaModelPages(
 				pages.map((records) => pageOf(records.map(scoredRecord))),
@@ -22,6 +26,7 @@ const rowsOf = (...pages: Fixture[][]) =>
 			),
 		),
 	).flatMap((model) => model.rows);
+}
 
 describe("readModels", () => {
 	it("files an effortless reasoning model under default, not the previous model's effort", () => {
@@ -36,8 +41,8 @@ describe("readModels", () => {
 	});
 
 	it("reads an effortless model that does not reason as effort none", () => {
-		const [row] = rowsOf([{ release: "beta", reasons: false, score: 0.4 }]);
-		expect(row.effort).toBe("none");
+		const [only] = rowsOf([{ release: "beta", reasons: false, score: 0.4 }]);
+		expect(only.effort).toBe("none");
 	});
 
 	it("reads each scored eval, leaving figures null for a record without index figures", () => {
@@ -69,23 +74,25 @@ describe("readModels", () => {
 	});
 });
 
-function catalogModel(family: string, effort: string): BenchmarkPoint {
-	return { family, effort } as BenchmarkPoint;
+function catalogModel(family: string, effort: Effort): BenchmarkPoint {
+	return benchmarkPoint({ family: familyId(family), effort });
 }
 
-const row = (family: string, effort: string) => ({
-	family,
-	effort,
-	eval: "omniscience" as const,
-	score: 0.5,
-	costPerTaskUsd: null,
-	tokensPerTask: null,
-	secondsPerTask: null,
-});
+function row(family: string, effort: string) {
+	return {
+		family,
+		effort,
+		eval: "omniscience" as const,
+		score: 0.5,
+		costPerTaskUsd: null,
+		tokensPerTask: null,
+		secondsPerTask: null,
+	};
+}
+
+const byFamily = new Map([["beta", [catalogModel("beta", "default")]]]);
 
 describe("resolveRows", () => {
-	const byFamily = new Map([["beta", [catalogModel("beta", "default")]]]);
-
 	it("files the effortless model under its catalog effort end to end", () => {
 		const raw = rowsOf([
 			{ release: "alpha", effort: "high", score: 0.5 },
@@ -110,7 +117,9 @@ describe("resolveRows", () => {
 		expect(rows).toEqual([]);
 		expect([...skips.efforts]).toEqual(["beta (medium)", "beta (high)"]);
 	});
+});
 
+describe("resolveRows modes and variants", () => {
 	it("files effortless reasoning and non-reasoning models by their mode", () => {
 		const raw = rowsOf([
 			{ release: "gamma", reasons: true, score: 0.5 },

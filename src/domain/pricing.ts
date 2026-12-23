@@ -14,7 +14,7 @@ const TokenCount = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 const OptionalCount = Schema.optional(Schema.NullOr(TokenCount));
 
 /** The usage counters that affect the price of a Claude Code message. */
-export const ClaudeUsage = Schema.Struct({
+export const ClaudeUsageSchema = Schema.Struct({
 	input_tokens: TokenCount,
 	output_tokens: TokenCount,
 	cache_read_input_tokens: OptionalCount,
@@ -28,7 +28,7 @@ export const ClaudeUsage = Schema.Struct({
 		),
 	),
 });
-export type ClaudeUsage = typeof ClaudeUsage.Type;
+export type ClaudeUsage = typeof ClaudeUsageSchema.Type;
 
 type TokenPrice = { inputPerMTokUsd: number; outputPerMTokUsd: number };
 
@@ -40,8 +40,9 @@ export class UnpricedModelError extends Data.TaggedError("UnpricedModelError")<{
 	}
 }
 
-export const modelFamilySlug = (modelId: string) =>
-	modelId.replace(/-\d{8}$/, "");
+export function modelFamilySlug(modelId: string) {
+	return modelId.replace(/-\d{8}$/, "");
+}
 
 /**
  * Per-token price for a model id as logged by a harness. Dated snapshots

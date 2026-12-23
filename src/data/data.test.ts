@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import type { AaEvalId } from "#/domain/eval-units";
-import { ChartData, LimitSamples, Plans } from "#/domain/model";
+import { ChartDataSchema, LimitSamples, Plans } from "#/domain/model";
 import aaEvalsJson from "./aa-evals.json";
 import chartJson from "./chart-benchmarks.json";
 import plansJson from "./plans.json";
@@ -11,13 +11,15 @@ import samplesJson from "./samples.json";
 // its schema's output; this catches hand edits the scripts did not make.
 describe("shipped data", () => {
 	it.each([
-		["chart-benchmarks.json", ChartData, chartJson],
+		["chart-benchmarks.json", ChartDataSchema, chartJson],
 		["plans.json", Plans, plansJson],
 		["samples.json", LimitSamples, samplesJson],
 	] as const)("%s is what its schema outputs", (_file, schema, json) => {
 		expect(Schema.decodeUnknownSync(schema)(json)).toEqual(json);
 	});
 });
+
+const aNumber: unknown = expect.any(Number);
 
 // AA's eval pages embed tokens and time for few models, so the importer carries
 // them forward by family and effort; a renamed family or effort drops them.
@@ -40,27 +42,32 @@ describe("aa-evals.json", () => {
 			const r = rows.find((row) => row.eval === evalId);
 			expect(r).toMatchObject({
 				eval: evalId,
-				tokensPerTask: expect.any(Number),
-				secondsPerTask: expect.any(Number),
+				tokensPerTask: aNumber,
+				secondsPerTask: aNumber,
 			});
 		}
 	});
 });
 
+function familiesOf(planId: string) {
+	return plansJson.find((plan) => plan.id === planId)?.families;
+}
+
+const googlePlans = [
+	"google-ai-pro",
+	"google-ai-pro-deal-4-99",
+	"google-ai-pro-deal-9-99",
+	"google-ai-ultra-5x",
+	"google-ai-ultra-20x",
+];
+
+const copilotPlans = ["copilot-pro", "copilot-pro-plus", "copilot-max"];
+
+const premiumGptFamilies = ["gpt-6-2-astra", "gpt-6-2-sol", "gpt-6-3-astra"];
+
 // The vendors' model tables, read 2026-12-20: antigravity.google/docs/models
 // and docs.github.com/en/copilot/get-started/plans.
 describe("plans.json model lineups", () => {
-	const familiesOf = (planId: string) =>
-		plansJson.find((plan) => plan.id === planId)?.families;
-	const googlePlans = [
-		"google-ai-pro",
-		"google-ai-pro-deal-4-99",
-		"google-ai-pro-deal-9-99",
-		"google-ai-ultra-5x",
-		"google-ai-ultra-20x",
-	];
-	const copilotPlans = ["copilot-pro", "copilot-pro-plus", "copilot-max"];
-
 	it.each(googlePlans)(
 		"%s charts Carbon but not the Enterprise-only Argon or 3.8 Flash",
 		(planId) => {
@@ -80,8 +87,6 @@ describe("plans.json model lineups", () => {
 				expect(families).not.toContain(dropped);
 		},
 	);
-
-	const premiumGptFamilies = ["gpt-6-2-astra", "gpt-6-2-sol", "gpt-6-3-astra"];
 
 	it("excludes premium GPT families from Copilot Pro", () => {
 		const families = familiesOf("copilot-pro");
@@ -124,7 +129,9 @@ describe("dataset validation", () => {
 			decode([{ ...mark, startUsedPercent: mark.endUsedPercent }]),
 		).toThrow(/endUsedPercent must exceed startUsedPercent/);
 	});
+});
 
+describe("dataset family keys", () => {
 	it("rejects a reported cap with a blank family key instead of dropping it", () => {
 		const plan = {
 			...plansJson[0],

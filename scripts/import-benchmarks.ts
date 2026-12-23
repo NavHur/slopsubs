@@ -1,11 +1,10 @@
-// Merges AA's website (scores, prices, releases, cost/tokens/time per task)
-// and slopalytics (the catalog, and figures AA's site lacks) into
-// src/data/benchmarks.json.
+// Merges AA's site (scores, prices, releases, per-task figures) and slopalytics
+// (the catalog and what AA lacks) into src/data/benchmarks.json.
 
-import { Clock, Data, Effect, Layer, Schema } from "effect";
+import { Clock, Data, Effect, Layer, Schema, Console } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { importBenchmarks } from "../src/domain/benchmark-import.ts";
-import { BenchmarkDataset } from "../src/domain/model.ts";
+import { BenchmarkDatasetSchema } from "../src/domain/model.ts";
 import { loadAaPages } from "./aa-page.ts";
 import { parseArgs } from "./benchmark-args.ts";
 import { readJsonFile, TextFiles } from "./effects/files.ts";
@@ -15,7 +14,7 @@ import { COVERED_FAMILIES } from "./plan-families.ts";
 const SITE = "https://slopalytics.com";
 const OUTPUT = new URL("../src/data/benchmarks.json", import.meta.url);
 
-class MissingIndexBundle extends Data.TaggedError("MissingIndexBundle")<{}> {
+class MissingIndexBundle extends Data.TaggedError("MissingIndexBundle") {
 	override get message() {
 		return `No index bundle referenced from ${SITE}`;
 	}
@@ -32,28 +31,29 @@ function loadBundle(path: string | undefined) {
 	});
 }
 
-function logCatalogNotes(
+const logCatalogNotes = Effect.fnUntraced(function* (
 	merged: Effect.Success<ReturnType<typeof importBenchmarks>>,
 ) {
 	if (merged.unlisted.length)
-		console.log(
+		yield* Console.log(
 			`Left out ${merged.unlisted.length} catalog models AA no longer lists and no plan covers: ${merged.unlisted.join(", ")}`,
 		);
 	if (merged.skipped.length)
-		console.log(
+		yield* Console.log(
 			`Left out ${merged.skipped.length} AA models no plan covers: ${merged.skipped.join(", ")}`,
 		);
-	for (const warning of merged.warnings) console.warn(`warning: ${warning}`);
+	for (const warning of merged.warnings)
+		yield* Console.warn(`warning: ${warning}`);
 	if (merged.missingCost.length)
-		console.warn(`No cost data yet: ${merged.missingCost.join(", ")}`);
-}
+		yield* Console.warn(`No cost data yet: ${merged.missingCost.join(", ")}`);
+});
 
-const main = Effect.gen(function* () {
-	const files = yield* TextFiles;
+/** Merges the bundle and model pages over the shipped catalog. */
+const mergeSources = Effect.gen(function* () {
 	const args = yield* parseArgs(process.argv.slice(2));
 	const bundle = yield* loadBundle(args.bundle);
 	const pages = yield* loadAaPages(COVERED_FAMILIES, args.html);
-	const shipped = yield* readJsonFile(BenchmarkDataset, OUTPUT);
+	const shipped = yield* readJsonFile(BenchmarkDatasetSchema, OUTPUT);
 	const merged = yield* importBenchmarks({
 		bundle,
 		modelPages: pages,
@@ -62,6 +62,12 @@ const main = Effect.gen(function* () {
 		allowScoreDrift: args.allowScoreDrift,
 		allowMissingCost: args.allowMissingCost,
 	});
+	return { merged, pageCount: pages.length };
+});
+
+const main = Effect.gen(function* () {
+	const files = yield* TextFiles;
+	const { merged, pageCount } = yield* mergeSources;
 	const output = {
 		fetchedAt: new Date(yield* Clock.currentTimeMillis).toISOString(),
 		source:
@@ -70,12 +76,12 @@ const main = Effect.gen(function* () {
 		models: merged.models,
 	};
 	// Validate, but write `output`: the schema omits released, variant and open.
-	yield* Schema.decodeUnknownEffect(BenchmarkDataset)(output);
+	yield* Schema.decodeUnknownEffect(BenchmarkDatasetSchema)(output);
 	yield* files.write(OUTPUT, `${JSON.stringify(output, null, 2)}\n`);
-	console.log(
-		`Wrote ${merged.models.length} benchmark points, ${Object.keys(merged.frontier).length} frontier families, from ${pages.length} AA model pages`,
+	yield* Console.log(
+		`Wrote ${merged.models.length} benchmark points, ${Object.keys(merged.frontier).length} frontier families, from ${pageCount} AA model pages`,
 	);
-	logCatalogNotes(merged);
+	yield* logCatalogNotes(merged);
 });
 
 await Effect.runPromise(

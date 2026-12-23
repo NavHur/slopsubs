@@ -85,7 +85,7 @@ instead. A plan ships when `research/plans/` has its row, on sale, and
 
 The builder (`scripts/plan-builder.ts`) refuses a credit on a non-credit row,
 an uncited figure, an ended promotion or offer, and a family the catalog does
-not benchmark; `scripts/plan-builder.test.ts` covers each.
+not benchmark; `scripts/plan-builder*.test.ts` cover each.
 
 ## Offers ending soon
 

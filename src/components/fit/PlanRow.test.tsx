@@ -3,35 +3,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import type { FamilyId, Plan } from "#/domain/model";
 import type { CapBasis } from "#/domain/recommend";
+import { familyId, testPlan as plan } from "../testPlan";
 import { PlanRow } from "./PlanRow";
 
-const argon = "gemini-4-argon" as FamilyId;
-const opus = "claude-opus-5-5" as FamilyId;
+const argon = familyId("gemini-4-argon");
+const opus = familyId("claude-opus-5-5");
 const promotionUrl = "https://example.com/model-pricing";
-
-function plan(overrides: Partial<Plan> = {}): Plan {
-	return {
-		id: "test-plan",
-		vendor: "Test",
-		lab: "test",
-		label: "Test Plan",
-		monthlyPriceUsd: 20,
-		harnesses: ["Claude Code"],
-		families: [argon, opus],
-		limits: "weekly cap",
-		allowanceKind: "rate-window",
-		includedApiCreditUsd: 0,
-		thirdPartyHarnessAllowed: false,
-		confidence: "primary",
-		sourceUrl: "https://example.com/pricing",
-		reportedCap: null,
-		publishedAllowance: null,
-		weeklyShareByFamily: {},
-		maxEffortByFamily: {},
-		promotionByFamily: {},
-		...overrides,
-	} as Plan;
-}
 
 const promoted = plan({
 	promotionByFamily: {
@@ -103,7 +80,9 @@ describe("PlanRow", () => {
 	it("stays quiet when the week uses no promoted model", () => {
 		expect(html(promoted, [opus])).not.toContain("Promo");
 	});
+});
 
+describe("PlanRow's price", () => {
 	it("marks a price from secondary sources with an asterisk and says so", () => {
 		const row = html(plan({ confidence: "secondary" }), [argon]);
 		expect(row).toContain('title="Price from secondary sources"');
@@ -115,7 +94,9 @@ describe("PlanRow", () => {
 		expect(row).not.toContain("Price from");
 		expect(row).not.toContain("*");
 	});
+});
 
+describe("PlanRow without a promotion", () => {
 	it("stays quiet for a plan with no promotion", () => {
 		const row = html(plan(), [argon]);
 		expect(row).not.toContain("Promo");

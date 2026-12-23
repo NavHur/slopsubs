@@ -1,7 +1,7 @@
 // Imports AA's per-eval Intelligence Index scores and task figures into
 // src/data/aa-evals.json; a figure AA stops publishing keeps its prior value.
 
-import { Clock, Effect, Layer, Schema } from "effect";
+import { Clock, Effect, Layer, Schema, Console } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { AA_EVAL_INDEX } from "../src/domain/aa-eval-index.ts";
 import type { Skips } from "../src/domain/aa-evals.ts";
@@ -10,7 +10,7 @@ import {
 	type CarryReport,
 } from "../src/domain/aa-task-figures.ts";
 import { AA_EVAL_IDS } from "../src/domain/enums.ts";
-import { AaEvalsDataset } from "../src/domain/model.ts";
+import { AaEvalsDatasetSchema } from "../src/domain/model.ts";
 import { parseArgs, summaryLine } from "./aa-eval-cli.ts";
 import { loadAaEvalPages, loadAaPages } from "./aa-page.ts";
 import { loadCatalogByFamily } from "./catalog-by-family.ts";
@@ -28,55 +28,59 @@ const readPriorRows = readPriorEvals(OUTPUT).pipe(
 		const cause = error.cause;
 		if (!(cause instanceof Error && "code" in cause && cause.code === "ENOENT"))
 			return Effect.fail(error);
-		console.log(`No ${OUTPUT.pathname} yet: no figures to carry forward`);
-		return Effect.succeed([]);
+		return Console.log(
+			`No ${OUTPUT.pathname} yet: no figures to carry forward`,
+		).pipe(Effect.as([]));
 	}),
 );
 
-function logSummary(
+const logSummary = Effect.fnUntraced(function* (
 	rows: Parameters<typeof summaryLine>[0],
 	skips: Skips,
-): void {
-	console.log(summaryLine(rows));
+) {
+	yield* Console.log(summaryLine(rows));
 	if (skips.families.size)
-		console.log(`No catalog family for ${[...skips.families].join(", ")}`);
+		yield* Console.log(
+			`No catalog family for ${[...skips.families].join(", ")}`,
+		);
 	if (skips.efforts.size)
-		console.log(`No catalog effort for ${[...skips.efforts].join(", ")}`);
+		yield* Console.log(
+			`No catalog effort for ${[...skips.efforts].join(", ")}`,
+		);
 	if (skips.mappedToDefault.size)
-		console.log(
+		yield* Console.log(
 			`Mapped to the sole default variant: ${[...skips.mappedToDefault].join(", ")}`,
 		);
-}
+});
 
-function logCarry(carry: CarryReport): void {
-	console.log(
+const logCarry = Effect.fnUntraced(function* (carry: CarryReport) {
+	yield* Console.log(
 		`Cost per task: ${carry.costFresh} rows fresh, ${carry.costCarried} carried forward`,
 	);
-	console.log(
+	yield* Console.log(
 		`Tokens and time per task: ${carry.figuresFresh} rows fresh, ${carry.figuresCarried} carried forward`,
 	);
 	if (carry.withoutFigures)
-		console.log(
+		yield* Console.log(
 			`${carry.withoutFigures} rows have no cost, or no tokens and time, from any run`,
 		);
-}
+});
 
-const main = Effect.gen(function* () {
-	const files = yield* TextFiles;
+const loadImports = Effect.gen(function* () {
 	const { html, evalHtml } = yield* parseArgs(process.argv.slice(2));
 	const byFamily = yield* loadCatalogByFamily(ROOT);
 	const modelPages = yield* loadAaPages(COVERED_FAMILIES, html);
 	const evalPages = yield* loadAaEvalPages(evalHtml);
 	const prior = yield* readPriorRows;
-	const { rows, skips, carry } = yield* importAaEvals({
-		modelPages,
-		evalPages,
-		byFamily,
-		prior,
-	});
-	logSummary(rows, skips);
-	logCarry(carry);
-	const output = yield* Schema.decodeUnknownEffect(AaEvalsDataset)({
+	return { modelPages, evalPages, byFamily, prior };
+});
+
+const main = Effect.gen(function* () {
+	const files = yield* TextFiles;
+	const { rows, skips, carry } = yield* importAaEvals(yield* loadImports);
+	yield* logSummary(rows, skips);
+	yield* logCarry(carry);
+	const output = yield* Schema.decodeUnknownEffect(AaEvalsDatasetSchema)({
 		fetchedAt: new Date(yield* Clock.currentTimeMillis).toISOString(),
 		source: "Artificial Analysis website (model and eval page flight payloads)",
 		evals: [...AA_EVAL_IDS],

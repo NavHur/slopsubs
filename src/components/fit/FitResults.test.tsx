@@ -1,26 +1,20 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
-import type { FamilyId, Plan } from "#/domain/model";
+import type { FamilyId } from "#/domain/model";
 import type {
 	PlanFit,
 	PlanShort,
 	RankedRecommendation as Ranked,
 } from "#/domain/recommend";
 import { fitInputs } from "#/lib/fit";
+import { familyId, testPlan } from "../testPlan";
 import { FitResults } from "./FitResults";
 
-const argon = "gemini-4-argon" as FamilyId;
-const opus = "claude-opus-5-5" as FamilyId;
+const argon = familyId("gemini-4-argon");
+const opus = familyId("claude-opus-5-5");
 
 /** A plan that carries a promotion on Gemini 4 Argon only. */
-const promoted = {
-	id: "test-plan",
-	vendor: "Test",
-	label: "Test Plan",
-	monthlyPriceUsd: 20,
-	sourceUrl: "https://example.com/pricing",
-	reportedCap: null,
-	publishedAllowance: null,
+const promoted = testPlan({
 	promotionByFamily: {
 		[argon]: {
 			summary: "Test bills Gemini 4 Argon at 50% off",
@@ -28,20 +22,21 @@ const promoted = {
 			url: "https://example.com/model-pricing",
 		},
 	},
-} as unknown as Plan;
+});
 
-const fit = (families: FamilyId[]) =>
-	({
+function fit(families: FamilyId[]): PlanFit {
+	return {
 		kind: "fits",
 		plan: promoted,
 		families,
 		basis: "published",
 		capUse: 0.5,
 		creditUsdPerMonth: 0,
-	}) as PlanFit;
+	};
+}
 
-const short = (families: FamilyId[]) =>
-	({
+function short(families: FamilyId[]): PlanShort {
+	return {
 		kind: "short",
 		plan: promoted,
 		families,
@@ -49,7 +44,8 @@ const short = (families: FamilyId[]) =>
 		coverage: 0.5,
 		binding: families[0],
 		shortUsdPerMonth: 10,
-	}) as PlanShort;
+	};
+}
 
 function ranked(overrides: Partial<Ranked>): Ranked {
 	return {
@@ -78,18 +74,27 @@ function html(result: Ranked, search: Parameters<typeof fitInputs>[0]) {
 	);
 }
 
+function ranFamilies(families: FamilyId[]) {
+	return ranked({ fits: [fit(families)], short: [short(families)] });
+}
+
+function overBudget(families: FamilyId[]) {
+	return ranked({
+		cheapestOverBudget: fit(families),
+		monthlyBudgetUsd: 10,
+	});
+}
+
 describe("FitResults promotions", () => {
 	it("shows a row only the promotions of the models its own verdict ran, in Any flagship", () => {
 		const any = { any: true };
-		const result = (families: FamilyId[]) =>
-			ranked({ fits: [fit(families)], short: [short(families)] });
-		expect(html(result([opus]), any)).not.toContain("Promo");
-		expect(html(result([argon]), any).match(/Promo until/g)).toHaveLength(2);
+		expect(html(ranFamilies([opus]), any)).not.toContain("Promo");
+		expect(html(ranFamilies([argon]), any).match(/Promo until/g)).toHaveLength(
+			2,
+		);
 	});
 
 	it("shows the promotion behind the over-budget plan the headline names", () => {
-		const overBudget = (families: FamilyId[]) =>
-			ranked({ cheapestOverBudget: fit(families), monthlyBudgetUsd: 10 });
 		const search = { budget: 10 };
 		const withPromo = html(overBudget([argon]), search);
 		expect(withPromo).toContain("Test Plan does, at $20 a month.");

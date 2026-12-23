@@ -1,9 +1,9 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import type { BenchmarkPoint, FamilyId } from "../src/domain/model.ts";
+import { BenchmarkDatasetSchema } from "../src/domain/model.ts";
 import {
 	type ClaudeMessage,
 	type Mark,
@@ -12,7 +12,9 @@ import {
 } from "./claude-usage.ts";
 import { TextFiles } from "./effects/files.ts";
 
-const usage = (input: number) => ({ input_tokens: input, output_tokens: 0 });
+function usage(input: number) {
+	return { input_tokens: input, output_tokens: 0 };
+}
 
 type Line = {
 	id: string;
@@ -33,22 +35,29 @@ function assistantLine({ id, at, requestId, requestRef, input = 1 }: Line) {
 	});
 }
 
-const readMessages = (dirs: string[]) =>
-	Effect.runPromise(
+function readMessages(dirs: string[]) {
+	return Effect.runPromise(
 		readClaudeMessages(dirs).pipe(Effect.provide(TextFiles.layer)),
 	);
+}
 
-describe("readClaudeMessages", () => {
-	let root: string;
+let root = "";
+
+/** A fresh log directory for each test of the enclosing describe. */
+function useLogDirectory() {
 	beforeEach(async () => {
 		root = await mkdtemp(join(tmpdir(), "claude-usage-"));
 	});
 	afterEach(() => rm(root, { recursive: true, force: true }));
+}
 
-	async function write(path: string, lines: string[]) {
-		await mkdir(join(root, path, ".."), { recursive: true });
-		await writeFile(join(root, path), lines.join("\n"));
-	}
+async function write(path: string, lines: string[]) {
+	await mkdir(join(root, path, ".."), { recursive: true });
+	await writeFile(join(root, path), lines.join("\n"));
+}
+
+describe("readClaudeMessages", () => {
+	useLogDirectory();
 
 	it("reads assistant messages from .jsonl files in nested directories", async () => {
 		await write("a/session.jsonl", [
@@ -86,9 +95,13 @@ describe("readClaudeMessages", () => {
 		await write("s.jsonl", ['{"type":"assistant",']);
 		await expect(readMessages([root])).rejects.toMatchObject({
 			_tag: "InvalidJsonFile",
-			path: join(root, "s.jsonl") + ":1",
+			path: `${join(root, "s.jsonl")}:1`,
 		});
 	});
+});
+
+describe("readClaudeMessages on bad or repeated lines", () => {
+	useLogDirectory();
 
 	it("rejects a malformed cache counter instead of using it to price the message", async () => {
 		await write("s.jsonl", [
@@ -125,38 +138,57 @@ describe("readClaudeMessages", () => {
 	});
 });
 
-describe("priceWindow", () => {
-	// SAFETY: priceFor reads only family and the two token prices.
-	const opus = {
-		family: "claude-opus-5-5" as FamilyId,
-		inputPricePerMTokUsd: 5,
-		outputPricePerMTokUsd: 25,
-	} as BenchmarkPoint;
-	const sonnet = {
-		family: "claude-sonnet-5-5" as FamilyId,
-		inputPricePerMTokUsd: 3,
-		outputPricePerMTokUsd: 15,
-	} as BenchmarkPoint;
-
-	const start: Mark = {
-		at: "2026-10-01T00:00:00Z",
-		plan: "claude-max-20x",
-		usedPercent: 10,
-		resetsAt: "2026-10-05T00:00:00Z",
-		host: "devbox",
+/** A catalog entry with these list prices. */
+function catalogModel(family: string, input: number, output: number) {
+	return {
+		id: family,
+		family,
+		name: family,
+		lab: "anthropic",
+		labName: "Anthropic",
+		deprecated: false,
+		effort: "default",
+		effortLabel: "Default",
+		effortOrder: 0,
+		score: null,
+		costPerTaskUsd: null,
+		tokensPerTask: null,
+		secondsPerTask: null,
+		inputPricePerMTokUsd: input,
+		outputPricePerMTokUsd: output,
 	};
-	const end: Mark = { ...start, at: "2026-10-02T00:00:00Z", usedPercent: 30 };
+}
 
-	const message = (
-		at: string,
-		model: string,
-		input: number,
-	): ClaudeMessage => ({
+const {
+	models: [opus, sonnet],
+} = Schema.decodeUnknownSync(BenchmarkDatasetSchema)({
+	fetchedAt: "2026-10-01T00:00:00Z",
+	source: "https://example.com/models",
+	frontier: {},
+	models: [
+		catalogModel("claude-opus-5-5", 5, 25),
+		catalogModel("claude-sonnet-5-5", 3, 15),
+	],
+});
+
+const start: Mark = {
+	at: "2026-10-01T00:00:00Z",
+	plan: "claude-max-20x",
+	usedPercent: 10,
+	resetsAt: "2026-10-05T00:00:00Z",
+	host: "devbox",
+};
+const end: Mark = { ...start, at: "2026-10-02T00:00:00Z", usedPercent: 30 };
+
+function message(at: string, model: string, input: number): ClaudeMessage {
+	return {
 		at: Date.parse(at),
 		model,
 		usage: usage(input),
-	});
+	};
+}
 
+describe("priceWindow", () => {
 	it("sums API spend by family for messages inside the window", () => {
 		const unpriced = new Set<string>();
 		const sample = priceWindow(
@@ -199,14 +231,18 @@ describe("priceWindow", () => {
 		expect(sample.apiUsdByFamily).toEqual({ "claude-opus-5-5": 5 });
 		expect([...unpriced]).toEqual(["mystery-model"]);
 	});
+});
 
+describe("priceWindow failures", () => {
 	it("rethrows errors other than a missing price", () => {
-		const messages = [
+		const messages: ClaudeMessage[] = [
 			{
 				at: Date.parse("2026-10-01T12:00:00Z"),
 				model: "claude-opus-5-5",
-				usage: null,
-			} as unknown as ClaudeMessage,
+				get usage(): ClaudeMessage["usage"] {
+					throw new TypeError("No usage");
+				},
+			},
 		];
 		expect(() =>
 			priceWindow([start, end], messages, [opus], new Set()),

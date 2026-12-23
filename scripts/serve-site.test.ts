@@ -1,28 +1,45 @@
-import { readFile } from "node:fs/promises";
-import {
-	createServer,
-	type IncomingMessage,
-	type RequestListener,
-	type Server,
-	type ServerResponse,
-} from "node:http";
+import { createServer, type Server } from "node:http";
 import { Effect } from "effect";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { originOf, serveSite } from "./serve-site.ts";
+import type { ReadFileBytes } from "./effects/files.ts";
+import { type AssetResponse, originOf, serveSiteWith } from "./serve-site.ts";
 
-vi.mock("node:fs/promises", () => ({ readFile: vi.fn() }));
-vi.mock("node:http", async (importOriginal) => {
-	const http = await importOriginal<typeof import("node:http")>();
-	return { ...http, createServer: vi.fn(http.createServer) };
-});
+type CreateSiteServer = NonNullable<
+	Parameters<typeof serveSiteWith>[0]["createSiteServer"]
+>;
+type AssetHandler = Parameters<CreateSiteServer>[0];
+
+const readFileBytes = vi.fn<ReadFileBytes>();
+const handlers: AssetHandler[] = [];
+function createSiteServer(handle: AssetHandler) {
+	handlers.push(handle);
+	return createServer((request, response) => {
+		void handle(request, response);
+	});
+}
+const site = serveSiteWith({ readFileBytes, createSiteServer });
+
 let server: Server | undefined;
 afterEach(async () => {
 	await new Promise<void>((resolve, reject) => {
-		if (!server) return resolve();
+		if (!server) {
+			resolve();
+			return;
+		}
 		server.close((error) => (error ? reject(error) : resolve()));
 	});
+	handlers.length = 0;
 	vi.resetAllMocks();
 });
+
+function fakeResponse() {
+	const response = {
+		writeHead: vi.fn<AssetResponse["writeHead"]>(),
+		end: vi.fn<AssetResponse["end"]>(),
+	};
+	response.writeHead.mockReturnValue(response);
+	return response;
+}
 
 describe("built site server", () => {
 	it.each([
@@ -30,58 +47,53 @@ describe("built site server", () => {
 		["/assets/app.js", "assets/app.js", "text/javascript"],
 		["/asset.bin", "asset.bin", "application/octet-stream"],
 	])("serves %s", async (path, file, contentType) => {
-		vi.mocked(readFile).mockResolvedValue(Buffer.from("built asset"));
-		server = await Effect.runPromise(serveSite);
+		readFileBytes.mockResolvedValue(Buffer.from("built asset"));
+		server = await Effect.runPromise(site);
 		const response = await fetch(
 			new URL(path, Effect.runSync(originOf(server))),
 		);
 		expect(response.status).toBe(200);
 		expect(response.headers.get("content-type")).toBe(contentType);
 		expect(await response.text()).toBe("built asset");
-		expect(readFile).toHaveBeenCalledWith(
-			expect.stringContaining(`/dist/client/${file}`),
-			expect.objectContaining({ signal: expect.any(AbortSignal) }),
-		);
+		const [[read, options]] = readFileBytes.mock.calls;
+		expect(String(read)).toContain(`/dist/client/${file}`);
+		expect(options.signal).toBeInstanceOf(AbortSignal);
 	});
 	it.each(["ENOENT", "EISDIR"])("returns an empty 404 for %s", async (code) => {
-		vi.mocked(readFile).mockRejectedValue(
+		readFileBytes.mockRejectedValue(
 			Object.assign(new Error("missing"), { code }),
 		);
-		server = await Effect.runPromise(serveSite);
+		server = await Effect.runPromise(site);
 		const response = await fetch(
 			new URL("missing", Effect.runSync(originOf(server))),
 		);
 		expect(response.status).toBe(404);
 		expect(await response.text()).toBe("");
 	});
+});
+
+describe("built site server failures", () => {
 	it("rejects a request target outside the local origin before reading files", async () => {
-		server = await Effect.runPromise(serveSite);
-		const handle = vi.mocked(createServer).mock.calls[0][0] as RequestListener;
-		const response = { writeHead: vi.fn(), end: vi.fn() };
-		response.writeHead.mockReturnValue(response);
+		server = await Effect.runPromise(site);
+		const [handle] = handlers;
+		const response = fakeResponse();
 		await expect(
-			handle(
-				{ url: "//different-origin.example/app.js" } as IncomingMessage,
-				response as unknown as ServerResponse,
-			),
+			handle({ url: "//different-origin.example/app.js" }, response),
 		).resolves.toBeUndefined();
 		expect(response.writeHead).toHaveBeenCalledWith(400);
-		expect(readFile).not.toHaveBeenCalled();
+		expect(readFileBytes).not.toHaveBeenCalled();
 	});
 
 	it("answers 500 and rethrows any other read failure", async () => {
 		const failure = Object.assign(new Error("denied"), { code: "EACCES" });
-		vi.mocked(readFile).mockRejectedValue(failure);
-		server = await Effect.runPromise(serveSite);
-		const handle = vi.mocked(createServer).mock.calls[0][0] as RequestListener;
-		const response = { writeHead: vi.fn(), end: vi.fn() };
-		response.writeHead.mockReturnValue(response);
-		await expect(
-			handle(
-				{ url: "/app.js" } as IncomingMessage,
-				response as unknown as ServerResponse,
-			),
-		).rejects.toMatchObject({ _tag: "AssetReadFailed", cause: failure });
+		readFileBytes.mockRejectedValue(failure);
+		server = await Effect.runPromise(site);
+		const [handle] = handlers;
+		const response = fakeResponse();
+		await expect(handle({ url: "/app.js" }, response)).rejects.toMatchObject({
+			_tag: "AssetReadFailed",
+			cause: failure,
+		});
 		expect(response.writeHead).toHaveBeenCalledWith(500);
 		expect(response.end).toHaveBeenCalledExactlyOnceWith();
 	});

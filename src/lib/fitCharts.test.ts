@@ -1,8 +1,8 @@
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { leaderboards } from "#/data";
-import type { FamilyId, PlanId } from "#/domain/model";
 import { recommendPlans } from "#/domain/recommend";
+import { familyId, planId } from "#/domain/test-ids";
 import { type FitSearch, fitInputs, fitWorkload, planValues } from "./fit";
 import { type ChartPick, chartPick, isPickShown, pickPatch } from "./fitCharts";
 import { showInChartsLabel } from "./fitCopy";
@@ -11,11 +11,12 @@ import {
 	parseViewSearch,
 	selectedFamilies,
 	selectedPlans,
+	type ViewSearch,
 } from "./view";
 
-const opus = "claude-opus-5-6" as FamilyId;
-const astra = "gpt-6-3-astra" as FamilyId;
-const fable = "claude-fable-5-2" as FamilyId;
+const opus = familyId("claude-opus-5-6");
+const astra = familyId("gpt-6-3-astra");
+const fable = familyId("claude-fable-5-2");
 
 /** The pick for quiz answers, on the default benchmark. */
 function pickFor(fit: FitSearch): ChartPick | null {
@@ -36,11 +37,11 @@ function required(pick: ChartPick | null): ChartPick {
 }
 
 /** What the side panel shows once the pick's patch is in the URL. */
-function shownAfter(pick: ChartPick, search: Record<string, unknown> = {}) {
+function shownAfter(pick: ChartPick, search: Partial<ViewSearch> = {}) {
 	return selection({ ...search, ...pickPatch(pick, selection(search)) });
 }
 
-function selection(search: Record<string, unknown>) {
+function selection(search: Partial<ViewSearch>) {
 	const view = parseViewSearch(search);
 	return {
 		plans: selectedPlans(view),
@@ -92,7 +93,7 @@ describe("isPickShown", () => {
 	it("lapses when a plan, a model or API prices change", () => {
 		const pick = required(pickFor({}));
 		const shown = shownAfter(pick);
-		const otherPlan = "opencode-go" as PlanId;
+		const otherPlan = planId("opencode-go");
 		expect(
 			isPickShown(pick, { ...shown, plans: [...shown.plans, otherPlan] }),
 		).toBe(false);
@@ -112,7 +113,9 @@ describe("isPickShown", () => {
 			shownAfter(pick, { hideReasoning: ["none", "low"] }).hiddenReasoning,
 		).toEqual(["low"]);
 	});
+});
 
+describe("isPickShown over the shown models", () => {
 	it("keeps implicit Muse models when Any flagship replaces Muse Everyday", () => {
 		const search = { plans: ["muse-code-everyday"] };
 		const pick = required(pickFor({ any: true }));

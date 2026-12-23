@@ -1,20 +1,23 @@
 // Builds src/data/plans.json from research/plans/, and the trimmed
 // chart-benchmarks.json from the imported leaderboards.
 
-import { Clock, Effect, Schema } from "effect";
+import { Clock, Effect, Schema, Console } from "effect";
 import { AA_EVAL_IDS } from "../src/domain/enums.ts";
 import type { AaEvalId } from "../src/domain/eval-units.ts";
 import { evalPoints, frontierCodePoints } from "../src/domain/leaderboards.ts";
 import {
-	AaEvalsDataset,
-	BenchmarkDataset,
-	ChartData,
-	FrontierCodeDataset,
+	type AaEvalsDataset,
+	AaEvalsDatasetSchema,
+	type BenchmarkDataset,
+	BenchmarkDatasetSchema,
+	ChartDataSchema,
+	type FrontierCodeDataset,
+	FrontierCodeDatasetSchema,
 	Plans,
 } from "../src/domain/model.ts";
 import { readJsonFile, TextFiles } from "./effects/files.ts";
 import { describeEndingSoon, endingSoon } from "./offer-expiry.ts";
-import { buildPlans, ResearchPlan } from "./plan-builder.ts";
+import { buildPlans, ResearchPlanSchema } from "./plan-builder.ts";
 import { PLAN_FAMILIES } from "./plan-families.ts";
 
 const ROOT = new URL("..", import.meta.url);
@@ -26,10 +29,11 @@ const readResearch = Effect.gen(function* () {
 	const names = (yield* files.list(dir))
 		.map((entry) => entry.name)
 		.filter((name) => name.endsWith(".json"))
-		.sort();
+		.toSorted();
 	const rows = yield* Effect.forEach(
 		names,
-		(name) => readJsonFile(Schema.Array(ResearchPlan), new URL(name, dir)),
+		(name) =>
+			readJsonFile(Schema.Array(ResearchPlanSchema), new URL(name, dir)),
 		{ concurrency: 4 },
 	);
 	return rows.flat();
@@ -65,8 +69,9 @@ const chartData = Effect.fnUntraced(function* ({
 }) {
 	const { models } = dataset;
 	const covered = new Set<string>(plans.flatMap((p) => p.families));
-	const onPlans = <T extends { family: string }>(points: readonly T[]) =>
-		points.filter((m) => covered.has(m.family));
+	function onPlans<T extends { family: string }>(points: readonly T[]) {
+		return points.filter((m) => covered.has(m.family));
+	}
 	const evalBoard = Effect.fnUntraced(function* (evalSlug: AaEvalId) {
 		return {
 			fetchedAt: aaEvals.fetchedAt,
@@ -77,7 +82,7 @@ const chartData = Effect.fnUntraced(function* ({
 		yield* Effect.forEach(AA_EVAL_IDS, (id) =>
 			evalBoard(id).pipe(Effect.map((board) => [id, board] as const)),
 		),
-	) as Record<AaEvalId, Effect.Success<ReturnType<typeof evalBoard>>>;
+	);
 	return {
 		frontier: dataset.frontier,
 		leaderboards: {
@@ -91,35 +96,34 @@ const chartData = Effect.fnUntraced(function* ({
 	};
 });
 
-/** Reads research/plans/ and the imported datasets, then writes plans.json
- * and chart-benchmarks.json to src/data/. */
-export const main = Effect.gen(function* () {
-	const files = yield* TextFiles;
+const readInputs = Effect.gen(function* () {
 	const data = new URL("src/data/", ROOT);
-	const { research, dataset, frontierCode, aaEvals } = yield* Effect.all(
+	return yield* Effect.all(
 		{
 			research: readResearch,
-			dataset: readJsonFile(BenchmarkDataset, new URL("benchmarks.json", data)),
+			dataset: readJsonFile(
+				BenchmarkDatasetSchema,
+				new URL("benchmarks.json", data),
+			),
 			frontierCode: readJsonFile(
-				FrontierCodeDataset,
+				FrontierCodeDatasetSchema,
 				new URL("frontiercode.json", data),
 			),
-			aaEvals: readJsonFile(AaEvalsDataset, new URL("aa-evals.json", data)),
+			aaEvals: readJsonFile(
+				AaEvalsDatasetSchema,
+				new URL("aa-evals.json", data),
+			),
 		},
 		{ concurrency: 4 },
 	);
+});
 
-	const today = yield* readToday;
-	const plans = yield* buildPlans({
-		research,
-		entries: PLAN_FAMILIES,
-		models: dataset.models,
-		today,
-	});
-	const chart = yield* Schema.decodeUnknownEffect(ChartData)(
-		yield* chartData({ plans, dataset, frontierCode, aaEvals }),
-	);
-
+const writeOutputs = Effect.fnUntraced(function* (
+	plans: typeof Plans.Type,
+	chart: typeof ChartDataSchema.Type,
+) {
+	const files = yield* TextFiles;
+	const data = new URL("src/data/", ROOT);
 	yield* files.write(
 		new URL("plans.json", data),
 		`${JSON.stringify(plans, null, 2)}\n`,
@@ -128,12 +132,29 @@ export const main = Effect.gen(function* () {
 		new URL("chart-benchmarks.json", data),
 		`${JSON.stringify(chart)}\n`,
 	);
+});
+
+/** Reads research/plans/ and the imported datasets, then writes plans.json
+ * and chart-benchmarks.json to src/data/. */
+export const main = Effect.gen(function* () {
+	const { research, dataset, frontierCode, aaEvals } = yield* readInputs;
+	const today = yield* readToday;
+	const plans = yield* buildPlans({
+		research,
+		entries: PLAN_FAMILIES,
+		models: dataset.models,
+		today,
+	});
+	const chart = yield* Schema.decodeUnknownEffect(ChartDataSchema)(
+		yield* chartData({ plans, dataset, frontierCode, aaEvals }),
+	);
+	yield* writeOutputs(plans, chart);
 	const counts = Object.entries(chart.leaderboards).map(
 		([id, board]) => `${board.models.length} ${id}`,
 	);
-	console.log(
+	yield* Console.log(
 		`Wrote ${plans.length} plans and ${counts.join(", ")} chart benchmark points`,
 	);
 	for (const offer of endingSoon(research, plans, today))
-		console.warn(`Ending soon: ${describeEndingSoon(offer)}`);
+		yield* Console.warn(`Ending soon: ${describeEndingSoon(offer)}`);
 });

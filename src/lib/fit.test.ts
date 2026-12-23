@@ -1,5 +1,7 @@
+import type * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 import type { FamilyId } from "#/domain/model";
+import { familyId } from "#/domain/test-ids";
 import {
 	effortLabel,
 	fitInputs,
@@ -9,9 +11,11 @@ import {
 } from "./fit";
 import { parseViewSearch } from "./view";
 
-const opus = "claude-opus-5-6" as FamilyId;
-const fable = "claude-fable-5-2" as FamilyId;
-const parseFit = (fit: unknown) => fitInputs(parseViewSearch({ fit }).fit);
+const opus = familyId("claude-opus-5-6");
+const fable = familyId("claude-fable-5-2");
+function parseFit(fit: Schema.Json | undefined) {
+	return fitInputs(parseViewSearch({ fit }).fit);
+}
 
 it("falls back to the default family for an empty draft ID", () => {
 	expect(fitInputs({ models: [""] }).models).toEqual(
@@ -65,7 +69,9 @@ describe("the fit param", () => {
 	it("reads a fit param that isn't an object as unset", () => {
 		expect(parseFit("max")).toEqual(parseFit(undefined));
 	});
+});
 
+describe("the fit param's effort and weights", () => {
 	it("turns tasks at an effort into a tasks workload", () => {
 		const inputs = parseFit({ unit: "tasks", amount: 40, effort: "low" });
 		expect(fitWorkload(inputs).usage).toEqual({
@@ -95,7 +101,9 @@ describe("the fit param", () => {
 		expect(parseFit({ unit: "tasks", effort: "none" }).effort).toBe("none");
 		expect(parseFit({ unit: "tasks", effort: "turbo" }).effort).toBe("high");
 	});
+});
 
+describe("the fit param's effort labels and shares", () => {
 	it("drops minimal effort, which the quiz can't price", () => {
 		expect(parseFit({ unit: "tasks", effort: "minimal" }).effort).toBe("high");
 	});
@@ -121,13 +129,15 @@ describe("the fit param", () => {
 	});
 });
 
-describe("modelToggle", () => {
-	const chosen = (models: FamilyId[], weights = {}) => ({
+function chosen(models: FamilyId[], weights = {}) {
+	return {
 		any: false,
 		models,
 		weights,
-	});
+	};
+}
 
+describe("modelToggle", () => {
 	it("adds and removes models but keeps the last one", () => {
 		expect(modelToggle(chosen([opus]), fable)).toEqual({
 			models: [opus, fable],

@@ -1,7 +1,7 @@
 // Reads the generated data files from the working tree or a git ref, and
 // compares them, for the refresh scripts.
 
-import { Data, Effect, Schema } from "effect";
+import { Data, Effect, Predicate, Schema, Struct } from "effect";
 import {
 	type DataSnapshot,
 	GENERATED_FILES,
@@ -9,11 +9,11 @@ import {
 } from "../src/domain/data-changes.ts";
 import { RETIRED_AA_EVAL, SUPERSEDED_AA_EVAL } from "../src/domain/enums.ts";
 import {
-	AaEvalsDataset,
-	BenchmarkDataset,
+	AaEvalsDatasetSchema,
+	BenchmarkDatasetSchema,
 	type BenchmarkPoint,
-	ChartData,
-	FrontierCodeDataset,
+	ChartDataSchema,
+	FrontierCodeDatasetSchema,
 	LimitSamples,
 	Plans,
 } from "../src/domain/model.ts";
@@ -72,85 +72,91 @@ function readTexts<E, R>(
 	);
 }
 
-const isRetiredChart = (key: string, item: unknown) =>
-	key === RETIRED_AA_EVAL.id && typeof item === "object";
+function successorId(id: string) {
+	return (
+		[SUPERSEDED_AA_EVAL, RETIRED_AA_EVAL].find((entry) => entry.id === id)
+			?.successor ?? id
+	);
+}
 
-const successorId = (id: string) =>
-	[SUPERSEDED_AA_EVAL, RETIRED_AA_EVAL].find((entry) => entry.id === id)
-		?.successor ?? id;
+function isJsonArray(value: Schema.Json): value is Schema.JsonArray {
+	return Array.isArray(value);
+}
+
+function isJsonObject(value: Schema.Json): value is Schema.JsonObject {
+	return Predicate.isObject(value);
+}
+
+function isRetiredChart(
+	key: string,
+	item: Schema.Json,
+): item is Schema.JsonObject {
+	return key === RETIRED_AA_EVAL.id && isJsonObject(item);
+}
 
 /** Decode older snapshots with today's eval IDs. Terminal-Bench was
  * rescored, but FrontierPhysics has no comparable CritPt scores. */
-function upgradeBaseEvals(value: unknown): unknown {
-	if (typeof value === "string") return successorId(value);
-	if (Array.isArray(value))
+function upgradeBaseEvals(value: Schema.Json): Schema.Json {
+	if (Predicate.isString(value)) return successorId(value);
+	if (isJsonArray(value))
 		return value.filter(keepBaseEntry).map(upgradeBaseEvals);
-	if (typeof value !== "object" || value === null) return value;
+	if (!isJsonObject(value)) return value;
 	return Object.fromEntries(
 		Object.entries(value).map(([key, item]) =>
 			isRetiredChart(key, item)
-				? [RETIRED_AA_EVAL.successor, { ...item, models: [] }]
+				? [RETIRED_AA_EVAL.successor, Struct.assign(item, { models: [] })]
 				: [successorId(key), upgradeBaseEvals(item)],
 		),
 	);
 }
 
-const keepAsWritten = (raw: unknown) => raw;
+function keepAsWritten(raw: Schema.Json) {
+	return raw;
+}
+
+type Upgrade = (raw: Schema.Json) => Schema.Json;
+type FileLabel = (file: FileName) => string;
 
 function decodeDataset<S extends Schema.Constraint>(
 	schema: S,
 	path: string,
 	text: string,
-	upgrade: (raw: unknown) => unknown,
+	upgrade: Upgrade,
 ) {
 	return Effect.gen(function* () {
 		// The raw JSON also matters when comparing metadata the schema drops, so
 		// it stays as written; only what the schema decodes is upgraded.
-		const raw = yield* decodeJsonFile(Schema.Unknown, path, text);
+		const raw = yield* decodeJsonFile(Schema.Json, path, text);
 		const data = yield* decodeFileValue(schema, path, upgrade(raw));
 		return { data, raw };
 	});
 }
 
+function decodeGenerated(texts: Texts, label: FileLabel, upgrade: Upgrade) {
+	function dataset<S extends Schema.Constraint>(
+		field: keyof typeof GENERATED_FILES,
+		schema: S,
+	) {
+		const path = label(GENERATED_FILES[field]);
+		return decodeDataset(schema, path, texts[field], upgrade);
+	}
+	return Effect.all({
+		benchmarks: dataset("benchmarks", BenchmarkDatasetSchema),
+		aaEvals: dataset("aaEvals", AaEvalsDatasetSchema),
+		frontierCode: dataset("frontierCode", FrontierCodeDatasetSchema),
+		chart: dataset("chart", ChartDataSchema),
+		plans: dataset("plans", Plans),
+	});
+}
+
 function decodeSnapshot(
 	texts: Texts,
-	label: (file: FileName) => string,
-	upgrade: (raw: unknown) => unknown,
+	label: FileLabel,
+	upgrade: Upgrade,
 ): Effect.Effect<DataSnapshot, InvalidJsonFile> {
 	return Effect.gen(function* () {
 		const { benchmarks, aaEvals, frontierCode, chart, plans } =
-			yield* Effect.all({
-				benchmarks: decodeDataset(
-					BenchmarkDataset,
-					label(GENERATED_FILES.benchmarks),
-					texts.benchmarks,
-					upgrade,
-				),
-				aaEvals: decodeDataset(
-					AaEvalsDataset,
-					label(GENERATED_FILES.aaEvals),
-					texts.aaEvals,
-					upgrade,
-				),
-				frontierCode: decodeDataset(
-					FrontierCodeDataset,
-					label(GENERATED_FILES.frontierCode),
-					texts.frontierCode,
-					upgrade,
-				),
-				chart: decodeDataset(
-					ChartData,
-					label(GENERATED_FILES.chart),
-					texts.chart,
-					upgrade,
-				),
-				plans: decodeDataset(
-					Plans,
-					label(GENERATED_FILES.plans),
-					texts.plans,
-					upgrade,
-				),
-			});
+			yield* decodeGenerated(texts, label, upgrade);
 		return {
 			benchmarks: benchmarks.data,
 			aaEvals: aaEvals.data,
@@ -194,6 +200,26 @@ function byPoint<T extends Pick<BenchmarkPoint, "family" | "effort">>(
 	return new Map(points.map((p) => [`${p.family}@${p.effort}`, p]));
 }
 
+function briefcaseRatings(data: DataSnapshot) {
+	return byPoint(
+		data.aaEvals.rows.filter((row) => row.eval === "aa-briefcase"),
+	);
+}
+
+/** The board's models, re-scored where both snapshots rate a point apart. */
+function importedBriefcaseModels(snapshot: DataSnapshot, other: DataSnapshot) {
+	const models = byPoint(snapshot.chart.leaderboards["aa-briefcase"].models);
+	const snapshotRatings = briefcaseRatings(snapshot);
+	const otherRatings = briefcaseRatings(other);
+	for (const [key, model] of byPoint(snapshot.benchmarks.models)) {
+		const rating = snapshotRatings.get(key);
+		const counterpart = otherRatings.get(key);
+		if (rating && counterpart && rating.score !== counterpart.score)
+			models.set(key, { ...model, score: rating.score });
+	}
+	return [...models.values()];
+}
+
 /**
  * Overlays aa-evals.json Briefcase ratings onto the aa-briefcase board for
  * every catalog point rated on both sides, so the summary lists imported
@@ -204,19 +230,10 @@ function withImportedBriefcaseRatings(
 	other: DataSnapshot,
 ) {
 	const { chart } = snapshot;
-	const board = chart.leaderboards["aa-briefcase"];
-	const models = byPoint(board.models);
-	const ratings = (data: DataSnapshot) =>
-		byPoint(data.aaEvals.rows.filter((row) => row.eval === "aa-briefcase"));
-	const snapshotRatings = ratings(snapshot);
-	const otherRatings = ratings(other);
-	for (const [key, model] of byPoint(snapshot.benchmarks.models)) {
-		const rating = snapshotRatings.get(key);
-		const counterpart = otherRatings.get(key);
-		if (rating && counterpart && rating.score !== counterpart.score)
-			models.set(key, { ...model, score: rating.score });
-	}
-	const briefcase = { ...board, models: [...models.values()] };
+	const briefcase = {
+		...chart.leaderboards["aa-briefcase"],
+		models: importedBriefcaseModels(snapshot, other),
+	};
 	const leaderboards = { ...chart.leaderboards, "aa-briefcase": briefcase };
 	return { ...snapshot, chart: { ...chart, leaderboards } };
 }
@@ -249,9 +266,7 @@ export function compareTexts(ref: string, base: Texts, current: Texts) {
 export function restore(base: Texts) {
 	return Effect.gen(function* () {
 		const files = yield* TextFiles;
-		for (const key of Object.keys(
-			GENERATED_FILES,
-		) as (keyof typeof GENERATED_FILES)[]) {
+		for (const key of Struct.keys(GENERATED_FILES)) {
 			yield* files.write(
 				new URL(DATA_DIR + GENERATED_FILES[key], ROOT),
 				base[key],

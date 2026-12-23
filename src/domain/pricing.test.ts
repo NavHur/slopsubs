@@ -1,14 +1,14 @@
 import { Result } from "effect";
 import { describe, expect, it } from "vite-plus/test";
-import type { BenchmarkPoint, FamilyId } from "./model";
 import { claudeMessageUsd, priceFor, UnpricedModelError } from "./pricing";
+import { familyId } from "./test-ids";
+import { benchmarkPoint } from "./test-points";
 
-// SAFETY: priceFor reads only family and the two token prices.
-const opus = {
-	family: "claude-opus-5-5" as FamilyId,
+const opus = benchmarkPoint({
+	family: familyId("claude-opus-5-5"),
 	inputPricePerMTokUsd: 5,
 	outputPricePerMTokUsd: 25,
-} as BenchmarkPoint;
+});
 
 describe("priceFor", () => {
 	it("resolves dated snapshots to their family", () => {

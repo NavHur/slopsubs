@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as Effect from "effect/Effect";
-import type { ReactElement } from "react";
+import * as Struct from "effect/Struct";
+import type { ReactElement, ReactNode } from "react";
 import {
 	afterEach,
+	beforeEach,
 	describe,
 	expect,
 	expectTypeOf,
@@ -13,7 +15,7 @@ import {
 } from "vite-plus/test";
 import { leaderboards, plans } from "#/data";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
-import { exportChartPng } from "#/lib/chart-export";
+import type { exportChartPng } from "#/lib/chart-export";
 import { familyName } from "#/lib/families";
 import { type ChartPlot, type PagePlot, pagePlot } from "#/lib/pagePlot";
 import {
@@ -26,30 +28,50 @@ import {
 	SECTION_NAMES,
 	type ViewSearch,
 } from "#/lib/view";
-import { useLinkedPins } from "#/lib/viewRoute";
+import type { PinLink } from "./chart/pinLink";
 import type { ChartSection } from "./ChartSection";
-import { fixturePlans } from "./promoFixture";
+import { ChartServicesContext } from "./chartServices";
+import {
+	expectNothingPinned,
+	expectPinsForgotten,
+	openPointDetails,
+	pinWithDetails,
+} from "./pinSteps";
+import { fixturePlans, PROMOTED_PLAN_ID } from "./promoFixture";
 import { RankedSection } from "./RankedSection";
 import { TasksSection } from "./TasksSection";
 import { TradeoffSection } from "./TradeoffSection";
 import { ValueSection } from "./ValueSection";
 
-vi.mock("#/lib/chart-export", async (importOriginal) => ({
-	...(await importOriginal<typeof import("#/lib/chart-export")>()),
-	exportChartPng: vi.fn(() => Effect.void),
-}));
-
-vi.mock("#/lib/viewRoute", () => ({
-	useLinkedPins: vi.fn(() => ({ ...NO_LINKED_PINS, onChange: ignoreChange })),
-}));
+const useLinkedPins = vi.fn<(chart: PinnableChart) => PinLink>();
+const services = {
+	LinkedPins: ({
+		chart,
+		children,
+	}: {
+		chart: PinnableChart;
+		children: (link: PinLink) => ReactNode;
+	}) => children(useLinkedPins(chart)),
+	exportChartPng: vi.fn<typeof exportChartPng>(),
+};
+function unpinned() {
+	return { ...NO_LINKED_PINS, onChange: vi.fn<() => void>() };
+}
+function WithServices({ children }: { children: ReactNode }) {
+	return (
+		<ChartServicesContext value={services}>{children}</ChartServicesContext>
+	);
+}
+beforeEach(() => {
+	useLinkedPins.mockImplementation(unpinned);
+	services.exportChartPng.mockImplementation(() => Effect.void);
+});
 afterEach(() => {
-	vi.mocked(useLinkedPins).mockReset();
 	cleanup();
-	vi.clearAllMocks();
+	vi.resetAllMocks();
 });
 
 const { tabLabel } = BENCHMARK_VIEWS.intelligence;
-const ignoreChange = () => {};
 const PROMO_NOTE = "Includes promo pricing";
 
 function first<T>(plot: ChartPlot<T>) {
@@ -83,7 +105,7 @@ const SECTIONS: {
 				plot={charts["cost-vs-score"]}
 				pricings={[...pricings.values()]}
 				view={view}
-				onViewChange={ignoreChange}
+				onViewChange={vi.fn<() => void>()}
 			/>
 		),
 		emptyOn: { plans: [] },
@@ -133,17 +155,24 @@ function mount(
 ) {
 	const view = parseViewSearch(search);
 	const plot = pagePlot(view, fixturePlans(view.promos));
-	const { container } = render(section(plot, view));
+	const { container } = render(section(plot, view), {
+		wrapper: WithServices,
+	});
 	const root = container.querySelector("section");
 	if (!root) throw new Error("no section rendered");
 	return { plot, root };
 }
 
-const downloadButton = () =>
-	screen.getByRole<HTMLButtonElement>("button", { name: "Download PNG" });
+function downloadButton() {
+	return screen.getByRole<HTMLButtonElement>("button", {
+		name: "Download PNG",
+	});
+}
 
 /** A drawn chart marks its root with its laid-out width, for the PNG. */
-const drawnChart = (root: Element) => root.querySelector("[data-chart-width]");
+function drawnChart(root: Element) {
+	return root.querySelector("[data-chart-width]");
+}
 function plotTags(root: Element) {
 	const svg = drawnChart(root)?.querySelector('svg[role="group"]');
 	if (!svg) throw new Error("Expected a drawn chart with an SVG");
@@ -172,11 +201,11 @@ describe.each(SECTIONS)("the $chart section", (entry) => {
 		const label = entry.label(plot);
 		expect(drawnChart(root)?.textContent).toContain(label);
 		fireEvent.click(downloadButton());
-		expect(exportChartPng).toHaveBeenCalledOnce();
-		const [[png]] = vi.mocked(exportChartPng).mock.calls;
-		const image = render(<>{png.chart}</>);
+		expect(services.exportChartPng).toHaveBeenCalledOnce();
+		const [[png]] = services.exportChartPng.mock.calls;
+		const image = render(png.chart);
 		expect(drawnChart(image.container)?.textContent).toContain(label);
-		expect(exportChartPng).toHaveBeenCalledWith(
+		expect(services.exportChartPng).toHaveBeenCalledWith(
 			expect.objectContaining({
 				title: entry.title,
 				fileName: entry.fileName,
@@ -185,10 +214,10 @@ describe.each(SECTIONS)("the $chart section", (entry) => {
 	});
 
 	it("says on the page and in the PNG's title that its figures count a promotion", () => {
-		mount(entry, { plans: ["claude-max-20x"] });
+		mount(entry, { plans: [PROMOTED_PLAN_ID] });
 		expect(screen.getByText(PROMO_NOTE)).toBeTruthy();
 		fireEvent.click(downloadButton());
-		const [[png]] = vi.mocked(exportChartPng).mock.calls;
+		const [[png]] = services.exportChartPng.mock.calls;
 		expect(png.title).toBe(`${entry.title} (promo pricing)`);
 	});
 });
@@ -203,7 +232,9 @@ describe("the cost-vs-score section", () => {
 			expect(root.classList.contains("lg:min-h-[540px]")).toBe(true);
 		},
 	);
+});
 
+describe("the cost-vs-score section's PNG", () => {
 	const crowded = {
 		labels: true,
 		plans: plans.map((plan) => plan.id),
@@ -214,8 +245,8 @@ describe("the cost-vs-score section", () => {
 	it("includes the full crowded legend in the PNG height", () => {
 		mount(SECTIONS[0], crowded);
 		fireEvent.click(downloadButton());
-		const [[png]] = vi.mocked(exportChartPng).mock.calls;
-		const image = render(<>{png.chart}</>);
+		const [[png]] = services.exportChartPng.mock.calls;
+		const image = render(png.chart);
 		expect(
 			image.container.querySelector("[data-model-legend] li:last-child button"),
 		).toBeTruthy();
@@ -229,8 +260,8 @@ describe("the cost-vs-score section", () => {
 		// The page names its models in the legend; the plot itself carries no tags.
 		expect(plotTags(root)).not.toContain(label);
 		fireEvent.click(downloadButton());
-		const [[png]] = vi.mocked(exportChartPng).mock.calls;
-		const image = render(<>{png.chart}</>);
+		const [[png]] = services.exportChartPng.mock.calls;
+		const image = render(png.chart);
 		expect(plotTags(image.container)).toContain(label);
 		expect(
 			image.container
@@ -238,45 +269,36 @@ describe("the cost-vs-score section", () => {
 				?.getAttribute("height"),
 		).toBe("620");
 	});
+});
 
-	it("forgets pinned models and point details once its chart empties and draws again", () => {
-		const [value] = SECTIONS;
-		let pins: LinkedPins = NO_LINKED_PINS;
-		const onChange = (next: LinkedPins) => {
-			pins = next;
-		};
-		const sectionOn = (search: Partial<ViewSearch>) => {
-			const view = parseViewSearch(search);
-			vi.mocked(useLinkedPins).mockReturnValue({ ...pins, onChange });
-			return value.section(pagePlot(view, fixturePlans(view.promos)), view);
-		};
-		const selected = { plans: [plans[0].id] };
-		const { rerender } = render(sectionOn(selected));
-		const [tag] = screen.getAllByRole("button", { name: /^Highlight / });
-		const name = tag.getAttribute("aria-label") ?? "";
-		fireEvent.click(tag);
-		expect(tag.getAttribute("aria-pressed")).toBe("true");
+/** The cost-vs-score section, remounted on searches, holding its pins. */
+function pinnedSection() {
+	const [value] = SECTIONS;
+	let pins: LinkedPins = NO_LINKED_PINS;
+	function onChange(next: LinkedPins) {
+		pins = next;
+	}
+	function on(search: Partial<ViewSearch>) {
+		const view = parseViewSearch(search);
+		useLinkedPins.mockReturnValue({ ...pins, onChange });
+		return value.section(pagePlot(view, fixturePlans(view.promos)), view);
+	}
+	return { on, pins: () => pins, emptyOn: value.emptyOn };
+}
 
-		const point = () =>
-			screen.getAllByRole("button", { name: /effective cost per task/ })[0];
-		const details = { name: "Close details" };
-		fireEvent.click(point());
-		expect(screen.getByRole("button", details)).toBeTruthy();
+it("forgets pinned models and point details once its chart empties and draws again", () => {
+	const section = pinnedSection();
+	const selected = { plans: [plans[0].id] };
+	const { rerender } = render(section.on(selected), { wrapper: WithServices });
+	const name = pinWithDetails();
 
-		expect(pins.pinned).toBeTruthy();
-		rerender(sectionOn(value.emptyOn));
-		expect(pins).toEqual(NO_LINKED_PINS);
-		expect(screen.queryAllByRole("button", { name: /^Highlight / })).toEqual(
-			[],
-		);
+	expect(section.pins().pinned).toBeTruthy();
+	rerender(section.on(section.emptyOn));
+	expectPinsForgotten(section.pins());
 
-		rerender(sectionOn(selected));
-		const redrawn = screen.getByRole("button", { name });
-		expect(redrawn.getAttribute("aria-pressed")).toBe("false");
-		expect(screen.queryByRole("button", details)).toBeNull();
-		fireEvent.click(point());
-		expect(screen.getByRole("button", details)).toBeTruthy();
-	});
+	rerender(section.on(selected));
+	expectNothingPinned(name);
+	openPointDetails();
 });
 
 it("omits promo pricing when only regular points have times", () => {
@@ -287,10 +309,11 @@ it("omits promo pricing when only regular points have times", () => {
 		Object.assign(board, { models: live });
 	});
 	Object.assign(board, {
-		models: live.map((model) => ({
-			...model,
-			secondsPerTask: model.lab === "anthropic" ? null : 60,
-		})),
+		models: live.map((model) =>
+			Struct.assign(model, {
+				secondsPerTask: model.lab === "anthropic" ? null : 60,
+			}),
+		),
 	});
 	const { plot } = mount(SECTIONS[1], {
 		plans: ["claude-pro", "chatgpt-plus"],
@@ -299,7 +322,7 @@ it("omits promo pricing when only regular points have times", () => {
 	expect(plot.charts["cost-vs-score"]).toMatchObject({ promoted: true });
 	expect(screen.queryByText(PROMO_NOTE)).toBeNull();
 	fireEvent.click(downloadButton());
-	expect(vi.mocked(exportChartPng).mock.calls[0][0].title).toBe(
+	expect(services.exportChartPng.mock.calls[0][0].title).toBe(
 		SECTIONS[1].title,
 	);
 });

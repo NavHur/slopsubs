@@ -1,13 +1,15 @@
-import { Data, Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import type { AaModel, TaskCost } from "./aa-site";
+import {
+	CatalogMismatch,
+	checkScore,
+	priceWarnings,
+	type ScoreCheck,
+} from "./catalog-checks";
 import { EFFORTS } from "./enums";
-import { Effort as EffortSchema, type Effort } from "./model";
+import { type Effort, EffortSchema } from "./model";
 import { roundedOrNull } from "./rounding";
 import { NonNegative } from "./wire-schemas";
-
-export class CatalogMismatch extends Data.TaggedError("CatalogMismatch")<{
-	message: string;
-}> {}
 
 /** The wire fields the import reads from one Slopalytics bundle point. */
 const SlopaWirePoint = Schema.Struct({
@@ -58,19 +60,6 @@ export function slopaPoint(point: typeof SlopaWirePoint.Type) {
 }
 export type SlopaPoint = ReturnType<typeof slopaPoint>;
 
-/** Two sources rounding to one decimal still agree within this. */
-const SCORE_TOLERANCE = 0.06;
-
-/** The largest score gap a published AA regrade can explain. */
-const SCORE_DRIFT_LIMIT = 1.5;
-
-/** A gap under a tenth of a cent per million tokens can't move the cost chart. */
-const PRICE_TOLERANCE = 0.001;
-
-/** Whether two prices differ by more than rounding noise. */
-const priceDiffers = (ours: number | null, theirs: number | null) =>
-	ours !== null && theirs !== null && Math.abs(ours - theirs) > PRICE_TOLERANCE;
-
 /** AA's name without the effort it already states separately. */
 function displayName(name: string): string {
 	return name.replace(/\s*\([^)]*\)\s*$/, "");
@@ -104,84 +93,9 @@ type MergedCatalog = {
 type EffortLabel = { label: string; order: number };
 
 /** Efforts slopalytics has no row at yet, labelled as it labels the rest. */
-const AA_ONLY_EFFORTS: ReadonlyArray<[Effort, EffortLabel]> = [
+const AA_ONLY_EFFORTS: readonly [Effort, EffortLabel][] = [
 	["persistent", { label: "persistent", order: 70 }],
 ];
-
-/** Whether two scores agree within rounding. */
-const scoresAgree = (a: number, b: number) =>
-	Math.abs(a - b) <= SCORE_TOLERANCE;
-
-type ScoreCheck = {
-	allowScoreDrift: boolean;
-	accepted: number | null;
-	/** Whether a plan covers the point, so its score reaches the site. */
-	covered: boolean;
-};
-
-/** The warning for a score gap the import tolerates, or null when it must
- * stop. A point no plan covers never reaches the site, so any gap is only a
- * warning. Otherwise the gap stays within SCORE_DRIFT_LIMIT and is AA rounding
- * to the shipped score (slopalytics lags AA) or, with drift allowed, an AA
- * regrade. */
-function toleratedGap(
-	id: string,
-	slopaScore: number,
-	aaScore: number,
-	{ allowScoreDrift, accepted, covered }: ScoreCheck,
-): string | null {
-	if (!covered)
-		return `${id}: AA index ${aaScore}, slopalytics ${slopaScore}; no plan covers it, so using AA`;
-	const withinDrift = Math.abs(aaScore - slopaScore) <= SCORE_DRIFT_LIMIT;
-	const matchesAccepted =
-		accepted !== null && roundedOrNull(aaScore, 2) === accepted;
-	if (withinDrift && matchesAccepted)
-		return `${id}: slopalytics still scores ${slopaScore}; keeping AA's accepted ${accepted}`;
-	if (allowScoreDrift && withinDrift)
-		return `${id}: AA regraded ${slopaScore} to ${aaScore}; using AA`;
-	return null;
-}
-
-/** Fails when the two sources disagree on a point's Intelligence Index,
- * unless the gap is one `toleratedGap` accepts. */
-const checkScore = Effect.fnUntraced(function* (
-	label: string,
-	point: SlopaPoint,
-	aaScore: number | null,
-	warnings: string[],
-	scoreCheck: ScoreCheck,
-) {
-	if (point.score === null) return;
-	if (aaScore === null)
-		return yield* new CatalogMismatch({
-			message: `${label}: slopalytics scores ${point.score}, AA has no index`,
-		});
-	if (scoresAgree(aaScore, point.score)) return;
-	const warning = toleratedGap(label, point.score, aaScore, scoreCheck);
-	if (warning === null)
-		return yield* new CatalogMismatch({
-			message: `${label}: AA index ${aaScore}, slopalytics ${point.score}`,
-		});
-	warnings.push(warning);
-});
-
-/** One warning per price AA and slopalytics disagree on. */
-function priceWarnings(
-	label: string,
-	point: SlopaPoint,
-	aa: AaModel,
-): string[] {
-	const prices: [string, number | null, number | null][] = [
-		["input", point.inputPricePerMTokUsd, aa.price1mInputTokens],
-		["output", point.outputPricePerMTokUsd, aa.price1mOutputTokens],
-	];
-	return prices
-		.filter(([, ours, theirs]) => priceDiffers(ours, theirs))
-		.map(
-			([field, ours, theirs]) =>
-				`${label}: ${field} $${ours}/MTok on slopalytics, $${theirs} on AA; using AA`,
-		);
-}
 
 /** AA's site figures when it has them, keeping slopalytics' values for the
  * fields the site lacks. */
@@ -195,8 +109,11 @@ function siteCostFill(point: SlopaPoint, siteCost: TaskCost | undefined) {
 }
 
 /** The id the merge writes, plus slopalytics' when it differs. */
-const pointLabel = (point: SlopaPoint, aa: AaModel) =>
-	point.id === aa.slug ? aa.slug : `${aa.slug} (slopalytics ${point.id})`;
+function pointLabel(point: SlopaPoint, aa: AaModel) {
+	return point.id === aa.slug
+		? aa.slug
+		: `${aa.slug} (slopalytics ${point.id})`;
+}
 
 /** A slopalytics point carrying AA's slug as its id, AA's score, prices and
  * release date, and AA's own cost, tokens and time when its site has them. */
@@ -262,7 +179,9 @@ const aaOnlyPoint = Effect.fnUntraced(function* (
 });
 
 /** Where a model sits in the catalog: its release (our family) and effort. */
-const placeKey = (family: string, effort: string) => `${family}@${effort}`;
+function placeKey(family: string, effort: string) {
+	return `${family}@${effort}`;
+}
 
 /** AA's slug can move between releases, so index by release and effort. */
 const aaByPlace = Effect.fnUntraced(function* (aaModels: readonly AaModel[]) {
@@ -287,7 +206,7 @@ const checkSlopaPlaces = Effect.fnUntraced(function* (
 		const key = placeKey(point.family, point.effort);
 		const previous = byPlace.get(key);
 		if (previous)
-			return yield* new CatalogMismatch({
+			yield* new CatalogMismatch({
 				message: `Slopalytics lists both ${previous.id} and ${point.id} as ${key}`,
 			});
 		byPlace.set(key, point);
@@ -313,39 +232,97 @@ function indexAcceptedScores(points: MergeOptions["acceptedPoints"]) {
 const mergeListed = Effect.fnUntraced(function* (
 	aaModels: readonly AaModel[],
 	slopaPoints: readonly SlopaPoint[],
-	{
-		coveredFamilies,
-		siteCosts,
-		allowScoreDrift = false,
-		acceptedPoints,
-	}: MergeOptions,
+	options: MergeOptions,
 	warnings: string[],
 ) {
-	const byPlace = yield* aaByPlace(aaModels);
-	yield* checkSlopaPlaces(slopaPoints);
-	const acceptedScores = indexAcceptedScores(acceptedPoints);
+	const merge = yield* listedMerger(aaModels, slopaPoints, options, warnings);
 	const models: SlopaPoint[] = [];
 	const unlisted: string[] = [];
 	const matched = new Set<string>();
 	for (const point of slopaPoints) {
-		const place = placeKey(point.family, point.effort);
-		const aa = byPlace.get(place);
-		if (aa) {
-			matched.add(aa.slug);
-			models.push(
-				yield* mergePoint(point, aa, siteCosts, warnings, {
-					allowScoreDrift,
-					accepted: acceptedScores.get(place) ?? null,
-					covered: coveredFamilies.has(point.family),
-				}),
-			);
-		} else if (coveredFamilies.has(point.family))
-			return yield* new CatalogMismatch({
-				message: `AA has no model for ${point.id} (${point.name}): nothing at ${place}`,
-			});
-		else unlisted.push(point.id);
+		const merged = yield* merge(point);
+		if (merged === null) unlisted.push(point.id);
+		else {
+			models.push(merged.model);
+			matched.add(merged.slug);
+		}
 	}
 	return { models, unlisted, matched };
+});
+
+/** Merges one catalog point with AA's model at its place; null for an
+ * uncovered point AA does not list. */
+const listedMerger = Effect.fnUntraced(function* (
+	aaModels: readonly AaModel[],
+	slopaPoints: readonly SlopaPoint[],
+	options: MergeOptions,
+	warnings: string[],
+) {
+	const byPlace = yield* aaByPlace(aaModels);
+	yield* checkSlopaPlaces(slopaPoints);
+	const accepted = indexAcceptedScores(options.acceptedPoints);
+	return Effect.fnUntraced(function* (point: SlopaPoint) {
+		const aa = byPlace.get(placeKey(point.family, point.effort));
+		if (!aa) {
+			if (options.coveredFamilies.has(point.family)) yield* unlistedByAa(point);
+			return null;
+		}
+		const check = scoreCheckFor(point, options, accepted);
+		const { siteCosts } = options;
+		const model = yield* mergePoint(point, aa, siteCosts, warnings, check);
+		return { model, slug: aa.slug };
+	});
+});
+
+function scoreCheckFor(
+	{ family, effort }: SlopaPoint,
+	{ coveredFamilies, allowScoreDrift = false }: MergeOptions,
+	acceptedScores: ReadonlyMap<string, number | null>,
+): ScoreCheck {
+	return {
+		allowScoreDrift,
+		accepted: acceptedScores.get(placeKey(family, effort)) ?? null,
+		covered: coveredFamilies.has(family),
+	};
+}
+
+function unlistedByAa({ id, name, family, effort }: SlopaPoint) {
+	return new CatalogMismatch({
+		message: `AA has no model for ${id} (${name}): nothing at ${placeKey(family, effort)}`,
+	});
+}
+
+/** The effort labels the catalog's points use, with those only AA has. */
+function effortLabels(points: readonly SlopaPoint[]) {
+	return new Map<Effort, EffortLabel>([
+		...AA_ONLY_EFFORTS,
+		...points.map((point): [Effort, EffortLabel] => [
+			point.effort,
+			{ label: point.effortLabel, order: point.effortOrder },
+		]),
+	]);
+}
+
+/** The covered AA models no catalog point matched, as points of their own. */
+const aaOnly = Effect.fnUntraced(function* (
+	unmatched: readonly AaModel[],
+	effortOf: ReadonlyMap<Effort, EffortLabel>,
+	{ coveredFamilies, siteCosts }: MergeOptions,
+) {
+	const shipped = unmatched.filter((aa) => coveredFamilies.has(aa.release));
+	const models = yield* Effect.forEach(shipped, (aa) =>
+		aaOnlyPoint(aa, effortOf, siteCosts.get(aa.slug)),
+	);
+	return {
+		models,
+		// Price-only listings have no index task to cost yet.
+		missingCost: models
+			.filter((m) => m.score !== null && m.costPerTaskUsd === null)
+			.map((m) => m.id),
+		skipped: unmatched
+			.filter((aa) => !coveredFamilies.has(aa.release))
+			.map((aa) => aa.slug),
+	};
 });
 
 /** Merge by release and effort, taking AA's slug and published figures.
@@ -356,43 +333,17 @@ export const mergeCatalog = Effect.fnUntraced(function* (
 	options: MergeOptions,
 ) {
 	const warnings: string[] = [];
-	const missingCost: string[] = [];
-	const skipped: string[] = [];
-	const { models, unlisted, matched } = yield* mergeListed(
-		aaModels,
-		slopaPoints,
+	const listed = yield* mergeListed(aaModels, slopaPoints, options, warnings);
+	const added = yield* aaOnly(
+		aaModels.filter((model) => !listed.matched.has(model.slug)),
+		effortLabels(slopaPoints),
 		options,
-		warnings,
 	);
-
-	const effortOf = new Map<Effort, EffortLabel>([
-		...AA_ONLY_EFFORTS,
-		...slopaPoints.map((point): [Effort, EffortLabel] => [
-			point.effort,
-			{ label: point.effortLabel, order: point.effortOrder },
-		]),
-	]);
-	for (const aa of aaModels.filter((model) => !matched.has(model.slug))) {
-		if (!options.coveredFamilies.has(aa.release)) {
-			skipped.push(aa.slug);
-			continue;
-		}
-		const added = yield* aaOnlyPoint(
-			aa,
-			effortOf,
-			options.siteCosts.get(aa.slug),
-		);
-		models.push(added);
-		// Price-only listings have no index task to cost yet.
-		if (added.score !== null && added.costPerTaskUsd === null)
-			missingCost.push(aa.slug);
-	}
-
 	return {
-		models,
+		models: [...listed.models, ...added.models],
 		warnings,
-		missingCost,
-		skipped,
-		unlisted,
+		missingCost: added.missingCost,
+		skipped: added.skipped,
+		unlisted: listed.unlisted,
 	} satisfies MergedCatalog;
 });

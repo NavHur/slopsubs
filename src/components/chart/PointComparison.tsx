@@ -1,126 +1,23 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
-import {
-	printedScore,
-	printedScoreGap,
-	SCORE_DECIMALS,
-} from "#/domain/rounding";
 import type { ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { familyColor, familyName } from "#/lib/families";
-import {
-	formatDuration,
-	formatTokens,
-	formatUsd,
-	ratioFactor,
-} from "#/lib/format";
 import { ColorDot } from "./ColorDot";
-
-const MISSING = "—";
-
-/** How the hovered figure moved from the selected one, for the hovered model. */
-type Change = { text: string; tone: "better" | "worse" | "same" };
-
-const SAME: Change = { text: "Same", tone: "same" };
-const UNKNOWN: Change = { text: MISSING, tone: "same" };
+import {
+	type Change,
+	changeOf,
+	CHIP_BACKGROUND,
+	MISSING,
+	pointMetricRows,
+	type Row,
+} from "./pointMetrics";
 
 const TONE_CLASS = {
 	better: "text-better",
 	worse: "text-worse",
 	same: "text-muted",
 } as const;
-
-type Row = {
-	label: string;
-	value: (point: ValuePoint) => number | null;
-	format: (value: number) => string;
-	change: (hovered: number, selected: number) => Change;
-};
-
-/**
- * A score's change in points, where higher is better: "+3.8 pts". Taken from
- * the scores as shown, so the chip agrees with the two figures beside it.
- */
-function scoreChange(hovered: number, selected: number): Change {
-	const points = printedScoreGap(printedScore(selected), printedScore(hovered));
-	if (points === 0) return SAME;
-	const size = Math.abs(points).toFixed(SCORE_DECIMALS);
-	return points > 0
-		? { text: `+${size} pts`, tone: "better" }
-		: { text: `−${size} pts`, tone: "worse" };
-}
-
-/**
- * A change by a multiple, where less is better, in the words of the figure:
- * "151× cheaper", "2.4× slower". Matches the plan note's "21× cheaper than API".
- */
-function multipleChange(
-	words: { fewer: string; more: string },
-	hovered: number,
-	selected: number,
-): Change {
-	if (hovered <= 0 || selected <= 0) return UNKNOWN;
-	const { factor, same } = ratioFactor(hovered / selected);
-	if (same) return SAME;
-	return hovered < selected
-		? { text: `${factor} ${words.fewer}`, tone: "better" }
-		: { text: `${factor} ${words.more}`, tone: "worse" };
-}
-
-const COST_WORDS = { fewer: "cheaper", more: "pricier" };
-const TOKEN_WORDS = { fewer: "fewer", more: "more" };
-const TIME_WORDS = { fewer: "faster", more: "slower" };
-
-/** The table's head says "Per task", so the labels need not. */
-const PER_TASK = / per task$/;
-
-/** Plan points cost a share of the subscription, not the API bill. */
-function costLabel(points: readonly ValuePoint[]) {
-	return points.some((p) => p.pricing.kind === "plan")
-		? "Effective cost"
-		: "Cost";
-}
-
-/**
- * Per-task metric rows shared by single-point details and two-point
- * comparisons. The table head says "Per task", so row labels omit it.
- */
-export function pointMetricRows(
-	points: readonly ValuePoint[],
-	view: BenchmarkView,
-): Row[] {
-	return [
-		{
-			label: "Score",
-			value: (p) => p.score,
-			format: view.formatScore,
-			change: scoreChange,
-		},
-		{
-			label: costLabel(points),
-			value: (p) => p.costPerTaskUsd,
-			format: formatUsd,
-			change: (h, s) => multipleChange(COST_WORDS, h, s),
-		},
-		{
-			label: view.tokensLabel.replace(PER_TASK, ""),
-			value: (p) => p.benchmark.tokensPerTask,
-			format: formatTokens,
-			change: (h, s) => multipleChange(TOKEN_WORDS, h, s),
-		},
-		{
-			label: "Time",
-			value: (p) => p.benchmark.secondsPerTask,
-			format: formatDuration,
-			change: (h, s) => multipleChange(TIME_WORDS, h, s),
-		},
-	];
-}
-
-function changeOf(row: Row, hovered: number | null, selected: number | null) {
-	if (hovered === null || selected === null) return UNKNOWN;
-	return row.change(hovered, selected);
-}
 
 export const ROW_LABEL_CLASS = "pt-1 text-left font-normal text-muted";
 export const FIGURE_CLASS = "pt-1 pl-1 text-right whitespace-nowrap text-fg";
@@ -135,19 +32,25 @@ export function PerTaskTable({
 }) {
 	return (
 		<table className="mt-2 w-full tabular-nums">
-			<thead>
-				<tr className="border-b border-line align-bottom">
-					<th
-						scope="col"
-						className="pb-1 text-left text-[11px] font-normal text-subtle"
-					>
-						Per task
-					</th>
-					{heads}
-				</tr>
-			</thead>
+			<PerTaskHead heads={heads} />
 			<tbody>{children}</tbody>
 		</table>
+	);
+}
+
+function PerTaskHead({ heads }: { heads: ReactNode }) {
+	return (
+		<thead>
+			<tr className="border-b border-line align-bottom">
+				<th
+					scope="col"
+					className="pb-1 text-left text-11md font-normal text-subtle"
+				>
+					Per task
+				</th>
+				{heads}
+			</tr>
+		</thead>
 	);
 }
 
@@ -171,54 +74,78 @@ export function PointComparison({
 	const rows = pointMetricRows([selected, hovered], view).filter(
 		(row) => row.value(selected) !== null || row.value(hovered) !== null,
 	);
-	const shown = (value: number | null, row: Row) =>
-		value === null ? MISSING : row.format(value);
 	return (
 		<PerTaskTable
 			heads={
 				<>
 					<ModelHead point={selected} side="Selected" />
 					<ModelHead point={hovered} side="Compared" />
-					<th scope="col" className="pb-1 text-right">
-						<span className="sr-only">Change</span>
-					</th>
+					<ChangeHead />
 				</>
 			}
 		>
-			{rows.map((row) => {
-				const a = row.value(selected);
-				const b = row.value(hovered);
-				const change = changeOf(row, b, a);
-				return (
-					<tr key={row.label}>
-						<th scope="row" className={ROW_LABEL_CLASS}>
-							{row.label}
-						</th>
-						<td className={FIGURE_CLASS}>{shown(a, row)}</td>
-						<td className={FIGURE_CLASS}>{shown(b, row)}</td>
-						<td className="pt-1 pl-1 text-right">
-							<ChangeChip change={change} />
-						</td>
-					</tr>
-				);
-			})}
+			{rows.map((row) => (
+				<ComparisonRow
+					key={row.label}
+					row={row}
+					selected={selected}
+					hovered={hovered}
+				/>
+			))}
 		</PerTaskTable>
 	);
 }
 
-/** The tint's opacity is read by the contrast test in styles.test.ts. */
-export const CHIP_BACKGROUND = {
-	better: "bg-better/12",
-	worse: "bg-worse/12",
-	same: "",
-} as const;
+function ChangeHead() {
+	return (
+		<th scope="col" className="pb-1 text-right">
+			<span className="sr-only">Change</span>
+		</th>
+	);
+}
+
+function shown(value: number | null, row: Row) {
+	return value === null ? MISSING : row.format(value);
+}
+
+/** One metric: both figures and how the hovered one compares. */
+function ComparisonRow({
+	row,
+	selected,
+	hovered,
+}: {
+	row: Row;
+	selected: ValuePoint;
+	hovered: ValuePoint;
+}) {
+	const a = row.value(selected);
+	const b = row.value(hovered);
+	return (
+		<tr>
+			<th scope="row" className={ROW_LABEL_CLASS}>
+				{row.label}
+			</th>
+			<td className={FIGURE_CLASS}>{shown(a, row)}</td>
+			<td className={FIGURE_CLASS}>{shown(b, row)}</td>
+			<ChangeCell change={changeOf(row, b, a)} />
+		</tr>
+	);
+}
+
+function ChangeCell({ change }: { change: Change }) {
+	return (
+		<td className="pt-1 pl-1 text-right">
+			<ChangeChip change={change} />
+		</td>
+	);
+}
 
 function ChangeChip({ change }: { change: Change }) {
 	const { text, tone } = change;
 	return (
 		<span
 			className={cn(
-				"rounded px-1 py-px text-[11px] leading-tight font-medium whitespace-nowrap",
+				"rounded px-1 py-px text-11md leading-tight font-medium whitespace-nowrap",
 				TONE_CLASS[tone],
 				CHIP_BACKGROUND[tone],
 			)}
@@ -238,15 +165,19 @@ function ModelHead({ point, side }: { point: ValuePoint; side: string }) {
 	return (
 		<th scope="col" className="pb-1 text-right font-normal">
 			<span className="sr-only">{side}: </span>
-			<span className="flex items-start justify-end gap-1 text-[12px] leading-snug font-semibold text-fg">
-				<span className="mt-[0.3rem] shrink-0">
-					<ColorDot color={familyColor(benchmark.family)} />
-				</span>
-				<span className="min-w-0 break-words">
-					{familyName(benchmark.family)}
-				</span>
-			</span>
-			<span className="block text-[11px] text-muted">{detail}</span>
+			<HeadName family={benchmark.family} />
+			<span className="block text-11md text-muted">{detail}</span>
 		</th>
+	);
+}
+
+function HeadName({ family }: { family: ValuePoint["benchmark"]["family"] }) {
+	return (
+		<span className="flex items-start justify-end gap-1 text-12md leading-snug font-semibold text-fg">
+			<span className="mt-[0.3rem] shrink-0">
+				<ColorDot color={familyColor(family)} />
+			</span>
+			<span className="min-w-0 break-words">{familyName(family)}</span>
+		</span>
 	);
 }
