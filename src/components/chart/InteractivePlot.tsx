@@ -1,52 +1,22 @@
-import type { NonEmptyReadonlyArray } from "effect/Array";
-import { type ReactNode, useId, useMemo } from "react";
+import { type ReactNode, useId } from "react";
 import { linePoints, type ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { spreadLabels } from "#/lib/chart";
-import { groupByModel, type ModelGroup, type Series } from "#/lib/series";
+import type { ModelGroup } from "#/lib/series";
 import {
 	type ChartFocus,
 	type RestingEmphasis,
 	useChartFocus,
 } from "./chartFocus";
-import { ModelLegend, ModelTag } from "./ChartParts";
+import { ModelLegend, ModelTag } from "./ChartNames";
 import { pointKey } from "./focusState";
-import {
-	modelNamingFor,
-	type Insets,
-	insetRect,
-	LABEL_GAP,
-	type Point,
-	type Rect,
-} from "./geometry";
+import { LABEL_GAP } from "./geometry";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
+import type { PlotFrame } from "./plotFrame";
 import { type AnchoredPoint, PointTooltip } from "./PointTooltip";
+import { type Insets, insetRect, type Point, type Rect } from "./rects";
 import { useRovingFocus } from "./rovingFocus";
 import { RovingHint } from "./RovingHint";
-import { useChartRef } from "./useChartRef";
-
-/** Labels allow wide charts to use tags. The value chart follows the toggle,
- * and the trade-off chart always allows them. */
-export function usePlotFrame(
-	series: NonEmptyReadonlyArray<Series>,
-	{
-		labels,
-		tagHeight,
-	}: { labels: boolean; tagHeight: (width: number) => number },
-) {
-	const { ref, element, size } = useChartRef();
-	const points = useMemo(() => linePoints(series), [series]);
-	const models = useMemo(() => groupByModel(series), [series]);
-	const modelNaming = modelNamingFor(
-		size.width,
-		labels,
-		models.length,
-		tagHeight(size.width),
-	);
-	return { ref, element, size, modelNaming, models, points, series };
-}
-
-export type PlotFrame = ReturnType<typeof usePlotFrame>;
 
 /** Where a chart draws. */
 export type PlotGeometry = {
@@ -61,6 +31,19 @@ export type PlotGeometry = {
 /** Gap between the plot's right edge and the model tags (px). */
 const TAG_COLUMN_GAP_PX = 24;
 
+type InteractivePlotProps = {
+	frame: PlotFrame;
+	/** What stays lit while nothing is singled out. */
+	resting?: RestingEmphasis;
+	geometry: PlotGeometry;
+	/** The benchmark the points score on. */
+	view: BenchmarkView;
+	/** Wraps the plot's content in the chart's SVG root, which names it. */
+	renderSvg: (content: ReactNode) => ReactNode;
+	/** The chart's own marks, drawn for the current focus. */
+	children: (focus: ChartFocus) => ReactNode;
+};
+
 /**
  * A plot the visitor singles models and points out on. The chart hands over
  * its styled series, where it draws each point, its SVG root and its marks;
@@ -73,39 +56,16 @@ export function InteractivePlot({
 	resting,
 	geometry,
 	view,
-	svg,
+	renderSvg,
 	children,
-}: {
-	frame: PlotFrame;
-	/** What stays lit while nothing is singled out. */
-	resting?: RestingEmphasis;
-	geometry: PlotGeometry;
-	/** The benchmark the points score on. */
-	view: BenchmarkView;
-	/** Wraps the plot's content in the chart's SVG root, which names it. */
-	svg: (content: ReactNode) => ReactNode;
-	/** The chart's own marks, drawn for the current focus. */
-	children: (focus: ChartFocus) => ReactNode;
-}) {
+}: InteractivePlotProps) {
 	const focus = useChartFocus(element, points, resting);
 	const pointsHintId = useId();
 	const modelsHintId = useId();
-	const { details } = focus;
-	const bounds = { width: geometry.width, height: geometry.height };
-	const plot = insetRect(bounds, geometry.insets);
-	const anchored = (point: ValuePoint) => anchorOf(point, geometry.place);
-	const tags = modelNaming === "tags" && (
-		<ModelTags
-			models={models}
-			place={geometry.place}
-			plot={plot}
-			focus={focus}
-			hintId={modelsHintId}
-		/>
-	);
+	const plot = insetRect(geometry, geometry.insets);
 	return (
 		<>
-			{svg(
+			{renderSvg(
 				<>
 					<LabelledGroupSvg
 						aria-label="Points"
@@ -114,23 +74,24 @@ export function InteractivePlot({
 					>
 						{children(focus)}
 					</LabelledGroupSvg>
-					{tags}
+					{modelNaming === "tags" && (
+						<ModelTags
+							models={models}
+							place={geometry.place}
+							plot={plot}
+							focus={focus}
+							hintId={modelsHintId}
+						/>
+					)}
 				</>,
 			)}
 			<RovingHint id={pointsHintId} items="points" />
 			<RovingHint id={modelsHintId} items="models" />
-			{details && (
-				<PointTooltip
-					shown={anchored(details.point)}
-					selected={details.selected && anchored(details.selected)}
-					plot={plot}
-					bounds={bounds}
-					pinned={details.pinned}
-					onClose={focus.closeDetails}
-					compare={{
-						armed: focus.comparingNext,
-						toggle: focus.toggleCompareNext,
-					}}
+			{focus.details && (
+				<ShownPointDetails
+					details={focus.details}
+					focus={focus}
+					geometry={geometry}
 					view={view}
 				/>
 			)}
@@ -138,6 +99,39 @@ export function InteractivePlot({
 				<ModelLegend models={models} focus={focus} hintId={modelsHintId} />
 			)}
 		</>
+	);
+}
+
+/** The shown point's card, docked in the plot. */
+function ShownPointDetails({
+	details,
+	focus,
+	geometry,
+	view,
+}: {
+	details: NonNullable<ChartFocus["details"]>;
+	focus: ChartFocus;
+	geometry: PlotGeometry;
+	view: BenchmarkView;
+}) {
+	const bounds = { width: geometry.width, height: geometry.height };
+	function anchored(point: ValuePoint) {
+		return anchorOf(point, geometry.place);
+	}
+	return (
+		<PointTooltip
+			shown={anchored(details.point)}
+			selected={details.selected && anchored(details.selected)}
+			plot={insetRect(bounds, geometry.insets)}
+			bounds={bounds}
+			pinned={details.pinned}
+			onClose={focus.closeDetails}
+			compare={{
+				armed: focus.comparingNext,
+				toggle: focus.toggleCompareNext,
+			}}
+			view={view}
+		/>
 	);
 }
 
@@ -159,7 +153,9 @@ function tagAnchor(model: ModelGroup, place: PlotGeometry["place"]): Point {
 	const placed = linePoints(model.series).map(
 		(point) => anchorOf(point, place).at,
 	);
-	return placed.reduce((a, b) => (b.x > a.x ? b : a));
+	let [furthest] = placed;
+	for (const at of placed) if (at.x > furthest.x) furthest = at;
+	return furthest;
 }
 
 /**
