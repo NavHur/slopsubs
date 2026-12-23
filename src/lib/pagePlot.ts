@@ -142,7 +142,10 @@ function chartPlots({
  * lines for the shown families, their API lines when pay per token is on,
  * the rows the range charts rank, and why any chart is empty.
  */
-export function pagePlot(view: ChartView): PagePlot {
+export function pagePlot(
+	view: ChartView,
+	plans = plansPriced(view.promos),
+): PagePlot {
 	const checkedPlans = selectedPlans(view);
 	const checked = new Set(checkedPlans);
 	const shownFamilies = selectedFamilies(view);
@@ -150,7 +153,7 @@ export function pagePlot(view: ChartView): PagePlot {
 	const lines = valueLines({
 		benchmarks: leaderboards[view.benchmark].models,
 		families: shownFamilies,
-		plans: plansPriced(view.promos).filter((p) => checked.has(p.id)),
+		plans: plans.filter((p) => checked.has(p.id)),
 		samples,
 		showApi: view.api,
 		hiddenEfforts,

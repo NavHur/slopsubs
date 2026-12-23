@@ -24,7 +24,7 @@ export function Segmented<T extends string>({
 					type="button"
 					aria-pressed={option.value === value}
 					onClick={() => onChange(option.value)}
-					className="whitespace-nowrap border-b border-transparent py-1 text-[13px] max-lg:min-h-11 text-muted transition-colors hover:text-fg aria-pressed:border-fg/60 aria-pressed:text-fg"
+					className="whitespace-nowrap border-b border-transparent py-1 text-13md max-lg:min-h-11 text-muted transition-colors hover:text-fg aria-pressed:border-fg/60 aria-pressed:text-fg"
 				>
 					{option.label}
 				</button>
@@ -43,7 +43,7 @@ export function Toggle({
 	onChange: (checked: boolean) => void;
 }) {
 	return (
-		<label className="flex cursor-pointer items-center gap-2 whitespace-nowrap text-[13px] text-muted hover:text-fg max-lg:min-h-11">
+		<label className="flex cursor-pointer items-center gap-2 whitespace-nowrap text-13md text-muted hover:text-fg max-lg:min-h-11">
 			<input
 				type="checkbox"
 				checked={checked}
@@ -73,7 +73,7 @@ export function Chip({
 			aria-pressed={on}
 			onClick={onClick}
 			className={cn(
-				"text-[12px] text-subtle hover:text-fg aria-pressed:text-fg max-lg:min-h-11 max-lg:text-[14px]",
+				"text-12md text-subtle hover:text-fg aria-pressed:text-fg max-lg:min-h-11 max-lg:text-14md",
 				className,
 			)}
 		>

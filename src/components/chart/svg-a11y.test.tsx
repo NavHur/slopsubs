@@ -9,13 +9,13 @@ afterEach(cleanup);
 
 it("keeps fixed SVG semantics even when wider props are spread", () => {
 	const widerProps = { role: "img", tabIndex: -1, "aria-label": "Point" };
-	const onKeyDown = vi.fn();
+	const onKeyDown = vi.fn<() => void>();
 	const roving: RovingItemProps = {
 		tabIndex: 0,
 		"data-roving-group": "chart",
 		"data-roving-key": "point",
-		onFocus: vi.fn(),
-		onKeyDown: vi.fn(),
+		onFocus: vi.fn<RovingItemProps["onFocus"]>(),
+		onKeyDown: vi.fn<RovingItemProps["onKeyDown"]>(),
 	};
 	const view = render(
 		<LabelledGroupSvg {...widerProps} aria-label="Chart">

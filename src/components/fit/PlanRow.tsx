@@ -39,47 +39,66 @@ export function PlanRow({
 }) {
 	return (
 		<li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 py-3 @3xl:grid-cols-[minmax(0,12rem)_minmax(0,15rem)_minmax(0,1fr)_auto] @3xl:gap-x-6 @3xl:py-2.5">
-			<p className="col-span-2 flex flex-wrap items-baseline gap-x-2 @3xl:col-span-1">
-				<span className="font-medium">{plan.label}</span>
-				<span className="text-[13px] text-muted tabular-nums">
-					<UnverifiedPrice plan={plan}>
-						{formatUsd(plan.monthlyPriceUsd)}
-					</UnverifiedPrice>{" "}
-					a month
-				</span>
-			</p>
+			<NameAndPrice plan={plan} />
 			<ShareBar share={share} label={shareLabel} lead={lead} />
-			<p className="flex flex-wrap items-center gap-x-3 text-[13px] text-muted">
+			<p className="flex flex-wrap items-center gap-x-3 text-13md text-muted">
 				<span>{detail}</span>
 				<BasisMark basis={basis} />
 			</p>
 			<SourceLinks plan={plan} />
-			{families.map((family) => {
-				const boost =
-					basis === "estimated" && plan.reportedCap?.boostByFamily?.[family];
-				return (
-					boost && (
-						<p
-							key={family}
-							className="col-span-full text-[12px] leading-5 text-subtle"
-						>
-							{boost.note}
-							{" · "}
-							<a
-								href={boost.url}
-								target="_blank"
-								rel="noreferrer"
-								className={LINK}
-							>
-								<span className="sr-only">{plan.label} </span>
-								Boost source
-							</a>
-						</p>
-					)
-				);
-			})}
+			<BoostNotes plan={plan} basis={basis} families={families} />
 			<PlanPromotions plan={plan} families={families} />
 		</li>
+	);
+}
+
+function NameAndPrice({ plan }: { plan: Plan }) {
+	return (
+		<p className="col-span-2 flex flex-wrap items-baseline gap-x-2 @3xl:col-span-1">
+			<span className="font-medium">{plan.label}</span>
+			<span className="text-13md text-muted tabular-nums">
+				<UnverifiedPrice plan={plan}>
+					{formatUsd(plan.monthlyPriceUsd)}
+				</UnverifiedPrice>{" "}
+				a month
+			</span>
+		</p>
+	);
+}
+
+/** The reported boosts an estimated cap counts, for the models this week uses. */
+function BoostNotes({
+	plan,
+	basis,
+	families,
+}: {
+	plan: Plan;
+	basis: CapBasis;
+	families: readonly FamilyId[];
+}) {
+	return families.map((family) => {
+		const boost =
+			basis === "estimated" && plan.reportedCap?.boostByFamily?.[family];
+		return boost && <BoostNote key={family} plan={plan} boost={boost} />;
+	});
+}
+
+function BoostNote({
+	plan,
+	boost,
+}: {
+	plan: Plan;
+	boost: { note: string; url: string };
+}) {
+	return (
+		<p className="col-span-full text-12md leading-5 text-subtle">
+			{boost.note}
+			{" · "}
+			<a href={boost.url} target="_blank" rel="noreferrer" className={LINK}>
+				<span className="sr-only">{plan.label} </span>
+				Boost source
+			</a>
+		</p>
 	);
 }
 
@@ -105,7 +124,7 @@ function ShareBar({
 					style={{ width }}
 				/>
 			</div>
-			<span className="w-[5.5rem] text-[13px] text-muted tabular-nums">
+			<span className="w-[5.5rem] text-13md text-muted tabular-nums">
 				{label}
 			</span>
 		</div>
@@ -115,7 +134,7 @@ function ShareBar({
 /** The cap's footing, drawn as the charts draw it: half filled when estimated. */
 function BasisMark({ basis }: { basis: CapBasis }) {
 	return (
-		<span className="flex items-center gap-1.5 text-[12px] text-subtle">
+		<span className="flex items-center gap-1.5 text-12md text-subtle">
 			<FootingMark footing={capFooting[basis]} />
 			{`${basis} cap`}
 		</span>
@@ -131,7 +150,7 @@ function capSourceUrl(plan: Plan): string {
 function SourceLinks({ plan }: { plan: Plan }) {
 	const capUrl = capSourceUrl(plan);
 	return (
-		<p className="justify-self-end text-[13px] whitespace-nowrap text-muted">
+		<p className="justify-self-end text-13md whitespace-nowrap text-muted">
 			<a
 				href={plan.sourceUrl}
 				target="_blank"
@@ -141,16 +160,20 @@ function SourceLinks({ plan }: { plan: Plan }) {
 				<span className="sr-only">{plan.label} </span>
 				{capUrl === plan.sourceUrl ? "Pricing and cap" : "Pricing"}
 			</a>
-			{capUrl !== plan.sourceUrl && (
-				<>
-					{" · "}
-					<a href={capUrl} target="_blank" rel="noreferrer" className={LINK}>
-						<span className="sr-only">{plan.label} </span>
-						Cap source
-					</a>
-				</>
-			)}
+			{capUrl !== plan.sourceUrl && <CapSourceLink plan={plan} href={capUrl} />}
 		</p>
+	);
+}
+
+function CapSourceLink({ plan, href }: { plan: Plan; href: string }) {
+	return (
+		<>
+			{" · "}
+			<a href={href} target="_blank" rel="noreferrer" className={LINK}>
+				<span className="sr-only">{plan.label} </span>
+				Cap source
+			</a>
+		</>
 	);
 }
 
@@ -181,7 +204,7 @@ function PromotionCaveat({
 	promotion: Promotion;
 }) {
 	return (
-		<p className="col-span-full text-[12px] leading-5 text-subtle">
+		<p className="col-span-full text-12md leading-5 text-subtle">
 			<span className="font-medium text-muted">
 				Promo until {formatDay(promotion.endsOn)}:
 			</span>{" "}

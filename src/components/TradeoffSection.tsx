@@ -14,7 +14,8 @@ import type { ChartPlot } from "#/lib/pagePlot";
 import type { PricingStyle, Series } from "#/lib/series";
 import { ChartSection } from "./ChartSection";
 import { Segmented } from "./Segmented";
-import { type Plotted, TradeoffKey, tradeoffPng } from "./TradeoffKey";
+import { type Plotted, TradeoffKey } from "./TradeoffKey";
+import { tradeoffPng } from "./tradeoffPng";
 
 const PRESET_OPTIONS = [
 	{ value: "perspective", label: "3D" },
@@ -23,6 +24,32 @@ const PRESET_OPTIONS = [
 	{ value: "top", label: "Above" },
 	{ value: "under", label: "Below" },
 ] as const satisfies readonly { value: ViewPreset; label: string }[];
+
+/** The camera presets, and how to turn the chart by hand. */
+function CameraControls({
+	angles,
+	onAnglesChange,
+}: {
+	angles: Angles;
+	onAnglesChange: (angles: Angles) => void;
+}) {
+	return (
+		<div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+			<Segmented<ViewPreset | "turned">
+				label="Camera angle"
+				options={PRESET_OPTIONS}
+				value={presetAt(angles) ?? "turned"}
+				onChange={(preset) => {
+					if (preset !== "turned") onAnglesChange(VIEW_PRESETS[preset]);
+				}}
+			/>
+			<span className="text-12md text-subtle">
+				Drag, or focus the chart and use the arrow keys, to turn it. Click model
+				names to pick out several.
+			</span>
+		</div>
+	);
+}
 
 /** The key, camera presets and turnable chart. */
 function TradeoffPlot({
@@ -42,20 +69,7 @@ function TradeoffPlot({
 				points={linePoints(plotted.shown)}
 				className="mb-3 max-w-[72ch] leading-5"
 			/>
-			<div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-				<Segmented<ViewPreset | "turned">
-					label="Camera angle"
-					options={PRESET_OPTIONS}
-					value={presetAt(angles) ?? "turned"}
-					onChange={(preset) => {
-						if (preset !== "turned") onAnglesChange(VIEW_PRESETS[preset]);
-					}}
-				/>
-				<span className="text-[12px] text-subtle">
-					Drag, or focus the chart and use the arrow keys, to turn it. Click
-					model names to pick out several.
-				</span>
-			</div>
+			<CameraControls angles={angles} onAnglesChange={onAnglesChange} />
 			<TradeoffChart
 				series={plotted.shown}
 				angles={angles}
@@ -89,7 +103,7 @@ export function TradeoffSection({
 		<ChartSection
 			id="tradeoffs"
 			plot={plot}
-			draw={(shown) => (
+			renderChart={(shown) => (
 				<TradeoffPlot
 					plotted={{ pricings, shown }}
 					angles={angles}

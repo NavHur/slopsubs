@@ -35,7 +35,7 @@ export function FitResults({
 			className="@container mt-7 flex flex-col gap-5 border-t border-line pt-5"
 		>
 			{result.kind === "unpriced" ? (
-				<p className="max-w-[72ch] text-[15px]">
+				<p className="max-w-[72ch] text-15md">
 					{unpricedLine(result, inputs, benchmarkName)}
 				</p>
 			) : (
@@ -58,26 +58,9 @@ function RankedResults({
 	inputs: FitInputs;
 	benchmarkName: string;
 }) {
-	const baseline = baselineLine(result, inputs, benchmarkName);
-	const overBudget = namedOverBudget(result);
 	return (
 		<>
-			<div className="max-w-[72ch]">
-				<p className="text-[17px] font-medium text-balance">
-					{verdictHeadline(result)}
-				</p>
-				{baseline && (
-					<p className="mt-1 text-[13px] leading-5 text-muted">{baseline}</p>
-				)}
-				{overBudget && (
-					<div className="mt-1 grid">
-						<PlanPromotions
-							plan={overBudget.plan}
-							families={overBudget.families}
-						/>
-					</div>
-				)}
-			</div>
+			<Verdict result={result} inputs={inputs} benchmarkName={benchmarkName} />
 			{result.fits.length > 0 && (
 				<FitList
 					fits={result.fits}
@@ -93,8 +76,40 @@ function RankedResults({
 	);
 }
 
+/** The headline, the per-token baseline, and any promotion behind them. */
+function Verdict({
+	result,
+	inputs,
+	benchmarkName,
+}: {
+	result: Ranked;
+	inputs: FitInputs;
+	benchmarkName: string;
+}) {
+	const baseline = baselineLine(result, inputs, benchmarkName);
+	const overBudget = namedOverBudget(result);
+	return (
+		<div className="max-w-[72ch]">
+			<p className="text-17md font-medium text-balance">
+				{verdictHeadline(result)}
+			</p>
+			{baseline && (
+				<p className="mt-1 text-13md leading-5 text-muted">{baseline}</p>
+			)}
+			{overBudget && (
+				<div className="mt-1 grid">
+					<PlanPromotions
+						plan={overBudget.plan}
+						families={overBudget.families}
+					/>
+				</div>
+			)}
+		</div>
+	);
+}
+
 const LIST = "flex flex-col divide-y divide-line border-y border-line";
-const CAPTION = "mb-1 text-[13px] text-muted";
+const CAPTION = "mb-1 text-13md text-muted";
 
 /** Plans that fit, cheapest first; the first takes the accent it wins. */
 function FitList({
@@ -197,7 +212,7 @@ function SetAside({ result }: { result: Ranked }) {
 	return (
 		<div>
 			<h3 className={CAPTION}>Set aside</h3>
-			<ul className="flex max-w-[72ch] flex-col gap-1 text-[13px] leading-5 text-subtle">
+			<ul className="flex max-w-[72ch] flex-col gap-1 text-13md leading-5 text-subtle">
 				{lines.map((line) => (
 					<li key={line}>{line}</li>
 				))}

@@ -2,21 +2,23 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { FamilyId, PlanId } from "#/domain/model";
 import type { FitSearch } from "#/lib/fit";
 import type { ChartPick, ChartSelection } from "#/lib/fitCharts";
+import { familyId, planId } from "../testPlan";
 import { PlanFitSection } from "./PlanFitSection";
 
 afterEach(cleanup);
 
-const opus = "claude-opus-5-6" as FamilyId;
-const astra = "gpt-6-3-astra" as FamilyId;
+const opus = familyId("claude-opus-5-6");
+const astra = familyId("gpt-6-3-astra");
 /** $50 a week of Astra: four plans fit, one more than the charts take. */
 const FOUR_FIT: FitSearch = { models: [astra], amount: 50 };
-const fable = "claude-fable-5-2" as FamilyId;
+const fable = familyId("claude-fable-5-2");
 
 const SAMPLE_CHARTS: ChartSelection = {
-	plans: ["claude-max-20x", "chatgpt-pro-200", "opencode-go"] as PlanId[],
+	plans: ["claude-max-20x", "chatgpt-pro-200", "opencode-go"].map((id) =>
+		planId(id),
+	),
 	families: [opus, fable],
 	api: true,
 	hiddenReasoning: [],
@@ -25,15 +27,17 @@ const SAMPLE_CHARTS: ChartSelection = {
 /** A finished quiz's result, as a shared link with `fit` opens it. */
 function mountResult(fit: FitSearch, shown = SAMPLE_CHARTS) {
 	const onShow = vi.fn<(pick: ChartPick) => void>();
-	const result = (selection: ChartSelection) => (
-		<PlanFitSection
-			benchmark="intelligence"
-			promos={false}
-			fit={fit}
-			onChange={() => {}}
-			charts={{ shown: selection, onShow }}
-		/>
-	);
+	function result(selection: ChartSelection) {
+		return (
+			<PlanFitSection
+				benchmark="intelligence"
+				promos={false}
+				fit={fit}
+				onChange={vi.fn<() => void>()}
+				charts={{ shown: selection, onShow }}
+			/>
+		);
+	}
 	const { rerender } = render(result(shown));
 	return {
 		changeSelection: (next: ChartSelection) => rerender(result(next)),
@@ -42,7 +46,9 @@ function mountResult(fit: FitSearch, shown = SAMPLE_CHARTS) {
 	};
 }
 
-const action = () => screen.queryByRole("button", { name: /in the charts/ });
+function action() {
+	return screen.queryByRole("button", { name: /in the charts/ });
+}
 
 describe("Show in the charts, on the quiz result", () => {
 	it("puts the three cheapest plans that fit and the chosen model in the charts", async () => {
@@ -75,7 +81,9 @@ describe("Show in the charts, on the quiz result", () => {
 
 	it("says the charts show the result once they do, until they change", () => {
 		const shown: ChartSelection = {
-			plans: ["chatgpt-pro-200", "chatgpt-plus", "chatgpt-pro-100"] as PlanId[],
+			plans: ["chatgpt-pro-200", "chatgpt-plus", "chatgpt-pro-100"].map((id) =>
+				planId(id),
+			),
 			families: [astra],
 			api: true,
 			hiddenReasoning: [],

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import {
 	afterEach,
 	beforeEach,
@@ -7,87 +8,83 @@ import {
 	type Mock,
 	vi,
 } from "vite-plus/test";
-import { observeDismissal } from "./HeaderActions";
+import { observeDismissal } from "./dismissal";
 
-// Node has no DOM: a minimal document records listeners and dispatches to them.
-type Listener = (event: never) => void;
-
-function fakeDocument() {
-	const listeners = new Map<string, Set<Listener>>();
-	return {
-		addEventListener: (type: string, fn: Listener) => {
-			if (!listeners.has(type)) listeners.set(type, new Set());
-			listeners.get(type)?.add(fn);
-		},
-		removeEventListener: (type: string, fn: Listener) => {
-			listeners.get(type)?.delete(fn);
-		},
-		dispatch: (type: string, event: object) => {
-			for (const fn of listeners.get(type) ?? []) fn(event as never);
-		},
-	};
+function mountDisclosure() {
+	const root = document.createElement("div");
+	const inside = root.appendChild(document.createElement("span"));
+	const trigger = root.appendChild(document.createElement("button"));
+	const outside = document.createElement("span");
+	document.body.append(root, outside);
+	return { root, inside, trigger, outside };
 }
 
-class FakeNode {}
+function keydown(key: string) {
+	const event = new KeyboardEvent("keydown", { key, bubbles: true });
+	return { event, stopped: vi.spyOn(event, "stopPropagation") };
+}
 
-describe("observeDismissal", () => {
-	const inside = new FakeNode();
-	const outside = new FakeNode();
-	const root = { current: { contains: (n: unknown) => n === inside } };
-	let doc: ReturnType<typeof fakeDocument>;
-	let close: Mock<() => void>;
-	let focus: Mock<() => void>;
-	let stop: () => void;
+function dispatch(target: Node, type: string) {
+	target.dispatchEvent(new Event(type, { bubbles: true }));
+}
 
-	beforeEach(() => {
-		vi.stubGlobal("Node", FakeNode);
-		doc = fakeDocument();
-		vi.stubGlobal("document", doc);
-		close = vi.fn<() => void>();
-		focus = vi.fn<() => void>();
-		stop = observeDismissal(
-			root as never,
-			{ current: { focus } } as never,
-			close,
-		);
-	});
-	afterEach(() => vi.unstubAllGlobals());
+let nodes: ReturnType<typeof mountDisclosure>;
+let close: Mock<() => void>;
+let focus: Mock<() => void>;
+let stop: () => void;
 
-	const escape = () => ({ key: "Escape", stopPropagation: vi.fn() });
+beforeEach(() => {
+	nodes = mountDisclosure();
+	close = vi.fn<() => void>();
+	focus = vi.fn<() => void>();
+	nodes.trigger.focus = focus;
+	stop = observeDismissal(
+		{ current: nodes.root },
+		{ current: nodes.trigger },
+		close,
+	);
+});
+afterEach(() => {
+	stop();
+	document.body.replaceChildren();
+});
 
+describe("observeDismissal, presses and focus", () => {
 	it.each(["pointerdown", "focusin"])("closes on %s outside", (type) => {
-		doc.dispatch(type, { target: outside });
+		dispatch(nodes.outside, type);
 		expect(close).toHaveBeenCalledTimes(1);
 	});
 
 	it.each(["pointerdown", "focusin"])("stays open on %s inside", (type) => {
-		doc.dispatch(type, { target: inside });
+		dispatch(nodes.inside, type);
 		expect(close).not.toHaveBeenCalled();
 	});
+});
 
+describe("observeDismissal, keys and cleanup", () => {
 	it("closes on Escape, refocuses the trigger and stops it propagating", () => {
-		const event = escape();
-		doc.dispatch("keydown", event);
+		const { event, stopped } = keydown("Escape");
+		nodes.outside.dispatchEvent(event);
 		expect(close).toHaveBeenCalledTimes(1);
 		expect(focus).toHaveBeenCalledTimes(1);
-		expect(event.stopPropagation).toHaveBeenCalledTimes(1);
+		expect(stopped).toHaveBeenCalledTimes(1);
 	});
 
 	it("ignores other keys", () => {
-		const event = { key: "a", stopPropagation: vi.fn() };
-		doc.dispatch("keydown", event);
+		const { event, stopped } = keydown("a");
+		nodes.outside.dispatchEvent(event);
 		expect(close).not.toHaveBeenCalled();
-		expect(event.stopPropagation).not.toHaveBeenCalled();
+		expect(stopped).not.toHaveBeenCalled();
 	});
 
 	it("stops reacting once cleaned up", () => {
 		stop();
-		const event = escape();
-		doc.dispatch("pointerdown", { target: outside });
-		doc.dispatch("focusin", { target: outside });
-		doc.dispatch("keydown", event);
+		const { event, stopped } = keydown("Escape");
+		dispatch(nodes.outside, "pointerdown");
+		dispatch(nodes.outside, "focusin");
+		nodes.outside.dispatchEvent(event);
 		expect(close).not.toHaveBeenCalled();
 		expect(focus).not.toHaveBeenCalled();
-		expect(event.stopPropagation).not.toHaveBeenCalled();
+		expect(stopped).not.toHaveBeenCalled();
 	});
 });

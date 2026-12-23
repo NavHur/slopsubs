@@ -1,4 +1,5 @@
 import type { NonEmptyReadonlyArray } from "effect/Array";
+import type { CSSProperties, ReactNode } from "react";
 import { type AxisScale, MIN_FILL_HEIGHT } from "#/components/chart/geometry";
 import { PricingKey } from "#/components/chart/PricingKey";
 import { ValueChart } from "#/components/chart/ValueChart";
@@ -13,6 +14,73 @@ const SCALE_OPTIONS = [
 	{ value: "linear", label: "Linear" },
 	{ value: "log", label: "Log" },
 ] as const satisfies readonly { value: AxisScale; label: string }[];
+
+const CHART_BAND_STYLE: CSSProperties & Record<"--chart-band", string> = {
+	"--chart-band": `${MIN_FILL_HEIGHT + 16}px`,
+};
+
+function valueChart(
+	series: NonEmptyReadonlyArray<Series>,
+	view: ChartView,
+	showLabels: boolean,
+) {
+	return (
+		<ValueChart
+			series={series}
+			scale={view.scale}
+			showPareto={view.pareto}
+			showLabels={showLabels}
+			benchmark={BENCHMARK_VIEWS[view.benchmark]}
+		/>
+	);
+}
+
+function CostLede() {
+	return (
+		<p className="mb-3 max-w-[72ch] text-13md leading-5 text-muted">
+			Effective cost is a benchmark task&apos;s API price divided by that model
+			family&apos;s value multiple for the plan: the API-priced dollars each
+			subscription dollar buys at the plan&apos;s weekly cap, including any
+			bundled API credit.
+		</p>
+	);
+}
+
+function ValueControls({
+	view,
+	onViewChange,
+}: {
+	view: ChartView;
+	onViewChange: (patch: Partial<ChartView>) => void;
+}) {
+	return (
+		<>
+			<Toggle
+				label="Pareto line"
+				checked={view.pareto}
+				onChange={(pareto) => onViewChange({ pareto })}
+			/>
+			<Segmented
+				label="Cost axis scale"
+				options={SCALE_OPTIONS}
+				value={view.scale}
+				onChange={(scale) => onViewChange({ scale })}
+			/>
+		</>
+	);
+}
+
+/** Keeps 16px of headroom above the fill threshold. A legend needs room below. */
+function ChartBand({ children }: { children: ReactNode }) {
+	return (
+		<div
+			style={CHART_BAND_STYLE}
+			className="flex flex-col lg:h-(--chart-band) lg:has-[[data-model-legend]]:h-auto"
+		>
+			{children}
+		</div>
+	);
+}
 
 /** The cost-vs-score chart's section: each line's cost per task against its score. */
 export function ValueSection({
@@ -29,60 +97,20 @@ export function ValueSection({
 	onViewChange: (patch: Partial<ChartView>) => void;
 }) {
 	const benchmark = BENCHMARK_VIEWS[view.benchmark];
-	const chart = (
-		series: NonEmptyReadonlyArray<Series>,
-		showLabels: boolean,
-	) => (
-		<ValueChart
-			series={series}
-			scale={view.scale}
-			showPareto={view.pareto}
-			showLabels={showLabels}
-			benchmark={benchmark}
-		/>
-	);
+	function chart(series: NonEmptyReadonlyArray<Series>, showLabels: boolean) {
+		return valueChart(series, view, showLabels);
+	}
 	return (
 		<ChartSection
 			id="cost-vs-score"
-			lede={
-				<p className="mb-3 max-w-[72ch] text-[13px] leading-5 text-muted">
-					Effective cost is a benchmark task's API price divided by that model
-					family's value multiple for the plan: the API-priced dollars each
-					subscription dollar buys at the plan's weekly cap, including any
-					bundled API credit.
-				</p>
-			}
+			lede={<CostLede />}
 			plot={plot}
 			// Sized by its content, so the pricing key adds its own height.
 			className="lg:min-h-[540px] lg:shrink-0"
-			controls={
+			controls={<ValueControls view={view} onViewChange={onViewChange} />}
+			renderChart={(series) => (
 				<>
-					<Toggle
-						label="Pareto line"
-						checked={view.pareto}
-						onChange={(pareto) => onViewChange({ pareto })}
-					/>
-					<Segmented
-						label="Cost axis scale"
-						options={SCALE_OPTIONS}
-						value={view.scale}
-						onChange={(scale) => onViewChange({ scale })}
-					/>
-				</>
-			}
-			draw={(series) => (
-				<>
-					{/* Keep 16px of headroom above the fill threshold. A legend needs room below. */}
-					<div
-						style={
-							{
-								"--chart-band": `${MIN_FILL_HEIGHT + 16}px`,
-							} as React.CSSProperties
-						}
-						className="flex flex-col lg:h-(--chart-band) lg:has-[[data-model-legend]]:h-auto"
-					>
-						{chart(series, view.labels)}
-					</div>
+					<ChartBand>{chart(series, view.labels)}</ChartBand>
 					{/* At every width: the side panel's swatches are mostly out of sight. The PNG draws its own key. */}
 					<PricingKey pricings={pricings} className="mt-3" />
 				</>

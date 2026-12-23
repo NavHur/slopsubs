@@ -9,13 +9,13 @@ export function ReasoningFilter({
 	hidden: readonly ReasoningLevel[];
 	onChange: (hidden: ReasoningLevel[]) => void;
 }) {
-	const toggle = (level: ReasoningLevel) => {
+	function toggle(level: ReasoningLevel) {
 		const next = toggled(hidden, level);
 		onChange(REASONING_LEVELS.filter((l) => next.includes(l)));
-	};
+	}
 	return (
 		<fieldset aria-label="Reasoning" className="mb-4">
-			<h3 className="mb-1 text-[12px] font-medium text-subtle">Reasoning</h3>
+			<h3 className="mb-1 text-12md font-medium text-subtle">Reasoning</h3>
 			<div className="flex flex-wrap gap-x-2.5 max-lg:gap-x-4">
 				{REASONING_LEVELS.map((level) => (
 					<Chip

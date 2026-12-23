@@ -19,6 +19,37 @@ import { SECTION_NAMES } from "#/lib/view";
 import { QuizQuestion } from "./QuizQuestion";
 import { type ChartsAction, QuizResult } from "./QuizResult";
 
+/** The quiz's screen, and the moves between its questions and its result. */
+function useQuizFlow(
+	fit: FitSearch | undefined,
+	onChange: (fit: FitSearch) => void,
+) {
+	const [progress, setProgress] = useState<QuizProgress | null>(null);
+	const [current, setFinished] = useFinishedFit(fit);
+	const titleRef = useRef<HTMLHeadingElement>(null);
+	// Between the quiz and its result the focused control goes away; the
+	// title stays, so focus waits there.
+	function show(shown: QuizProgress | null) {
+		setProgress(shown);
+		titleRef.current?.focus({ preventScroll: true });
+	}
+	function next(question: QuestionScreen) {
+		const step = advanced(question);
+		if (step.kind === "finished") {
+			setFinished(step.fit);
+			onChange(step.fit);
+			show(null);
+		} else if (step.kind === "question") setProgress(step.progress);
+	}
+	function back(question: QuestionScreen) {
+		const previous = wentBack(question);
+		if (previous) setProgress(previous);
+		else show(null);
+	}
+	const screen = quizScreen(current, progress);
+	return { screen, current, titleRef, setProgress, show, next, back };
+}
+
 /**
  * "Which plan fits": a three-question quiz about the visitor's week, then the
  * cheapest plan that covers it beside paying per token. `fit` is the URL's
@@ -28,6 +59,7 @@ import { type ChartsAction, QuizResult } from "./QuizResult";
 export function PlanFitSection({
 	benchmark,
 	promos,
+	plans = planValues(promos),
 	fit,
 	onChange,
 	charts,
@@ -35,34 +67,13 @@ export function PlanFitSection({
 	benchmark: BenchmarkId;
 	/** Whether plans are valued with their usage promotions. */
 	promos: boolean;
+	plans?: ReturnType<typeof planValues>;
 	fit: FitSearch | undefined;
 	onChange: (fit: FitSearch) => void;
 	charts: ChartsAction;
 }) {
-	const [progress, setProgress] = useState<QuizProgress | null>(null);
-	const [current, setFinished] = useFinishedFit(fit);
-	const screen = quizScreen(current, progress);
-	const benchmarkName = BENCHMARK_VIEWS[benchmark].tabLabel;
-	const titleRef = useRef<HTMLHeadingElement>(null);
-	// Between the quiz and its result the focused control goes away; the
-	// title stays, so focus waits there.
-	const show = (next: QuizProgress | null) => {
-		setProgress(next);
-		titleRef.current?.focus({ preventScroll: true });
-	};
-	const next = (question: QuestionScreen) => {
-		const step = advanced(question);
-		if (step.kind === "finished") {
-			setFinished(step.fit);
-			onChange(step.fit);
-			show(null);
-		} else if (step.kind === "question") setProgress(step.progress);
-	};
-	const back = (question: QuestionScreen) => {
-		const previous = wentBack(question);
-		if (previous) return setProgress(previous);
-		show(null);
-	};
+	const quiz = useQuizFlow(fit, onChange);
+	const { screen, current, titleRef } = quiz;
 	return (
 		<section
 			id="plan-fit"
@@ -73,30 +84,50 @@ export function PlanFitSection({
 				ref={titleRef}
 				id="plan-fit-title"
 				tabIndex={-1}
-				className="mb-5 text-[17px] font-semibold outline-none"
+				className="mb-5 text-17md font-semibold outline-none"
 			>
 				{SECTION_NAMES["plan-fit"]}
 			</h2>
 			{screen.kind === "question" ? (
-				<QuizQuestion
+				<Question
 					screen={screen}
-					benchmarkName={benchmarkName}
-					backLabel={backLabel(screen, current)}
-					onAnswer={(patch) => setProgress(answered(screen, patch))}
-					onEntry={(field, entry) => setProgress(entered(screen, field, entry))}
-					onBack={() => back(screen)}
-					onNext={() => next(screen)}
+					quiz={quiz}
+					benchmarkName={BENCHMARK_VIEWS[benchmark].tabLabel}
 				/>
 			) : (
 				<Answer
 					benchmark={benchmark}
-					promos={promos}
+					plans={plans}
 					fit={current}
-					onChangeAnswers={() => show(restarted(current))}
+					onChangeAnswers={() => quiz.show(restarted(current))}
 					charts={charts}
 				/>
 			)}
 		</section>
+	);
+}
+
+function Question({
+	screen,
+	quiz,
+	benchmarkName,
+}: {
+	screen: QuestionScreen;
+	quiz: ReturnType<typeof useQuizFlow>;
+	benchmarkName: string;
+}) {
+	return (
+		<QuizQuestion
+			screen={screen}
+			benchmarkName={benchmarkName}
+			backLabel={backLabel(screen, quiz.current)}
+			onAnswer={(patch) => quiz.setProgress(answered(screen, patch))}
+			onEntry={(field, entry) =>
+				quiz.setProgress(entered(screen, field, entry))
+			}
+			onBack={() => quiz.back(screen)}
+			onNext={() => quiz.next(screen)}
+		/>
 	);
 }
 
@@ -123,13 +154,13 @@ function backLabel(screen: QuestionScreen, fit: FitSearch | undefined) {
 
 function Answer({
 	benchmark,
-	promos,
+	plans,
 	fit,
 	onChangeAnswers,
 	charts,
 }: {
 	benchmark: BenchmarkId;
-	promos: boolean;
+	plans: ReturnType<typeof planValues>;
 	fit: FitSearch | undefined;
 	onChangeAnswers: () => void;
 	charts: ChartsAction;
@@ -139,12 +170,12 @@ function Answer({
 		() =>
 			Effect.runSync(
 				recommendPlans({
-					plans: planValues(promos),
+					plans,
 					points: leaderboards[benchmark].models,
 					workload: fitWorkload(inputs),
 				}),
 			),
-		[benchmark, promos, inputs],
+		[benchmark, plans, inputs],
 	);
 	return (
 		<QuizResult

@@ -30,7 +30,7 @@ export function RankedSection({
 			plot={plot}
 			lede={
 				<>
-					<p className="mb-3 max-w-[72ch] text-[13px] leading-5 text-muted">
+					<p className="mb-3 max-w-[72ch] text-13md leading-5 text-muted">
 						Each model on each selected plan, and those models at API prices
 						when they are on, from low to max effort. Rows rank by their
 						cheapest effort, so the top rows are the cheapest way to run a task
@@ -39,7 +39,7 @@ export function RankedSection({
 					<FootingKey footings={RANKED_FOOTINGS} className="mb-3" />
 				</>
 			}
-			draw={chart}
+			renderChart={chart}
 			png={(rows) => ({
 				chart: chart(rows),
 				legend: (

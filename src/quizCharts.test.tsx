@@ -2,13 +2,8 @@
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it, vi } from "vite-plus/test";
+import { afterEach, expect, it } from "vite-plus/test";
 import { getRouter } from "./router";
-
-vi.mock("./routes/__root", async () => {
-	const { createRootRoute } = await import("@tanstack/react-router");
-	return { Route: createRootRoute() };
-});
 
 afterEach(cleanup);
 

@@ -13,14 +13,15 @@ import {
 } from "#/lib/format";
 import { ProviderLogo } from "../ProviderLogo";
 import { ColorDot } from "./ColorDot";
-import { type Box, type Point, type Rect, tooltipPlacement } from "./geometry";
 import {
 	FIGURE_CLASS,
 	PerTaskTable,
 	PointComparison,
-	pointMetricRows,
 	ROW_LABEL_CLASS,
 } from "./PointComparison";
+import { pointMetricRows } from "./pointMetrics";
+import type { Box, Point, Rect } from "./rects";
+import { tooltipPlacement } from "./tooltipPlacement";
 
 /**
  * The element's border box, or null before its first layout. Measured after
@@ -86,22 +87,7 @@ function PlanPricing({
 /** A plotted point paired with its position in the chart. */
 export type AnchoredPoint = { point: ValuePoint; at: Point };
 
-/**
- * Details of one point, docked in a corner of `plot`. It never covers its own
- * point (nor the compared pinned point when a corner allows), and pointer
- * events pass through to any points it covers. With a `selected` point, its figures sit
- * beside the selected one's for comparison.
- */
-export function PointTooltip({
-	shown,
-	selected,
-	plot,
-	bounds,
-	pinned,
-	onClose,
-	compare,
-	view,
-}: {
+type PointTooltipProps = {
 	/** The active point and its position in the chart. */
 	shown: AnchoredPoint;
 	/** The pinned point this one is compared with, if another is pinned. */
@@ -117,7 +103,16 @@ export function PointTooltip({
 	compare: CompareNext;
 	/** The plotted benchmark, which names, formats and sources the score. */
 	view: BenchmarkView;
-}) {
+};
+
+/**
+ * Details of one point, docked in a corner of `plot`. It never covers its own
+ * point (nor the compared pinned point when a plot corner allows), and pointer
+ * events pass through to any points it covers. With a `selected` point, its figures sit
+ * beside the selected one's for comparison.
+ */
+export function PointTooltip(props: PointTooltipProps) {
+	const { shown, selected, plot, bounds, pinned, onClose } = props;
 	const [ref, box] = useBorderBox<HTMLDivElement>();
 	// Hidden for the one layout before its size is known.
 	const placement =
@@ -133,25 +128,39 @@ export function PointTooltip({
 		<div
 			ref={ref}
 			className={cn(
-				"pointer-events-none absolute z-10 max-w-[calc(100%-16px)] rounded-md border border-line bg-panel px-3 pt-1.5 pb-2.5 text-[12px] leading-5 shadow-[0_8px_24px_rgb(0_0_0/0.35)]",
+				"pointer-events-none absolute z-10 max-w-[calc(100%-16px)] rounded-md border border-line bg-panel px-3 pt-1.5 pb-2.5 text-12md leading-5 shadow-[0_8px_24px_rgb(0_0_0/0.35)]",
 				selected ? "w-[28rem]" : "w-64",
 			)}
 			style={placement ?? { left: 0, top: 0, visibility: "hidden" }}
 		>
 			<PointHeader point={shown.point} pinned={pinned} onClose={onClose} />
-			{selected ? (
-				<PointComparison
-					selected={selected.point}
-					hovered={shown.point}
-					view={view}
-				/>
-			) : (
-				<>
-					<PointSummary point={shown.point} view={view} pinned={pinned} />
-					{pinned && <CompareHint compare={compare} />}
-				</>
-			)}
+			<CardBody {...props} />
 		</div>
+	);
+}
+
+/** The comparison with the pinned point, or one point's own figures. */
+function CardBody({
+	shown,
+	selected,
+	pinned,
+	compare,
+	view,
+}: PointTooltipProps) {
+	if (selected) {
+		return (
+			<PointComparison
+				selected={selected.point}
+				hovered={shown.point}
+				view={view}
+			/>
+		);
+	}
+	return (
+		<>
+			<PointSummary point={shown.point} view={view} pinned={pinned} />
+			{pinned && <CompareHint compare={compare} />}
+		</>
 	);
 }
 
@@ -169,11 +178,7 @@ function PointHeader({
 	return (
 		<>
 			<div className="flex min-h-7 items-center justify-between gap-2">
-				<div className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-fg">
-					<ColorDot color={familyColor(benchmark.family)} />
-					<ProviderLogo lab={familyLabId(benchmark.family)} size={16} />
-					<span className="truncate">{familyName(benchmark.family)}</span>
-				</div>
+				<ModelName family={benchmark.family} />
 				{pinned && <CloseButton onClose={onClose} />}
 			</div>
 			<p className="text-muted">
@@ -181,6 +186,16 @@ function PointHeader({
 				{pricing.kind === "api" ? "Pay per token (API)" : pricing.plan.label}
 			</p>
 		</>
+	);
+}
+
+function ModelName({ family }: { family: ValuePoint["benchmark"]["family"] }) {
+	return (
+		<div className="flex min-w-0 items-center gap-2 text-13md font-semibold text-fg">
+			<ColorDot color={familyColor(family)} />
+			<ProviderLogo lab={familyLabId(family)} size={16} />
+			<span className="truncate">{familyName(family)}</span>
+		</div>
 	);
 }
 

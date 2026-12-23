@@ -30,16 +30,16 @@ export function TasksSection({
 			plot={plot}
 			lede={
 				<>
-					<p className="mb-3 max-w-[72ch] text-[13px] leading-5 text-muted">
-						How many {benchmark.tabLabel} tasks a plan's weekly cap pays for
-						when spent on one model at one effort: the cap in API-priced dollars
-						over the task's API price. A plan's rows are alternatives, not a
-						sum, and bundled API credit is left out.
+					<p className="mb-3 max-w-[72ch] text-13md leading-5 text-muted">
+						How many {benchmark.tabLabel} tasks a plan&apos;s weekly cap pays
+						for when spent on one model at one effort: the cap in API-priced
+						dollars over the task&apos;s API price. A plan&apos;s rows are
+						alternatives, not a sum, and bundled API credit is left out.
 					</p>
 					<FootingKey footings={TASK_FOOTINGS} className="mb-3" />
 				</>
 			}
-			draw={chart}
+			renderChart={chart}
 			png={(plans) => ({
 				chart: chart(plans),
 				legend: <FootingKey footings={TASK_FOOTINGS} className="justify-end" />,

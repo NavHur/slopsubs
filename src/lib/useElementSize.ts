@@ -5,10 +5,10 @@ export type Size = { width: number; height: number };
 const SSR_SIZE: Size = { width: 960, height: 620 };
 
 /** Tracks an element's content box; renders at SSR_SIZE before mount. */
-export function useElementSize<T extends HTMLElement>() {
+export function useElementSize() {
 	const [size, setSize] = useState(SSR_SIZE);
-	const ref = useCallback((node: T | null) => {
-		if (!node) return;
+	const ref = useCallback((node: HTMLElement | null) => {
+		if (!node) return undefined;
 		const observer = new ResizeObserver(([entry]) =>
 			setSize({
 				width: entry.contentRect.width,

@@ -1,5 +1,4 @@
 // @vitest-environment happy-dom
-import "./promoFixture";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as Effect from "effect/Effect";
 import type { ReactElement } from "react";
@@ -29,6 +28,7 @@ import {
 } from "#/lib/view";
 import { useLinkedPins } from "#/lib/viewRoute";
 import type { ChartSection } from "./ChartSection";
+import { fixturePlans } from "./promoFixture";
 import { RankedSection } from "./RankedSection";
 import { TasksSection } from "./TasksSection";
 import { TradeoffSection } from "./TradeoffSection";
@@ -132,7 +132,7 @@ function mount(
 	search: Partial<ViewSearch>,
 ) {
 	const view = parseViewSearch(search);
-	const plot = pagePlot(view);
+	const plot = pagePlot(view, fixturePlans(view.promos));
 	const { container } = render(section(plot, view));
 	const root = container.querySelector("section");
 	if (!root) throw new Error("no section rendered");
@@ -248,7 +248,7 @@ describe("the cost-vs-score section", () => {
 		const sectionOn = (search: Partial<ViewSearch>) => {
 			const view = parseViewSearch(search);
 			vi.mocked(useLinkedPins).mockReturnValue({ ...pins, onChange });
-			return value.section(pagePlot(view), view);
+			return value.section(pagePlot(view, fixturePlans(view.promos)), view);
 		};
 		const selected = { plans: [plans[0].id] };
 		const { rerender } = render(sectionOn(selected));

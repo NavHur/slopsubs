@@ -13,13 +13,13 @@ import {
 	formatFasterFill,
 	formatUsd,
 } from "#/lib/format";
+import { RangeChart } from "./RangeChart";
 import {
 	modelRow,
-	RangeChart,
 	type RangeGroup,
 	type RangeRow,
 	type RangeUnits,
-} from "./RangeChart";
+} from "./rangeRows";
 
 const TASK_UNITS: RangeUnits = {
 	format: formatCount,
@@ -36,6 +36,8 @@ function capSource(allowance: WeeklyAllowance): string {
 			return `${allowance.source}, averaged over the weeks of a month`;
 		case "measured":
 			return "Measured from our own usage samples";
+		default:
+			return allowance satisfies never;
 	}
 }
 
@@ -88,11 +90,11 @@ function PlanHeading({ plan, rows }: PlanHeadingProps) {
 			<p className="flex flex-wrap items-baseline gap-x-2">
 				<span className="font-medium">{plan.label}</span>
 				<span className="text-muted">{capText(allowance)}</span>
-				<span className="rounded-sm border border-line px-1 text-[11px] text-subtle">
+				<span className="rounded-sm border border-line px-1 text-11md text-subtle">
 					{`${allowance.basis} cap`}
 				</span>
 			</p>
-			<p className="mt-0.5 text-[12px] text-subtle [overflow-wrap:anywhere]">
+			<p className="mt-0.5 text-12md text-subtle [overflow-wrap:anywhere]">
 				{notes.join(" ")}
 			</p>
 		</>

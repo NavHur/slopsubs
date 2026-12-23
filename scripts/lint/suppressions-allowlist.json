@@ -48,19 +48,19 @@
 		"expires": "2027-06-30"
 	},
 	{
-		"file": "src/routes/__root.tsx",
+		"file": "src/components/RootDocument.tsx",
 		"directive": "oxlint-disable-next-line react/no-danger",
 		"reason": "Static script, no user input.",
 		"expires": "2027-06-30"
 	},
 	{
-		"file": "src/routes/__root.tsx",
+		"file": "src/components/RootDocument.tsx",
 		"directive": "oxlint-disable-next-line react/no-danger",
 		"reason": "Static script, no user input.",
 		"expires": "2027-06-30"
 	},
 	{
-		"file": "src/routes/index.tsx",
+		"file": "src/components/page/PageHeader.tsx",
 		"directive": "react-doctor-disable-next-line react-doctor/tanstack-start-no-anchor-element",
 		"reason": "A design call: the logo's full reload resets the page's client state (open panels, hover), which a router Link would keep.",
 		"expires": "2027-06-30"
