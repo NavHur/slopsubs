@@ -10,12 +10,12 @@ const decodeChunkText = Schema.decodeUnknownEffect(
 	Schema.fromJsonString(Schema.String),
 );
 
-const NESTING_DELTA: Record<string, number> = {
-	"{": 1,
-	"}": -1,
-	"[": 1,
-	"]": -1,
-};
+const NESTING_DELTA = new Map([
+	["{", 1],
+	["}", -1],
+	["[", 1],
+	["]", -1],
+]);
 
 /** Where a model record (or another id-and-slug object) opens. */
 export const MODEL_START_PATTERN = /\{"id":"[0-9a-f-]{36}","slug":"/g;
@@ -59,7 +59,7 @@ export const valueEnd = Effect.fnUntraced(function* (
 	let depth = 0;
 	for (let i = start; i < text.length; i++) {
 		if (text[i] === '"') i = stringLiteralEnd(text, i);
-		else depth += NESTING_DELTA[text[i]] ?? 0;
+		else depth += NESTING_DELTA.get(text[i]) ?? 0;
 		if (depth === 0) return i + 1;
 	}
 	return yield* new AaImportError({

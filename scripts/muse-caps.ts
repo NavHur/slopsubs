@@ -37,7 +37,7 @@ const EMBER_1_1_LIST_USD = 1.79;
 
 // 2026-11-16, Muse Code 1.4.20, `high` effort, one prompt of about 39K input
 // tokens and a few hundred output per run. The gauge shows whole percents.
-const EVERYDAY_READINGS: Record<string, GaugeReading> = {
+const EVERYDAY_READINGS = {
 	// Routed to muse-wonder-1.0-contributor: 28% -> 31% -> 34%.
 	"muse-wonder": { runs: 2, gauge: "window", percent: 6, listUsdPerRun: 0.16 },
 	// Routed to muse-spark-1.3-contributor: 25% -> 26%.
@@ -57,7 +57,7 @@ const EVERYDAY_READINGS: Record<string, GaugeReading> = {
 		percent: 28,
 		listUsdPerRun: EMBER_1_1_LIST_USD / EMBER_1_1_SESSIONS,
 	},
-};
+} satisfies Record<string, GaugeReading>;
 
 /** List-priced usage that fills a whole weekly gauge, from one reading. */
 function weeklyCapUsd(reading: GaugeReading) {

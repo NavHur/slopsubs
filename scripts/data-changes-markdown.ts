@@ -47,10 +47,8 @@ function scoreMove(s: ScoreChange, format: (score: number) => string): string {
 			return `new, ${format(s.after)}`;
 		case "unscored":
 			return `${format(s.before)}, no longer scored`;
-		default: {
-			const _exhaustive: never = s;
-			return _exhaustive;
-		}
+		default:
+			return s satisfies never;
 	}
 }
 
@@ -98,9 +96,10 @@ function formatPair(
 	formats: readonly [Formatter, ...Formatter[]],
 	missing: string,
 ): [string, string] {
+	function show(value: number | null) {
+		return value === null ? missing : formats[0](value);
+	}
 	if (was === null || now === null) {
-		const show = (value: number | null) =>
-			value === null ? missing : formats[0](value);
 		return [show(was), show(now)];
 	}
 	const format = formats.find((f) => f(was) !== f(now)) ?? formats[0];

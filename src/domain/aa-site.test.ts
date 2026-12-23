@@ -5,8 +5,9 @@ import { aaSite } from "./aa-site";
 import { pageOf } from "./aa-test-pages";
 
 /** A model id in the payload's 36-character uuid form. */
-const uuidOf = (index: number) =>
-	`${String(index).padStart(8, "0")}-0000-0000-0000-000000000000`;
+function uuidOf(index: number) {
+	return `${String(index).padStart(8, "0")}-0000-0000-0000-000000000000`;
+}
 
 type Fixture = {
 	slug: string;
@@ -24,7 +25,9 @@ type Fixture = {
 };
 
 /** AA's effort field: null for a model AA names no effort for. */
-const effortField = (slug: string | null) => (slug === null ? null : { slug });
+function effortField(slug: string | null) {
+	return slug === null ? null : { slug };
+}
 
 /** One model record as the flight payload lays it out, creator nested. */
 function modelRecord(
@@ -66,11 +69,14 @@ function modelRecord(
 	};
 }
 
-const pageWith = (models: Fixture[]) => pageOf(models.map(modelRecord));
+function pageWith(models: Fixture[]) {
+	return pageOf(models.map(modelRecord));
+}
 
 /** What the benchmark import reads from the pages, with an empty catalog. */
-const siteOf = (...pages: Fixture[][]) =>
-	aaSite(Effect.runSync(readAaModelPages(pages.map(pageWith), [])));
+function siteOf(...pages: Fixture[][]) {
+	return aaSite(Effect.runSync(readAaModelPages(pages.map(pageWith), [])));
+}
 
 describe("aaSite", () => {
 	it("reads a model's score, prices, release date and creator", () => {
@@ -114,7 +120,9 @@ describe("aaSite", () => {
 			secondsPerTask: 412.3,
 		});
 	});
+});
 
+describe("aaSite costs and selection", () => {
 	it("keeps an uncosted model instead of taking its neighbour's cost", () => {
 		const { costs } = siteOf([
 			{ slug: "muse-spark-1-3-xhigh" },
@@ -141,7 +149,9 @@ describe("aaSite", () => {
 			"kimi-k3-1-pro",
 		]);
 	});
+});
 
+describe("aaSite placement", () => {
 	it("files a model under its release and the catalog's effort", () => {
 		const { models } = siteOf([
 			{ slug: "step-5", effort: null },

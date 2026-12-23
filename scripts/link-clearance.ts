@@ -12,7 +12,7 @@ type LinkRow = { nav: string; fadePx: number; slackPx: number };
 
 /** How far the current link sits inside the nav's unfaded band;
  * negative means part of it is faded or hidden. */
-export const readLinkClearance = ({ nav, fadePx, slackPx }: LinkRow) => {
+export function readLinkClearance({ nav, fadePx, slackPx }: LinkRow) {
 	const links = document.querySelector(nav);
 	const row = links?.parentElement;
 	const current = links?.querySelector("[aria-current]");
@@ -26,4 +26,4 @@ export const readLinkClearance = ({ nav, fadePx, slackPx }: LinkRow) => {
 		target.left - (box.left + fadeStart),
 		box.right - fadeEnd - target.right,
 	);
-};
+}

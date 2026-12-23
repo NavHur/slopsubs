@@ -2,7 +2,9 @@ import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { split as splitEffect } from "./scroll-timing.ts";
 
-const split = (raw: unknown) => Effect.runSync(splitEffect(raw));
+function split(raw: Parameters<typeof splitEffect>[0]) {
+	return Effect.runSync(splitEffect(raw));
+}
 
 const nodes = [{ id: 1, callFrame: { functionName: "work" } }];
 

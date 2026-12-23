@@ -3,8 +3,9 @@ import { expect, it } from "vite-plus/test";
 import { AaImportError } from "./aa-import-error";
 import { flightFromHtml as flightFromHtmlEffect } from "./flight";
 
-const flightFromHtml = (...args: Parameters<typeof flightFromHtmlEffect>) =>
-	Effect.runSync(flightFromHtmlEffect(...args));
+function flightFromHtml(...args: Parameters<typeof flightFromHtmlEffect>) {
+	return Effect.runSync(flightFromHtmlEffect(...args));
+}
 
 it("concatenates flight chunks in page order", () => {
 	expect(

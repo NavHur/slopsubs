@@ -1,3 +1,4 @@
+import { type PlanCapacity, planCapacity } from "./capacity";
 import { EFFORTS, OUR_GAUGE_READINGS } from "./enums";
 import type {
 	BenchmarkPoint,
@@ -6,57 +7,11 @@ import type {
 	LimitSample,
 	Plan,
 	Promotion,
-	PublishedAllowance,
 	ReportedCap,
 } from "./model";
 import { offerIdentity } from "./offer-identity";
 
 export const WEEKS_PER_MONTH = 52 / 12;
-const FULL_GAUGE_PERCENT = 100;
-
-export type PlanCapacity =
-	| { kind: "unmeasured" }
-	| { kind: "reported"; report: ReportedCap }
-	| { kind: "published"; allowance: PublishedAllowance }
-	| {
-			kind: "measured";
-			/** API-equivalent spend that fills the weekly cap once. */
-			weeklyCapApiUsd: number;
-			sampleCount: number;
-			gaugePercentObserved: number;
-	  };
-
-/**
- * Extrapolates the weekly cap from every sample recorded for the plan. Without
- * samples, falls back to the vendor's published allowance, then to a reported
- * figure, published by someone else or read off our own gauge by hand.
- */
-function planCapacity(
-	plan: Plan,
-	samples: readonly LimitSample[],
-): PlanCapacity {
-	const own = samples.filter((s) => s.plan === plan.id);
-	if (own.length === 0) return unsampledCapacity(plan);
-	const apiUsd = own.reduce((sum, s) => sum + s.apiUsd, 0);
-	const gauge = own.reduce(
-		(sum, s) => sum + (s.endUsedPercent - s.startUsedPercent),
-		0,
-	);
-	return {
-		kind: "measured",
-		weeklyCapApiUsd: (apiUsd / gauge) * FULL_GAUGE_PERCENT,
-		sampleCount: own.length,
-		gaugePercentObserved: gauge,
-	};
-}
-
-function unsampledCapacity(plan: Plan): PlanCapacity {
-	if (plan.publishedAllowance) {
-		return { kind: "published", allowance: plan.publishedAllowance };
-	}
-	const report = plan.reportedCap;
-	return report ? { kind: "reported", report } : { kind: "unmeasured" };
-}
 
 /** How a plan's weekly cap is known. */
 type CapSource =

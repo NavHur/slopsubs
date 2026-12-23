@@ -45,6 +45,8 @@ export function parseArgs(argv: string[]) {
 				case "--allow-score-drift":
 					args.allowScoreDrift = true;
 					break;
+				default:
+					flag satisfies never;
 			}
 		}
 		return args;

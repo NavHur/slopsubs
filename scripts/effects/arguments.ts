@@ -1,3 +1,4 @@
+import type { parseArgs } from "node:util";
 import { Data, Effect, Schema } from "effect";
 
 export class InvalidCommandArguments extends Data.TaggedError(
@@ -26,7 +27,7 @@ export const FlagValue = Schema.NonEmptyString.check(
 
 export function commandOptions<S extends Schema.Constraint>(
 	schema: S,
-	parse: () => unknown,
+	parse: () => ReturnType<typeof parseArgs>["values"],
 ) {
 	return Effect.try({
 		try: parse,

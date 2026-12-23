@@ -1,12 +1,14 @@
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { stepUntil as stepUntilEffect } from "./step-until.ts";
-const stepUntil = <T>(
+function stepUntil<T>(
 	step: () => Effect.Effect<T>,
 	done: (result: T) => boolean,
 	size: number,
 	what: string,
-) => Effect.runPromise(stepUntilEffect(step, done, size, what));
+) {
+	return Effect.runPromise(stepUntilEffect(step, done, size, what));
+}
 
 describe("stepUntil", () => {
 	it("returns every result once done holds", async () => {

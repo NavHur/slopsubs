@@ -5,7 +5,7 @@ const UTC_TIME =
 	/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?Z$/;
 
 function isCalendarDate(value: string): boolean {
-	const date = new Date(value + "T00:00:00Z");
+	const date = new Date(`${value}T00:00:00Z`);
 	return (
 		Number.isFinite(date.getTime()) && date.toISOString().startsWith(value)
 	);

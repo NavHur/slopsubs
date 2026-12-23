@@ -5,8 +5,9 @@ import {
 	requirePainted as requirePaintedEffect,
 } from "./paint-stats.ts";
 
-const requirePainted = (...args: Parameters<typeof requirePaintedEffect>) =>
+function requirePainted(...args: Parameters<typeof requirePaintedEffect>) {
 	Effect.runSync(requirePaintedEffect(...args));
+}
 
 describe("median", () => {
 	it("takes the middle of an odd count", () => {

@@ -1,8 +1,8 @@
 // Opens shared links against the prerendered build; fails on a hydration error,
 // a view left hidden, or one shown before slow scripts run. See README.md.
 
-import { Effect, Schema } from "effect";
-import { type Browser, type Page } from "playwright-core";
+import { Console, Effect, Schema } from "effect";
+import type { Browser, Page } from "playwright-core";
 import {
 	browserOperation,
 	browserRead,
@@ -12,70 +12,7 @@ import {
 	routeRequests,
 	siteOrigin,
 } from "./effects/browser.ts";
-
-const PIN = "cost-vs-score.claude-max-20x.claude-fable-5-2-high";
-const QUIZ_RESULT =
-	'{"models":["claude-fable-5-2"],"unit":"tasks","amount":40}';
-
-/**
- * Each link, the benchmark it must end on, what it must show, and
- * the section whose top must end up against the bottom of the sticky nav.
- */
-const LINKS: {
-	search: string;
-	benchmark: string;
-	shows?: string;
-	lands?: string;
-}[] = [
-	{ search: "", benchmark: "Intelligence Index" },
-	{ search: "?benchmark=omniscience", benchmark: "Omniscience" },
-	{ search: "?scale=linear&pareto=true", benchmark: "Intelligence Index" },
-	{ search: "?api=false&labels=false", benchmark: "Intelligence Index" },
-	{ search: "?chart=ranked-cost", benchmark: "Intelligence Index" },
-	{
-		search: "?benchmark=omniscience&chart=tradeoffs",
-		benchmark: "Omniscience",
-		lands: "tradeoffs",
-	},
-	{
-		search: "?chart=tradeoffs",
-		benchmark: "Intelligence Index",
-		lands: "tradeoffs",
-	},
-	{
-		// The quiz result renders after hydration and is taller than the quiz.
-		search: `?fit=${QUIZ_RESULT}&chart=tradeoffs`,
-		shows: '#plan-fit [aria-live="polite"]',
-		benchmark: "Intelligence Index",
-		lands: "tradeoffs",
-	},
-	{
-		search: '?plans=["claude-pro"]&families=["gpt-5-5"]&chart=tasks-per-week',
-		benchmark: "Intelligence Index",
-	},
-	{ search: "?benchmark=retired&scale=nope", benchmark: "Intelligence Index" },
-	{ search: `?fit=${QUIZ_RESULT}`, benchmark: "Intelligence Index" },
-	{
-		search: '?fit={"amount":"lots"}&chart=plan-fit',
-		benchmark: "Intelligence Index",
-	},
-	{
-		search: `?pin=${PIN}&chart=cost-vs-score`,
-		benchmark: "Intelligence Index",
-		shows: '#cost-vs-score [aria-label="Close details"]',
-	},
-	{
-		search: `?pin=${PIN}&vs=chatgpt-pro-200.gpt-6-2-sol-xhigh&chart=cost-vs-score`,
-		benchmark: "Intelligence Index",
-		// A comparison's table has a column per point beside the labels.
-		shows: "#cost-vs-score table thead th:nth-child(3)",
-	},
-	{
-		search: "?pin=ranked-cost.api.claude-fable-5-2-high&chart=ranked-cost",
-		benchmark: "Intelligence Index",
-		shows: '#ranked-cost [role="button"][aria-pressed="true"]',
-	},
-];
+import { LINKS } from "./shared-links.ts";
 
 const VIEWPORTS = [
 	{ width: 1440, height: 900 },
@@ -94,14 +31,11 @@ const ROUNDING_PX = 1;
 
 /** Collects the layout shift a page records, as Cumulative Layout Shift does. */
 function recordLayoutShift() {
-	const page = window as unknown as { layoutShift: number };
-	page.layoutShift = 0;
+	window.layoutShift = 0;
 	new PerformanceObserver((list) => {
-		for (const entry of list.getEntries() as unknown as {
-			value: number;
-			hadRecentInput: boolean;
-		}[]) {
-			if (!entry.hadRecentInput) page.layoutShift += entry.value;
+		for (const entry of list.getEntries()) {
+			if (!entry.hadRecentInput)
+				window.layoutShift = (window.layoutShift ?? 0) + (entry.value ?? 0);
 		}
 	}).observe({ type: "layout-shift", buffered: true });
 }
@@ -138,27 +72,46 @@ const landingProblems = Effect.fnUntraced(function* (
 		"Read landing gap",
 		() => page.evaluate(landingGap, id),
 	);
+	return gapProblems(id, gap);
+});
+
+function gapProblems(id: string, gap: number | null): string[] {
 	if (gap === null) return [`#${id} or the sticky nav is missing`];
 	if (gap < -ROUNDING_PX)
 		return [`#${id} lands ${Math.round(-gap)} px under the nav`];
 	if (gap > LANDING_SLACK_PX)
 		return [`#${id} lands ${Math.round(gap)} px below the nav`];
 	return [];
-});
+}
 
-/** Opens one link; returns what went wrong on it, if anything. */
-const checkLink = Effect.fnUntraced(function* (
-	browser: Browser,
-	url: string,
-	viewport: (typeof VIEWPORTS)[number],
-	{ benchmark, shows, lands }: Omit<(typeof LINKS)[number], "search">,
-) {
-	const page = yield* openBrowserPage(browser, { viewport });
+function readLinkState(page: Page, shows: string | undefined) {
+	return browserRead(LinkState, "Read link state", () =>
+		page.evaluate(
+			(selector) => ({
+				pending: "viewPending" in document.documentElement.dataset,
+				shown:
+					selector === undefined || document.querySelector(selector) !== null,
+				picked: document.querySelector<HTMLSelectElement>(
+					'select[aria-label="Benchmark that defines a task"]',
+				)?.selectedOptions[0]?.textContent,
+				layoutShift: window.layoutShift,
+			}),
+			shows,
+		),
+	);
+}
+
+/** Console and page errors the page reports from now on. */
+function recordProblems(page: Page) {
 	const problems: string[] = [];
 	page.on("console", (message) => {
 		if (message.type() === "error") problems.push(message.text());
 	});
 	page.on("pageerror", (error) => problems.push(String(error)));
+	return problems;
+}
+
+const openLink = Effect.fnUntraced(function* (page: Page, url: string) {
 	yield* browserOperation("addInitScript", () =>
 		page.addInitScript(recordLayoutShift),
 	);
@@ -168,25 +121,33 @@ const checkLink = Effect.fnUntraced(function* (
 	yield* browserOperation("waitForTimeout", () =>
 		page.waitForTimeout(SETTLE_MS),
 	);
-	const state = yield* browserRead(LinkState, "Read link state", () =>
-		page.evaluate(
-			(shows) => ({
-				pending: "viewPending" in document.documentElement.dataset,
-				shown: shows === undefined || document.querySelector(shows) !== null,
-				picked: document.querySelector<HTMLSelectElement>(
-					'select[aria-label="Benchmark that defines a task"]',
-				)?.selectedOptions[0]?.textContent,
-				layoutShift: (window as unknown as { layoutShift: number }).layoutShift,
-			}),
-			shows,
-		),
-	);
+});
 
-	problems.push(...(yield* landingProblems(page, lands)));
+function stateProblems(
+	state: typeof LinkState.Type,
+	{ benchmark, shows }: { benchmark: string; shows?: string },
+) {
+	const problems: string[] = [];
 	if (state.pending) problems.push("the view is still hidden");
 	if (!state.shown) problems.push(`the page does not show ${shows}`);
 	if (state.picked !== benchmark)
 		problems.push(`benchmark is ${state.picked}, not ${benchmark}`);
+	return problems;
+}
+
+/** Opens one link; returns what went wrong on it, if anything. */
+const checkLink = Effect.fnUntraced(function* (
+	browser: Browser,
+	url: string,
+	viewport: (typeof VIEWPORTS)[number],
+	expected: Omit<(typeof LINKS)[number], "search">,
+) {
+	const page = yield* openBrowserPage(browser, { viewport });
+	const problems = recordProblems(page);
+	yield* openLink(page, url);
+	const state = yield* readLinkState(page, expected.shows);
+	problems.push(...(yield* landingProblems(page, expected.lands)));
+	problems.push(...stateProblems(state, expected));
 	return { problems, layoutShift: state.layoutShift };
 }, Effect.scoped);
 
@@ -201,11 +162,11 @@ const readVisibility = Effect.fnUntraced(function* (page: Page, url: string) {
 		page.waitForTimeout(SLOW_BUNDLE_MS - 500),
 	);
 	return yield* browserRead(Schema.String, "Read view visibility", () =>
-		page.evaluate(
-			() =>
-				getComputedStyle(document.querySelector("[data-view-dependent]")!)
-					.visibility,
-		),
+		page.evaluate(() => {
+			const view = document.querySelector("[data-view-dependent]");
+			if (!view) throw new Error("No view-dependent element");
+			return getComputedStyle(view).visibility;
+		}),
 	);
 });
 
@@ -230,19 +191,19 @@ const staysHiddenWhileSlow = Effect.fnUntraced(function* (
 	return visibility === "hidden";
 }, Effect.scoped);
 
-function reportLink(
+const reportLink = Effect.fnUntraced(function* (
 	width: number,
 	search: string,
 	result: { problems: string[]; layoutShift: number },
 ) {
 	const ok = result.problems.length === 0;
 	const shift = result.layoutShift.toFixed(4);
-	console.log(
+	yield* Console.log(
 		`${ok ? "ok  " : "FAIL"} ${width}px ${search || "/"} (layout shift ${shift})`,
 	);
-	for (const problem of result.problems) console.log(`     ${problem}`);
+	for (const problem of result.problems) yield* Console.log(`     ${problem}`);
 	return ok;
-}
+});
 
 const checkViewport = Effect.fnUntraced(function* (
 	browser: Browser,
@@ -257,9 +218,21 @@ const checkViewport = Effect.fnUntraced(function* (
 			viewport,
 			expected,
 		);
-		if (!reportLink(viewport.width, search, result)) failures++;
+		if (!(yield* reportLink(viewport.width, search, result))) failures++;
 	}
 	return failures;
+});
+
+const checkSlowScripts = Effect.fnUntraced(function* (
+	browser: Browser,
+	origin: string,
+) {
+	const slowUrl = new URL("?benchmark=omniscience", origin).href;
+	const hidden = yield* staysHiddenWhileSlow(browser, slowUrl);
+	yield* Console.log(
+		`${hidden ? "ok  " : "FAIL"} slow scripts: the view ${hidden ? "stays hidden" : "showed the default early"}`,
+	);
+	return hidden;
 });
 
 const main = Effect.gen(function* () {
@@ -271,15 +244,10 @@ const main = Effect.gen(function* () {
 		{ concurrency: 2 },
 	);
 	let failures = failed.reduce((total, count) => total + count, 0);
-	const slowUrl = new URL("?benchmark=omniscience", origin).href;
-	const hidden = yield* staysHiddenWhileSlow(browser, slowUrl);
-	if (!hidden) failures++;
-	console.log(
-		`${hidden ? "ok  " : "FAIL"} slow scripts: the view ${hidden ? "stays hidden" : "showed the default early"}`,
-	);
+	if (!(yield* checkSlowScripts(browser, origin))) failures++;
 
 	if (failures > 0)
-		return yield* new BrowserCheckError({
+		yield* new BrowserCheckError({
 			message: `${failures} shared link checks failed`,
 		});
 });

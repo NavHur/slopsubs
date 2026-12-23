@@ -3,7 +3,9 @@ import { describe, expect, it } from "vite-plus/test";
 import { parseArgs, summaryLine } from "./aa-eval-cli.ts";
 import { InvalidCommandArguments } from "./effects/arguments.ts";
 
-const parse = (args: string[]) => Effect.runSync(parseArgs(args));
+function parse(args: string[]) {
+	return Effect.runSync(parseArgs(args));
+}
 
 describe("import-aa-evals arguments", () => {
 	it("reads cached model and eval pages in any order", () => {
@@ -38,6 +40,9 @@ describe("import-aa-evals arguments", () => {
 	it("defaults to live pages", () => {
 		expect(parse([])).toEqual({ html: [], evalHtml: new Map() });
 	});
+});
+
+describe("import-aa-evals argument errors", () => {
 	it.each(["e1.html", "critpt-v2=e1.html", "=e1.html", "omniscience="])(
 		"rejects an eval page %s that names no known eval and path",
 		(value) => {
@@ -65,7 +70,9 @@ describe("import-aa-evals arguments", () => {
 	});
 });
 
-const row = (family: string, effort: string) => ({ family, effort });
+function row(family: string, effort: string) {
+	return { family, effort };
+}
 
 describe("import-aa-evals summary", () => {
 	it("counts the distinct family and effort variants", () => {

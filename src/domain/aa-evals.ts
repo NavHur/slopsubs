@@ -41,6 +41,21 @@ const costedEval = Effect.fnUntraced(function* (slug: string) {
 	return slug;
 });
 
+/** Stores the unweighted cost per task and returns its weighted contribution to the index. */
+const addCost = Effect.fnUntraced(function* (
+	costs: Map<AaEvalId, number>,
+	model: string,
+	{ slug, weightedCostPerTask }: { slug: string; weightedCostPerTask: number },
+) {
+	const evalId = yield* costedEval(slug);
+	if (costs.has(evalId))
+		return yield* new AaImportError({
+			message: `AA's index costs ${slug} twice for ${model}`,
+		});
+	costs.set(evalId, weightedCostPerTask / AA_EVAL_INDEX[evalId].weight);
+	return weightedCostPerTask;
+});
+
 /** The record's cost per task for each eval it costs: AA's weighted cost over
  * the eval's weight in the index. Fails when the costs do not add up to the
  * record's index total, cover an eval the importer lacks a weight for, or cover
@@ -50,23 +65,21 @@ const recordCosts = Effect.fnUntraced(function* (record: AaRecord) {
 	const index = record.intelligenceIndexCostPerTask;
 	if (!index) return costs;
 	let weighted = 0;
-	for (const { slug, weightedCostPerTask } of index.evaluations) {
-		const evalId = yield* costedEval(slug);
-		if (costs.has(evalId))
-			return yield* new AaImportError({
-				message: `AA's index costs ${slug} twice for ${record.slug}`,
-			});
-		weighted += weightedCostPerTask;
-		costs.set(evalId, weightedCostPerTask / AA_EVAL_INDEX[evalId].weight);
-	}
-	if (
-		Math.abs(weighted - index.cost.total) >
-		index.cost.total * COST_SUM_TOLERANCE
-	)
-		return yield* new AaImportError({
-			message: `The weighted costs for ${record.slug} add up to ${weighted}, but AA's index cost is ${index.cost.total}`,
-		});
+	for (const entry of index.evaluations)
+		weighted += yield* addCost(costs, record.slug, entry);
+	yield* checkCostSum(record.slug, weighted, index.cost.total);
 	return costs;
+});
+
+const checkCostSum = Effect.fnUntraced(function* (
+	slug: string,
+	weighted: number,
+	total: number,
+) {
+	if (Math.abs(weighted - total) > total * COST_SUM_TOLERANCE)
+		yield* new AaImportError({
+			message: `The weighted costs for ${slug} add up to ${weighted}, but AA's index cost is ${total}`,
+		});
 });
 
 /** One row per eval the record has a score for. */
@@ -117,8 +130,8 @@ const outputSpeed = Effect.fnUntraced(function* (record: AaRecord) {
 });
 
 /** Each placed record's eval rows, output speed and index output tokens. */
-export const readModels = (placed: readonly PlacedRecord[]) =>
-	Effect.forEach(
+export function readModels(placed: readonly PlacedRecord[]) {
+	return Effect.forEach(
 		placed,
 		Effect.fnUntraced(function* (model) {
 			const { record } = model;
@@ -132,6 +145,7 @@ export const readModels = (placed: readonly PlacedRecord[]) =>
 			} satisfies ModelReading;
 		}),
 	);
+}
 
 /** Website rows the import skipped, and efforts it filed under a sole default. */
 export type Skips = {
@@ -160,13 +174,21 @@ function soleDefault(
 
 /** The row filed under the catalog's family and effort, or null if skipped. */
 function resolveRow(r: EvalRow, resolution: Resolution): ResolvedRow | null {
-	const { byFamily, skips } = resolution;
-	const { family } = r;
-	const candidates = byFamily.get(family);
+	const candidates = resolution.byFamily.get(r.family);
 	if (!candidates) {
-		skips.families.add(family);
+		resolution.skips.families.add(r.family);
 		return null;
 	}
+	return atEffort(r, candidates, resolution);
+}
+
+function atEffort(
+	r: EvalRow,
+	candidates: BenchmarkPoint[],
+	resolution: Resolution,
+): ResolvedRow | null {
+	const { skips } = resolution;
+	const { family } = r;
 	const exact = candidates.find((m) => m.effort === r.effort) ?? null;
 	const siteEffortCount = resolution.siteEfforts.get(family)?.size ?? 0;
 	const match = exact ?? soleDefault(candidates, siteEffortCount);
@@ -188,8 +210,9 @@ function siteEffortsOf(raw: EvalRow[]): Map<string, Set<string>> {
 }
 
 /** The key a resolved row is unique by across the dataset. */
-export const rowKey = (r: { family: string; effort: string; eval: string }) =>
-	`${r.family}@${r.effort}@${r.eval}`;
+export function rowKey(r: { family: string; effort: string; eval: string }) {
+	return `${r.family}@${r.effort}@${r.eval}`;
+}
 
 /** Resolves rows against the catalog, failing loud on duplicates. */
 export const resolveRows = Effect.fnUntraced(function* (

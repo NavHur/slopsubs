@@ -1,4 +1,5 @@
 import type { FamilyId, Plan } from "./model";
+import { sumOf } from "./sum";
 import { WEEKS_PER_MONTH, type WeeklyAllowance } from "./value";
 
 /** One family's weekly API-priced need and its allowance on a plan. */
@@ -48,7 +49,7 @@ export function planFit(
 	}
 	const shortUsdPerMonth = overflowUsdPerMonth - plan.includedApiCreditUsd;
 	const needUsdPerMonth =
-		needs.reduce((sum, n) => sum + n.apiUsdPerWeek, 0) * WEEKS_PER_MONTH;
+		sumOf(needs, (n) => n.apiUsdPerWeek) * WEEKS_PER_MONTH;
 	return {
 		kind: "short",
 		binding: bindingFamily(needs),
@@ -58,7 +59,7 @@ export function planFit(
 }
 
 function gaugeUse(needs: readonly FamilyNeed[]): number {
-	return needs.reduce((sum, n) => sum + familyGauge(n), 0);
+	return sumOf(needs, familyGauge);
 }
 
 /** The part of the shared gauge the family's week fills. */
@@ -81,11 +82,11 @@ function weeklyOverflow(needs: readonly FamilyNeed[]): number {
 		cap: n.allowance.capApiUsd,
 		usd: Math.min(n.apiUsdPerWeek, n.allowance.apiUsd),
 	}));
-	const pastShare = needs.reduce(
-		(sum, n, i) => sum + n.apiUsdPerWeek - kept[i].usd,
-		0,
+	const pastShare = sumOf(
+		needs,
+		(n) => n.apiUsdPerWeek - Math.min(n.apiUsdPerWeek, n.allowance.apiUsd),
 	);
-	let excessGauge = kept.reduce((sum, k) => sum + k.usd / k.cap, 0) - 1;
+	let excessGauge = sumOf(kept, (k) => k.usd / k.cap) - 1;
 	let moved = 0;
 	for (const { cap, usd } of kept.toSorted((a, b) => a.cap - b.cap)) {
 		if (excessGauge <= 0) break;
@@ -101,5 +102,8 @@ function bindingFamily(needs: readonly FamilyNeed[]): FamilyId {
 	const pastShare = needs.filter((n) => shareUse(n) > 1);
 	const candidates = pastShare.length > 0 ? pastShare : needs;
 	const measure = pastShare.length > 0 ? shareUse : familyGauge;
-	return candidates.reduce((a, b) => (measure(b) > measure(a) ? b : a)).family;
+	let [binding] = candidates;
+	for (const need of candidates)
+		if (measure(need) > measure(binding)) binding = need;
+	return binding.family;
 }

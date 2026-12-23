@@ -45,16 +45,16 @@ export class UnparsableSource extends Data.TaggedError("UnparsableSource")<{
 /** One directive in a source comment, without its ` -- reason`. */
 export type Suppression = { file: string; line: number; directive: string };
 
-const AllowlistEntry = Schema.Struct({
+const AllowlistEntrySchema = Schema.Struct({
 	file: Schema.NonEmptyString,
 	directive: Schema.NonEmptyString,
 	reason: Schema.optional(Schema.String),
 	/** A YYYY-MM-DD date to review the suppression by, or "generated". */
 	expires: Schema.String,
 });
-export type AllowlistEntry = typeof AllowlistEntry.Type;
+export type AllowlistEntry = typeof AllowlistEntrySchema.Type;
 
-const Allowlist = Schema.Array(AllowlistEntry);
+const Allowlist = Schema.Array(AllowlistEntrySchema);
 
 function directiveOf(text: string): string | undefined {
 	const match = DIRECTIVE_LINE.exec(text);
@@ -168,8 +168,9 @@ function entryProblems(entry: AllowlistEntry, today: string): string[] {
 	return [...reasonProblem, ...expiryProblem(entry, today)];
 }
 
-const matches = (entry: AllowlistEntry, found: Suppression) =>
-	entry.file === found.file && entry.directive === found.directive;
+function matches(entry: AllowlistEntry, found: Suppression) {
+	return entry.file === found.file && entry.directive === found.directive;
+}
 
 /** Each entry covers one suppression; it must have a reason and a current expiry. */
 export function suppressionProblems(

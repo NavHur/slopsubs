@@ -6,7 +6,9 @@ import type { TokenRates } from "./list-price.ts";
 
 const COPILOT_PLANS = "https://docs.github.com/en/copilot/get-started/plans";
 
-const count = (n: number) => n.toLocaleString("en-US");
+function count(n: number) {
+	return n.toLocaleString("en-US");
+}
 
 /** "1 AI credit = $0.01 USD", base plus flex credits a month. Copilot's
  * per-token prices (docs.github.com/en/copilot/reference/copilot-billing/
@@ -65,10 +67,10 @@ export function warp(usd: number): CreditPlan {
 }
 
 /** MiMo's credits per token: V2.6 Pro 300 in and 600 out, Flash 100 and 200. */
-const MIMO_RATES: Record<string, TokenRates> = {
+const MIMO_RATES = {
 	"mimo-v2-6-pro": [300e6, 600e6],
 	"mimo-v2-6-flash": [100e6, 200e6],
-};
+} satisfies Record<string, TokenRates>;
 export function mimo(billions: number): CreditPlan {
 	return {
 		monthlyCredit: billions * 1e9,

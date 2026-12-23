@@ -51,10 +51,10 @@ const ZAI_DOCS = "https://docs.z.ai/devpack/overview";
  * GLM-5.3 6.9 in and 24 out, GLM-5.3-Flash 2.3 and 8. Per million tokens
  * that is 100 times the multiplier.
  */
-const ZAI_RATES: Record<string, TokenRates> = {
+const ZAI_RATES = {
 	"glm-5-3": [690, 2400],
 	"glm-5-3-flash": [230, 800],
-};
+} satisfies Record<string, TokenRates>;
 
 /** A Z.ai GLM Coding plan with `weeklyCredits` a week. */
 export function zai(weeklyCredits: number): WeeklyCreditPlan {

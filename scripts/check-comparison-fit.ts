@@ -1,8 +1,14 @@
 // Checks the prerendered comparison table fits (no line breaks, no spill) from 360px up,
 // and at 1440px that a pinned card lets hover through to the points it covers.
 
-import { Effect, Schema } from "effect";
-import { type Browser, type Page } from "playwright-core";
+import { Console, Effect, Schema } from "effect";
+import type { Browser, Page } from "playwright-core";
+import {
+	coveredPoint,
+	lineBreakProblems,
+	showsComparison,
+	spillProblems,
+} from "./comparison-fit-page.ts";
 import {
 	browserOperation,
 	browserRead,
@@ -39,7 +45,9 @@ const costOf = Effect.fnUntraced(function* (label: string) {
  */
 const pairsToCompare = Effect.fnUntraced(function* (labels: readonly string[]) {
 	const costs = yield* Effect.forEach(labels, costOf);
-	const byCost = labels.map((_, i) => i).sort((a, b) => costs[a] - costs[b]);
+	const byCost = labels
+		.map((_, i) => i)
+		.toSorted((a, b) => costs[a] - costs[b]);
 	const cheapest = byCost[0];
 	const priciest = byCost[byCost.length - 1];
 	const spread: [number, number][] = [0.1, 0.3, 0.5, 0.7, 0.9].map((share) => {
@@ -52,46 +60,8 @@ const pairsToCompare = Effect.fnUntraced(function* (labels: readonly string[]) {
 	][];
 });
 
-/**
- * What breaks the table's fit in the shown comparison, if anything. It runs
- * in the page, so it calls no helper of its own.
- */
-function fitProblems(): string[] {
-	const table = document.querySelector("div.absolute.z-10 table");
-	if (
-		!table ||
-		![...table.querySelectorAll("thead th")].some(
-			(th) => th.textContent === "Change",
-		)
-	)
-		return ["no comparison table is shown"];
-	const card = table.parentElement as HTMLElement;
-	const problems =
-		table.scrollWidth > card.clientWidth
-			? [`table is ${table.scrollWidth}px in a ${card.clientWidth}px card`]
-			: [];
-	// A row is as tall as its wrapped label, so count each text's own lines.
-	const texts = document.evaluate(
-		"./tbody//td//text()",
-		table,
-		null,
-		XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,
-		null,
-	);
-	for (let i = 0; i < texts.snapshotLength; i++) {
-		const text = document.createRange();
-		text.selectNodeContents(texts.snapshotItem(i) as Node);
-		if (text.getClientRects().length > 1) {
-			problems.push(`"${text.toString()}" breaks over two lines`);
-		}
-	}
-	return problems;
-}
-
-/** Pins one point, hovers another, and reports whether their table fits. */
-const comparisonFits = Effect.fnUntraced(function* (
+const pinAndHover = Effect.fnUntraced(function* (
 	page: Page,
-	labels: readonly string[],
 	[pinned, hovered]: [number, number],
 ) {
 	const points = page.locator(POINTS);
@@ -104,15 +74,43 @@ const comparisonFits = Effect.fnUntraced(function* (
 	yield* browserOperation("waitForTimeout", () =>
 		page.waitForTimeout(SETTLE_MS),
 	);
-	const problems = yield* browserRead(
-		Schema.Array(Schema.String),
-		"Read fit problems",
-		() => page.evaluate(fitProblems),
-	);
+});
+
+const reportFit = Effect.fnUntraced(function* (
+	page: Page,
+	pair: string,
+	problems: readonly string[],
+) {
 	const width = page.viewportSize()?.width;
 	const verdict = problems.length === 0 ? "ok  " : "FAIL";
-	console.log(`${verdict} ${width}px ${labels[pinned]} → ${labels[hovered]}`);
-	for (const problem of problems) console.log(`     ${problem}`);
+	yield* Console.log(`${verdict} ${width}px ${pair}`);
+	for (const problem of problems) yield* Console.log(`     ${problem}`);
+});
+
+/** What breaks the table's fit in the shown comparison, if anything. */
+function readFitProblems(page: Page) {
+	return browserRead(
+		Schema.Array(Schema.String),
+		"Read fit problems",
+		async () => {
+			if (!(await page.evaluate(showsComparison)))
+				return ["no comparison table is shown"];
+			const spill = await page.evaluate(spillProblems);
+			return [...spill, ...(await page.evaluate(lineBreakProblems))];
+		},
+	);
+}
+
+/** Pins one point, hovers another, and reports whether their table fits. */
+const comparisonFits = Effect.fnUntraced(function* (
+	page: Page,
+	labels: readonly string[],
+	[pinned, hovered]: [number, number],
+) {
+	const points = page.locator(POINTS);
+	yield* pinAndHover(page, [pinned, hovered]);
+	const problems = yield* readFitProblems(page);
+	yield* reportFit(page, `${labels[pinned]} → ${labels[hovered]}`, problems);
 	yield* browserOperation("dispatchEvent", () =>
 		points.nth(hovered).dispatchEvent("mouseout"),
 	);
@@ -120,59 +118,39 @@ const comparisonFits = Effect.fnUntraced(function* (
 	return problems.length === 0;
 });
 
-function coveredPoint(
-	card: HTMLElement,
-	{ points, pinned }: { points: string; pinned: number },
-) {
-	const contains = (box: DOMRect, x: number, y: number) =>
-		x > box.left && x < box.right && y > box.top && y < box.bottom;
-	const cardBox = card.getBoundingClientRect();
-	const controls = Array.from(card.querySelectorAll("a, button"));
-	const dots = Array.from(document.querySelectorAll(points));
-	for (const dot of dots.filter((_, index) => index !== pinned)) {
-		const box = dot.querySelector("circle")!.getBoundingClientRect();
-		const x = box.x + box.width / 2;
-		const y = box.y + box.height / 2;
-		const underneath = document
-			.elementsFromPoint(x, y)
-			.find((el) => !card.contains(el));
-		if (
-			contains(cardBox, x, y) &&
-			!controls.some((control) =>
-				contains(control.getBoundingClientRect(), x, y),
-			) &&
-			underneath?.closest(points) === dot
-		)
-			return { x, y };
-	}
-	return null;
-}
-
-async function findCoveredPoint(page: Page) {
+/** Pins point `pinned` and looks for a point its card covers. */
+function coveredWhilePinned(page: Page, pinned: number) {
 	const points = page.locator(POINTS);
 	const card = page.locator("div.absolute.z-10");
-	const count = await points.count();
-	for (let pinned = 0; pinned < count; pinned++) {
-		await points.nth(pinned).dispatchEvent("click");
-		await card.getByRole("button", { name: "Close details" }).waitFor();
-		await page.waitForTimeout(SETTLE_MS);
-		const target = await card.evaluate(coveredPoint, {
-			points: POINTS,
-			pinned,
-		});
-		if (target) return target;
-		await page.keyboard.press("Escape");
-	}
-	return null;
+	return browserOperation(
+		"Find a covered point in the current plot",
+		async () => {
+			await points.nth(pinned).dispatchEvent("click");
+			await card.getByRole("button", { name: "Close details" }).waitFor();
+			await page.waitForTimeout(SETTLE_MS);
+			return card.evaluate(coveredPoint, { points: POINTS, pinned });
+		},
+	);
 }
 
-/** A pinned card may cover other plotted points, but must not intercept their hover. */
-const checkPinnedHitTesting = Effect.fnUntraced(function* (page: Page) {
+const findCoveredPoint = Effect.fnUntraced(function* (page: Page) {
+	const count = yield* browserOperation("Count points", () =>
+		page.locator(POINTS).count(),
+	);
+	for (let pinned = 0; pinned < count; pinned++) {
+		const target = yield* coveredWhilePinned(page, pinned);
+		if (target) return target;
+		yield* browserOperation("press", () => page.keyboard.press("Escape"));
+	}
+	return yield* new BrowserCheckError({
+		message:
+			"Current plot must put a pinned card over a noninteractive hovered point",
+	});
+});
+
+function compactChart(page: Page) {
 	const svg = page.locator('svg[aria-label^="Effective cost per task"]');
-	const card = page.locator("div.absolute.z-10");
-	const close = card.getByRole("button", { name: "Close details" });
-	const source = card.getByRole("link");
-	yield* browserOperation("Set compact desktop chart size", async () => {
+	return browserOperation("Set compact desktop chart size", async () => {
 		await svg.evaluate((element) => {
 			const chart = element.parentElement;
 			if (!chart) throw new Error("No chart container");
@@ -180,16 +158,13 @@ const checkPinnedHitTesting = Effect.fnUntraced(function* (page: Page) {
 		});
 		await page.waitForTimeout(SETTLE_MS);
 	});
-	const target = yield* browserOperation(
-		"Find a covered point in the current plot",
-		() => findCoveredPoint(page),
-	);
-	if (!target)
-		return yield* new BrowserCheckError({
-			message:
-				"Current plot must put a pinned card over a noninteractive hovered point",
-		});
-	yield* browserOperation("Preview covered point with the mouse", async () => {
+}
+
+function previewWithMouse(page: Page, target: { x: number; y: number }) {
+	const card = page.locator("div.absolute.z-10");
+	const close = card.getByRole("button", { name: "Close details" });
+	const source = card.getByRole("link");
+	return browserOperation("Preview covered point with the mouse", async () => {
 		await page.mouse.move(target.x, target.y);
 		await card
 			.getByRole("columnheader", { name: "Change" })
@@ -202,10 +177,17 @@ const checkPinnedHitTesting = Effect.fnUntraced(function* (page: Page) {
 		await page.mouse.move(0, 0);
 		await card.waitFor({ state: "hidden" });
 	});
+}
+
+/** A pinned card may cover other plotted points, but must not intercept their hover. */
+const checkPinnedHitTesting = Effect.fnUntraced(function* (page: Page) {
+	yield* compactChart(page);
+	const target = yield* findCoveredPoint(page);
+	yield* previewWithMouse(page, target);
 });
 
-export const checkPlanTargets = (page: Page) =>
-	browserOperation("Check expanded plan targets", async () => {
+export function checkPlanTargets(page: Page) {
+	return browserOperation("Check expanded plan targets", async () => {
 		const panel = page.getByRole("region", { name: "Plans", exact: true });
 		const unmeasured = panel.getByText(/^Not yet measured/);
 		if (await unmeasured.count()) {
@@ -223,8 +205,32 @@ export const checkPlanTargets = (page: Page) =>
 				.map((node) => node.textContent),
 		);
 		if (small.length)
-			throw new Error("Plan targets below 24px: " + small.join(", "));
+			throw new Error(`Plan targets below 24px: ${small.join(", ")}`);
 	});
+}
+
+function readPointLabels(page: Page) {
+	return browserRead(
+		Schema.NonEmptyArray(Schema.String),
+		"Read point labels",
+		() =>
+			page
+				.locator(POINTS)
+				.evaluateAll((els) =>
+					els.map((el) => el.getAttribute("aria-label") ?? ""),
+				),
+	);
+}
+
+/** How many comparisons did not fit. */
+const countMisfits = Effect.fnUntraced(function* (page: Page) {
+	const labels = yield* readPointLabels(page);
+	let failures = 0;
+	for (const pair of yield* pairsToCompare(labels)) {
+		if (!(yield* comparisonFits(page, labels, pair))) failures++;
+	}
+	return failures;
+});
 
 const checkViewport = Effect.fnUntraced(function* (
 	browser: Browser,
@@ -235,20 +241,7 @@ const checkViewport = Effect.fnUntraced(function* (
 	yield* browserOperation("goto", () =>
 		page.goto(origin, { waitUntil: "networkidle" }),
 	);
-	const labels = yield* browserRead(
-		Schema.NonEmptyArray(Schema.String),
-		"Read point labels",
-		() =>
-			page
-				.locator(POINTS)
-				.evaluateAll((els) =>
-					els.map((el) => el.getAttribute("aria-label") ?? ""),
-				),
-	);
-	let failures = 0;
-	for (const pair of yield* pairsToCompare(labels)) {
-		if (!(yield* comparisonFits(page, labels, pair))) failures++;
-	}
+	const failures = yield* countMisfits(page);
 
 	if (viewport.width === 1440) {
 		yield* checkPinnedHitTesting(page);
@@ -266,7 +259,7 @@ const main = Effect.gen(function* () {
 	}
 
 	if (failures > 0)
-		return yield* new BrowserCheckError({
+		yield* new BrowserCheckError({
 			message: `${failures} comparisons did not fit`,
 		});
 });

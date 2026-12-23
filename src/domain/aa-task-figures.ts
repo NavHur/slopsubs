@@ -93,13 +93,15 @@ function carryRow(row: ResolvedRow, before: PriorRow | undefined): ResolvedRow {
 	};
 }
 
-const count = (
-	rows: readonly ResolvedRow[],
-	has: (r: ResolvedRow) => boolean,
-) => rows.filter(has).length;
-const hasCost = (r: ResolvedRow) => r.costPerTaskUsd !== null;
-const hasTokensAndTime = (r: ResolvedRow) =>
-	r.tokensPerTask !== null && r.secondsPerTask !== null;
+function count(rows: readonly ResolvedRow[], has: (r: ResolvedRow) => boolean) {
+	return rows.filter(has).length;
+}
+function hasCost(r: ResolvedRow) {
+	return r.costPerTaskUsd !== null;
+}
+function hasTokensAndTime(r: ResolvedRow) {
+	return r.tokensPerTask !== null && r.secondsPerTask !== null;
+}
 
 function carryReport(
 	fresh: readonly ResolvedRow[],
@@ -120,20 +122,45 @@ function carryReport(
  * pages again, which carrying figures forward must not hide. */
 const checkSomethingFresh = Effect.fnUntraced(function* (carry: CarryReport) {
 	if (!carry.costFresh)
-		return yield* new AaImportError({
+		yield* new AaImportError({
 			message: "AA's model pages gave no fresh cost for any row",
 		});
 	if (!carry.figuresFresh)
-		return yield* new AaImportError({
+		yield* new AaImportError({
 			message: "AA's eval pages gave no fresh tokens for any row",
 		});
 });
 
 export const importAaEvals = Effect.fnUntraced(function* (input: ImportInput) {
-	const evalFlights = new Map<AaEvalId, string>();
-	for (const [evalId, html] of input.evalPages)
-		evalFlights.set(evalId, yield* flightFromHtml(html));
-	const tokens = yield* tokensByRecord(evalFlights);
+	const { raw, reconciled } = yield* readWebsite(input);
+	const { rows: fresh, skips } = yield* resolveRows(raw, input.byFamily);
+	if (!fresh.length)
+		return yield* new AaImportError({
+			message: "No eval rows matched the catalog",
+		});
+	const { rows, carry } = carryForward(fresh, input.prior);
+	yield* checkSomethingFresh(carry);
+	if (input.evalPages.size === AA_EVAL_IDS.length && !reconciled)
+		return yield* new AaImportError({
+			message:
+				"AA's eval pages gave no model with all eval counts and a usable index output token total to check the weights",
+		});
+	return { rows, skips, carry } satisfies ImportResult;
+});
+
+function carryForward(
+	fresh: readonly ResolvedRow[],
+	priorRows: readonly PriorRow[],
+) {
+	const prior = new Map(priorRows.map((r) => [rowKey(r), r]));
+	const rows = fresh.map((row) => carryRow(row, prior.get(rowKey(row))));
+	return { rows, carry: carryReport(fresh, rows) };
+}
+
+/** The pages' rows with their tokens and time, and whether any model's token
+ * counts were reconciled with its index total. */
+const readWebsite = Effect.fnUntraced(function* (input: ImportInput) {
+	const tokens = yield* evalTokens(input.evalPages);
 	const catalog = [...input.byFamily.values()].flat();
 	const models = yield* readModels(
 		yield* readAaModelPages(input.modelPages, catalog),
@@ -148,19 +175,14 @@ export const importAaEvals = Effect.fnUntraced(function* (input: ImportInput) {
 		return yield* new AaImportError({
 			message: "No eval rows extracted from website",
 		});
-	const { rows: fresh, skips } = yield* resolveRows(raw, input.byFamily);
-	if (!fresh.length)
-		return yield* new AaImportError({
-			message: "No eval rows matched the catalog",
-		});
-	const prior = new Map(input.prior.map((r) => [rowKey(r), r]));
-	const rows = fresh.map((row) => carryRow(row, prior.get(rowKey(row))));
-	const carry = carryReport(fresh, rows);
-	yield* checkSomethingFresh(carry);
-	if (evalFlights.size === AA_EVAL_IDS.length && !reconciled.some(Boolean))
-		return yield* new AaImportError({
-			message:
-				"AA's eval pages gave no model with all eval counts and a usable index output token total to check the weights",
-		});
-	return { rows, skips, carry } satisfies ImportResult;
+	return { raw, reconciled: reconciled.some(Boolean) };
+});
+
+const evalTokens = Effect.fnUntraced(function* (
+	pages: ImportInput["evalPages"],
+) {
+	const flights = new Map<AaEvalId, string>();
+	for (const [evalId, html] of pages)
+		flights.set(evalId, yield* flightFromHtml(html));
+	return yield* tokensByRecord(flights);
 });
