@@ -1,12 +1,16 @@
 // @vitest-environment happy-dom
+import { TEST_PROMO } from "./promoFixture";
+
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import * as Struct from "effect/Struct";
 import { useState } from "react";
-import { afterEach, expect, it } from "vite-plus/test";
+import { afterEach, expect, it, vi } from "vite-plus/test";
+import { plans } from "#/data";
 import type { PlanId } from "#/domain/model";
+import { requireValue } from "#/lib/requireValue";
 import { toggled } from "#/lib/view";
-import { promotedPlans as plans } from "./promoFixture";
-import { PlanRows } from "./Sidebar";
+import { PlanList, PlanRows } from "./Sidebar";
 
 // ScrollRow listens for font loads, which happy-dom does not have.
 Object.defineProperty(document, "fonts", {
@@ -16,22 +20,24 @@ Object.defineProperty(document, "fonts", {
 
 afterEach(cleanup);
 
+const PROMO_LINK = { name: `${TEST_PROMO.usageFactor}× promo` };
+
 function Picker({ initial }: { initial: PlanId[] }) {
 	const [selected, setSelected] = useState(initial);
 	return (
-		<PlanRows
-			plans={plans}
+		<PlanList
 			selected={selected}
 			styles={new Map()}
 			view={{ api: true, promos: true }}
-			onViewChange={() => {}}
+			onViewChange={vi.fn<() => void>()}
 			onToggle={(id) => setSelected(toggled(selected, id))}
 		/>
 	);
 }
 
-const chip = (name: string) =>
-	screen.getByRole("button", { name: `Remove ${name}` });
+function chip(name: string) {
+	return screen.getByRole("button", { name: `Remove ${name}` });
+}
 
 it("unchecks a plan from its chip and moves focus to a chip that stays", async () => {
 	const picked = plans.filter((plan) =>
@@ -52,24 +58,26 @@ it("unchecks a plan from its chip and moves focus to a chip that stays", async (
 
 it("names a promotion on every plan of a vendor once, in its heading", () => {
 	render(<Picker initial={[]} />);
-	const links = screen.getAllByRole("link", { name: "2× promo" });
+	const links = screen.getAllByRole("link", PROMO_LINK);
 	const vendors = new Set(
 		plans.filter((plan) => plan.lab === "anthropic").map((plan) => plan.vendor),
 	);
 	expect(links).toHaveLength(vendors.size);
 	for (const vendor of vendors) {
 		const heading = screen.getByRole("heading", { name: vendor });
-		const link = within(heading.parentElement!).getByRole("link", {
-			name: "2× promo",
-		});
+		const header = requireValue(heading.parentElement, "vendor heading parent");
+		const link = within(header).getByRole("link", PROMO_LINK);
 		expect(link.closest("li")).toBeNull();
 	}
 });
 it("tabs to a vendor-wide promo before any of that vendor's plans", async () => {
 	const user = userEvent.setup();
 	render(<Picker initial={[]} />);
-	const [link] = screen.getAllByRole("link", { name: "2× promo" });
-	const vendor = link.closest<HTMLElement>("fieldset > div")!;
+	const [link] = screen.getAllByRole("link", PROMO_LINK);
+	const vendor = requireValue(
+		link.closest<HTMLElement>("fieldset > div"),
+		"the link's vendor",
+	);
 	link.focus();
 	await user.tab();
 	expect(document.activeElement).toBe(
@@ -82,18 +90,18 @@ it("tabs to a vendor-wide promo before any of that vendor's plans", async () => 
 it("keeps an offer unique to one plan on its row", () => {
 	const group = plans
 		.filter((p) => p.id === "claude-pro" || p.id === "chatgpt-plus")
-		.map((p) => ({ ...p, vendor: "Test" }));
+		.map((p) => Struct.assign(p, { vendor: "Test" }));
 	render(
 		<PlanRows
 			plans={group}
 			selected={[]}
 			styles={new Map()}
 			view={{ api: true, promos: true }}
-			onViewChange={() => {}}
-			onToggle={() => {}}
+			onViewChange={vi.fn<() => void>()}
+			onToggle={vi.fn<() => void>()}
 		/>,
 	);
-	const row = screen.getByRole("link", { name: "2× promo" }).closest("li");
+	const row = screen.getByRole("link", PROMO_LINK).closest("li");
 	expect(row?.textContent).toContain(
 		plans.find((p) => p.id === "claude-pro")?.label,
 	);
