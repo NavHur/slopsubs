@@ -1,22 +1,32 @@
 // @vitest-environment happy-dom
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { CostRow } from "#/domain/ranges";
+import type { exportChartPng } from "#/lib/chart-export";
 import { familyName } from "#/lib/families";
 import { pagePlot } from "#/lib/pagePlot";
 import { parseViewSearch } from "#/lib/view";
+import type { PinLink } from "./chart/pinLink";
+import { ChartServicesContext } from "./chartServices";
 import { RankedSection } from "./RankedSection";
 
-vi.mock("#/lib/viewRoute", () => ({
-	useLinkedPins: () => ({ pinned: null, held: null, onChange: vi.fn() }),
-}));
+const services = {
+	LinkedPins: ({ children }: { children: (link: PinLink) => ReactNode }) =>
+		children({ pinned: null, held: null, onChange: vi.fn<() => void>() }),
+	exportChartPng: vi.fn<typeof exportChartPng>(),
+};
 
 /** The default page's ranked rows, API prices on, and the section's markup. */
 function ranked() {
 	const view = parseViewSearch({ api: true });
 	const plot = pagePlot(view).charts["ranked-cost"];
 	if (plot.kind === "empty") throw new Error(plot.reason);
-	const html = renderToStaticMarkup(<RankedSection plot={plot} view={view} />);
+	const html = renderToStaticMarkup(
+		<ChartServicesContext value={services}>
+			<RankedSection plot={plot} view={view} />
+		</ChartServicesContext>,
+	);
 	return { rows: plot.drawn, html };
 }
 
