@@ -46,8 +46,13 @@ export function drawnThrough(
 	return [first, ...rest];
 }
 
-/** An API point of the nth family in the fixture, own series and benchmark. */
-export function apiPoint(n: number, score: number, costPerTaskUsd: number) {
+/** An API point of the nth family in the fixture, on that family's line. */
+export function apiPoint(
+	n: number,
+	score: number,
+	costPerTaskUsd: number,
+	id = "",
+) {
 	const { models } = leaderboards.intelligence;
 	const family = [...new Set(models.map((m) => m.family))][n];
 	const model = models.find((m) => m.family === family);
@@ -56,7 +61,13 @@ export function apiPoint(n: number, score: number, costPerTaskUsd: number) {
 		lineKey: `${family}@api`,
 		score,
 		costPerTaskUsd,
-		benchmark: { ...model, score, costPerTaskUsd },
+		benchmark: {
+			...model,
+			id: `${model.id}${id}`,
+			effortLabel: `${model.effortLabel}${id}`,
+			score,
+			costPerTaskUsd,
+		},
 		pricing: { kind: "api" },
 	} satisfies ValuePoint;
 }

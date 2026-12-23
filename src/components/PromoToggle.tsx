@@ -4,18 +4,20 @@ import { hasUsagePromotion } from "#/domain/value";
 import type { ChartView } from "#/lib/view";
 import { PricingRow } from "./PricingRow";
 
+const datasetHasPromotion = datasetPlans.some(hasUsagePromotion);
+
 /** Values plans with their usage promotions, on every chart at once. Gone
  * while no plan has one. */
 export function PromoToggle({
 	view,
 	onViewChange,
-	plans = datasetPlans,
+	plans,
 }: {
 	view: Pick<ChartView, "promos">;
 	onViewChange: (patch: Pick<ChartView, "promos">) => void;
 	plans?: readonly Plan[];
 }) {
-	if (!plans.some(hasUsagePromotion)) return null;
+	if (!(plans?.some(hasUsagePromotion) ?? datasetHasPromotion)) return null;
 	return (
 		<PricingRow
 			label="Promo pricing"

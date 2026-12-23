@@ -59,6 +59,7 @@ function useQuizFlow(
 export function PlanFitSection({
 	benchmark,
 	promos,
+	plans = planValues(promos),
 	fit,
 	onChange,
 	charts,
@@ -66,6 +67,7 @@ export function PlanFitSection({
 	benchmark: BenchmarkId;
 	/** Whether plans are valued with their usage promotions. */
 	promos: boolean;
+	plans?: ReturnType<typeof planValues>;
 	fit: FitSearch | undefined;
 	onChange: (fit: FitSearch) => void;
 	charts: ChartsAction;
@@ -95,7 +97,7 @@ export function PlanFitSection({
 			) : (
 				<Answer
 					benchmark={benchmark}
-					promos={promos}
+					plans={plans}
 					fit={current}
 					onChangeAnswers={() => quiz.show(restarted(current))}
 					charts={charts}
@@ -152,13 +154,13 @@ function backLabel(screen: QuestionScreen, fit: FitSearch | undefined) {
 
 function Answer({
 	benchmark,
-	promos,
+	plans,
 	fit,
 	onChangeAnswers,
 	charts,
 }: {
 	benchmark: BenchmarkId;
-	promos: boolean;
+	plans: ReturnType<typeof planValues>;
 	fit: FitSearch | undefined;
 	onChangeAnswers: () => void;
 	charts: ChartsAction;
@@ -168,12 +170,12 @@ function Answer({
 		() =>
 			Effect.runSync(
 				recommendPlans({
-					plans: planValues(promos),
+					plans,
 					points: leaderboards[benchmark].models,
 					workload: fitWorkload(inputs),
 				}),
 			),
-		[benchmark, promos, inputs],
+		[benchmark, plans, inputs],
 	);
 	return (
 		<QuizResult

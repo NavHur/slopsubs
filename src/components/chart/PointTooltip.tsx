@@ -107,7 +107,7 @@ type PointTooltipProps = {
 
 /**
  * Details of one point, docked in a corner of `plot`. It never covers its own
- * point (nor the compared pinned point when a corner allows), and pointer
+ * point (nor the compared pinned point when a plot corner allows), and pointer
  * events pass through to any points it covers. With a `selected` point, its figures sit
  * beside the selected one's for comparison.
  */

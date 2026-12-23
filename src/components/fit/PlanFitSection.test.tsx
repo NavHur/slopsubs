@@ -1,10 +1,11 @@
-import { TEST_PROMO } from "../promoFixture";
-
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { samples } from "#/data";
+import { planValue } from "#/domain/value";
 import type { FitSearch } from "#/lib/fit";
 import type { QuestionScreen } from "#/lib/fitQuiz";
 import { parseViewSearch } from "#/lib/view";
+import { fixturePlans, TEST_PROMO } from "../promoFixture";
 import { PlanFitSection } from "./PlanFitSection";
 import { QuizQuestion } from "./QuizQuestion";
 import type { ChartsAction } from "./QuizResult";
@@ -22,6 +23,7 @@ function text(fit?: FitSearch, promos = false): string {
 		<PlanFitSection
 			benchmark="intelligence"
 			promos={promos}
+			plans={fixturePlans(promos).map((plan) => planValue(plan, samples))}
 			fit={parsed satisfies FitSearch | undefined}
 			onChange={vi.fn<() => void>()}
 			charts={NO_CHARTS}

@@ -44,8 +44,6 @@ function usePickerSheet() {
 	return { open, tab, setTab, openerRef, close, openOn };
 }
 
-export type PickerSheetState = ReturnType<typeof usePickerSheet>;
-
 /** The view the page draws, and a way to patch it. */
 function usePageView() {
 	// Structural sharing keeps the selection's identity while only `chart` or

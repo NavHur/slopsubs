@@ -44,7 +44,9 @@ export function beforePoint(html: string, p: ValuePoint) {
 /** The markup before the path of the series whose first point is `p`. */
 export function beforeLine(html: string, p: ValuePoint) {
 	const before = beforePoint(html, p);
-	return before.slice(0, before.lastIndexOf("<path d="));
+	const path = before.lastIndexOf("<path d=");
+	if (path < 0) throw new Error(`no series path before ${pointLabelOf(p)}`);
+	return before.slice(0, path);
 }
 
 /** What a user sees of each point: its open ancestors' opacities multiplied. */

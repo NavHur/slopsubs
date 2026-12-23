@@ -94,7 +94,7 @@ export function tooltipPlacement({
 	bounds,
 }: {
 	anchor: Point;
-	/** A second point (e.g. pinned during comparison) to keep clear when a corner can avoid both. */
+	/** A second point (e.g. pinned during comparison) to keep clear when a plot corner can avoid both. */
 	avoid?: Point | null;
 	tooltip: Box;
 	plot: Rect;
