@@ -6,9 +6,10 @@ import {
 	screen,
 	within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { RangeChart, type RangeRow } from "./RangeChart";
+import { RangeChart } from "./RangeChart";
+import type { RangeRow } from "./rangeRows";
 
 afterEach(cleanup);
 
@@ -28,12 +29,35 @@ function row(id: string, values: number[]): RangeRow {
 	};
 }
 
-const dot = (rowLabel: string, name: string) =>
-	within(
+function dot(rowLabel: string, name: string) {
+	return within(
 		screen.getByRole("group", { name: new RegExp(`^${rowLabel}`) }),
 	).getByRole("button", {
 		name: new RegExp(`^${name}:`),
 	});
+}
+
+function tabStopsIn(chart: HTMLElement) {
+	return within(chart)
+		.getAllByRole("button")
+		.filter((b) => b.getAttribute("tabindex") === "0");
+}
+
+/** Focus is inside the chart, on a dot of the row named `name`. */
+function expectFocusInRow(chart: HTMLElement, name: RegExp) {
+	expect(chart).toContain(document.activeElement);
+	expect(
+		within(screen.getByRole("group", { name })).getAllByRole("button"),
+	).toContain(document.activeElement);
+}
+
+/** Home moves to the row's first dot, which reads its own figure. */
+async function expectHomeReading(user: UserEvent, chart: HTMLElement) {
+	await user.keyboard("{Home}");
+	expect(document.activeElement).toBe(dot("Fable", "e0"));
+	// The focused dot reads its figure in place of the row's range.
+	expect(chart.textContent).toContain("e0 5");
+}
 
 describe("RangeChart, keyboard", () => {
 	it("is one Tab stop whose arrow keys move along a row and between rows", async () => {
@@ -48,25 +72,14 @@ describe("RangeChart, keyboard", () => {
 			/>,
 		);
 		const chart = screen.getByRole("group", { name: units.axisLabel });
-		const stops = within(chart)
-			.getAllByRole("button")
-			.filter((b) => b.getAttribute("tabindex") === "0");
-		expect(stops).toEqual([dot("Opus", "e0")]);
+		expect(tabStopsIn(chart)).toEqual([dot("Opus", "e0")]);
 
 		await user.tab();
 		await user.keyboard("{End}");
 		expect(document.activeElement).toBe(dot("Opus", "e2"));
 		await user.keyboard("{ArrowDown}");
-		expect(chart).toContain(document.activeElement);
-		expect(
-			within(screen.getByRole("group", { name: /^Fable/ })).getAllByRole(
-				"button",
-			),
-		).toContain(document.activeElement);
-		await user.keyboard("{Home}");
-		expect(document.activeElement).toBe(dot("Fable", "e0"));
-		// The focused dot reads its figure in place of the row's range.
-		expect(chart.textContent).toContain("e0 5");
+		expectFocusInRow(chart, /^Fable/);
+		await expectHomeReading(user, chart);
 	});
 });
 
