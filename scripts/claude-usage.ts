@@ -8,7 +8,8 @@ import {
 	type LimitSamples,
 } from "../src/domain/model.ts";
 import {
-	ClaudeUsage,
+	type ClaudeUsage,
+	ClaudeUsageSchema,
 	claudeMessageUsd,
 	modelFamilySlug,
 	priceFor,
@@ -23,14 +24,14 @@ import {
 } from "./effects/files.ts";
 
 /** A weekly gauge reading from /usage, recorded by `measure mark`. */
-export const Mark = Schema.Struct({
+export const MarkSchema = Schema.Struct({
 	at: UtcTimestamp,
 	plan: Schema.NonEmptyString,
 	usedPercent: Schema.Finite.check(isPercent),
 	resetsAt: UtcTimestamp,
 	host: Schema.String,
 });
-export type Mark = typeof Mark.Type;
+export type Mark = typeof MarkSchema.Type;
 
 const AssistantTag = Schema.Struct({ type: Schema.Literal("assistant") });
 const ClaudeLine = Schema.Struct({
@@ -41,7 +42,7 @@ const ClaudeLine = Schema.Struct({
 	message: Schema.Struct({
 		id: Schema.String,
 		model: Schema.String,
-		usage: Schema.optional(Schema.NullOr(ClaudeUsage)),
+		usage: Schema.optional(Schema.NullOr(ClaudeUsageSchema)),
 	}),
 });
 
@@ -102,14 +103,15 @@ export function readClaudeMessages(dirs: readonly string[]) {
 	});
 }
 
-export function priceWindow(
-	[start, end]: [Mark, Mark],
+type Window = { from: number; to: number };
+
+/** API-equivalent spend by family inside the window; unpriced models collect. */
+function spendByFamily(
+	{ from, to }: Window,
 	messages: ClaudeMessage[],
 	benchmarks: BenchmarkPoint[],
 	unpriced: Set<string>,
-): (typeof LimitSamples.Encoded)[number] {
-	const from = Date.parse(start.at);
-	const to = Date.parse(end.at);
+) {
 	const byFamily: Record<string, number> = {};
 	for (const m of messages.filter(({ at }) => at >= from && at < to)) {
 		const price = priceFor(m.model, benchmarks);
@@ -121,6 +123,17 @@ export function priceWindow(
 		const usd = claudeMessageUsd(m.usage, price.success);
 		byFamily[family] = (byFamily[family] ?? 0) + usd;
 	}
+	return byFamily;
+}
+
+export function priceWindow(
+	[start, end]: [Mark, Mark],
+	messages: ClaudeMessage[],
+	benchmarks: BenchmarkPoint[],
+	unpriced: Set<string>,
+): (typeof LimitSamples.Encoded)[number] {
+	const window = { from: Date.parse(start.at), to: Date.parse(end.at) };
+	const byFamily = spendByFamily(window, messages, benchmarks, unpriced);
 	return {
 		plan: start.plan,
 		from: start.at,

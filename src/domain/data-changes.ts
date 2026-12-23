@@ -1,6 +1,7 @@
 // What a data refresh changed, in the terms a reviewer checks: models added or
 // removed, scores that moved, list prices, and plan value multiples.
 
+import { Record, type Schema } from "effect";
 import { BENCHMARK_IDS, type BenchmarkId } from "./enums";
 import type {
 	AaEvalsDataset,
@@ -42,7 +43,7 @@ export type DataSnapshot = {
 	chart: ChartData;
 	plans: readonly Plan[];
 	samples: readonly LimitSample[];
-	raw: Readonly<Record<GeneratedField, unknown>>;
+	raw: Readonly<{ [Field in GeneratedField]: Schema.Json }>;
 };
 
 export type FamilyChange = { family: FamilyId; name: string };
@@ -272,8 +273,8 @@ function valueChanges(
 }
 
 /** The value as JSON with every fetch timestamp left out. */
-function withoutTimestamps(value: unknown): string {
-	return JSON.stringify(value, (key, field: unknown) =>
+function withoutTimestamps(value: Schema.Json): string {
+	return JSON.stringify(value, (key, field: Schema.Json) =>
 		key === "fetchedAt" ? undefined : field,
 	);
 }
@@ -283,14 +284,13 @@ function fileChanges(
 	{ raw: before }: DataSnapshot,
 	{ raw: after }: DataSnapshot,
 ) {
-	const files = Object.entries(GENERATED_FILES) as [
-		GeneratedField,
-		GeneratedFile,
-	][];
-	const changedBeyondTimestamps = ([field]: (typeof files)[number]) =>
-		withoutTimestamps(before[field]) !== withoutTimestamps(after[field]);
-	const textChanged = ([field]: (typeof files)[number]) =>
-		JSON.stringify(before[field]) !== JSON.stringify(after[field]);
+	const files = Record.toEntries(GENERATED_FILES);
+	function changedBeyondTimestamps([field]: (typeof files)[number]) {
+		return withoutTimestamps(before[field]) !== withoutTimestamps(after[field]);
+	}
+	function textChanged([field]: (typeof files)[number]) {
+		return JSON.stringify(before[field]) !== JSON.stringify(after[field]);
+	}
 	return {
 		changedFiles: files.filter(changedBeyondTimestamps).map(([, file]) => file),
 		refetchedFiles: files

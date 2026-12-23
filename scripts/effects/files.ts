@@ -35,6 +35,19 @@ export class InvalidJsonFile extends Data.TaggedError("InvalidJsonFile")<{
 	}
 }
 
+export type ReadFileBytes = (
+	path: string | URL,
+	options: { signal: AbortSignal },
+) => Promise<Buffer>;
+
+export function readBytesWith(readFileBytes: ReadFileBytes) {
+	return (path: string | URL) =>
+		Effect.tryPromise({
+			try: (signal) => readFileBytes(path, { signal }),
+			catch: (cause) => new FileReadError({ path: String(path), cause }),
+		});
+}
+
 export class TextFiles extends Context.Service<
 	TextFiles,
 	{
@@ -60,11 +73,7 @@ export class TextFiles extends Context.Service<
 	}
 >()("slopsubs/TextFiles") {
 	static readonly layer = Layer.succeed(this, {
-		readBytes: (path) =>
-			Effect.tryPromise({
-				try: (signal) => readFile(path, { signal }),
-				catch: (cause) => new FileReadError({ path: String(path), cause }),
-			}),
+		readBytes: readBytesWith(readFile),
 		makeDirectory: (path) =>
 			Effect.tryPromise({
 				try: () => mkdir(path, { recursive: true }),
@@ -99,28 +108,32 @@ export class TextFiles extends Context.Service<
 	});
 }
 
-export const decodeFileValue = <S extends Schema.Constraint>(
+export function decodeFileValue<S extends Schema.Constraint>(
 	schema: S,
 	path: string | URL,
-	value: unknown,
-) =>
-	Schema.decodeUnknownEffect(schema)(value).pipe(
+	value: Schema.Json,
+) {
+	return Schema.decodeUnknownEffect(schema)(value).pipe(
 		Effect.mapError(
 			(cause) => new InvalidJsonFile({ path: String(path), cause }),
 		),
 	);
+}
 
-export const decodeJsonFile = <S extends Schema.Constraint>(
+export function decodeJsonFile<S extends Schema.Constraint>(
 	schema: S,
 	path: string | URL,
 	text: string,
-) => decodeFileValue(Schema.fromJsonString(schema), path, text);
+) {
+	return decodeFileValue(Schema.fromJsonString(schema), path, text);
+}
 
-export const readJsonFile = <S extends Schema.Constraint>(
+export function readJsonFile<S extends Schema.Constraint>(
 	schema: S,
 	path: string | URL,
-) =>
-	Effect.gen(function* () {
+) {
+	return Effect.gen(function* () {
 		const files = yield* TextFiles;
 		return yield* decodeJsonFile(schema, path, yield* files.read(path));
 	});
+}

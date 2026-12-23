@@ -16,7 +16,7 @@ import type { ListRates, TokenRates } from "./list-price.ts";
 import { PlanDataError } from "./plan-data-error.ts";
 import type { PlanEntry } from "./plan-families.ts";
 
-export const ResearchPlan = Schema.Struct({
+export const ResearchPlanSchema = Schema.Struct({
 	vendor: Schema.String,
 	planId: Schema.String,
 	label: Schema.String,
@@ -39,7 +39,7 @@ export const ResearchPlan = Schema.Struct({
 	offerEndsOn: Schema.optionalKey(IsoDate),
 });
 
-export type ResearchPlan = typeof ResearchPlan.Type;
+export type ResearchPlan = typeof ResearchPlanSchema.Type;
 
 /** What a plan is built against: list prices, and the day it is built on,
  * as an ISO date. */
@@ -67,19 +67,25 @@ export const buildPlan = Effect.fnUntraced(function* (
 	);
 	for (const { url, figure } of cap.cites)
 		yield* requireCited(row, url, figure);
-	const { usagePromotion } = entry;
-	if (usagePromotion) {
-		if (Object.keys(cap.promotionByFamily).length)
-			return yield* new PlanDataError({
-				message: `${row.planId}: usage promotion overlaps a cap promotion`,
-			});
-		yield* requireCited(row, usagePromotion.url, "usage promotion");
-	}
-	const promotionByFamily = usagePromotion
-		? Object.fromEntries(entry.families.map((f) => [f, usagePromotion]))
-		: cap.promotionByFamily;
+	const promotionByFamily = yield* promotionsOf(row, entry, cap);
 	yield* checkPromotions(row.planId, promotionByFamily, today);
 	return planRow(row, entry, label, { ...cap, promotionByFamily });
+});
+
+/** The plan's usage promotion on every family, else its cap's promotions. */
+const promotionsOf = Effect.fnUntraced(function* (
+	row: ResearchPlan,
+	entry: PlanEntry,
+	cap: ResolvedCap,
+) {
+	const { usagePromotion } = entry;
+	if (!usagePromotion) return cap.promotionByFamily;
+	if (Object.keys(cap.promotionByFamily).length)
+		yield* new PlanDataError({
+			message: `${row.planId}: usage promotion overlaps a cap promotion`,
+		});
+	yield* requireCited(row, usagePromotion.url, "usage promotion");
+	return Object.fromEntries(entry.families.map((f) => [f, usagePromotion]));
 });
 
 const checkEffortFloors = Effect.fnUntraced(function* (
@@ -88,12 +94,12 @@ const checkEffortFloors = Effect.fnUntraced(function* (
 ) {
 	for (const [family, min] of Object.entries(entry.minEffortByFamily ?? {})) {
 		if (!entry.families.includes(family))
-			return yield* new PlanDataError({
+			yield* new PlanDataError({
 				message: `${planId}: minimum effort for unlisted family ${family}`,
 			});
 		const max = entry.maxEffortByFamily?.[family];
 		if (max !== undefined && EFFORTS.indexOf(min) > EFFORTS.indexOf(max))
-			return yield* new PlanDataError({
+			yield* new PlanDataError({
 				message: `${planId}: ${family} minimum effort ${min} exceeds maximum ${max}`,
 			});
 	}
@@ -171,12 +177,12 @@ const checkResearch = Effect.fnUntraced(function* (
 		(id) => !research.some((row) => row.planId === id),
 	);
 	if (missing.length)
-		return yield* new PlanDataError({
+		yield* new PlanDataError({
 			message: `Plans not in research: ${missing.join(", ")}`,
 		});
 	const offSale = shipped.filter((row) => row.availability !== "on-sale");
 	if (offSale.length)
-		return yield* new PlanDataError({
+		yield* new PlanDataError({
 			message: `Plans no longer on sale can't ship: ${offSale.map((row) => `${row.planId} (${row.availability})`).join(", ")}`,
 		});
 });
@@ -188,15 +194,14 @@ const requireBenchmarked = Effect.fnUntraced(function* (
 ) {
 	const unknown = families.filter((family) => !benchmarked.has(family));
 	if (unknown.length)
-		return yield* new PlanDataError({
+		yield* new PlanDataError({
 			message: `${planId}: unbenchmarked ${unknown.join(", ")}`,
 		});
 });
 
 /** Each family's list [input, output] $/MTok, from the benchmark catalog. */
-const catalogRates =
-	(models: readonly BenchmarkPoint[]): ListRates =>
-	(family) =>
+function catalogRates(models: readonly BenchmarkPoint[]): ListRates {
+	return (family) =>
 		Effect.fromResult(priceFor(family, models)).pipe(
 			Effect.map((price): TokenRates => [
 				price.inputPerMTokUsd,
@@ -210,6 +215,7 @@ const catalogRates =
 					}),
 			),
 		);
+}
 
 /** A limited-time plan stops shipping once its offer has ended. */
 const checkOffer = Effect.fnUntraced(function* (
@@ -217,7 +223,7 @@ const checkOffer = Effect.fnUntraced(function* (
 	today: string,
 ) {
 	if (offerEndsOn !== undefined && offerEndsOn < today)
-		return yield* new PlanDataError({
+		yield* new PlanDataError({
 			message: `${planId}: the offer ended on ${offerEndsOn}; delete the plan from research/plans/ and its entry in plan-families.ts, then rebuild.`,
 		});
 });
@@ -230,7 +236,7 @@ const checkPromotions = Effect.fnUntraced(function* (
 ) {
 	for (const [family, promotion] of Object.entries(promotionByFamily))
 		if (promotion.endsOn < today)
-			return yield* new PlanDataError({
+			yield* new PlanDataError({
 				message: `${planId}: the ${family} promotion ended on ${promotion.endsOn}; delete it and rebuild the plans.`,
 			});
 });
@@ -242,11 +248,11 @@ const requireSourcedCredit = Effect.fnUntraced(function* (
 ) {
 	const hasCredit = source.kind === "credit";
 	if (hasCredit && row.allowanceKind !== "credit")
-		return yield* new PlanDataError({
+		yield* new PlanDataError({
 			message: `${row.planId}: it has a credit, but its research row says ${row.allowanceKind}`,
 		});
 	if (!hasCredit && row.allowanceKind === "credit")
-		return yield* new PlanDataError({
+		yield* new PlanDataError({
 			message: `${row.planId}: a credit plan needs its sourced credit`,
 		});
 });
@@ -258,7 +264,7 @@ const requireCited = Effect.fnUntraced(function* (
 	figure: string,
 ) {
 	if (!row.sources.some((source) => source.url === url))
-		return yield* new PlanDataError({
+		yield* new PlanDataError({
 			message: `${row.planId}: its ${figure} figure cites ${url}, which its research row does not list`,
 		});
 });

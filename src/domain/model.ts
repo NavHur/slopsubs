@@ -1,20 +1,17 @@
 import { Schema } from "effect";
-import {
-	AA_EVAL_IDS,
-	BENCHMARK_IDS,
-	type BenchmarkId,
-	EFFORTS,
-} from "./enums.ts";
+import { AA_EVAL_IDS, BENCHMARK_IDS, EFFORTS } from "./enums.ts";
 import { IsoDate, UtcTimestamp, UrlString } from "./wire-schemas.ts";
 
-export const Effort = Schema.Literals(EFFORTS);
-export type Effort = typeof Effort.Type;
+export const EffortSchema = Schema.Literals(EFFORTS);
+export type Effort = typeof EffortSchema.Type;
 
-const FamilyId = Schema.NonEmptyString.pipe(Schema.brand("FamilyId"));
-export type FamilyId = typeof FamilyId.Type;
+export const FamilyIdSchema = Schema.NonEmptyString.pipe(
+	Schema.brand("FamilyId"),
+);
+export type FamilyId = typeof FamilyIdSchema.Type;
 
-const PlanId = Schema.NonEmptyString.pipe(Schema.brand("PlanId"));
-export type PlanId = typeof PlanId.Type;
+export const PlanIdSchema = Schema.NonEmptyString.pipe(Schema.brand("PlanId"));
+export type PlanId = typeof PlanIdSchema.Type;
 
 /** The 0-100 range of a percentage. */
 export const isPercent = Schema.isBetween({ minimum: 0, maximum: 100 });
@@ -23,14 +20,14 @@ const PositiveUsd = Schema.Finite.check(Schema.isGreaterThan(0));
 const Usd = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0));
 
 /** One model at one reasoning effort, as one benchmark scored it. */
-const BenchmarkPoint = Schema.Struct({
+const BenchmarkPointSchema = Schema.Struct({
 	id: Schema.String,
-	family: FamilyId,
+	family: FamilyIdSchema,
 	name: Schema.String,
 	lab: Schema.String,
 	labName: Schema.String,
 	deprecated: Schema.Boolean,
-	effort: Effort,
+	effort: EffortSchema,
 	effortLabel: Schema.String,
 	effortOrder: Schema.Finite,
 	score: Schema.NullOr(Schema.Finite),
@@ -41,59 +38,59 @@ const BenchmarkPoint = Schema.Struct({
 	inputPricePerMTokUsd: Schema.NullOr(Usd),
 	outputPricePerMTokUsd: Schema.NullOr(Usd),
 });
-export type BenchmarkPoint = typeof BenchmarkPoint.Type;
+export type BenchmarkPoint = typeof BenchmarkPointSchema.Type;
 
 /** The frontier families' size tier and chart colour, by family id. */
-export const Frontier = Schema.Record(
+export const FrontierSchema = Schema.Record(
 	Schema.String,
 	Schema.Struct({
 		tier: Schema.Literals(["Small", "Medium", "Large"]),
 		color: Schema.String,
 	}),
 );
-export type Frontier = typeof Frontier.Type;
+export type Frontier = typeof FrontierSchema.Type;
 
 /** Artificial Analysis's Intelligence Index, as imported. */
-export const BenchmarkDataset = Schema.Struct({
+export const BenchmarkDatasetSchema = Schema.Struct({
 	fetchedAt: UtcTimestamp,
 	source: Schema.String,
-	frontier: Frontier,
-	models: Schema.mutable(Schema.Array(BenchmarkPoint)),
+	frontier: FrontierSchema,
+	models: Schema.mutable(Schema.Array(BenchmarkPointSchema)),
 });
-export type BenchmarkDataset = typeof BenchmarkDataset.Type;
+export type BenchmarkDataset = typeof BenchmarkDatasetSchema.Type;
 
 /** One FrontierCode 2.0 result, keyed by Artificial Analysis family id. */
-export const FrontierCodeRow = Schema.Struct({
-	family: FamilyId,
-	effort: Effort,
+export const FrontierCodeRowSchema = Schema.Struct({
+	family: FamilyIdSchema,
+	effort: EffortSchema,
 	score: Schema.Finite,
 	costPerTaskUsd: Schema.NullOr(Usd),
 	tokensPerTask: Schema.NullOr(Schema.Finite),
 });
-export type FrontierCodeRow = typeof FrontierCodeRow.Type;
+export type FrontierCodeRow = typeof FrontierCodeRowSchema.Type;
 
 /** Cognition's FrontierCode 2.0 leaderboard, as imported. */
-export const FrontierCodeDataset = Schema.Struct({
+export const FrontierCodeDatasetSchema = Schema.Struct({
 	fetchedAt: UtcTimestamp,
 	source: Schema.String,
-	rows: Schema.mutable(Schema.Array(FrontierCodeRow)),
+	rows: Schema.mutable(Schema.Array(FrontierCodeRowSchema)),
 });
-export type FrontierCodeDataset = typeof FrontierCodeDataset.Type;
+export type FrontierCodeDataset = typeof FrontierCodeDatasetSchema.Type;
 
 /** One Artificial Analysis Intelligence Index eval result, by release slug. */
-export const AaEvalRow = Schema.Struct({
-	family: FamilyId,
-	effort: Effort,
+export const AaEvalRowSchema = Schema.Struct({
+	family: FamilyIdSchema,
+	effort: EffortSchema,
 	eval: Schema.Literals(AA_EVAL_IDS),
 	score: Schema.Finite,
 	costPerTaskUsd: Schema.NullOr(Usd),
 	tokensPerTask: Schema.NullOr(Schema.Finite),
 	secondsPerTask: Schema.NullOr(Schema.Finite),
 });
-export type AaEvalRow = typeof AaEvalRow.Type;
+export type AaEvalRow = typeof AaEvalRowSchema.Type;
 
 /** The nine Intelligence Index evals, as imported from the AA website. */
-export const AaEvalsDataset = Schema.Struct({
+export const AaEvalsDatasetSchema = Schema.Struct({
 	fetchedAt: UtcTimestamp,
 	source: Schema.String,
 	taskCounts: Schema.optionalKey(
@@ -103,43 +100,42 @@ export const AaEvalsDataset = Schema.Struct({
 		),
 	),
 	evals: Schema.mutable(Schema.Array(Schema.Literals(AA_EVAL_IDS))),
-	rows: Schema.mutable(Schema.Array(AaEvalRow)),
+	rows: Schema.mutable(Schema.Array(AaEvalRowSchema)),
 });
-export type AaEvalsDataset = typeof AaEvalsDataset.Type;
+export type AaEvalsDataset = typeof AaEvalsDatasetSchema.Type;
 
-const Leaderboard = Schema.Struct({
+const LeaderboardSchema = Schema.Struct({
 	fetchedAt: UtcTimestamp,
-	models: Schema.mutable(Schema.Array(BenchmarkPoint)),
+	models: Schema.mutable(Schema.Array(BenchmarkPointSchema)),
 });
-export type Leaderboard = typeof Leaderboard.Type;
-
-const LEADERBOARD_SHAPE = Object.fromEntries(
-	BENCHMARK_IDS.map((id) => [id, Leaderboard]),
-) as Record<BenchmarkId, typeof Leaderboard>;
+export type Leaderboard = typeof LeaderboardSchema.Type;
 
 /** What the site ships: each benchmark's points for the families on plans. */
-export const ChartData = Schema.Struct({
-	frontier: Frontier,
-	leaderboards: Schema.Struct(LEADERBOARD_SHAPE),
+export const ChartDataSchema = Schema.Struct({
+	frontier: FrontierSchema,
+	leaderboards: Schema.Record(
+		Schema.Literals(BENCHMARK_IDS),
+		LeaderboardSchema,
+	),
 });
-export type ChartData = typeof ChartData.Type;
+export type ChartData = typeof ChartDataSchema.Type;
 
-const FamilyBoost = Schema.Struct({
+const FamilyBoostSchema = Schema.Struct({
 	factor: Schema.Finite.check(Schema.isGreaterThan(1)),
 	url: UrlString,
 	note: Schema.String,
 });
-export type FamilyBoost = typeof FamilyBoost.Type;
+export type FamilyBoost = typeof FamilyBoostSchema.Type;
 
 /**
  * A weekly cap estimated without usage samples: published by someone else, or
  * read off our own gauge by hand. Used until samples measure it.
  */
-const ReportedCap = Schema.Struct({
+const ReportedCapSchema = Schema.Struct({
 	boostByFamily: Schema.optionalKey(
 		Schema.Record(Schema.String, Schema.Unknown)
-			.check(Schema.isPropertyNames(FamilyId))
-			.pipe(Schema.decodeTo(Schema.Record(FamilyId, FamilyBoost))),
+			.check(Schema.isPropertyNames(FamilyIdSchema))
+			.pipe(Schema.decodeTo(Schema.Record(FamilyIdSchema, FamilyBoostSchema))),
 	),
 	/**
 	 * API-equivalent spend on each model that fills the weekly cap once. Models
@@ -147,28 +143,28 @@ const ReportedCap = Schema.Struct({
 	 * Keys are checked first: a record drops keys its key schema rejects.
 	 */
 	weeklyCapApiUsdByFamily: Schema.Record(Schema.String, Schema.Unknown)
-		.check(Schema.isPropertyNames(FamilyId))
-		.pipe(Schema.decodeTo(Schema.Record(FamilyId, PositiveUsd))),
+		.check(Schema.isPropertyNames(FamilyIdSchema))
+		.pipe(Schema.decodeTo(Schema.Record(FamilyIdSchema, PositiveUsd))),
 	by: Schema.String,
 	url: UrlString,
 	/** How the figure was reached, shown next to it. */
 	basis: Schema.String,
 });
-export type ReportedCap = typeof ReportedCap.Type;
+export type ReportedCap = typeof ReportedCapSchema.Type;
 
 /**
  * A vendor's own statement of how much API-priced usage each model gets per
  * month, for plans whose allowance differs by model.
  */
-const PublishedAllowance = Schema.Struct({
+const PublishedAllowanceSchema = Schema.Struct({
 	apiUsdPerMonthByFamily: Schema.Record(Schema.String, PositiveUsd),
 	url: UrlString,
 	basis: Schema.String,
 });
-export type PublishedAllowance = typeof PublishedAllowance.Type;
+export type PublishedAllowance = typeof PublishedAllowanceSchema.Type;
 
 /** A limited-time offer a plan's value counts while it runs. */
-const Promotion = Schema.Struct({
+const PromotionSchema = Schema.Struct({
 	/** What the offer is, shown next to the plan's figures. */
 	summary: Schema.String,
 	endsOn: IsoDate,
@@ -180,7 +176,7 @@ const Promotion = Schema.Struct({
 	 */
 	usageFactor: Schema.optionalKey(Schema.Finite.check(Schema.isGreaterThan(1))),
 });
-export type Promotion = typeof Promotion.Type;
+export type Promotion = typeof PromotionSchema.Type;
 
 /**
  * How a plan's allowance works: a credit plan grants a fixed amount of usage a
@@ -190,8 +186,8 @@ export type Promotion = typeof Promotion.Type;
 export const AllowanceKind = Schema.Literals(["credit", "rate-window"]);
 
 /** A flat-rate subscription usable for agentic coding. */
-const Plan = Schema.Struct({
-	id: PlanId,
+const PlanSchema = Schema.Struct({
+	id: PlanIdSchema,
 	vendor: Schema.String,
 	lab: Schema.String,
 	label: Schema.String,
@@ -199,7 +195,9 @@ const Plan = Schema.Struct({
 	harnesses: Schema.mutable(Schema.Array(Schema.String)).check(
 		Schema.isMinLength(1),
 	),
-	families: Schema.mutable(Schema.Array(FamilyId)).check(Schema.isMinLength(1)),
+	families: Schema.mutable(Schema.Array(FamilyIdSchema)).check(
+		Schema.isMinLength(1),
+	),
 	limits: Schema.String,
 	allowanceKind: AllowanceKind,
 	/** Pay-per-token credit bundled with the plan, usable from any harness. */
@@ -210,8 +208,8 @@ const Plan = Schema.Struct({
 	]),
 	confidence: Schema.Literals(["primary", "secondary", "unverified"]),
 	sourceUrl: UrlString,
-	reportedCap: Schema.NullOr(ReportedCap),
-	publishedAllowance: Schema.NullOr(PublishedAllowance),
+	reportedCap: Schema.NullOr(ReportedCapSchema),
+	publishedAllowance: Schema.NullOr(PublishedAllowanceSchema),
 	/**
 	 * Fraction of the weekly cap a family may use, where below the whole cap:
 	 * Claude Max and Ultra give Fable "up to half your weekly limit". It limits
@@ -223,21 +221,23 @@ const Plan = Schema.Struct({
 		Schema.Finite.check(Schema.isGreaterThan(0), Schema.isLessThanOrEqualTo(1)),
 	),
 	/** Lowest effort the plan serves for a family, where above its minimum. */
-	minEffortByFamily: Schema.optionalKey(Schema.Record(Schema.String, Effort)),
+	minEffortByFamily: Schema.optionalKey(
+		Schema.Record(Schema.String, EffortSchema),
+	),
 	/** Highest effort the plan serves for a family, where below its maximum. */
-	maxEffortByFamily: Schema.Record(Schema.String, Effort),
+	maxEffortByFamily: Schema.Record(Schema.String, EffortSchema),
 	/** Promotions included in the plan's value, by family. */
-	promotionByFamily: Schema.Record(Schema.String, Promotion),
+	promotionByFamily: Schema.Record(Schema.String, PromotionSchema),
 });
-export type Plan = typeof Plan.Type;
-export const Plans = Schema.mutable(Schema.Array(Plan));
+export type Plan = typeof PlanSchema.Type;
+export const Plans = Schema.mutable(Schema.Array(PlanSchema));
 
 /**
  * API-equivalent spend observed while a plan's weekly-cap gauge moved from
  * `startUsedPercent` to `endUsedPercent`, inside one weekly window.
  */
-const LimitSample = Schema.Struct({
-	plan: PlanId,
+const LimitSampleSchema = Schema.Struct({
+	plan: PlanIdSchema,
 	from: UtcTimestamp,
 	to: UtcTimestamp,
 	startUsedPercent: Percentage,
@@ -252,5 +252,5 @@ const LimitSample = Schema.Struct({
 			"endUsedPercent must exceed startUsedPercent",
 	),
 );
-export type LimitSample = typeof LimitSample.Type;
-export const LimitSamples = Schema.mutable(Schema.Array(LimitSample));
+export type LimitSample = typeof LimitSampleSchema.Type;
+export const LimitSamples = Schema.mutable(Schema.Array(LimitSampleSchema));

@@ -20,6 +20,26 @@ import { copilot, jetbrains, mimo, ollama, warp } from "./credit-vendors.ts";
 import { GO_PRICING } from "./go-pricing.ts";
 import { MUSE_EVERYDAY, MUSE_TIMES_EVERYDAY } from "./muse-caps.ts";
 import {
+	CLAUDE,
+	COPILOT_PRO,
+	COPILOT_PREMIUM,
+	CODEX,
+	GO,
+	COPILOT,
+	OLLAMA,
+	JETBRAINS,
+	WARP,
+	MIMO,
+	ZAI,
+	GOOGLE,
+	GOOGLE_FAMILIES,
+	KIMI,
+	KIMI_PLUS,
+	MINIMAX,
+	MUSE,
+	X,
+} from "./plan-vendors.ts";
+import {
 	CODEX_PLUS,
 	CODEX_PRO,
 	GOOGLE_PRO,
@@ -29,21 +49,11 @@ import {
 } from "./reported-multiples.ts";
 import { zai } from "./weekly-credit-caps.ts";
 
-// Codex Plus and all Pro tiers retain earlier models alongside GPT-6.3 Astra
-// (learn.chatgpt.com/docs/pricing, 2026-12-12).
-const OPENAI = [
-	"gpt-6-3-astra",
-	"gpt-6-2-astra",
-	"gpt-6-2-sol",
-	"gpt-6-astra",
-	"gpt-6-1-sol",
-	"gpt-6-1-terra",
-	"gpt-6-luna",
-];
-// Opus and Sonnet 5.6 replaced 5.5 on every paid plan
-// (anthropic.com/claude-opus-5-6-and-sonnet-5-6, 2026-12-21).
-const CLAUDE = ["claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"];
-const OPENCODE_GO = Object.keys(GO_PRICING.usageUsd);
+const CLAUDE_CODE = {
+	lab: "anthropic",
+	vendor: "Claude Code",
+	usagePromotion: CLAUDE_HOLIDAY_2026,
+};
 
 /** "Fable included, up to half your weekly limit" (claude.com/pricing). */
 const FABLE_HALF = { "claude-fable-5-2": 0.5 };
@@ -71,164 +81,21 @@ export type PlanEntry = {
 	usagePromotion?: Required<Promotion>;
 };
 
-// The benchmarked models each credit plan serves, from the vendors' model
-// pages. A deprecated family stays while its vendor still names it.
-/** Copilot's models on every plan; Pro+ and Max add the premium ones
- * (docs.github.com/en/copilot/get-started/plans, 2026-12-20). MAI Code 2 is
- * on every plan too, but AA has no score for it. */
-const COPILOT_PRO = [
-	"claude-sonnet-5-5",
-	"claude-haiku-5-5",
-	"gpt-6-1-terra",
-	"gpt-6-luna",
-	"gpt-5-6-luna",
-	"gemini-4-hydrogen",
-	"gemini-helium",
-	"grok-4-7",
-	"kimi-k3-1-pro",
-];
-const COPILOT_PREMIUM = [
-	"claude-opus-5-5",
-	"claude-fable-5-2",
-	"gpt-6-3-astra",
-	"gpt-6-2-astra",
-	"gpt-6-2-sol",
-	"gpt-6-astra",
-	"gpt-6-1-sol",
-	"gemini-4-carbon",
-	"gemini-4-neon",
-	...COPILOT_PRO,
-];
-const OLLAMA_CLOUD = [
-	"glm-5-3",
-	"glm-5-3-flash",
-	"glm-5-2",
-	"kimi-k3-1-pro",
-	"kimi-k3",
-	"kimi-k2-7-code",
-	"deepseek-v4-pro",
-	"minimax-m3",
-	"minimax-m3-1-flash",
-	"mimo-v2-6-pro",
-	"mimo-v2-6-flash",
-	"mistral-large-4",
-	"muse-spark-open",
-	"gpt-oss-120b",
-	"gpt-oss-20b",
-	"nemotron-3-ultra-550b-a55b",
-];
-const JETBRAINS_AI = [
-	"claude-opus-5-5",
-	"claude-sonnet-5-5",
-	"gpt-6-1-sol",
-	"gpt-6-luna",
-	"gpt-5-6-luna",
-	"gemini-3-8-flash",
-];
-const WARP_MODELS = [
-	"gpt-6-astra",
-	"gpt-6-1-sol",
-	"gpt-6-1-terra",
-	"gpt-6-luna",
-	"gpt-5-6-luna",
-	"claude-opus-5-5",
-	"claude-sonnet-5-5",
-	"claude-haiku-5-5",
-	"claude-fable-5-2",
-	"gemini-4-argon",
-	"gemini-3-8-flash",
-	"grok-4-7",
-	"glm-5-3",
-	"glm-5-3-flash",
-	"kimi-k3",
-	"minimax-m3",
-	"qwen3-8-max",
-];
-
-const CLAUDE_CODE = {
-	lab: "anthropic",
-	vendor: "Claude Code",
-	usagePromotion: CLAUDE_HOLIDAY_2026,
-};
-const CODEX = { lab: "openai", vendor: "Codex", families: OPENAI };
-const GO = {
-	lab: "opencode",
-	vendor: "OpenCode Go",
-	families: OPENCODE_GO,
-	// Max effort on Muse Spark is only served by Meta's own API.
-	maxEffortByFamily: { "muse-spark-1-3": "xhigh", "muse-spark-1-2": "xhigh" },
-} as const;
-const COPILOT = { lab: "github", vendor: "Copilot" };
-const OLLAMA = { lab: "ollama", vendor: "Ollama", families: OLLAMA_CLOUD };
-const JETBRAINS = {
-	lab: "jetbrains",
-	vendor: "JetBrains AI",
-	families: JETBRAINS_AI,
-};
-const WARP = { lab: "warp", vendor: "Warp", families: WARP_MODELS };
-const MIMO = {
-	lab: "xiaomi",
-	vendor: "MiMo",
-	families: ["mimo-v2-6-pro", "mimo-v2-6-flash"],
-};
-const ZAI = {
-	lab: "zai",
-	vendor: "GLM Coding Plan",
-	families: ["glm-5-3", "glm-5-3-flash"],
-};
-/** Google AI Pro, and Ultra at "5x" and "20x higher usage limits vs. AI Pro".
- * Paid Pro and Ultra serve the same models; Argon and 3.8 Flash are
- * Enterprise-only (antigravity.google/docs/models, 2026-12-20). */
-const GOOGLE = {
-	lab: "google",
-	vendor: "Antigravity",
-	minEffortByFamily: { "gemini-helium": "low" } as const,
-};
-const GOOGLE_FAMILIES = [
-	"gemini-4-carbon",
-	"gemini-4-neon",
-	"gemini-4-hydrogen",
-	"gemini-helium",
-	"claude-sonnet-5-5",
-	"claude-opus-5-5",
-];
 /** Google AI Pro at a deal price: the same plan, so Pro's usage. */
 const GOOGLE_PRO_DEAL_ENTRY: PlanEntry = {
 	...GOOGLE,
 	families: GOOGLE_FAMILIES,
 	cap: reportedMultiple(GOOGLE_PRO_DEAL),
 };
-const KIMI_PLUS = ["kimi-k3", "kimi-k3-1-pro"];
-/** Pro and up add K2.7 Code HighSpeed. */
-const KIMI = {
-	lab: "kimi",
-	vendor: "Kimi Code",
-	families: [...KIMI_PLUS, "kimi-k2-7-code"],
-};
-/** M Plan Go, Explore "3x Go usage" and Build "7.5x Go usage". No tier is
- * measured, so all three ship unmeasured until one is. */
-const MINIMAX = {
-	lab: "minimax",
-	vendor: "MiniMax Code",
-	families: ["minimax-m3-1-flash"],
-};
-/** The pool covers Grok models only; third-party models bill at API list
- * price, so they are not part of the plan. Premium, Super and Ultra give
- * "4x", "15x" and "50x more usage compared to Plus", but no tier is measured,
- * so all four ship unmeasured until one is. */
-const X = { lab: "xai", vendor: "Cursor and Grok", families: ["grok-4-7"] };
-const claudeTier = (times: number) => tierLadder(CLAUDE_ULTRA, times);
-/** Wonder Full, on Power and Maximum, isn't sold on the API, so it has no
- * list price to value. Ember isn't on the plan page, but Muse Code serves it. */
-const MUSE = {
-	lab: "meta",
-	vendor: "Muse Code",
-	families: ["muse-wonder", "muse-spark-1-3", "muse-ember-1-1", "muse-ember"],
-};
-const museTier = (times: number) => tierLadder(MUSE_EVERYDAY, times);
+function claudeTier(times: number) {
+	return tierLadder(CLAUDE_ULTRA, times);
+}
+function museTier(times: number) {
+	return tierLadder(MUSE_EVERYDAY, times);
+}
 
 /** Each plan's families, how it is grouped and labelled, and its cap source. */
-export const PLAN_FAMILIES: Record<string, PlanEntry> = {
+export const PLAN_FAMILIES = {
 	"claude-pro": {
 		...CLAUDE_CODE,
 		families: CLAUDE,
@@ -390,9 +257,9 @@ export const PLAN_FAMILIES: Record<string, PlanEntry> = {
 	"x-subscription-premium": { ...X, shortLabel: "X Premium", cap: UNMEASURED },
 	"x-subscription-super": { ...X, shortLabel: "X Super", cap: UNMEASURED },
 	"x-subscription-ultra": { ...X, shortLabel: "X Ultra", cap: UNMEASURED },
-};
+} satisfies Record<string, PlanEntry>;
 
 /** Every family some plan covers: the families the importers must find. */
 export const COVERED_FAMILIES: ReadonlySet<string> = new Set(
-	Object.values(PLAN_FAMILIES).flatMap((plan) => plan.families),
+	Object.values<PlanEntry>(PLAN_FAMILIES).flatMap((plan) => plan.families),
 );

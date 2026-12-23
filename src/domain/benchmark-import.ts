@@ -6,13 +6,13 @@ import { readAaModelPages } from "./aa-model-pages";
 import { aaSite } from "./aa-site";
 import { extract } from "./bundle-literal";
 import {
-	CatalogMismatch,
 	mergeCatalog,
 	type SlopaPoint,
 	slopaPoint,
 	SlopalyticsDataset,
 } from "./catalog";
-import { Frontier } from "./model";
+import { CatalogMismatch } from "./catalog-checks";
+import { FrontierSchema } from "./model";
 
 type BenchmarkImportInput = {
 	/** Slopalytics' index bundle: the catalog, its frontier, and the figures
@@ -36,7 +36,7 @@ export const V5_0_SLOPALYTICS_SOURCE_HASH =
 	"d082f3dcd4bd8e840953c992ecb9c688894da9284a5145dfc12d82db901ac7d3";
 
 const decodeCatalog = Schema.decodeUnknownEffect(SlopalyticsDataset);
-const decodeFrontier = Schema.decodeUnknownEffect(Frontier);
+const decodeFrontier = Schema.decodeUnknownEffect(FrontierSchema);
 
 /** Slopalytics' catalog literal, which opens with its fetch time. */
 const CATALOG_LITERAL = /=\{fetchedAt:/;

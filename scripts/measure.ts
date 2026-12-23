@@ -1,22 +1,17 @@
-// Measures how much API-equivalent spend fills a subscription's weekly cap.
-//
-//   bun run measure mark <planId> <usedPercent> <resetsAt>
-//     Record the weekly gauge from /usage, e.g.
-//     bun run measure mark claude-max-20x 37 2026-10-20T16:00
-//   bun run measure build [--claude-dir <projects dir>]...
-//     Price the Claude Code logs between consecutive marks of the same weekly
-//     window and write src/data/samples.json.
-//
-// Every host that spends the same account during a window must contribute
-// its logs (copy them over and pass --claude-dir), or the window undercounts.
-// ceiling: Claude Code logs only; Codex rollouts need their own reader.
+// Measures the spend that fills a weekly cap: `measure mark <planId> <used%> <resetsAt>`,
+// then `measure build [--claude-dir <dir>]...` with every spending host's logs.
 
 import { homedir, hostname } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { Clock, Effect, Schema } from "effect";
-import { BenchmarkDataset, LimitSamples } from "../src/domain/model.ts";
-import { Mark, priceWindow, readClaudeMessages } from "./claude-usage.ts";
+import { Clock, Console, Effect, Schema } from "effect";
+import { BenchmarkDatasetSchema, LimitSamples } from "../src/domain/model.ts";
+import {
+	type Mark,
+	MarkSchema,
+	priceWindow,
+	readClaudeMessages,
+} from "./claude-usage.ts";
 import {
 	commandOptions,
 	decodeArgument,
@@ -43,7 +38,7 @@ function mark(args: string[]) {
 					}),
 			),
 		);
-		const entry = yield* Schema.decodeUnknownEffect(Mark)({
+		const entry = yield* Schema.decodeUnknownEffect(MarkSchema)({
 			at: new Date(yield* Clock.currentTimeMillis).toISOString(),
 			plan,
 			usedPercent,
@@ -52,7 +47,7 @@ function mark(args: string[]) {
 		});
 		const files = yield* TextFiles;
 		yield* files.append(MARKS, `${JSON.stringify(entry)}\n`);
-		console.log(
+		yield* Console.log(
 			`Marked ${plan} at ${entry.usedPercent}% (resets ${entry.resetsAt})`,
 		);
 	});
@@ -65,18 +60,18 @@ const readMarks = Effect.gen(function* () {
 		([, line]) => line.length > 0,
 	);
 	return yield* Effect.forEach(lines, ([index, line]) =>
-		decodeJsonFile(Mark, `${MARKS.href}:${index + 1}`, line),
+		decodeJsonFile(MarkSchema, `${MARKS.href}:${index + 1}`, line),
 	);
 });
 /** Consecutive marks of one plan inside one weekly window, gauge rising. */
 function windows(marks: Mark[]): [Mark, Mark][] {
-	const sorted = [...marks].sort((a, b) => a.at.localeCompare(b.at));
-	return sorted.flatMap((start, i) => {
+	const sorted = marks.toSorted((a, b) => a.at.localeCompare(b.at));
+	return sorted.flatMap((start, i): [Mark, Mark][] => {
 		const end = sorted
 			.slice(i + 1)
 			.find((m) => m.plan === start.plan && m.resetsAt === start.resetsAt);
 		if (!end || end.usedPercent <= start.usedPercent) return [];
-		return [[start, end] as [Mark, Mark]];
+		return [[start, end]];
 	});
 }
 
@@ -95,30 +90,43 @@ function buildOptions(args: string[]) {
 	);
 }
 
+const reportSamples = Effect.fnUntraced(function* (
+	samples: typeof LimitSamples.Type,
+	unpriced: ReadonlySet<string>,
+) {
+	for (const s of samples) {
+		const gauge = s.endUsedPercent - s.startUsedPercent;
+		yield* Console.log(
+			`${s.plan} ${s.from} → ${s.to}: $${s.apiUsd.toFixed(2)} for ${gauge}pp → $${((s.apiUsd / gauge) * 100).toFixed(0)}/week`,
+		);
+	}
+	if (unpriced.size)
+		yield* Console.warn(`Unpriced models skipped: ${[...unpriced].join(", ")}`);
+});
+
+/** A sample for each pair of marks, priced from the logs under `dirs`.
+ * ceiling: Claude Code logs only; Codex rollouts need their own reader. */
+const priceMarks = Effect.fnUntraced(function* (dirs: readonly string[]) {
+	const { models } = yield* readJsonFile(BenchmarkDatasetSchema, BENCHMARKS);
+	const messages = yield* readClaudeMessages(dirs);
+	const unpriced = new Set<string>();
+	const marks = yield* readMarks;
+	const samples = yield* Schema.decodeUnknownEffect(LimitSamples)(
+		windows(marks).map((window) =>
+			priceWindow(window, messages, models, unpriced),
+		),
+	);
+	return { samples, unpriced };
+});
+
 function build(args: string[]) {
 	return Effect.gen(function* () {
 		const options = yield* buildOptions(args);
 		const dirs = options["claude-dir"] ?? [join(homedir(), ".claude/projects")];
-		const { models } = yield* readJsonFile(BenchmarkDataset, BENCHMARKS);
-		const messages = yield* readClaudeMessages(dirs);
-		const unpriced = new Set<string>();
-		const marks = yield* readMarks;
-		const samples = yield* Schema.decodeUnknownEffect(LimitSamples)(
-			windows(marks).map((window) =>
-				priceWindow(window, messages, models, unpriced),
-			),
-		);
+		const { samples, unpriced } = yield* priceMarks(dirs);
 		const files = yield* TextFiles;
 		yield* files.write(SAMPLES, `${JSON.stringify(samples, null, 2)}\n`);
-
-		for (const s of samples) {
-			const gauge = s.endUsedPercent - s.startUsedPercent;
-			console.log(
-				`${s.plan} ${s.from} → ${s.to}: $${s.apiUsd.toFixed(2)} for ${gauge}pp → $${((s.apiUsd / gauge) * 100).toFixed(0)}/week`,
-			);
-		}
-		if (unpriced.size)
-			console.warn(`Unpriced models skipped: ${[...unpriced].join(", ")}`);
+		yield* reportSamples(samples, unpriced);
 	});
 }
 
@@ -131,9 +139,13 @@ const main = Effect.gen(function* () {
 	);
 	switch (command) {
 		case "mark":
-			return yield* mark(args);
+			yield* mark(args);
+			break;
 		case "build":
-			return yield* build(args);
+			yield* build(args);
+			break;
+		default:
+			command satisfies never;
 	}
 });
 
