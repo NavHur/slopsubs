@@ -28,16 +28,19 @@ const COPIED_POINT = `export function Point() {
 }
 `;
 
-const entry = (overrides: Partial<AllowlistEntry> = {}): AllowlistEntry => ({
-	file: CHART,
-	directive: "oxlint-disable-next-line jsx-a11y/prefer-tag-over-role",
-	reason: "SVG has no native button.",
-	expires: "2027-06-30",
-	...overrides,
-});
+function entry(overrides: Partial<AllowlistEntry> = {}): AllowlistEntry {
+	return {
+		file: CHART,
+		directive: "oxlint-disable-next-line jsx-a11y/prefer-tag-over-role",
+		reason: "SVG has no native button.",
+		expires: "2027-06-30",
+		...overrides,
+	};
+}
 
-const check = (source: string, allowlist: AllowlistEntry[]) =>
-	suppressionProblems(suppressionsIn(CHART, source), allowlist, TODAY);
+function check(source: string, allowlist: AllowlistEntry[]) {
+	return suppressionProblems(suppressionsIn(CHART, source), allowlist, TODAY);
+}
 
 describe("suppressionsIn", () => {
 	it("reads line, block, and JSX comments, without the reason", () => {
@@ -108,7 +111,9 @@ describe("suppressionProblems", () => {
 				expect.stringContaining("has no reason"),
 			]);
 	});
+});
 
+describe("suppression expiry dates", () => {
 	it("fails an entry past its date, but allows it on the date", () => {
 		expect(check(COPIED_POINT, [entry({ expires: "2026-12-09" })])).toEqual([
 			expect.stringContaining("expired on 2026-12-09"),
@@ -148,12 +153,13 @@ describe("suppressionProblems", () => {
 	});
 });
 
-const runCheck = (root: string, today = TODAY) =>
-	Effect.runPromise(
+function runCheck(root: string, today = TODAY) {
+	return Effect.runPromise(
 		checkRepository(root, today).pipe(
 			Effect.provide([Commands.layer, TextFiles.layer]),
 		),
 	);
+}
 
 describe("checkRepository", () => {
 	it.each(["[{", '[{"expires":"generated"}]'])(
@@ -167,8 +173,8 @@ describe("checkRepository", () => {
 				await expect(runCheck(root)).rejects.toMatchObject({
 					_tag: "InvalidJsonFile",
 					path,
-					message: expect.stringContaining(path),
 				});
+				await expect(runCheck(root)).rejects.toThrow(path);
 			} finally {
 				await rm(root, { recursive: true, force: true });
 			}

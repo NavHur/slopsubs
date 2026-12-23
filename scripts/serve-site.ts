@@ -1,28 +1,33 @@
 // Serves the prerendered build in dist/client for scripts that drive it in a
 // browser. Build first: `vp build`.
 
+import { readFile } from "node:fs/promises";
 import {
 	createServer,
-	type Server,
 	type IncomingMessage,
-	type ServerResponse,
+	type OutgoingHttpHeaders,
+	type Server,
 } from "node:http";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Data, Effect, ManagedRuntime, Schema } from "effect";
-import { TextFiles } from "./effects/files.ts";
+import { Data, Effect, Layer, ManagedRuntime, Predicate, Schema } from "effect";
+import {
+	type ReadFileBytes,
+	readBytesWith,
+	TextFiles,
+} from "./effects/files.ts";
 
 const SITE_DIR = fileURLToPath(new URL("../dist/client", import.meta.url));
 
-const CONTENT_TYPES: Record<string, string> = {
-	".html": "text/html",
-	".js": "text/javascript",
-	".css": "text/css",
-	".svg": "image/svg+xml",
-	".png": "image/png",
-	".json": "application/json",
-	".woff2": "font/woff2",
-};
+const CONTENT_TYPES = new Map([
+	[".html", "text/html"],
+	[".js", "text/javascript"],
+	[".css", "text/css"],
+	[".svg", "image/svg+xml"],
+	[".png", "image/png"],
+	[".json", "application/json"],
+	[".woff2", "font/woff2"],
+]);
 
 const BASE_URL = "http://127.0.0.1";
 const RequestTarget = Schema.String.check(
@@ -67,14 +72,21 @@ const readAsset = Effect.fnUntraced(function* (path: string) {
 		);
 });
 
-function emptyResponse(response: ServerResponse, status: number) {
+/** The parts of a request and a response that serving an asset uses. */
+type AssetRequest = Pick<IncomingMessage, "url">;
+export type AssetResponse = {
+	writeHead: (status: number, headers?: OutgoingHttpHeaders) => AssetResponse;
+	end: (body?: Uint8Array) => void;
+};
+
+function emptyResponse(response: AssetResponse, status: number) {
 	return Effect.sync(() => {
 		response.writeHead(status).end();
 	});
 }
 
 /** Serves the prerendered build, with / mapped to index.html. */
-function serveAsset(request: IncomingMessage, response: ServerResponse) {
+function serveAsset(request: AssetRequest, response: AssetResponse) {
 	return Effect.gen(function* () {
 		const target = yield* Schema.decodeUnknownEffect(RequestTarget)(
 			request.url ?? "/",
@@ -87,7 +99,7 @@ function serveAsset(request: IncomingMessage, response: ServerResponse) {
 		const body = yield* readAsset(file);
 		response.writeHead(200, {
 			"content-type":
-				CONTENT_TYPES[extname(file)] ?? "application/octet-stream",
+				CONTENT_TYPES.get(extname(file)) ?? "application/octet-stream",
 		});
 		response.end(body);
 	}).pipe(
@@ -110,8 +122,9 @@ class SiteListenFailed extends Data.TaggedError("SiteListenFailed")<{
 
 function listen(server: Server) {
 	return Effect.callback<Server, SiteListenFailed>((resume) => {
-		const onError = (cause: Error) =>
+		function onError(cause: Error) {
 			resume(Effect.fail(new SiteListenFailed({ cause })));
+		}
 		server.once("error", onError);
 		server.listen(0, "127.0.0.1", () => {
 			server.removeListener("error", onError);
@@ -120,9 +133,38 @@ function listen(server: Server) {
 	});
 }
 
-export const serveSite = Effect.gen(function* () {
-	const runtime = ManagedRuntime.make(TextFiles.layer);
-	const server = createServer((request, response) =>
+type AssetHandler = (
+	request: AssetRequest,
+	response: AssetResponse,
+) => Promise<void>;
+
+/** A server that leaves a rejected request unhandled, ending the process. */
+function createAssetServer(handle: AssetHandler) {
+	return createServer((request, response) => {
+		void handle(request, response);
+	});
+}
+
+function filesReading(readFileBytes: ReadFileBytes) {
+	return Layer.effect(
+		TextFiles,
+		Effect.map(TextFiles, (files) => ({
+			...files,
+			readBytes: readBytesWith(readFileBytes),
+		})),
+	).pipe(Layer.provide(TextFiles.layer));
+}
+
+/** `serveSite` with its file reads and server creation replaceable. */
+export const serveSiteWith = Effect.fnUntraced(function* ({
+	readFileBytes = readFile,
+	createSiteServer = createAssetServer,
+}: {
+	readFileBytes?: ReadFileBytes;
+	createSiteServer?: (handle: AssetHandler) => Server;
+}) {
+	const runtime = ManagedRuntime.make(filesReading(readFileBytes));
+	const server = createSiteServer((request, response) =>
 		runtime.runPromise(serveAsset(request, response)),
 	);
 	server.once("close", () => {
@@ -133,7 +175,9 @@ export const serveSite = Effect.gen(function* () {
 	);
 });
 
-class MissingSiteAddress extends Data.TaggedError("MissingSiteAddress")<{}> {
+export const serveSite = serveSiteWith({});
+
+class MissingSiteAddress extends Data.TaggedError("MissingSiteAddress") {
 	override get message() {
 		return "The site server has no TCP address";
 	}
@@ -142,7 +186,7 @@ class MissingSiteAddress extends Data.TaggedError("MissingSiteAddress")<{}> {
 /** The server's origin, with a trailing slash. */
 export const originOf = Effect.fnUntraced(function* (server: Server) {
 	const address = server.address();
-	if (!address || typeof address === "string") {
+	if (!address || Predicate.isString(address)) {
 		return yield* new MissingSiteAddress();
 	}
 	return `${BASE_URL}:${address.port}/`;

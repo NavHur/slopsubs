@@ -4,14 +4,18 @@ import type { Promotion } from "../src/domain/model.ts";
 import { type GoPricing, goPlan as goPlanEffect } from "./go-plans.ts";
 import type { TokenRates } from "./list-price.ts";
 
-const goPlan = (...args: Parameters<typeof goPlanEffect>) =>
-	Effect.runSync(goPlanEffect(...args));
+function goPlan(...args: Parameters<typeof goPlanEffect>) {
+	return Effect.runSync(goPlanEffect(...args));
+}
 
 const GO = 0;
 const GO_PLUS = 1;
 
 // Every fixture family lists at [2, 10] $/MTok, a 4 $/MTok blend.
-const listRates = () => Effect.succeed([2, 10] as TokenRates);
+function listRates() {
+	const rates: TokenRates = [2, 10];
+	return Effect.succeed(rates);
+}
 
 const halfPrice: Promotion = {
 	summary: "half price",
@@ -49,6 +53,10 @@ const pricing: GoPricing = {
 	},
 };
 const families = ["plain", "offList", "discounted", "raised", "raisedOffList"];
+
+function summaryOf(tier: 0 | 1) {
+	return goPlan(pricing, tier, ["raised"], listRates).promotionByFamily.raised;
+}
 
 describe("a Go plan's allowance", () => {
 	it("passes a family billed at list price through unchanged", () => {
@@ -108,8 +116,6 @@ describe("a Go plan's promotions", () => {
 	});
 
 	it("gives each tier its own summary of a raised family", () => {
-		const summaryOf = (tier: 0 | 1) =>
-			goPlan(pricing, tier, ["raised"], listRates).promotionByFamily.raised;
 		expect(summaryOf(GO)).toEqual({
 			summary: "Go raises it to $50",
 			endsOn: "2026-11-30",

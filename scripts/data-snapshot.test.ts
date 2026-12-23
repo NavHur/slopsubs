@@ -1,17 +1,24 @@
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { SUPERSEDED_AA_EVAL } from "../src/domain/enums.ts";
+import {
+	type AaEvalsDataset,
+	AaEvalsDatasetSchema,
+	type ChartData,
+	ChartDataSchema,
+} from "../src/domain/model.ts";
 import { formatIntelligence } from "../src/lib/format.ts";
+import { requireValue } from "../src/lib/requireValue.ts";
 import { renderDataChanges } from "./data-changes-markdown.ts";
 import { compareTexts } from "./data-snapshot.ts";
 import { TextFiles } from "./effects/files.ts";
 import { readPriorEvals } from "./prior-evals.ts";
 
-const read = (file: string) =>
-	readFileSync(new URL(`../src/data/${file}`, import.meta.url), "utf8");
+function read(file: string) {
+	return readFileSync(new URL(`../src/data/${file}`, import.meta.url), "utf8");
+}
 const texts = {
 	benchmarks: read("benchmarks.json"),
 	aaEvals: read("aa-evals.json"),
@@ -20,26 +27,88 @@ const texts = {
 	plans: read("plans.json"),
 	samples: read("samples.json"),
 };
-const compare = (base: typeof texts, current: typeof texts) =>
-	Effect.runPromise(compareTexts("origin/main", base, current));
+function compare(base: typeof texts, current: typeof texts) {
+	return Effect.runPromise(compareTexts("origin/main", base, current));
+}
 
-const withScore = (score: number) => {
-	const chart = JSON.parse(texts.chart);
-	chart.leaderboards["aa-briefcase"].models[0].score = score;
-	return { ...texts, chart: JSON.stringify(chart) };
+const readChart = Schema.decodeUnknownSync(
+	Schema.fromJsonString(ChartDataSchema),
+);
+const readAaEvals = Schema.decodeUnknownSync(
+	Schema.fromJsonString(AaEvalsDatasetSchema),
+);
+
+/** `chart` with the AA Briefcase board's models replaced. */
+function withBriefcaseModels(
+	chart: ChartData,
+	models: ChartData["leaderboards"]["aa-briefcase"]["models"],
+) {
+	const board = chart.leaderboards["aa-briefcase"];
+	return {
+		...chart,
+		leaderboards: {
+			...chart.leaderboards,
+			"aa-briefcase": { ...board, models },
+		},
+	};
+}
+
+function withScore(score: number) {
+	const chart = readChart(texts.chart);
+	const [first, ...rest] = chart.leaderboards["aa-briefcase"].models;
+	const rescored = { ...requireValue(first, "first Briefcase model"), score };
+	return {
+		...texts,
+		chart: JSON.stringify(withBriefcaseModels(chart, [rescored, ...rest])),
+	};
+}
+
+type Rated = { family: string; effort: string };
+
+function isRating(row: AaEvalsDataset["rows"][number], point: Rated) {
+	return (
+		row.eval === "aa-briefcase" &&
+		row.family === point.family &&
+		row.effort === point.effort
+	);
+}
+
+/** Rates the first Briefcase point `onChart` and the second, taken off the
+ * chart, `offChart`. */
+function briefcaseSnapshot(onChart: number, offChart: number) {
+	const aa = readAaEvals(texts.aaEvals);
+	const chart = readChart(texts.chart);
+	const [first, second, ...rest] = chart.leaderboards["aa-briefcase"].models;
+	const point = {
+		...requireValue(first, "first Briefcase model"),
+		score: onChart,
+	};
+	const missing = requireValue(second, "second Briefcase model");
+	const rows = aa.rows.map((row) => {
+		if (isRating(row, point)) return { ...row, score: onChart };
+		return isRating(row, missing) ? { ...row, score: offChart } : row;
+	});
+	const files = {
+		...texts,
+		chart: JSON.stringify(withBriefcaseModels(chart, [point, ...rest])),
+		aaEvals: JSON.stringify({ ...aa, rows }),
+	};
+	return { point, missing, files };
+}
+
+const NO_CHANGES = {
+	familiesAdded: [],
+	familiesRemoved: [],
+	scores: [],
+	prices: [],
+	planValues: [],
+	changedFiles: [],
+	refetchedFiles: [],
 };
 
 describe("comparing data snapshots", () => {
 	it("finds no changes between identical copies", async () => {
-		await expect(compare(texts, texts)).resolves.toEqual({
-			familiesAdded: [],
-			familiesRemoved: [],
-			scores: [],
-			prices: [],
-			planValues: [],
-			changedFiles: [],
-			refetchedFiles: [],
-		});
+		await expect(compare(texts, texts)).resolves.toEqual(NO_CHANGES);
 	});
 	it("prints the AA Briefcase move between the scores shown on the site", async () => {
 		const changes = await compare(withScore(1797.05), withScore(1796.94));
@@ -48,34 +117,8 @@ describe("comparing data snapshots", () => {
 		);
 	});
 	it("lists imported Briefcase moves once each, including a point missing from both charts", async () => {
-		const snapshot = (onChart: number, offChart: number) => {
-			const aa = JSON.parse(texts.aaEvals);
-			const chart = JSON.parse(texts.chart);
-			const board = chart.leaderboards["aa-briefcase"];
-			const point = board.models[0];
-			const [missing] = board.models.splice(1, 1);
-			point.score = onChart;
-			const rating = (family: string, effort: string) =>
-				aa.rows.find(
-					(row: { family: string; effort: string; eval: string }) =>
-						row.eval === "aa-briefcase" &&
-						row.family === family &&
-						row.effort === effort,
-				);
-			rating(point.family, point.effort).score = onChart;
-			rating(missing.family, missing.effort).score = offChart;
-			return {
-				point,
-				missing,
-				files: {
-					...texts,
-					chart: JSON.stringify(chart),
-					aaEvals: JSON.stringify(aa),
-				},
-			};
-		};
-		const before = snapshot(1700, 1626.76);
-		const after = snapshot(1708, 1633.76);
+		const before = briefcaseSnapshot(1700, 1626.76);
+		const after = briefcaseSnapshot(1708, 1633.76);
 		const changes = await compare(before.files, after.files);
 		const [moves] = renderDataChanges(changes, []).split("### Scores");
 		const { point, missing } = before;
@@ -90,6 +133,9 @@ describe("comparing data snapshots", () => {
 			),
 		).toHaveLength(2);
 	});
+});
+
+describe("comparing data snapshots", () => {
 	describe("an AA Briefcase move over 3 Elo", () => {
 		const before = withScore(1670.7);
 		const after = withScore(1664.2);
@@ -117,10 +163,12 @@ describe("comparing data snapshots", () => {
 		).rejects.toHaveProperty("path", "src/data/plans.json");
 	});
 	it("reports FrontierPhysics as new even for models with a CritPt score", async () => {
-		const old = (text: string) =>
-			text.replaceAll('"frontierphysics"', '"critpt-v2-hard"');
 		const changes = await compare(
-			{ ...texts, aaEvals: old(texts.aaEvals), chart: old(texts.chart) },
+			{
+				...texts,
+				aaEvals: withCritPtId(texts.aaEvals),
+				chart: withCritPtId(texts.chart),
+			},
 			texts,
 		);
 		expect(changes.scores.length).toBeGreaterThan(0);
@@ -130,11 +178,34 @@ describe("comparing data snapshots", () => {
 				kind: "new",
 			});
 	});
+});
 
+function withCritPtId(text: string) {
+	return text.replaceAll('"frontierphysics"', '"critpt-v2-hard"');
+}
+
+/** `text`'s chart with the successor board's first score raised by `gain`. */
+function rescoredSuccessor(text: string, gain: number) {
+	const chart = readChart(text);
+	const { successor } = SUPERSEDED_AA_EVAL;
+	const board = chart.leaderboards[successor];
+	const [first, ...rest] = board.models;
+	const top = requireValue(first, "first successor model");
+	const score = requireValue(top.score, "first successor score") + gain;
+	const models = [{ ...top, score }, ...rest];
+	const leaderboards = {
+		...chart.leaderboards,
+		[successor]: { ...board, models },
+	};
+	return { ...chart, leaderboards };
+}
+
+describe("comparing data snapshots", () => {
 	describe("when the base predates the Terminal-Bench 4.1 rename", () => {
 		const { id, successor } = SUPERSEDED_AA_EVAL;
-		const asBefore = (text: string) =>
-			text.replaceAll(`"${successor}"`, `"${id}"`);
+		function asBefore(text: string) {
+			return text.replaceAll(`"${successor}"`, `"${id}"`);
+		}
 		const base = {
 			...texts,
 			aaEvals: asBefore(texts.aaEvals),
@@ -143,18 +214,12 @@ describe("comparing data snapshots", () => {
 
 		it("decodes the base and counts the renamed files as changed", async () => {
 			await expect(compare(base, texts)).resolves.toEqual({
-				familiesAdded: [],
-				familiesRemoved: [],
-				scores: [],
-				prices: [],
-				planValues: [],
+				...NO_CHANGES,
 				changedFiles: ["aa-evals.json", "chart-benchmarks.json"],
-				refetchedFiles: [],
 			});
 		});
 		it("still reports a score that changed since the base", async () => {
-			const rescored = JSON.parse(texts.chart);
-			rescored.leaderboards[successor].models[0].score += 10;
+			const rescored = rescoredSuccessor(texts.chart, 10);
 			const changes = await compare(base, {
 				...texts,
 				chart: JSON.stringify(rescored),
@@ -179,14 +244,14 @@ it.each([
 	undefined,
 	{ "automationbench-aa": 657, "gdp-pdf": 99, omniscience: 3000 },
 ])("drops incompatible prior workloads with counts %j", async (taskCounts) => {
-	const dir = mkdtempSync(tmpdir() + "/prior-evals-");
+	const dir = mkdtempSync(`${tmpdir()}/prior-evals-`);
 	try {
-		const path = dir + "/aa-evals.json";
-		const data = JSON.parse(texts.aaEvals);
-		const rows = ["automationbench-aa", "gdp-pdf", "omniscience"].map((id) => ({
-			...data.rows[0],
-			eval: id,
-		}));
+		const path = `${dir}/aa-evals.json`;
+		const data = readAaEvals(texts.aaEvals);
+		const first = requireValue(data.rows[0], "first eval row");
+		const rows = ["automationbench-aa", "gdp-pdf", "omniscience"].map((id) =>
+			Object.assign({}, first, { eval: id }),
+		);
 		writeFileSync(path, JSON.stringify({ ...data, taskCounts, rows }));
 		const prior = await Effect.runPromise(
 			readPriorEvals(path).pipe(Effect.provide(TextFiles.layer)),
@@ -198,11 +263,11 @@ it.each([
 });
 
 it("imports prior rows without carrying CritPt into FrontierPhysics", async () => {
-	const dir = mkdtempSync(tmpdir() + "/prior-evals-");
+	const dir = mkdtempSync(`${tmpdir()}/prior-evals-`);
 	try {
-		const path = dir + "/aa-evals.json";
-		const data = JSON.parse(texts.aaEvals);
-		const current = data.rows[0];
+		const path = `${dir}/aa-evals.json`;
+		const data = readAaEvals(texts.aaEvals);
+		const current = requireValue(data.rows[0], "first eval row");
 		writeFileSync(
 			path,
 			JSON.stringify({

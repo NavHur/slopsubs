@@ -1,14 +1,17 @@
+import { Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
-import type { PlanId } from "../src/domain/model.ts";
+import { PlanIdSchema } from "../src/domain/model.ts";
 import { describeEndingSoon, endingSoon } from "./offer-expiry.ts";
 
 const TODAY = "2026-11-28";
-const planId = "plan" as PlanId;
-const promotion = (endsOn: string) => ({
-	summary: "A discounted rate",
-	endsOn,
-	url: "https://example.com/promo",
-});
+const planId = Schema.decodeSync(PlanIdSchema)("plan");
+function promotion(endsOn: string) {
+	return {
+		summary: "A discounted rate",
+		endsOn,
+		url: "https://example.com/promo",
+	};
+}
 
 describe("endingSoon", () => {
 	it("warns once per plan to remove a shared usage promotion", () => {
@@ -46,7 +49,9 @@ describe("endingSoon", () => {
 			);
 		},
 	);
+});
 
+describe("endingSoon across plans", () => {
 	it("lists shipped offers and promotions soonest first", () => {
 		const result = endingSoon(
 			[
