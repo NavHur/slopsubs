@@ -1,16 +1,14 @@
 // @vitest-environment happy-dom
-import { TEST_PROMO } from "./promoFixture";
-
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as Struct from "effect/Struct";
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vite-plus/test";
-import { plans } from "#/data";
 import type { PlanId } from "#/domain/model";
 import { requireValue } from "#/lib/requireValue";
 import { toggled } from "#/lib/view";
-import { PlanList, PlanRows } from "./Sidebar";
+import { promotedPlans as plans, TEST_PROMO } from "./promoFixture";
+import { PlanRows } from "./Sidebar";
 
 // ScrollRow listens for font loads, which happy-dom does not have.
 Object.defineProperty(document, "fonts", {
@@ -25,7 +23,8 @@ const PROMO_LINK = { name: `${TEST_PROMO.usageFactor}× promo` };
 function Picker({ initial }: { initial: PlanId[] }) {
 	const [selected, setSelected] = useState(initial);
 	return (
-		<PlanList
+		<PlanRows
+			plans={plans}
 			selected={selected}
 			styles={new Map()}
 			view={{ api: true, promos: true }}

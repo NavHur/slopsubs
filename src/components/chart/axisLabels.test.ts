@@ -71,7 +71,7 @@ describe("xTicks", () => {
 	});
 });
 
-const widths = [220, 300, 360, 480, 640, 760, 930, 1200, 1600];
+const rightEndpoints = [220, 300, 360, 480, 640, 760, 930, 1200, 1600];
 const logDomains = [
 	[0.0007, 0.02],
 	[0.0007, 70],
@@ -85,8 +85,8 @@ const linearDomains = [
 	[0, 70],
 	[0, 1250],
 ];
-/** Every swept axis, log then linear, `width` px wide. */
-function sweptAxes(width: number) {
+/** Every swept axis, log then linear, from x=36 to x=`right`. */
+function sweptAxes(right: number) {
 	const axes = [
 		...logDomains.map((d) => ({
 			scale: "log" as const,
@@ -97,22 +97,26 @@ function sweptAxes(width: number) {
 			x: scaleLinear().domain(d),
 		})),
 	];
-	for (const { x } of axes) x.range([36, width]);
+	for (const { x } of axes) x.range([36, right]);
 	return axes;
 }
 
 describe("xTicks, collisions", () => {
-	it.each(widths)("never lets labels collide on a %ipx axis", (width) => {
-		const crowded = sweptAxes(width).flatMap(({ scale, x }) => {
-			const ticks = xTicks(x, scale);
-			const fits =
-				ticks.length > 0 &&
-				(ticks.length === 1 || minLabelGap(ticks, x) >= MIN_TICK_LABEL_GAP_PX);
-			const axis = `${scale} ${x.domain().join("–")} at ${width}px`;
-			return fits ? [] : [`${axis}: ${ticks.join(", ")}`];
-		});
-		expect(crowded).toEqual([]);
-	});
+	it.each(rightEndpoints)(
+		"never lets labels collide from x=36 to x=%i",
+		(right) => {
+			const crowded = sweptAxes(right).flatMap(({ scale, x }) => {
+				const ticks = xTicks(x, scale);
+				const fits =
+					ticks.length > 0 &&
+					(ticks.length === 1 ||
+						minLabelGap(ticks, x) >= MIN_TICK_LABEL_GAP_PX);
+				const axis = `${scale} ${x.domain().join("–")} from x=36 to x=${right}`;
+				return fits ? [] : [`${axis}: ${ticks.join(", ")}`];
+			});
+			expect(crowded).toEqual([]);
+		},
+	);
 });
 
 describe("logTickValues", () => {

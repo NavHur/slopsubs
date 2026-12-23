@@ -1,4 +1,4 @@
-import { Record } from "effect";
+import * as Record from "effect/Record";
 import { type PlanCapacity, planCapacity } from "./capacity";
 import { EFFORTS, OUR_GAUGE_READINGS } from "./enums";
 import type {
