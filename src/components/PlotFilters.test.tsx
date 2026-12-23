@@ -2,15 +2,17 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { BENCHMARK_IDS } from "#/domain/enums";
+import { BENCHMARK_IDS, type BenchmarkId } from "#/domain/enums";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
+import type { PickerTab } from "./PickerTabs";
 import { PlotFilters } from "./PlotFilters";
 
 afterEach(cleanup);
 
 function renderFilters() {
-	const onBenchmarkChange = vi.fn();
-	const onOpenPicker = vi.fn();
+	const onBenchmarkChange = vi.fn<(id: BenchmarkId) => void>();
+	const onOpenPicker =
+		vi.fn<(tab: PickerTab, opener: HTMLButtonElement) => void>();
 	render(
 		<PlotFilters
 			benchmark="intelligence"
@@ -31,7 +33,7 @@ describe("PlotFilters", () => {
 		const values = within(select)
 			.getAllByRole<HTMLOptionElement>("option")
 			.map((option) => option.value);
-		expect([...values].sort()).toEqual([...BENCHMARK_IDS].sort());
+		expect(values.toSorted()).toEqual(BENCHMARK_IDS.toSorted());
 		const cognition = within(select).getByRole("group", { name: "Cognition" });
 		expect(within(cognition).getAllByRole("option")).toHaveLength(1);
 	});
@@ -42,7 +44,7 @@ describe("PlotFilters", () => {
 		const names = within(select)
 			.getAllByRole("option", { name: /FrontierCode/ })
 			.map((option) => option.textContent);
-		expect(names.sort()).toEqual([
+		expect(names.toSorted()).toEqual([
 			"AA FrontierCode 2.0",
 			"Cognition FrontierCode 2.0",
 		]);

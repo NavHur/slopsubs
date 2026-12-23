@@ -6,6 +6,35 @@ import type { PickerTab } from "./PickerTabs";
 const FILTER_CONTROL =
 	"h-10 rounded-md border border-line bg-bg text-fg transition-colors hover:border-subtle";
 
+function BenchmarkOptions() {
+	return BENCHMARK_GROUPS.map((group) => (
+		<optgroup key={group.source} label={group.source}>
+			{group.ids.map((id) => (
+				<option key={id} value={id}>
+					{BENCHMARK_VIEWS[id].tabLabel}
+				</option>
+			))}
+		</optgroup>
+	));
+}
+
+function Chevron() {
+	return (
+		<svg
+			aria-hidden="true"
+			viewBox="0 0 24 24"
+			className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-muted"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth={1.75}
+			strokeLinecap="round"
+			strokeLinejoin="round"
+		>
+			<path d="m6 9 6 6 6-6" />
+		</svg>
+	);
+}
+
 /** The benchmark every chart plots. A native select, so phones use their own picker. */
 function BenchmarkSelect({
 	value,
@@ -27,31 +56,12 @@ function BenchmarkSelect({
 				// 16px on touch screens: iOS zooms the page into anything smaller.
 				className={cn(
 					FILTER_CONTROL,
-					"w-full min-w-0 appearance-none truncate pr-8 pl-3 text-[13px] pointer-coarse:text-[16px] sm:w-auto",
+					"w-full min-w-0 appearance-none truncate pr-8 pl-3 text-13md pointer-coarse:text-16md sm:w-auto",
 				)}
 			>
-				{BENCHMARK_GROUPS.map((group) => (
-					<optgroup key={group.source} label={group.source}>
-						{group.ids.map((id) => (
-							<option key={id} value={id}>
-								{BENCHMARK_VIEWS[id].tabLabel}
-							</option>
-						))}
-					</optgroup>
-				))}
+				<BenchmarkOptions />
 			</select>
-			<svg
-				aria-hidden="true"
-				viewBox="0 0 24 24"
-				className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-muted"
-				fill="none"
-				stroke="currentColor"
-				strokeWidth={1.75}
-				strokeLinecap="round"
-				strokeLinejoin="round"
-			>
-				<path d="m6 9 6 6 6-6" />
-			</svg>
+			<Chevron />
 		</div>
 	);
 }
@@ -72,11 +82,11 @@ function PickerButton({
 			onClick={(event) => onOpen(event.currentTarget)}
 			className={cn(
 				FILTER_CONTROL,
-				"flex shrink-0 items-center gap-1.5 px-2.5 text-[14px] sm:px-3 sm:text-[13px] lg:hidden",
+				"flex shrink-0 items-center gap-1.5 px-2.5 text-14md sm:px-3 sm:text-13md lg:hidden",
 			)}
 		>
 			{label}
-			<span className="text-[12px] text-subtle tabular-nums">{count}</span>
+			<span className="text-12md text-subtle tabular-nums">{count}</span>
 		</button>
 	);
 }
