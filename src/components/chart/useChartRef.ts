@@ -3,7 +3,7 @@ import { useElementSize } from "#/lib/useElementSize";
 
 /** useElementSize's ref, plus a ref object so handlers can read the element. */
 export function useChartRef() {
-	const [sizeRef, size] = useElementSize<HTMLDivElement>();
+	const [sizeRef, size] = useElementSize();
 	const element = useRef<HTMLDivElement | null>(null);
 	const ref = useCallback(
 		(node: HTMLDivElement | null) => {
