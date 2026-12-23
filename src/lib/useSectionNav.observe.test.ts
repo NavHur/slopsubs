@@ -30,50 +30,63 @@ const ids = SECTIONS.map((s) => s.id);
 
 type Layout = "page" | "scroller";
 
-/** A page scrolled by `world.setScroll`, in the page or in a scroller below a header. */
-function buildWorld(initial: Layout) {
-	let layout = initial;
-	let scrollY = 0;
-	const headerHeight = () => (layout === "scroller" ? SCROLLER_TOP : 0);
-	const clientHeight = () => VIEWPORT - headerHeight();
-	const scroller = {
+/** The scrolling position and where the page scrolls. */
+type View = { layout: Layout; scrollY: number };
+
+function headerHeight({ layout }: View) {
+	return layout === "scroller" ? SCROLLER_TOP : 0;
+}
+
+function buildScroller(view: View) {
+	return {
 		id: "scroller",
 		overflowY: "auto",
-		span: () => ({ top: headerHeight(), bottom: VIEWPORT }),
-		getBoundingClientRect: () => ({ top: headerHeight() }),
+		span: () => ({ top: headerHeight(view), bottom: VIEWPORT }),
+		getBoundingClientRect: () => ({ top: headerHeight(view) }),
 		clientTop: 0,
 		get clientHeight() {
-			return clientHeight();
+			return VIEWPORT - headerHeight(view);
 		},
 		scrollHeight: CONTENT_HEIGHT,
 	};
-	const element = (id: string, offset: number, height: number) => ({
-		id,
-		get parentElement() {
-			return layout === "scroller" ? scroller : null;
-		},
-		span: () => ({
-			top: headerHeight() + offset - scrollY,
-			bottom: headerHeight() + offset + height - scrollY,
-		}),
-		get clip() {
-			return this.parentElement?.span();
-		},
-	});
-	const elements = new Map<string, FakeBox & { id: string }>([
+}
+
+function buildElements(view: View, scroller: ReturnType<typeof buildScroller>) {
+	function element(id: string, offset: number, height: number) {
+		return {
+			id,
+			get parentElement() {
+				return view.layout === "scroller" ? scroller : null;
+			},
+			span: () => ({
+				top: headerHeight(view) + offset - view.scrollY,
+				bottom: headerHeight(view) + offset + height - view.scrollY,
+			}),
+			get clip() {
+				return this.parentElement?.span();
+			},
+		};
+	}
+	return new Map<string, FakeBox & { id: string }>([
 		...SECTIONS.map((s) => [s.id, element(s.id, s.offset, s.height)] as const),
 		[SCROLL_END_ID, element(SCROLL_END_ID, CONTENT_HEIGHT - 1, 1)],
 	]);
-	const page = { scrollHeight: CONTENT_HEIGHT, clientHeight: VIEWPORT };
+}
+
+/** A page scrolled by `world.setScroll`, in the page or in a scroller below a header. */
+function buildWorld(initial: Layout) {
+	const view: View = { layout: initial, scrollY: 0 };
+	const scroller = buildScroller(view);
 	return {
-		elements,
+		elements: buildElements(view, scroller),
 		scroller,
-		page,
-		maxScroll: () => CONTENT_HEIGHT - clientHeight(),
-		setScroll: (y: number) => (scrollY = y),
+		page: { scrollHeight: CONTENT_HEIGHT, clientHeight: VIEWPORT },
+		maxScroll: () => CONTENT_HEIGHT - VIEWPORT + headerHeight(view),
+		setScroll: (y: number) => (view.scrollY = y),
 		/** Where `offset` into the content must scroll to for its top to sit at `top`. */
-		scrollFor: (offset: number, top: number) => headerHeight() + offset - top,
-		setLayout: (next: Layout) => (layout = next),
+		scrollFor: (offset: number, top: number) =>
+			headerHeight(view) + offset - top,
+		setLayout: (next: Layout) => (view.layout = next),
 	};
 }
 
@@ -106,32 +119,38 @@ function stubBrowser(world: ReturnType<typeof buildWorld>) {
 	};
 }
 
+/** A tracked page, fresh for each test, and a way to scroll it. */
+function useTrackedWorld(layout: Layout) {
+	const world = buildWorld(layout);
+	let fake: ReturnType<typeof stubBrowser>;
+	let tracker: Effect.Success<ReturnType<typeof observeSections<Id>>>;
+
+	beforeEach(() => {
+		world.setLayout(layout);
+		world.setScroll(0);
+		fake = stubBrowser(world);
+		tracker = Effect.runSync(observeSections(ids, vi.fn<() => void>()));
+		fake.deliver();
+	});
+
+	afterEach(() => {
+		tracker.stop();
+		vi.unstubAllGlobals();
+	});
+
+	/** Scrolls to `y` and says which section the tracker reports. */
+	function scrollTo(y: number) {
+		world.setScroll(y === Infinity ? world.maxScroll() : y);
+		fake.deliver();
+		return sectionInView(ids, tracker.seen);
+	}
+	return { world, scrollTo };
+}
+
 describe.each<Layout>(["page", "scroller"])(
 	"observeSections in the %s",
 	(layout) => {
-		const world = buildWorld(layout);
-		let fake: ReturnType<typeof stubBrowser>;
-		let tracker: Effect.Success<ReturnType<typeof observeSections<Id>>>;
-
-		beforeEach(() => {
-			world.setLayout(layout);
-			world.setScroll(0);
-			fake = stubBrowser(world);
-			tracker = Effect.runSync(observeSections(ids, () => {}));
-			fake.deliver();
-		});
-
-		afterEach(() => {
-			tracker.stop();
-			vi.unstubAllGlobals();
-		});
-
-		/** Scrolls to `y` and says which section the tracker reports. */
-		const scrollTo = (y: number) => {
-			world.setScroll(y === Infinity ? world.maxScroll() : y);
-			fake.deliver();
-			return sectionInView(ids, tracker.seen);
-		};
+		const { world, scrollTo } = useTrackedWorld(layout);
 
 		it("follows a reader scrolling down in small steps", () => {
 			const steps = [0, 300, 500, 650, 1000, 1300, Infinity];
@@ -149,6 +168,23 @@ describe.each<Layout>(["page", "scroller"])(
 		it("lands on the last section after a jump straight down over one", () => {
 			expect(scrollTo(1300)).toBe("ranked");
 		});
+
+		it("puts the reading line at 40% of the window, not of the scroller", () => {
+			const tasks = SECTIONS[1].offset;
+			const justBelow = world.scrollFor(tasks, READING_LINE_PX + 1);
+			const justAbove = world.scrollFor(tasks, READING_LINE_PX - 1);
+			expect([scrollTo(justBelow), scrollTo(justAbove)]).toEqual([
+				"cost",
+				"tasks",
+			]);
+		});
+	},
+);
+
+describe.each<Layout>(["page", "scroller"])(
+	"observeSections after a jump back in the %s",
+	(layout) => {
+		const { scrollTo } = useTrackedWorld(layout);
 
 		it.each([
 			{
@@ -170,36 +206,34 @@ describe.each<Layout>(["page", "scroller"])(
 				expected: "tasks",
 			},
 		])("lands on $expected after a jump $jump", ({ from, to, expected }) => {
-			from.forEach(scrollTo);
+			for (const y of from) scrollTo(y);
 			expect(scrollTo(to)).toBe(expected);
-		});
-
-		it("puts the reading line at 40% of the window, not of the scroller", () => {
-			const tasks = SECTIONS[1].offset;
-			const justBelow = world.scrollFor(tasks, READING_LINE_PX + 1);
-			const justAbove = world.scrollFor(tasks, READING_LINE_PX - 1);
-			expect([scrollTo(justBelow), scrollTo(justAbove)]).toEqual([
-				"cost",
-				"tasks",
-			]);
 		});
 	},
 );
 
 describe("observeAcrossResizes when the window crosses the scroller breakpoint", () => {
 	const world = buildWorld("scroller");
-	let stop = () => {};
+	let stop: (() => void) | undefined;
+
+	/** Tracks the sections in a stubbed browser until the test ends. */
+	function track() {
+		const browser = stubBrowser(world);
+		const tracker = Effect.runSync(
+			observeAcrossResizes(ids, vi.fn<() => void>()),
+		);
+		stop = tracker.stop;
+		browser.deliver();
+		return { browser, tracker };
+	}
 
 	afterEach(() => {
-		stop();
+		stop?.();
 		vi.unstubAllGlobals();
 	});
 
 	it("keeps the reading line right after the page stops scrolling in the scroller", () => {
-		const browser = stubBrowser(world);
-		const tracker = Effect.runSync(observeAcrossResizes(ids, () => {}));
-		stop = tracker.stop;
-		browser.deliver();
+		const { browser, tracker } = track();
 
 		world.setLayout("page");
 		browser.resize();
@@ -216,12 +250,9 @@ describe("observeAcrossResizes when the window crosses the scroller breakpoint",
 	});
 
 	it("does not remake its observers while a resize leaves them current", () => {
-		const browser = stubBrowser(world);
 		world.setLayout("scroller");
-		const tracker = Effect.runSync(observeAcrossResizes(ids, () => {}));
-		stop = tracker.stop;
-		browser.deliver();
-		const before = vi.fn();
+		const { browser } = track();
+		const before = vi.fn<() => void>();
 		vi.stubGlobal("IntersectionObserver", before);
 		browser.resize();
 		expect(before).not.toHaveBeenCalled();
@@ -237,7 +268,7 @@ describe("observeSections without the end marker", () => {
 		stubBrowser(world);
 		world.elements.delete(SCROLL_END_ID);
 		expect(
-			Effect.runSync(Effect.flip(observeSections(ids, () => {}))),
+			Effect.runSync(Effect.flip(observeSections(ids, vi.fn<() => void>()))),
 		).toMatchObject({
 			_tag: "MissingScrollEnd",
 			message: `#${SCROLL_END_ID} is not rendered`,
@@ -247,7 +278,7 @@ describe("observeSections without the end marker", () => {
 	it("tracks nothing, without throwing, when no section is rendered", () => {
 		stubBrowser(world);
 		world.elements.clear();
-		const tracker = Effect.runSync(observeSections(ids, () => {}));
+		const tracker = Effect.runSync(observeSections(ids, vi.fn<() => void>()));
 		expect(sectionInView(ids, tracker.seen)).toBeUndefined();
 		tracker.stop();
 	});
