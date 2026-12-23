@@ -1165,7 +1165,7 @@
       "score": 1543.39,
       "costPerTaskUsd": 1.91765,
       "tokensPerTask": 85009,
-      "secondsPerTask": 17022.5
+      "secondsPerTask": 8049.7
     },
     {
       "family": "muse-glimmer-1-5",
@@ -1174,7 +1174,7 @@
       "score": 0.5465714757927946,
       "costPerTaskUsd": 0.18293,
       "tokensPerTask": 17714,
-      "secondsPerTask": 3547.1
+      "secondsPerTask": 1677.4
     },
     {
       "family": "muse-glimmer-1-5",
@@ -1183,7 +1183,7 @@
       "score": 0.348484848484849,
       "costPerTaskUsd": 4.49646,
       "tokensPerTask": 107937,
-      "secondsPerTask": 21613.6
+      "secondsPerTask": 10220.8
     },
     {
       "family": "muse-glimmer-1-5",
@@ -1192,7 +1192,7 @@
       "score": 0.262213888888889,
       "costPerTaskUsd": 1.66769,
       "tokensPerTask": 44332,
-      "secondsPerTask": 8877.2
+      "secondsPerTask": 4197.9
     },
     {
       "family": "muse-glimmer-1-5",
@@ -1201,7 +1201,7 @@
       "score": -5.933333333333334,
       "costPerTaskUsd": 0.00383,
       "tokensPerTask": 3176,
-      "secondsPerTask": 636
+      "secondsPerTask": 300.7
     },
     {
       "family": "muse-glimmer-1-5",
@@ -1210,7 +1210,7 @@
       "score": 0.444,
       "costPerTaskUsd": 0.1471,
       "tokensPerTask": 14690,
-      "secondsPerTask": 2941.6
+      "secondsPerTask": 1391
     },
     {
       "family": "muse-glimmer-1-5",
@@ -1219,7 +1219,7 @@
       "score": 0.247,
       "costPerTaskUsd": 0.0383,
       "tokensPerTask": 31784,
-      "secondsPerTask": 6364.5
+      "secondsPerTask": 3009.7
     },
     {
       "family": "muse-glimmer-1-5",
@@ -1228,7 +1228,7 @@
       "score": 0.015271401998576165,
       "costPerTaskUsd": 4.70998,
       "tokensPerTask": 148857,
-      "secondsPerTask": 29807.6
+      "secondsPerTask": 14095.6
     },
     {
       "family": "muse-glimmer-1-5",
@@ -1237,7 +1237,7 @@
       "score": 0.180952380952381,
       "costPerTaskUsd": 8.61226,
       "tokensPerTask": 161275,
-      "secondsPerTask": 32294.2
+      "secondsPerTask": 15271.5
     },
     {
       "family": "gemini-4-neon",
