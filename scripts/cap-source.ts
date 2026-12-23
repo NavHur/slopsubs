@@ -39,29 +39,39 @@ export type CapSource =
 	| { kind: "ladder"; known: KnownTier; times: number }
 	| { kind: "unmeasured" };
 
-export const credit = (plan: CreditPlan): CapSource => ({
-	kind: "credit",
-	credit: plan,
-});
-export const goTier = (pricing: GoPricing, tier: GoTier): CapSource => ({
-	kind: "go",
-	pricing,
-	tier,
-});
-export const reportedMultiple = (reported: ReportedMultiple): CapSource => ({
-	kind: "multiple",
-	reported,
-});
-export const weeklyCredits = (plan: WeeklyCreditPlan): CapSource => ({
-	kind: "weekly-credits",
-	plan,
-});
+export function credit(plan: CreditPlan): CapSource {
+	return {
+		kind: "credit",
+		credit: plan,
+	};
+}
+export function goTier(pricing: GoPricing, tier: GoTier): CapSource {
+	return {
+		kind: "go",
+		pricing,
+		tier,
+	};
+}
+export function reportedMultiple(multiple: ReportedMultiple): CapSource {
+	return {
+		kind: "multiple",
+		reported: multiple,
+	};
+}
+export function weeklyCredits(plan: WeeklyCreditPlan): CapSource {
+	return {
+		kind: "weekly-credits",
+		plan,
+	};
+}
 /** A tier `times` the base tier `known` counts its multiple from. */
-export const tierLadder = (known: KnownTier, times: number): CapSource => ({
-	kind: "ladder",
-	known,
-	times,
-});
+export function tierLadder(known: KnownTier, times: number): CapSource {
+	return {
+		kind: "ladder",
+		known,
+		times,
+	};
+}
 export const UNMEASURED: CapSource = { kind: "unmeasured" };
 
 /** The plan a cap is resolved for. */
@@ -86,10 +96,12 @@ const NO_CAP: ResolvedCap = {
 	cites: [],
 };
 
-const reported = (reportedCap: ReportedCap): ResolvedCap => ({
-	...NO_CAP,
-	reportedCap,
-});
+function reported(reportedCap: ReportedCap): ResolvedCap {
+	return {
+		...NO_CAP,
+		reportedCap,
+	};
+}
 
 /** The figures a plan's cap source gives it, valued at `listRates`. */
 export const resolveCap = Effect.fnUntraced(function* (
@@ -106,7 +118,7 @@ export const resolveCap = Effect.fnUntraced(function* (
 		case "multiple": {
 			for (const family of Object.keys(source.reported.boostByFamily ?? {}))
 				if (!families.includes(family))
-					return yield* new PlanDataError({
+					yield* new PlanDataError({
 						message: `${plan.label} has a boost for ${family} but does not serve it.`,
 					});
 			const cap = multipleCap(source.reported, plan.monthlyPriceUsd, families);
@@ -136,6 +148,8 @@ export const resolveCap = Effect.fnUntraced(function* (
 			);
 		case "unmeasured":
 			return NO_CAP;
+		default:
+			return source satisfies never;
 	}
 });
 

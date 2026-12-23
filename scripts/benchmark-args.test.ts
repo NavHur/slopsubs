@@ -2,7 +2,9 @@ import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { parseArgs } from "./benchmark-args.ts";
 
-const parse = (args: string[]) => Effect.runSync(parseArgs(args));
+function parse(args: string[]) {
+	return Effect.runSync(parseArgs(args));
+}
 
 describe("benchmark arguments", () => {
 	it("defaults to live sources and strict costs and scores", () => {

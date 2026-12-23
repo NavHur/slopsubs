@@ -46,7 +46,7 @@ export function loadAaPages(
 	paths: readonly string[],
 ) {
 	return loadPages(
-		[...new Set(families)].sort().map((family) => MODEL_PAGE + family),
+		[...new Set(families)].toSorted().map((family) => MODEL_PAGE + family),
 		paths,
 	);
 }

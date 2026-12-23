@@ -5,14 +5,18 @@ import { getText } from "./http.ts";
 
 const URL = "https://example.com/eval";
 
+function fetchPage() {
+	return Promise.resolve(new Response("<html>page</html>"));
+}
+
 describe("import HTTP client", () => {
 	it("reports a redirect as a failed eval page", async () => {
-		const fetch = vi.fn<typeof globalThis.fetch>(
-			async () =>
-				new Response(null, {
-					status: 302,
-					headers: { location: "/renamed" },
-				}),
+		const redirect = new Response(null, {
+			status: 302,
+			headers: { location: "/renamed" },
+		});
+		const fetch = vi.fn<typeof globalThis.fetch>(() =>
+			Promise.resolve(redirect),
 		);
 		await expect(
 			Effect.runPromise(
@@ -33,13 +37,11 @@ describe("import HTTP client", () => {
 	});
 
 	it("reads the successful response body", async () => {
-		const fetch: typeof globalThis.fetch = async () =>
-			new Response("<html>page</html>");
 		await expect(
 			Effect.runPromise(
 				getText(URL).pipe(
 					Effect.provide(FetchHttpClient.layer),
-					Effect.provideService(FetchHttpClient.Fetch, fetch),
+					Effect.provideService(FetchHttpClient.Fetch, fetchPage),
 				),
 			),
 		).resolves.toBe("<html>page</html>");

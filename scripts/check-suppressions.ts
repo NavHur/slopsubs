@@ -13,6 +13,6 @@ const problems = await Effect.runPromise(
 	),
 );
 if (problems.length > 0) {
-	console.error(problems.join("\n"));
+	process.stderr.write(`${problems.join("\n")}\n`);
 	process.exitCode = 1;
 }

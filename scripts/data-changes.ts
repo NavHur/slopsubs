@@ -1,7 +1,7 @@
 // Prints what the working tree's generated data changed since a git ref.
 // Usage and the "No data changed." last line: README.md, "Benchmark Data".
 
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Schema, Console } from "effect";
 import { readEndingSoon } from "./build-plans.ts";
 import { renderDataChanges } from "./data-changes-markdown.ts";
 import { changesSince } from "./data-snapshot.ts";
@@ -34,7 +34,7 @@ const main = Effect.gen(function* () {
 	const summary = renderDataChanges(changes, yield* readEndingSoon);
 	const files = yield* TextFiles;
 	if (path) yield* files.write(path, `${summary}\n`);
-	console.log(summary);
+	yield* Console.log(summary);
 });
 
 await Effect.runPromise(

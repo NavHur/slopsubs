@@ -1,5 +1,5 @@
 import { execFile, type ExecFileException, spawn } from "node:child_process";
-import { Context, Data, Effect, Layer } from "effect";
+import { Context, Data, Effect, Layer, Predicate } from "effect";
 
 export class CommandError extends Data.TaggedError("CommandError")<{
 	command: string;
@@ -23,7 +23,7 @@ function acceptedExit(
 ) {
 	return (
 		cause === null ||
-		(typeof cause.code === "number" && codes.includes(cause.code))
+		(Predicate.isNumber(cause.code) && codes.includes(cause.code))
 	);
 }
 
@@ -70,8 +70,8 @@ export class Commands extends Context.Service<
 					child.once("error", (cause) =>
 						resume(Effect.fail(new CommandError({ command, cause }))),
 					);
-					child.once("exit", (status, signal) =>
-						resume(Effect.succeed({ status: status ?? 1, signal })),
+					child.once("exit", (status, exitSignal) =>
+						resume(Effect.succeed({ status: status ?? 1, signal: exitSignal })),
 					);
 				} catch (cause) {
 					resume(Effect.fail(new CommandError({ command, cause })));
