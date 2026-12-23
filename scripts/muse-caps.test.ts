@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import plansJson from "../src/data/plans.json";
 import { OUR_GAUGE_READINGS } from "../src/domain/enums.ts";
+import { familyId } from "../src/domain/test-ids.ts";
 import { MUSE_EVERYDAY } from "./muse-caps.ts";
 
 /** research/plans.md documents a week of Ember 1.1 as about $6.39 of list price. */
@@ -19,16 +20,19 @@ describe("MUSE_EVERYDAY", () => {
 		["muse-spark-1-3", 75],
 		["muse-ember", 4],
 	])("caps a week of %s at $%f of list price", (family, usd) => {
-		expect(caps[family]).toBeCloseTo(usd);
+		expect(caps[familyId(family)]).toBeCloseTo(usd);
 	});
 
 	it("caps a week of muse-ember-1-1 at about $6.39 of list price", () => {
-		expect(caps["muse-ember-1-1"]).toBeCloseTo(EMBER_1_1_WEEK, CENT_PRECISION);
+		expect(caps[familyId("muse-ember-1-1")]).toBeCloseTo(
+			EMBER_1_1_WEEK,
+			CENT_PRECISION,
+		);
 	});
 });
 
 describe("the shipped Muse Code plans", () => {
-	const FAMILIES = ["muse-wonder", "muse-spark-1-3", "muse-ember"];
+	const FAMILIES = ["muse-wonder", "muse-spark-1-3", "muse-ember"] as const;
 
 	it.each([
 		["muse-code-everyday", "Everyday's", 1, [16, 75, 4]],
@@ -39,10 +43,9 @@ describe("the shipped Muse Code plans", () => {
 		const caps = plansJson.find((p) => p.id === id)?.reportedCap
 			?.weeklyCapApiUsdByFamily;
 		expect(caps).toBeDefined();
-		FAMILIES.forEach((family, i) =>
-			expect(caps?.[family as keyof typeof caps]).toBeCloseTo(expected[i]),
-		);
-		expect((caps?.["muse-ember-1-1"] ?? 0) / multiple).toBeCloseTo(
+		for (const [i, family] of FAMILIES.entries())
+			expect(caps?.[familyId(family)]).toBeCloseTo(expected[i]);
+		expect((caps?.[familyId("muse-ember-1-1")] ?? 0) / multiple).toBeCloseTo(
 			EMBER_1_1_WEEK,
 			CENT_PRECISION,
 		);
