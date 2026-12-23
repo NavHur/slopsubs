@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import type { KeyboardEvent, RefObject } from "react";
 import { type FitSearch, fitInputs } from "#/lib/fit";
 import {
 	canAdvance,
@@ -10,9 +10,10 @@ import {
 	type QuizStep,
 } from "#/lib/fitQuiz";
 import { BudgetField, ModelPicker, UsageField } from "./QuizFields";
+import { useQuestionFocus } from "./useQuestionFocus";
 
 /** Each question's wording, and the hint under it. */
-const QUESTIONS: Record<QuizStep, { title: string; hint: string }> = {
+const QUESTIONS = {
 	models: {
 		title: "Which models do you use?",
 		hint: "Pick all that apply, or let each plan run its own flagship.",
@@ -25,7 +26,7 @@ const QUESTIONS: Record<QuizStep, { title: string; hint: string }> = {
 		title: "Is there a most you'd pay a month?",
 		hint: "Optional. Plans above it are set aside.",
 	},
-};
+} satisfies Record<QuizStep, { title: string; hint: string }>;
 
 /**
  * One question of the plan-fit quiz. Enter or Next moves on, unless a field
@@ -53,8 +54,6 @@ export function QuizQuestion({
 	const { index } = screen;
 	const step = QUIZ_STEPS[index];
 	const { fieldsetRef, legendRef, stepped } = useQuestionFocus(step, index);
-	const last = index === QUIZ_STEPS.length - 1;
-	const { title, hint } = QUESTIONS[step];
 	return (
 		// Not a fix, a design call: progress is client state (finished answers reach
 		// the URL), so a no-JavaScript submit has nothing to post; the handler advances it.
@@ -63,42 +62,86 @@ export function QuizQuestion({
 			onKeyDown={submitOnEnter}
 			onSubmit={(event) => {
 				event.preventDefault();
-				if (canAdvance(screen)) return onNext();
-				// A field with no answer takes the visitor to it.
-				fieldsetRef.current
-					?.querySelector<HTMLInputElement>("[aria-invalid]")
-					?.focus();
+				advance(screen, fieldsetRef.current, onNext);
 			}}
 		>
-			<fieldset
+			<Question
 				key={index}
 				ref={fieldsetRef}
-				className={cn("flex flex-col", QUESTION_HEIGHT, stepped && STEP_IN)}
-			>
-				<legend
-					ref={legendRef}
-					tabIndex={-1}
-					className="mb-5 flex flex-col outline-none"
-				>
-					<QuizProgress index={index} />
-					<span className="mt-3 text-[20px] leading-7 font-medium text-balance sm:text-[22px]">
-						{title}
-					</span>
-					<span className="mt-1 text-[13px] text-muted">{hint}</span>
-				</legend>
-				<QuestionBody
-					screen={screen}
-					benchmarkName={benchmarkName}
-					onAnswer={onAnswer}
-					onEntry={onEntry}
-				/>
-			</fieldset>
+				legendRef={legendRef}
+				stepped={stepped}
+				screen={screen}
+				benchmarkName={benchmarkName}
+				onAnswer={onAnswer}
+				onEntry={onEntry}
+			/>
 			<QuizNav
 				backLabel={backLabel}
-				nextLabel={last ? "See my plan" : "Next"}
+				nextLabel={index === QUIZ_STEPS.length - 1 ? "See my plan" : "Next"}
 				onBack={onBack}
 			/>
 		</form>
+	);
+}
+
+/** Moves on, or takes the visitor to a field that holds no answer. */
+function advance(
+	screen: QuestionScreen,
+	fieldset: HTMLFieldSetElement | null,
+	onNext: () => void,
+) {
+	if (canAdvance(screen)) {
+		onNext();
+		return;
+	}
+	fieldset?.querySelector<HTMLInputElement>("[aria-invalid]")?.focus();
+}
+
+function Question({
+	ref,
+	legendRef,
+	stepped,
+	...body
+}: {
+	ref: RefObject<HTMLFieldSetElement | null>;
+	legendRef: RefObject<HTMLLegendElement | null>;
+	stepped: boolean;
+	screen: QuestionScreen;
+	benchmarkName: string;
+	onAnswer: (patch: Partial<FitSearch>) => void;
+	onEntry: (field: QuizField, entry: FieldEntry) => void;
+}) {
+	return (
+		<fieldset
+			ref={ref}
+			className={cn("flex flex-col", QUESTION_HEIGHT, stepped && STEP_IN)}
+		>
+			<QuestionLegend legendRef={legendRef} index={body.screen.index} />
+			<QuestionBody {...body} />
+		</fieldset>
+	);
+}
+
+function QuestionLegend({
+	legendRef,
+	index,
+}: {
+	legendRef: RefObject<HTMLLegendElement | null>;
+	index: number;
+}) {
+	const { title, hint } = QUESTIONS[QUIZ_STEPS[index]];
+	return (
+		<legend
+			ref={legendRef}
+			tabIndex={-1}
+			className="mb-5 flex flex-col outline-none"
+		>
+			<QuizProgress index={index} />
+			<span className="mt-3 text-20md leading-7 font-medium text-balance sm:text-22md">
+				{title}
+			</span>
+			<span className="mt-1 text-13md text-muted">{hint}</span>
+		</legend>
 	);
 }
 
@@ -129,19 +172,25 @@ function submitOnEnter(event: KeyboardEvent<HTMLFormElement>) {
 /** "1 of 3" beside a slim bar of the questions, the reached ones filled. */
 function QuizProgress({ index }: { index: number }) {
 	return (
-		<span className="flex items-center gap-3 text-[12px] text-subtle tabular-nums">
+		<span className="flex items-center gap-3 text-12md text-subtle tabular-nums">
 			{index + 1} of {QUIZ_STEPS.length}
-			<span aria-hidden="true" className="flex gap-1">
-				{QUIZ_STEPS.map((step, i) => (
-					<span
-						key={step}
-						className={cn(
-							"h-0.5 w-5 rounded-full transition-colors",
-							i <= index ? "bg-fg/70" : "bg-grid",
-						)}
-					/>
-				))}
-			</span>
+			<ProgressBar index={index} />
+		</span>
+	);
+}
+
+function ProgressBar({ index }: { index: number }) {
+	return (
+		<span aria-hidden="true" className="flex gap-1">
+			{QUIZ_STEPS.map((step, i) => (
+				<span
+					key={step}
+					className={cn(
+						"h-0.5 w-5 rounded-full transition-colors",
+						i <= index ? "bg-fg/70" : "bg-grid",
+					)}
+				/>
+			))}
 		</span>
 	);
 }
@@ -159,7 +208,8 @@ function QuestionBody({
 }) {
 	const inputs = fitInputs(screen.draft);
 	const { invalid } = screen;
-	switch (QUIZ_STEPS[screen.index]) {
+	const step = QUIZ_STEPS[screen.index];
+	switch (step) {
 		case "models":
 			return (
 				<ModelPicker
@@ -187,35 +237,9 @@ function QuestionBody({
 					onEntry={onEntry}
 				/>
 			);
+		default:
+			return step satisfies never;
 	}
-}
-
-/**
- * Moves focus into the question when the visitor moves to another one: the
- * amount or budget field, selected so typing replaces it, or the heading, so a
- * screen reader reads it out. Not on the first render, which would pull the
- * page to the section on load; `stepped` says the visitor has moved, so only
- * then does a question animate in.
- */
-function useQuestionFocus(step: QuizStep, index: number) {
-	const fieldsetRef = useRef<HTMLFieldSetElement>(null);
-	const legendRef = useRef<HTMLLegendElement>(null);
-	const shown = useRef(index);
-	const [first] = useState(index);
-	const [stepped, setStepped] = useState(false);
-	// Known while rendering, so the next question mounts with its transition.
-	if (!stepped && index !== first) setStepped(true);
-	useEffect(() => {
-		if (shown.current === index) return;
-		shown.current = index;
-		// The models' share fields are a follow-up, not the question.
-		const field =
-			step === "models" ? null : fieldsetRef.current?.querySelector("input");
-		const target = field ?? legendRef.current;
-		target?.focus({ preventScroll: true });
-		field?.select();
-	}, [step, index]);
-	return { fieldsetRef, legendRef, stepped };
 }
 
 function QuizNav({
@@ -231,7 +255,7 @@ function QuizNav({
 		<div className="mt-7 flex items-center gap-5">
 			<button
 				type="submit"
-				className="min-h-11 rounded-sm border border-fg/60 px-5 text-[14px] font-medium text-fg transition-colors hover:border-fg hover:bg-fg/5"
+				className="min-h-11 rounded-sm border border-fg/60 px-5 text-14md font-medium text-fg transition-colors hover:border-fg hover:bg-fg/5"
 			>
 				{nextLabel}
 			</button>
@@ -239,15 +263,12 @@ function QuizNav({
 				<button
 					type="button"
 					onClick={onBack}
-					className="min-h-11 text-[13px] text-muted hover:text-fg"
+					className="min-h-11 text-13md text-muted hover:text-fg"
 				>
 					{backLabel}
 				</button>
 			)}
-			<span
-				aria-hidden="true"
-				className="text-[12px] text-subtle max-lg:hidden"
-			>
+			<span aria-hidden="true" className="text-12md text-subtle max-lg:hidden">
 				or press Enter
 			</span>
 		</div>
