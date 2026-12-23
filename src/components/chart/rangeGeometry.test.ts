@@ -35,7 +35,9 @@ describe("rangeTicks", () => {
 			1, 1000, 1_000_000,
 		]);
 	});
+});
 
+describe("rangeTicks, narrow domains", () => {
 	it.each([3.5, 6.5])("labels the axis of the single value %s", (value) => {
 		// Neither padded domain holds a 1, 2 or 5 multiple.
 		const ticks = rangeTicks(rangeScale([value], 600));

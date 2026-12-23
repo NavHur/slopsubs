@@ -37,6 +37,11 @@ function cameraAt(angles: Angles) {
 	return fitCamera(angles, FRAME, VIEWPORT);
 }
 
+/** The least and greatest of `values`. */
+function extent(values: readonly number[]) {
+	return [Math.min(...values), Math.max(...values)] as const;
+}
+
 describe("fitCamera", () => {
 	it.each(Object.entries(VIEW_PRESETS))(
 		"fits the frame inside the padded viewport at the %s view",
@@ -44,22 +49,32 @@ describe("fitCamera", () => {
 			const camera = cameraAt(angles);
 			const { padding, width, height } = VIEWPORT;
 			const screen = FRAME.map((p) => project(p, camera));
-			const xs = screen.map((p) => p.x);
-			const ys = screen.map((p) => p.y);
+			const [left, right] = extent(screen.map((p) => p.x));
+			const [top, bottom] = extent(screen.map((p) => p.y));
 			const eps = 1e-6;
-			expect(Math.min(...xs)).toBeGreaterThanOrEqual(padding.left - eps);
-			expect(Math.max(...xs)).toBeLessThanOrEqual(width - padding.right + eps);
-			expect(Math.min(...ys)).toBeGreaterThanOrEqual(padding.top - eps);
-			expect(Math.max(...ys)).toBeLessThanOrEqual(
-				height - padding.bottom + eps,
-			);
+			expect(left).toBeGreaterThanOrEqual(padding.left - eps);
+			expect(right).toBeLessThanOrEqual(width - padding.right + eps);
+			expect(top).toBeGreaterThanOrEqual(padding.top - eps);
+			expect(bottom).toBeLessThanOrEqual(height - padding.bottom + eps);
+		},
+	);
+});
+
+describe("fitCamera, scale", () => {
+	it.each(Object.entries(VIEW_PRESETS))(
+		"fills one dimension of the viewport at the %s view",
+		(_, angles) => {
+			const camera = cameraAt(angles);
+			const { padding, width, height } = VIEWPORT;
+			const screen = FRAME.map((p) => project(p, camera));
+			const [left, right] = extent(screen.map((p) => p.x));
+			const [top, bottom] = extent(screen.map((p) => p.y));
+			const eps = 1e-6;
 			// As large as fits: the frame reaches across one dimension fully.
 			const fillsWidth =
-				Math.max(...xs) - Math.min(...xs) >=
-				width - padding.left - padding.right - eps;
+				right - left >= width - padding.left - padding.right - eps;
 			const fillsHeight =
-				Math.max(...ys) - Math.min(...ys) >=
-				height - padding.top - padding.bottom - eps;
+				bottom - top >= height - padding.top - padding.bottom - eps;
 			expect(fillsWidth || fillsHeight).toBe(true);
 		},
 	);

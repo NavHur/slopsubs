@@ -8,18 +8,20 @@ import {
 	type Vec3,
 } from "./projection";
 
-const camera = (angles: Angles): Camera => ({
-	...angles,
-	scale: 100,
-	x: 0,
-	y: 0,
-});
+function camera(angles: Angles): Camera {
+	return {
+		...angles,
+		scale: 100,
+		x: 0,
+		y: 0,
+	};
+}
 
 /** The floor coordinate across the axis that its labelled edge sits at. */
-const sideOf = (id: "minutes" | "cost", angles: Angles) => {
+function sideOf(id: "minutes" | "cost", angles: Angles) {
 	const [x, y] = floorAxisSide(id, angles).at(1);
 	return id === "minutes" ? y : x;
-};
+}
 
 /** Camera angles all the way round, from steeply below to steeply above. */
 const SWEEP: Angles[] = Array.from(
@@ -30,8 +32,9 @@ const SWEEP: Angles[] = Array.from(
 );
 
 /** The same spot on the parallel floor edge across the axis. */
-const opposite = (id: "minutes" | "cost", [x, y, z]: Vec3): Vec3 =>
-	id === "minutes" ? [x, -y, z] : [-x, y, z];
+function opposite(id: "minutes" | "cost", [x, y, z]: Vec3): Vec3 {
+	return id === "minutes" ? [x, -y, z] : [-x, y, z];
+}
 
 describe("floorAxisSide", () => {
 	it("labels cost along the near edge and time along the near right edge from the default angle", () => {

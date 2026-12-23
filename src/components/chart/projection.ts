@@ -32,7 +32,11 @@ export const VIEW_PRESETS = {
 } as const satisfies Record<string, Angles>;
 export type ViewPreset = keyof typeof VIEW_PRESETS;
 
-const VIEW_PRESET_NAMES = Object.keys(VIEW_PRESETS) as ViewPreset[];
+function isViewPreset(name: string): name is ViewPreset {
+	return Object.hasOwn(VIEW_PRESETS, name);
+}
+
+const VIEW_PRESET_NAMES = Object.keys(VIEW_PRESETS).filter(isViewPreset);
 
 /** The preset the camera sits at, or null once a drag has left them all. */
 export function presetAt(angles: Angles): ViewPreset | null {
@@ -77,16 +81,16 @@ export function draggedAngles(start: Angles, dx: number, dy: number): Angles {
 const KEY_YAW_STEP_DEG = 8;
 const KEY_PITCH_STEP_DEG = 5;
 
-const KEY_TURNS: Record<string, { yaw: number; pitch: number }> = {
-	ArrowLeft: { yaw: -KEY_YAW_STEP_DEG, pitch: 0 },
-	ArrowRight: { yaw: KEY_YAW_STEP_DEG, pitch: 0 },
-	ArrowUp: { yaw: 0, pitch: KEY_PITCH_STEP_DEG },
-	ArrowDown: { yaw: 0, pitch: -KEY_PITCH_STEP_DEG },
-};
+const KEY_TURNS = new Map([
+	["ArrowLeft", { yaw: -KEY_YAW_STEP_DEG, pitch: 0 }],
+	["ArrowRight", { yaw: KEY_YAW_STEP_DEG, pitch: 0 }],
+	["ArrowUp", { yaw: 0, pitch: KEY_PITCH_STEP_DEG }],
+	["ArrowDown", { yaw: 0, pitch: -KEY_PITCH_STEP_DEG }],
+]);
 
 /** The camera after an arrow key press, or null for any other key. */
 export function keyedAngles(angles: Angles, key: string): Angles | null {
-	const turn = KEY_TURNS[key];
+	const turn = KEY_TURNS.get(key);
 	if (!turn) return null;
 	return {
 		yaw: normalizedYaw(angles.yaw + turn.yaw),
@@ -130,6 +134,11 @@ export type Viewport = {
  * the screen position of the plot-space origin. */
 export type Camera = Angles & { scale: number; x: number; y: number };
 
+/** The least and greatest of `values`. */
+function extent(values: readonly number[]) {
+	return [Math.min(...values), Math.max(...values)] as const;
+}
+
 /**
  * Fits `anchors` (the cube's frame and every point) into the viewport's
  * padded area at these angles, as large as fits and centred, so each angle
@@ -141,12 +150,8 @@ export function fitCamera(
 	{ width, height, padding }: Viewport,
 ): Camera {
 	const turned = anchors.map((anchor) => rotate(anchor, angles));
-	const horizontal = turned.map((p) => p.horizontal);
-	const vertical = turned.map((p) => p.vertical);
-	const left = Math.min(...horizontal);
-	const right = Math.max(...horizontal);
-	const bottom = Math.min(...vertical);
-	const top = Math.max(...vertical);
+	const [left, right] = extent(turned.map((p) => p.horizontal));
+	const [bottom, top] = extent(turned.map((p) => p.vertical));
 	const plotWidth = width - padding.left - padding.right;
 	const plotHeight = height - padding.top - padding.bottom;
 	const scale = Math.min(
