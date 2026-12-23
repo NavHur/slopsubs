@@ -149,7 +149,7 @@ describe("pagePlot's other charts on a link with no query string", () => {
 		expect(kinds).toEqual(["draws", "draws", "draws", "draws"]);
 	});
 
-	it("draws each plotted line's timed defaultPoints on the trade-off chart", () => {
+	it("draws each plotted line's timed points on the trade-off chart", () => {
 		const timed = drawnOf(defaultPlot.charts.tradeoffs);
 		const expected = timedLines(linesOf(defaultPlot));
 		expect(expected.length).toBeGreaterThan(0);
