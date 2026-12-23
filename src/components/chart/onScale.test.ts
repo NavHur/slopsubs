@@ -123,12 +123,14 @@ describe("onScale, log", () => {
 	});
 });
 
-describe("runsWithin", () => {
-	const point = (costPerTaskUsd: number, score: number) => ({
+function point(costPerTaskUsd: number, score: number) {
+	return {
 		costPerTaskUsd,
 		score,
-	});
+	};
+}
 
+describe("runsWithin", () => {
 	it("keeps a line on the scale whole", () => {
 		const line = [point(1, 10), point(2, 20)];
 		expect(runsWithin(line, 2)).toEqual([line]);
