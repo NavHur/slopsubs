@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { leaderboards } from "#/data";
 import type { FamilyId } from "#/domain/model";
 import { type PlanShort, recommendPlans } from "#/domain/recommend";
+import { familyId } from "#/domain/test-ids";
 import { type FitSearch, fitInputs, fitWorkload, planValues } from "./fit";
 import {
 	answersSummary,
@@ -13,9 +14,9 @@ import {
 	verdictHeadline,
 } from "./fitCopy";
 
-const opus = "claude-opus-5-6" as FamilyId;
-const fable = "claude-fable-5-2" as FamilyId;
-const terra = "gpt-6-1-terra" as FamilyId;
+const opus = familyId("claude-opus-5-6");
+const fable = familyId("claude-fable-5-2");
+const terra = familyId("gpt-6-1-terra");
 const BENCHMARK = "Intelligence Index";
 
 // Freeze benchmarks.json at 3d563ff so regrades cannot move dollar crossings.
@@ -24,14 +25,17 @@ const PRE_V51_COSTS = {
 	terraNone: 0.2259,
 	terraHigh: 0.25928,
 };
+function frozenCost({ family, effort }: { family: string; effort: string }) {
+	if (family === opus && effort === "high") return PRE_V51_COSTS.opusHigh;
+	if (family === terra && effort === "none") return PRE_V51_COSTS.terraNone;
+	if (family === terra && effort === "high") return PRE_V51_COSTS.terraHigh;
+	return undefined;
+}
 const points = leaderboards.intelligence.models.map((point) => {
-	if (point.family === opus && point.effort === "high")
-		return { ...point, costPerTaskUsd: PRE_V51_COSTS.opusHigh };
-	if (point.family === terra && point.effort === "none")
-		return { ...point, costPerTaskUsd: PRE_V51_COSTS.terraNone };
-	if (point.family === terra && point.effort === "high")
-		return { ...point, costPerTaskUsd: PRE_V51_COSTS.terraHigh };
-	return point;
+	const costPerTaskUsd = frozenCost(point);
+	return costPerTaskUsd === undefined
+		? point
+		: Object.assign(structuredClone(point), { costPerTaskUsd });
 });
 
 function answer(fit: FitSearch | undefined) {
@@ -137,45 +141,56 @@ function between(scale: number): number[] {
 	return [0.1, 0.5, 0.9].map((part) => 1 + (scale - 1) * part);
 }
 
-/** Past the quote the other side wins; between it and the week, this side. */
-function expectSideChangesAt(fit: Week, scale: number) {
+/** Which side wins past the quote and between it and the week, as seen and
+ * as expected: past it the other side, up to it this side. */
+function sidesAround(fit: Week, scale: number) {
 	const now = planWinsAt(fit, 1);
 	const justPast = scale * (now ? 0.999 : 1.001);
-	expect(planWinsAt(fit, justPast)).toBe(!now);
-	for (const s of between(scale)) expect(planWinsAt(fit, s)).toBe(now);
+	const inside = between(scale);
+	return {
+		observed: [justPast, ...inside].map((s) => planWinsAt(fit, s)),
+		expected: [!now, ...inside.map(() => now)],
+	};
+}
+
+function asWeek(fit: Week) {
+	return fit;
+}
+
+const cases = [
+	[
+		"Terra at high effort, a plan already wins",
+		asWeek({ models: [terra], unit: "tasks", amount: 10, effort: "high" }),
+	],
+	[
+		"Terra at high effort, paying per token wins",
+		asWeek({ models: [terra], unit: "tasks", amount: 14, effort: "high" }),
+	],
+	[
+		"Terra with reasoning off, per token wins",
+		asWeek({ models: [terra], unit: "tasks", amount: 10, effort: "none" }),
+	],
+	[
+		"Terra with reasoning off, a plan wins",
+		asWeek({ models: [terra], unit: "tasks", amount: 13, effort: "none" }),
+	],
+	[
+		"a light Fable week",
+		asWeek({ models: [fable], unit: "apiUsd", amount: 1 }),
+	],
+	[
+		"a Fable week a plan covers",
+		asWeek({ models: [fable], unit: "apiUsd", amount: 9.3 }),
+	],
+	["the default Opus week", asWeek({ amount: 250 })],
+	["a light Opus week", asWeek({ unit: "apiUsd", amount: 3 })],
+] as const;
+
+function terraAt(amount: number): Week {
+	return { models: [terra], unit: "tasks", amount, effort: "high" };
 }
 
 describe("the quoted crossing", () => {
-	const week = (fit: Week) => fit;
-	const cases = [
-		[
-			"Terra at high effort, a plan already wins",
-			week({ models: [terra], unit: "tasks", amount: 10, effort: "high" }),
-		],
-		[
-			"Terra at high effort, paying per token wins",
-			week({ models: [terra], unit: "tasks", amount: 14, effort: "high" }),
-		],
-		[
-			"Terra with reasoning off, per token wins",
-			week({ models: [terra], unit: "tasks", amount: 10, effort: "none" }),
-		],
-		[
-			"Terra with reasoning off, a plan wins",
-			week({ models: [terra], unit: "tasks", amount: 13, effort: "none" }),
-		],
-		[
-			"a light Fable week",
-			week({ models: [fable], unit: "apiUsd", amount: 1 }),
-		],
-		[
-			"a Fable week a plan covers",
-			week({ models: [fable], unit: "apiUsd", amount: 9.3 }),
-		],
-		["the default Opus week", week({ amount: 250 })],
-		["a light Opus week", week({ unit: "apiUsd", amount: 3 })],
-	] as const;
-
 	it.each(cases)("sits on the far side of the visitor's week: %s", (_, fit) => {
 		const { result } = answer(fit);
 		const scale = result.breakEvenScale ?? (result.apiCheaper ? 2 : 0.5);
@@ -184,9 +199,12 @@ describe("the quoted crossing", () => {
 
 	it.each(cases)("is where the cheaper side changes: %s", (_, fit) => {
 		const scale = answer(fit).result.breakEvenScale;
-		if (scale !== null) expectSideChangesAt(fit, scale);
+		const sides = scale === null ? undefined : sidesAround(fit, scale);
+		expect(sides?.observed).toEqual(sides?.expected);
 	});
+});
 
+describe("the quoted crossing for Terra weeks", () => {
 	it("puts Terra's light week on the plan side of the quote", () => {
 		const { inputs, result } = answer(cases[0][1]);
 		const line = baselineLine(result, inputs, BENCHMARK);
@@ -197,12 +215,6 @@ describe("the quoted crossing", () => {
 	});
 
 	it("doesn't call the API cheaper at every lower week when bands are disjoint", () => {
-		const terraAt = (amount: number): Week => ({
-			models: [terra],
-			unit: "tasks",
-			amount,
-			effort: "high",
-		});
 		// Plans win at 10 and at 20 tasks, the API in between.
 		expect([10, 14, 20].map((n) => planWinsAt(terraAt(n), 1))).toEqual([
 			true,
@@ -229,8 +241,8 @@ describe("the quoted crossing", () => {
 	});
 });
 
-describe("shortDetail", () => {
-	const short = (families: FamilyId[], binding: FamilyId): PlanShort => ({
+function short(families: FamilyId[], binding: FamilyId): PlanShort {
+	return {
 		plan: planValues(false)[0].plan,
 		families,
 		basis: "measured",
@@ -238,8 +250,10 @@ describe("shortDetail", () => {
 		binding,
 		coverage: 0.5,
 		shortUsdPerMonth: 40,
-	});
+	};
+}
 
+describe("shortDetail", () => {
 	it("names the model once when it is also the one that runs out", () => {
 		expect(shortDetail(short([opus], opus), true)).toBe(
 			"Opus 5.6 runs out first, $40 a month short",
