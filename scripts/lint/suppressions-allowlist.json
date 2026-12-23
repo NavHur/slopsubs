@@ -1,17 +1,5 @@
 [
 	{
-		"file": "src/components/chart/FocusablePoint.tsx",
-		"directive": "oxlint-disable-next-line jsx-a11y/prefer-tag-over-role",
-		"reason": "SVG has no native button, so every chart point and model label takes role=button here, the one shared copy.",
-		"expires": "2027-06-30"
-	},
-	{
-		"file": "src/components/chart/LabelledGroupSvg.tsx",
-		"directive": "oxlint-disable-next-line jsx-a11y/prefer-tag-over-role",
-		"reason": "An SVG root cannot be a fieldset, and role=img would hide the buttons inside; every chart root shares this copy.",
-		"expires": "2027-06-30"
-	},
-	{
 		"file": "src/components/chart/Crosshair.tsx",
 		"directive": "oxlint-disable-next-line jsx-a11y/no-aria-hidden-on-focusable",
 		"reason": "An SVG group is not focusable; the point's own label already reads these values.",
