@@ -10,13 +10,13 @@ const WIDE_QUERY = "(min-width: 64rem)";
  * behind the sidebar. Returns the cleanup.
  */
 function listenForDismiss(onClose: () => void): () => void {
-	const onKey = (event: KeyboardEvent) => {
+	function onKey(event: KeyboardEvent) {
 		if (event.key === "Escape") onClose();
-	};
+	}
 	const wide = window.matchMedia(WIDE_QUERY);
-	const onWide = () => {
+	function onWide() {
 		if (wide.matches) onClose();
-	};
+	}
 	onWide();
 	window.addEventListener("keydown", onKey);
 	wide.addEventListener("change", onWide);
@@ -36,11 +36,59 @@ function useFocusWhileOpen(
 	opener: RefObject<HTMLElement | null>,
 ) {
 	useEffect(() => {
-		if (!open) return;
+		if (!open) return undefined;
 		const returnTo = opener.current;
 		initial.current?.focus({ focusVisible: false });
 		return () => returnTo?.focus();
 	}, [open, initial, opener]);
+}
+
+/** While `open`, locks the page's scroll and listens for dismissal. */
+function useSheetLock(open: boolean, onClose: () => void) {
+	useEffect(() => {
+		if (!open) return undefined;
+		const { overflow } = document.body.style;
+		document.body.style.overflow = "hidden";
+		const stopListening = listenForDismiss(onClose);
+		return () => {
+			document.body.style.overflow = overflow;
+			stopListening();
+		};
+	}, [open, onClose]);
+}
+
+/** Starts the panel from the top when what it shows changes. */
+function useScrollToTop(panel: RefObject<HTMLElement | null>, view: string) {
+	const shown = useRef<string>(null);
+	useLayoutEffect(() => {
+		if (shown.current === view) return;
+		shown.current = view;
+		panel.current?.scrollTo({ top: 0 });
+	}, [panel, view]);
+}
+
+function PanelHeader({
+	tabs,
+	doneRef,
+	onClose,
+}: {
+	tabs: React.ReactNode;
+	doneRef: RefObject<HTMLButtonElement | null>;
+	onClose: () => void;
+}) {
+	return (
+		<div className="sticky top-0 z-10 flex h-[60px] items-center justify-between border-b border-line bg-bg px-4 lg:h-(--section-nav-h) lg:px-5">
+			{tabs}
+			<button
+				ref={doneRef}
+				type="button"
+				onClick={onClose}
+				className="-mr-2 min-h-11 px-2 text-15md font-medium text-accent lg:hidden"
+			>
+				Done
+			</button>
+		</div>
+	);
 }
 
 /**
@@ -72,21 +120,8 @@ export function SidePanel({
 	const panelRef = useRef<HTMLElement>(null);
 	useFocusWhileOpen(open, doneRef, opener);
 
-	useEffect(() => {
-		if (!open) return;
-		const { overflow } = document.body.style;
-		document.body.style.overflow = "hidden";
-		const stopListening = listenForDismiss(onClose);
-		return () => {
-			document.body.style.overflow = overflow;
-			stopListening();
-		};
-	}, [open, onClose]);
-
-	// The view is the trigger; the panel is the scroller.
-	useLayoutEffect(() => {
-		panelRef.current?.scrollTo({ top: 0 });
-	}, [view]);
+	useSheetLock(open, onClose);
+	useScrollToTop(panelRef, view);
 
 	return (
 		<aside
@@ -99,17 +134,7 @@ export function SidePanel({
 					: "max-lg:hidden",
 			)}
 		>
-			<div className="sticky top-0 z-10 flex h-[60px] items-center justify-between border-b border-line bg-bg px-4 lg:h-(--section-nav-h) lg:px-5">
-				{tabs}
-				<button
-					ref={doneRef}
-					type="button"
-					onClick={onClose}
-					className="-mr-2 min-h-11 px-2 text-[15px] font-medium text-accent lg:hidden"
-				>
-					Done
-				</button>
-			</div>
+			<PanelHeader tabs={tabs} doneRef={doneRef} onClose={onClose} />
 			<div className="px-4 py-5 lg:px-5 lg:py-4">{children}</div>
 		</aside>
 	);

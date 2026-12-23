@@ -2,9 +2,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { FamilyList } from "./FamilyList";
 import { PickerPanel, type PickerTab, PickerTabs } from "./PickerTabs";
-import { FamilyList, SkipToPlans } from "./Sidebar";
+import { SkipToPlans } from "./SkipToPlans";
 
 afterEach(cleanup);
 
@@ -13,28 +14,42 @@ function Picker({ start = "plans" }: { start?: PickerTab }) {
 	return (
 		<>
 			<SkipToPlans onShowPlans={() => setTab("plans")} />
-			<aside>
-				<PickerTabs
-					tab={tab}
-					counts={{ plans: 3, models: 12 }}
-					onSelect={setTab}
-				/>
-				<PickerPanel id="plans" tab={tab}>
-					<fieldset id="plans" tabIndex={-1} aria-label="Plan list" />
-				</PickerPanel>
-				<PickerPanel id="models" tab={tab}>
-					<FamilyList
-						selected={[]}
-						filters={null}
-						isDefault
-						coverage={{ benchmarkName: "Benchmark", scored: new Set() }}
-						onSelect={() => {}}
-						onReset={() => {}}
-						onReveal={() => setTab("models")}
-					/>
-				</PickerPanel>
-			</aside>
+			<Lists tab={tab} onSelect={setTab} />
 		</>
+	);
+}
+
+type ListsProps = { tab: PickerTab; onSelect: (tab: PickerTab) => void };
+
+function Lists({ tab, onSelect }: ListsProps) {
+	return (
+		<aside>
+			<PickerTabs
+				tab={tab}
+				counts={{ plans: 3, models: 12 }}
+				onSelect={onSelect}
+			/>
+			<PickerPanel id="plans" tab={tab}>
+				<fieldset id="plans" tabIndex={-1} aria-label="Plan list" />
+			</PickerPanel>
+			<ModelsPanel tab={tab} onSelect={onSelect} />
+		</aside>
+	);
+}
+
+function ModelsPanel({ tab, onSelect }: ListsProps) {
+	return (
+		<PickerPanel id="models" tab={tab}>
+			<FamilyList
+				selected={[]}
+				filters={null}
+				isDefault
+				coverage={{ benchmarkName: "Benchmark", scored: new Set() }}
+				onSelect={vi.fn<() => void>()}
+				onReset={vi.fn<() => void>()}
+				onReveal={() => onSelect("models")}
+			/>
+		</PickerPanel>
 	);
 }
 
