@@ -29,15 +29,19 @@ export type ShownDetails = {
 	selected: ValuePoint | null;
 };
 
-const previewPoint = (state: FocusState["points"]) =>
-	state.hovered ?? state.focused;
+function previewPoint(state: FocusState["points"]) {
+	return state.hovered ?? state.focused;
+}
 
 export function shownDetails(
 	{ points: state }: FocusState,
 	points: readonly ValuePoint[],
 ): ShownDetails | null {
-	const find = (key: string | null) =>
-		key === null ? null : (points.find((p) => pointKey(p) === key) ?? null);
+	function find(key: string | null) {
+		return key === null
+			? null
+			: (points.find((p) => pointKey(p) === key) ?? null);
+	}
 	const pinned = find(state.pinned);
 	const point = find(state.held) ?? previewPoint(state) ?? pinned;
 	if (!point) return null;
@@ -57,8 +61,11 @@ function highlightedModels({ models }: FocusState): readonly FamilyId[] {
 	return [...models.pinned, preview];
 }
 
-const shownPointsOf = (details: ShownDetails | null) =>
-	details ? [details.point, details.selected].filter((p) => p !== null) : [];
+function shownPointsOf(details: ShownDetails | null) {
+	return details
+		? [details.point, details.selected].filter((p) => p !== null)
+		: [];
+}
 
 /**
  * What stays lit while nothing is singled out: on the cost and score chart,
@@ -116,8 +123,12 @@ export function emphasisOf(
 		shown.push(state.points.focused);
 	const highlighted = highlightedModels(state);
 	const lit = litModels(shown, highlighted, resting.models);
-	const faded = (family: FamilyId) => lit.length > 0 && !lit.includes(family);
-	const isShown = (point: ValuePoint) => shown.includes(point);
+	function faded(family: FamilyId) {
+		return lit.length > 0 && !lit.includes(family);
+	}
+	function isShown(point: ValuePoint) {
+		return shown.includes(point);
+	}
 	return {
 		isShown,
 		preview: previewPoint(state.points),
@@ -169,7 +180,9 @@ function seriesEmphasis(
 	highlighted: readonly FamilyId[],
 	resting: ReadonlySet<ValuePoint>,
 ): SeriesEmphasis {
-	const litIf = (lit: boolean) => (lit ? WHOLE : FADED_SERIES);
+	function litIf(lit: boolean) {
+		return lit ? WHOLE : FADED_SERIES;
+	}
 	if (shown.length > 0)
 		return litIf(shown.some((p) => p.lineKey === series.id));
 	if (highlighted.length > 0)
@@ -179,8 +192,9 @@ function seriesEmphasis(
 
 /** Fades the line and every point but the resting ones, each on its own. */
 function restingPointsOnly(resting: ReadonlySet<ValuePoint>): SeriesEmphasis {
-	const pointOpacity = (point: ValuePoint) =>
-		resting.has(point) ? 1 : FADED_OPACITY.value;
+	function pointOpacity(point: ValuePoint) {
+		return resting.has(point) ? 1 : FADED_OPACITY.value;
+	}
 	return { opacity: 1, lineOpacity: FADED_OPACITY.value, pointOpacity };
 }
 

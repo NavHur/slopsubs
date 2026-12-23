@@ -1,6 +1,4 @@
 import {
-	type FocusEvent,
-	type KeyboardEvent as ReactKeyboardEvent,
 	type RefObject,
 	useEffect,
 	useEffectEvent,
@@ -22,6 +20,7 @@ import {
 } from "./emphasis";
 import {
 	type FocusChange,
+	type FocusState,
 	type FocusTarget,
 	NO_FOCUS,
 	type PreviewSource,
@@ -31,15 +30,21 @@ import {
 import { usePinLink } from "./pinLink";
 import { type RovingItemProps, useRovingFocus } from "./rovingFocus";
 
+/** What the handlers read of a focus event and of a key press. */
+type FocusedElement = {
+	currentTarget: { matches: (selector: string) => boolean };
+};
+type KeyPress = { key: string; shiftKey: boolean; preventDefault: () => void };
+
 /** What a part spreads on a point's or model's button so it can be singled out. */
 type TargetHandlers = {
 	onMouseEnter: () => void;
 	onMouseLeave: () => void;
-	onFocus: (event: FocusEvent) => void;
+	onFocus: (event: FocusedElement) => void;
 	onBlur: () => void;
 	/** Shift on a point holds it against the pin. */
 	onClick: (event?: { shiftKey: boolean }) => void;
-	onKeyDown: (event: ReactKeyboardEvent) => void;
+	onKeyDown: (event: KeyPress) => void;
 };
 
 /** A model's label also ends its previews when it unmounts, since it then
@@ -82,6 +87,26 @@ export function useChartFocus(
 	points: readonly ValuePoint[],
 	resting: RestingEmphasis = NOTHING_RESTING,
 ): ChartFocus {
+	const [state, dispatch] = useFocusState(points);
+	const details = shownDetails(state, points);
+	const closeDetails = useDismissals(chart, state, details, dispatch);
+	const modelTarget = useModelTargets(dispatch);
+	const pointTarget = usePointTargets(points, dispatch);
+	return {
+		...emphasisOf(state, details, resting),
+		details,
+		closeDetails,
+		toggleCompareNext: () => dispatch({ type: "toggleHoldNext" }),
+		comparingNext: state.points.holdNext,
+		toggleModel: (modelId) =>
+			dispatch({ type: "toggle", target: { kind: "model", modelId } }),
+		modelTarget,
+		pointTarget,
+	};
+}
+
+/** What is singled out, pruned to `points` and in step with the page's link. */
+function useFocusState(points: readonly ValuePoint[]): [FocusState, Dispatch] {
 	const [held, dispatch] = useReducer(updateFocus, NO_FOCUS);
 	const [prunedFor, setPrunedFor] = useState(points);
 	let state = held;
@@ -93,6 +118,15 @@ export function useChartFocus(
 		dispatch(prune);
 		state = updateFocus(held, prune);
 	}
+	return [useLinkedState(state, points, dispatch), dispatch];
+}
+
+/** `state` with the link's pins adopted, when the link brings new ones. */
+function useLinkedState(
+	state: FocusState,
+	points: readonly ValuePoint[],
+	dispatch: Dispatch,
+): FocusState {
 	const refs = useMemo(
 		() =>
 			new Map(
@@ -101,13 +135,22 @@ export function useChartFocus(
 		[points],
 	);
 	const incoming = usePinLink(state.points, refs);
-	if (incoming) {
-		const event = { type: "link", ...incoming } as const;
-		dispatch(event);
-		state = updateFocus(state, event);
+	if (!incoming) return state;
+	const event = { type: "link", ...incoming } as const;
+	dispatch(event);
+	return updateFocus(state, event);
+}
+
+/** Lets Escape close the details, then the model pins; returns the former. */
+function useDismissals(
+	chart: RefObject<HTMLElement | null>,
+	state: FocusState,
+	details: ShownDetails | null,
+	dispatch: Dispatch,
+) {
+	function closeDetails() {
+		dispatch({ type: "closeDetails" });
 	}
-	const details = shownDetails(state, points);
-	const closeDetails = () => dispatch({ type: "closeDetails" });
 	useChartEscape(chart, [
 		{ open: details !== null, close: closeDetails },
 		{
@@ -115,38 +158,44 @@ export function useChartFocus(
 			close: () => dispatch({ type: "clearModels" }),
 		},
 	]);
-	const modelTarget = useModelTargets(dispatch);
-	const rovingPoint = useRovingFocus(pointLines(points));
-	return {
-		...emphasisOf(state, details, resting),
-		details,
-		closeDetails,
-		toggleCompareNext: () => dispatch({ type: "toggleHoldNext" }),
-		comparingNext: state.points.holdNext,
-		toggleModel: (modelId) =>
-			dispatch({ type: "toggle", target: { kind: "model", modelId } }),
-		modelTarget,
-		pointTarget: (point) => ({
-			...pointHandlers(dispatch, point),
-			roving: rovingPoint(pointKey(point)),
-		}),
-	};
+	return closeDetails;
+}
+
+function usePointTargets(
+	points: readonly ValuePoint[],
+	dispatch: Dispatch,
+): ChartFocus["pointTarget"] {
+	const roving = useRovingFocus(pointLines(points));
+	return (point) => ({
+		...pointHandlers(dispatch, point),
+		roving: roving(pointKey(point)),
+	});
 }
 
 /** The points' keys, a line per model in its own order. */
-const pointLines = (points: readonly ValuePoint[]) =>
-	Array.from(Map.groupBy(points, (p) => p.benchmark.family).values(), (line) =>
-		line.map(pointKey),
+function pointLines(points: readonly ValuePoint[]) {
+	return Array.from(
+		Map.groupBy(points, (p) => p.benchmark.family).values(),
+		(line) => line.map(pointKey),
 	);
+}
 
 type Dispatch = (event: FocusChange) => void;
 
 function targetHandlers(dispatch: Dispatch, target: FocusTarget) {
-	const preview = (source: PreviewSource) => () =>
-		dispatch({ type: "preview", source, target });
-	const endPreview = (source: PreviewSource) => () =>
-		dispatch({ type: "endPreview", source, target });
-	const toggle = () => dispatch({ type: "toggle", target });
+	function preview(source: PreviewSource) {
+		return () => {
+			dispatch({ type: "preview", source, target });
+		};
+	}
+	function endPreview(source: PreviewSource) {
+		return () => {
+			dispatch({ type: "endPreview", source, target });
+		};
+	}
+	function toggle() {
+		dispatch({ type: "toggle", target });
+	}
 	return {
 		preview,
 		endPreview,
@@ -167,9 +216,13 @@ function pointHandlers(dispatch: Dispatch, point: ValuePoint): TargetHandlers {
 		kind: "point",
 		point,
 	});
-	const hold = () => dispatch({ type: "hold", point });
-	const press = (event?: { shiftKey: boolean }) =>
-		event?.shiftKey ? hold() : handlers.onClick();
+	function hold() {
+		dispatch({ type: "hold", point });
+	}
+	function press(event?: { shiftKey: boolean }) {
+		if (event?.shiftKey) hold();
+		else handlers.onClick();
+	}
 	return {
 		...handlers,
 		onFocus: onKeyboardFocus(preview("focus")),
@@ -204,8 +257,8 @@ function useModelTargets(dispatch: Dispatch) {
 }
 
 /** A key handler that runs `action` on Enter or Space, as a button does. */
-export function onActivationKey(action: (event: ReactKeyboardEvent) => void) {
-	return (event: ReactKeyboardEvent) => {
+export function onActivationKey(action: (event: KeyPress) => void) {
+	return (event: KeyPress) => {
 		if (event.key !== "Enter" && event.key !== " ") return;
 		event.preventDefault();
 		action(event);
@@ -213,7 +266,7 @@ export function onActivationKey(action: (event: ReactKeyboardEvent) => void) {
 }
 
 function onKeyboardFocus(action: () => void) {
-	return (event: FocusEvent) => {
+	return (event: FocusedElement) => {
 		if (event.currentTarget.matches(":focus-visible")) action();
 	};
 }
@@ -242,10 +295,10 @@ export function useChartEscape(
 	const closeFirst = useEffectEvent(() => layers.find((l) => l.open)?.close());
 	const enabled = layers.some((l) => l.open);
 	useEffect(() => {
-		if (!enabled) return;
-		const onKeyDown = (event: KeyboardEvent) => {
+		if (!enabled) return undefined;
+		function onKeyDown(event: KeyboardEvent) {
 			if (isChartEscape(event, chart.current)) closeFirst();
-		};
+		}
 		window.addEventListener("keydown", onKeyDown);
 		return () => window.removeEventListener("keydown", onKeyDown);
 	}, [enabled, chart]);

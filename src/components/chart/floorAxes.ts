@@ -42,7 +42,9 @@ function floorPoint(id: FloorAxisId, along: number, across: number): Vec3 {
 export function floorAxisSide(id: FloorAxisId, angles: Angles): FloorAxisSide {
 	// Directions only, so a unit camera at the origin will do.
 	const camera = unitCamera(angles);
-	const toward = (v: Vec3) => project(v, camera);
+	function toward(v: Vec3) {
+		return project(v, camera);
+	}
 	const run = toward(floorPoint(id, 1, 0));
 	const outward = downAcross({ x: run.x, y: run.y });
 	// The floor lies across the edge from this direction.
