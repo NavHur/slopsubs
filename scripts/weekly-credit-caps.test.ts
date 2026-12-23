@@ -1,6 +1,6 @@
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
-import type { FamilyId } from "../src/domain/model.ts";
+import { FamilyIdSchema } from "../src/domain/model.ts";
 import type { TokenRates } from "./list-price.ts";
 import {
 	type WeeklyCreditPlan,
@@ -8,12 +8,15 @@ import {
 	zai,
 } from "./weekly-credit-caps.ts";
 
-const weeklyCreditCap = (...args: Parameters<typeof weeklyCreditCapEffect>) =>
-	Effect.runSync(weeklyCreditCapEffect(...args));
+function weeklyCreditCap(...args: Parameters<typeof weeklyCreditCapEffect>) {
+	return Effect.runSync(weeklyCreditCapEffect(...args));
+}
 
-const glm = "glm-5-3" as FamilyId;
+const glm = Schema.decodeSync(FamilyIdSchema)("glm-5-3");
 const list: TokenRates = [1.4, 4.4];
-const listRates = () => Effect.succeed(list);
+function listRates() {
+	return Effect.succeed(list);
+}
 
 describe("weeklyCreditCap", () => {
 	const plan: WeeklyCreditPlan = {

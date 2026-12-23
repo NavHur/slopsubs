@@ -6,12 +6,13 @@ import { describe, expect, it } from "vite-plus/test";
 import { TextFiles } from "./effects/files.ts";
 import { baselineDirectory as baselineDirectoryEffect } from "./smoke-dirs.ts";
 
-const baselineDirectory = (
+function baselineDirectory(
 	...args: Parameters<typeof baselineDirectoryEffect>
-) =>
-	Effect.runPromise(
+) {
+	return Effect.runPromise(
 		baselineDirectoryEffect(...args).pipe(Effect.provide(TextFiles.layer)),
 	);
+}
 
 describe("baselineDirectory", () => {
 	it("records a baseline when nothing is compared", async () => {
