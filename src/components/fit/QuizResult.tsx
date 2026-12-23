@@ -38,7 +38,7 @@ export function QuizResult({
 	const pick = chartPick(result, inputs);
 	return (
 		<div className="flex flex-col">
-			<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+			<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-13md">
 				<p className="text-pretty text-muted">
 					{answersSummary(inputs, benchmarkName)}
 				</p>
@@ -62,18 +62,24 @@ export function QuizResult({
 				inputs={inputs}
 				benchmarkName={benchmarkName}
 			/>
-			<p className="mt-6 text-[12px] text-subtle max-lg:mt-3">
-				Like this quiz?{" "}
-				<a
-					href={LITEQUIZ_URL}
-					target="_blank"
-					rel="noopener"
-					className="text-muted underline decoration-dotted underline-offset-2 hover:text-fg max-lg:inline-flex max-lg:min-h-11 max-lg:items-center"
-				>
-					Build your own with LiteQuiz
-				</a>
-			</p>
+			<Referral />
 		</div>
+	);
+}
+
+function Referral() {
+	return (
+		<p className="mt-6 text-12md text-subtle max-lg:mt-3">
+			Like this quiz?{" "}
+			<a
+				href={LITEQUIZ_URL}
+				target="_blank"
+				rel="noreferrer"
+				className="text-muted underline decoration-dotted underline-offset-2 hover:text-fg max-lg:inline-flex max-lg:min-h-11 max-lg:items-center"
+			>
+				Build your own with LiteQuiz
+			</a>
+		</p>
 	);
 }
 
@@ -98,7 +104,7 @@ function ShowInCharts({
 			type="button"
 			disabled={shown}
 			onClick={() => onShow(pick)}
-			className="min-h-8 rounded-sm border border-fg/60 px-3 text-[13px] font-medium text-fg transition-colors hover:border-fg hover:bg-fg/5 disabled:border-line disabled:font-normal disabled:text-muted disabled:hover:bg-transparent max-lg:min-h-11 sm:ml-auto"
+			className="min-h-8 rounded-sm border border-fg/60 px-3 text-13md font-medium text-fg transition-colors hover:border-fg hover:bg-fg/5 disabled:border-line disabled:font-normal disabled:text-muted disabled:hover:bg-transparent max-lg:min-h-11 sm:ml-auto"
 		>
 			{showInChartsLabel(pick, shown)}
 		</button>

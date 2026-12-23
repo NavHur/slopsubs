@@ -43,10 +43,10 @@ export function ModelPicker({
 	onChange: Patch;
 	onEntry: Entered;
 }) {
-	const pick = (family: FamilyId) => {
+	function pick(family: FamilyId) {
 		const patch = modelToggle(inputs, family);
 		if (patch) onChange(patch);
-	};
+	}
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="grid max-w-[56rem] grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
@@ -94,14 +94,16 @@ function ShareFields({
 	onEntry: Entered;
 }) {
 	const base = useId();
-	const errorId = (family: FamilyId) => `${base}-${family}`;
+	function errorId(family: FamilyId) {
+		return `${base}-${family}`;
+	}
 	const invalidFields = new Set(invalid);
 	const rejected = inputs.models.filter((f) =>
 		invalidFields.has(shareField(f)),
 	);
 	const counted = countedSplit(inputs);
 	return (
-		<div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
+		<div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-13md">
 			<p className="w-full text-muted">Share of your week</p>
 			{inputs.models.map((family) => (
 				<label key={family} className="flex items-center gap-2 text-fg">
@@ -122,8 +124,55 @@ function ShareFields({
 					Enter a share above 0% for {familyName(family)}.
 				</FieldError>
 			))}
-			{counted && <p className="w-full text-[12px] text-subtle">{counted}</p>}
+			{counted && <p className="w-full text-12md text-subtle">{counted}</p>}
 		</div>
+	);
+}
+
+function UsageLabel({
+	id,
+	unit,
+	benchmarkName,
+}: {
+	id: string;
+	unit: FitUnit;
+	benchmarkName: string;
+}) {
+	return (
+		<label htmlFor={id} className="text-13md text-muted">
+			{unit === "apiUsd"
+				? "API-priced spend a week, as ccusage reports it"
+				: `${benchmarkName} tasks a week`}
+		</label>
+	);
+}
+
+/** The unit the amount is in, and for tasks, the effort they run at. */
+function UnitControls({
+	inputs,
+	onChange,
+}: {
+	inputs: FitInputs;
+	onChange: Patch;
+}) {
+	return (
+		<>
+			<Segmented
+				label="Usage unit"
+				options={UNIT_OPTIONS}
+				value={inputs.unit}
+				onChange={(unit) => onChange(unitChange(unit))}
+			/>
+			{inputs.unit === "tasks" && (
+				<Segmented
+					label="Reasoning effort"
+					wrap
+					options={EFFORT_OPTIONS}
+					value={inputs.effort}
+					onChange={(effort) => onChange({ effort })}
+				/>
+			)}
+		</>
 	);
 }
 
@@ -145,11 +194,7 @@ export function UsageField({
 	const errorId = `${id}-error`;
 	return (
 		<div className="flex flex-col gap-2">
-			<label htmlFor={id} className="text-[13px] text-muted">
-				{inputs.unit === "apiUsd"
-					? "API-priced spend a week, as ccusage reports it"
-					: `${benchmarkName} tasks a week`}
-			</label>
+			<UsageLabel id={id} unit={inputs.unit} benchmarkName={benchmarkName} />
 			<div className="flex flex-wrap items-center gap-x-6 gap-y-2">
 				<NumberField
 					id={id}
@@ -157,23 +202,9 @@ export function UsageField({
 					invalid={invalid.includes("amount")}
 					errorId={errorId}
 					onChange={(entry) => onEntry("amount", entry)}
-					className="min-h-11 w-32 text-[16px]"
+					className="min-h-11 w-32 text-16md"
 				/>
-				<Segmented
-					label="Usage unit"
-					options={UNIT_OPTIONS}
-					value={inputs.unit}
-					onChange={(unit) => onChange(unitChange(unit))}
-				/>
-				{inputs.unit === "tasks" && (
-					<Segmented
-						label="Reasoning effort"
-						wrap
-						options={EFFORT_OPTIONS}
-						value={inputs.effort}
-						onChange={(effort) => onChange({ effort })}
-					/>
-				)}
+				<UnitControls inputs={inputs} onChange={onChange} />
 			</div>
 			{invalid.includes("amount") && (
 				<FieldError id={errorId}>Enter an amount above 0.</FieldError>
@@ -195,13 +226,13 @@ export function BudgetField({
 	const id = useId();
 	const errorId = `${id}-error`;
 	return (
-		<div className="flex flex-col gap-2 text-[13px]">
+		<div className="flex flex-col gap-2 text-13md">
 			<label htmlFor={id} className="text-muted">
 				Monthly budget<span className="sr-only"> in dollars</span>{" "}
 				<span className="text-subtle">(optional)</span>
 			</label>
 			<div className="flex items-center gap-2">
-				<span aria-hidden="true" className="text-[16px] text-muted">
+				<span aria-hidden="true" className="text-16md text-muted">
 					$
 				</span>
 				<NumberField
@@ -211,7 +242,7 @@ export function BudgetField({
 					errorId={errorId}
 					placeholder="No limit"
 					onChange={(entry) => onEntry("budget", entry)}
-					className="min-h-11 w-32 text-[16px]"
+					className="min-h-11 w-32 text-16md"
 				/>
 			</div>
 			{invalid.includes("budget") && (

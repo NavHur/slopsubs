@@ -16,7 +16,7 @@ export function QuizOption({
 			type="button"
 			aria-pressed={on}
 			onClick={onClick}
-			className="group flex min-h-11 items-center gap-2.5 rounded-sm border border-grid px-3 text-left text-[14px] text-muted transition-colors hover:border-subtle hover:text-fg aria-pressed:border-fg/60 aria-pressed:text-fg"
+			className="group flex min-h-11 items-center gap-2.5 rounded-sm border border-grid px-3 text-left text-14md text-muted transition-colors hover:border-subtle hover:text-fg aria-pressed:border-fg/60 aria-pressed:text-fg"
 		>
 			<svg
 				aria-hidden="true"

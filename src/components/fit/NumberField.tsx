@@ -38,7 +38,7 @@ export function FieldError({
 	children: ReactNode;
 }) {
 	return (
-		<p id={id} role="alert" className="w-full text-[12px] text-worse">
+		<p id={id} role="alert" className="w-full text-12md text-worse">
 			{children}
 		</p>
 	);
