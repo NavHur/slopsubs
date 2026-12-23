@@ -128,7 +128,8 @@ const replayWheel = Effect.fnUntraced(function* (
 });
 
 /**
- * Replays a pass's wheel deltas on an unprobed page and profiles it. Steps
+ * Profiles wheel deltas with layout reads and scroll events counted,
+ * but render counting disabled. Steps
  * wait on the clock alone: evaluating script in the page would be profiled.
  */
 const timedScroll = Effect.fnUntraced(function* (

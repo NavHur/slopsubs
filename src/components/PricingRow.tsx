@@ -1,10 +1,7 @@
 import type { ReactNode } from "react";
+import type { PlanCapacity } from "#/domain/capacity";
 import type { FamilyId, Plan, Promotion } from "#/domain/model";
-import {
-	type PlanCapacity,
-	type PlanValue,
-	unsampledNote,
-} from "#/domain/value";
+import { type PlanValue, unsampledNote } from "#/domain/value";
 import { familyName } from "#/lib/families";
 import { formatDay, formatMultiple } from "#/lib/format";
 import type { PricingStyle } from "#/lib/series";

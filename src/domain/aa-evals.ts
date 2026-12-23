@@ -41,7 +41,7 @@ const costedEval = Effect.fnUntraced(function* (slug: string) {
 	return slug;
 });
 
-/** Files one weighted cost under its eval, and returns it. */
+/** Stores the unweighted cost per task and returns its weighted contribution to the index. */
 const addCost = Effect.fnUntraced(function* (
 	costs: Map<AaEvalId, number>,
 	model: string,

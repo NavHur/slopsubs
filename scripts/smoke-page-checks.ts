@@ -39,7 +39,10 @@ export function axisHaloFailures() {
 	});
 }
 
-export function offCentreResultItems(change: Element, requireOneRow: boolean) {
+export function offCentreResultItems(
+	change: Element,
+	{ layout }: { layout: "single-row" | "wrapping" },
+) {
 	const row = change.parentElement;
 	const summary = row?.querySelector(":scope > p");
 	const action = [...(row?.querySelectorAll(":scope > button") ?? [])].find(
@@ -58,7 +61,7 @@ export function offCentreResultItems(change: Element, requireOneRow: boolean) {
 			.slice(i + 1)
 			.filter(
 				(b) =>
-					(requireOneRow ||
+					(layout === "single-row" ||
 						(a.box.top < b.box.bottom && b.box.top < a.box.bottom)) &&
 					Math.abs(a.centre - b.centre) > 1,
 			)
