@@ -72,7 +72,7 @@ function restoredTo(libc: string) {
 	return { status: 0, lockfile: line(NAME, `, "libc": "${libc}"`) };
 }
 
-test("cLI restores from origin/main or the requested ref and rejects invalid arguments before writing", ({
+test("the CLI restores from origin/main or the requested ref and rejects invalid arguments before writing", ({
 	onTestFinished,
 }) => {
 	const cwd = mkdtempSync(join(tmpdir(), "restore-libc-"));
