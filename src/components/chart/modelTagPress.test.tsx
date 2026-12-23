@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { ModelGroup } from "#/lib/series";
+import { familyId } from "#/domain/test-ids";
 import { useChartFocus } from "./chartFocus";
-import { ModelTag } from "./ChartParts";
+import { ModelTag } from "./ChartNames";
 import { useRovingFocus } from "./rovingFocus";
 
 afterEach(cleanup);
 
-const model = { id: "gpt", name: "GPT", color: "red" } as unknown as ModelGroup;
+const model = { id: familyId("gpt"), name: "GPT", color: "red" };
 
 function Tag() {
 	const focus = useChartFocus({ current: null }, []);
@@ -26,7 +26,7 @@ function Tag() {
 
 describe("ModelTag press", () => {
 	it("keeps a press on the label from starting a camera turn", () => {
-		const turn = vi.fn();
+		const turn = vi.fn<() => void>();
 		render(
 			<svg onPointerDown={turn}>
 				<Tag />
