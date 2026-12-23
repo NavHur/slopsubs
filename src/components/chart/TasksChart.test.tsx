@@ -2,17 +2,25 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { OUR_GAUGE_READINGS } from "#/domain/enums";
-import type { BenchmarkPoint, FamilyId, Plan, PlanId } from "#/domain/model";
+import type { BenchmarkPoint, Plan } from "#/domain/model";
 import { tasksPerWeek } from "#/domain/ranges";
+import { familyId, planId } from "#/domain/test-ids";
 import { valueLines } from "#/domain/value";
 import { familyColor } from "#/lib/families";
 import { TasksChart } from "./TasksChart";
 
-const opus = "claude-opus-5-5" as FamilyId;
+const opus = familyId("claude-opus-5-5");
 const capBasis = "Half Theo's Ultra figure (Max is 5x Pro weekly, Ultra 10x)";
 
+const reportedCap = {
+	weeklyCapApiUsdByFamily: { [opus]: 50 },
+	by: "Theo",
+	url: "https://example.com/video",
+	basis: capBasis,
+};
+
 const plan: Plan = {
-	id: "claude-max-5x" as PlanId,
+	id: planId("claude-max-5x"),
 	vendor: "Claude Code",
 	lab: "anthropic",
 	label: "Claude Max",
@@ -25,12 +33,7 @@ const plan: Plan = {
 	thirdPartyHarnessAllowed: false,
 	confidence: "primary",
 	sourceUrl: "https://example.com/pricing",
-	reportedCap: {
-		weeklyCapApiUsdByFamily: { [opus]: 50 },
-		by: "Theo",
-		url: "https://example.com/video",
-		basis: capBasis,
-	},
+	reportedCap,
 	publishedAllowance: null,
 	weeklyShareByFamily: {},
 	maxEffortByFamily: {},
@@ -90,7 +93,7 @@ describe("TasksChart", () => {
 	it("says a cap read off our own gauge was read by us, not that it is unmeasured", () => {
 		const ours: Plan = {
 			...plan,
-			reportedCap: { ...plan.reportedCap!, by: OUR_GAUGE_READINGS },
+			reportedCap: { ...reportedCap, by: OUR_GAUGE_READINGS },
 		};
 		const html = markup(ours).replaceAll("&#x27;", "'");
 		expect(html).toContain(
@@ -98,14 +101,16 @@ describe("TasksChart", () => {
 		);
 		expect(html).not.toContain("Not measured by us yet.");
 	});
+});
 
+describe("TasksChart", () => {
 	it("heads a plan with its fullest cap and says why a model's quota is smaller", () => {
-		const fable = "claude-fable-5-2" as FamilyId;
+		const fable = familyId("claude-fable-5-2");
 		const withFable: Plan = {
 			...plan,
 			families: [opus, fable],
 			reportedCap: {
-				...plan.reportedCap!,
+				...reportedCap,
 				weeklyCapApiUsdByFamily: { [fable]: 20, [opus]: 50 },
 			},
 			weeklyShareByFamily: { [fable]: 0.5 },
@@ -120,7 +125,9 @@ describe("TasksChart", () => {
 			"Not measured by us yet. Fable 5.2 fills it 2.5× faster than Opus 5.5.",
 		);
 	});
+});
 
+describe("TasksChart", () => {
 	it("half fills the dots of a plan whose cap is estimated, not hollow like API prices", () => {
 		const document = new DOMParser().parseFromString(markup(), "text/html");
 		const dots = document.querySelectorAll('g[role="button"]');

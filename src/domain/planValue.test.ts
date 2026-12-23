@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { FamilyId, LimitSample, Plan, PlanId } from "./model";
+import type { FamilyId, LimitSample, Plan } from "./model";
+import { familyId, planId } from "./test-ids";
 import {
 	atRegularUsage,
 	planValue,
@@ -7,10 +8,10 @@ import {
 	WEEKS_PER_MONTH,
 } from "./value";
 
-const opus = "claude-opus-5-5" as FamilyId;
-const fable = "claude-fable-5-2" as FamilyId;
-const sonnet = "claude-sonnet-5-5" as FamilyId;
-const maxPlan = "claude-max-20x" as PlanId;
+const opus = familyId("claude-opus-5-5");
+const fable = familyId("claude-fable-5-2");
+const sonnet = familyId("claude-sonnet-5-5");
+const maxPlan = planId("claude-max-20x");
 
 const plan: Plan = {
 	id: maxPlan,
@@ -103,7 +104,9 @@ describe("planValue capacity", () => {
 		expect(planValue(both, []).capacity.kind).toBe("published");
 		expect(valueOf(both, opus).allowance.basis).toBe("published");
 	});
+});
 
+describe("planValue measured capacity", () => {
 	it("extrapolates pooled samples to a full gauge, over any other figure", () => {
 		const samples = [sample(10, 20, 150), sample(40, 50, 50)];
 		const value = planValue(
@@ -117,7 +120,9 @@ describe("planValue capacity", () => {
 		});
 		expect(value.families.get(opus)?.allowance.basis).toBe("measured");
 	});
+});
 
+describe("planValue sampled and unmeasured", () => {
 	it("draws no Plan line from an unmeasured cap", () => {
 		const value = planValue(plan, []);
 		expect(value.capacity).toEqual({ kind: "unmeasured" });
@@ -133,17 +138,37 @@ describe("planValue capacity", () => {
 	});
 });
 
-describe("planValue per family", () => {
-	const perModel = {
-		...reportedCap,
-		weeklyCapApiUsdByFamily: { [opus]: 1000, [sonnet]: 1000, [fable]: 400 },
-	};
-	const claude = {
-		...plan,
-		families: [opus, sonnet, fable],
-		reportedCap: perModel,
-	};
+const perModel = {
+	...reportedCap,
+	weeklyCapApiUsdByFamily: { [opus]: 1000, [sonnet]: 1000, [fable]: 400 },
+};
 
+const claude = {
+	...plan,
+	families: [opus, sonnet, fable],
+	reportedCap: perModel,
+};
+
+const doubled = {
+	summary: "2x usage",
+	endsOn: "2027-01-03",
+	url: "https://example.com/holiday",
+	usageFactor: 2,
+};
+
+const holiday: Plan = {
+	...plan,
+	families: [opus, fable],
+	includedApiCreditUsd: 200,
+	weeklyShareByFamily: { [fable]: 0.5 },
+	reportedCap: {
+		...reportedCap,
+		weeklyCapApiUsdByFamily: { [opus]: 1000, [fable]: 400 },
+	},
+	promotionByFamily: { [opus]: doubled, [fable]: doubled },
+};
+
+describe("planValue per family", () => {
 	it("holds a capped family to its share without cutting its multiple", () => {
 		const capped = { ...claude, weeklyShareByFamily: { [fable]: 0.5 } };
 		const { allowance, valueMultiple } = valueOf(capped, fable);
@@ -190,25 +215,9 @@ describe("planValue per family", () => {
 			2 * valueOf(promoted, opus).valueMultiple,
 		);
 	});
+});
 
-	const doubled = {
-		summary: "2x usage",
-		endsOn: "2027-01-03",
-		url: "https://example.com/holiday",
-		usageFactor: 2,
-	};
-	const holiday: Plan = {
-		...plan,
-		families: [opus, fable],
-		includedApiCreditUsd: 200,
-		weeklyShareByFamily: { [fable]: 0.5 },
-		reportedCap: {
-			...reportedCap,
-			weeklyCapApiUsdByFamily: { [opus]: 1000, [fable]: 400 },
-		},
-		promotionByFamily: { [opus]: doubled, [fable]: doubled },
-	};
-
+describe("planValue usage promotions", () => {
 	it("multiplies the cap by a usage promotion, but not the bundled API credit", () => {
 		const value = valueOf(holiday, opus);
 		expect(value.allowance.apiUsd).toBe(2000);
@@ -251,7 +260,9 @@ describe("planValue per family", () => {
 			promotionsOn({ ...holiday, promotionByFamily }, [opus, fable]),
 		).toEqual([doubled, later]);
 	});
+});
 
+describe("planValue efforts served", () => {
 	it("serves a family up to its effort cap, and any effort without one", () => {
 		const capped: Plan = { ...claude, maxEffortByFamily: { [fable]: "high" } };
 		const value = planValue(capped, []);

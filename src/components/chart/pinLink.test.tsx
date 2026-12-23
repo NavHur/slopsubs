@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { type ReactNode, useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { leaderboards } from "#/data";
 import type { ValuePoint } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
@@ -9,17 +9,14 @@ import { familyName } from "#/lib/families";
 import { buildSeries } from "#/lib/series";
 import { type LinkedPins, NO_LINKED_PINS, pointRef } from "#/lib/view";
 import { PinLinkContext } from "./pinLink";
-import { RangeChart, type RangeGroup } from "./RangeChart";
+import { RangeChart } from "./RangeChart";
+import type { RangeGroup } from "./rangeRows";
+import { stubChartSize } from "./stubChartSize";
 import { ValueChart } from "./ValueChart";
 
-vi.mock("./useChartRef", () => ({
-	useChartRef: () => ({
-		ref: () => {},
-		element: { current: null },
-		size: { width: 960, height: 620 },
-	}),
-}));
+const size = { width: 960, height: 620 };
 
+beforeEach(() => stubChartSize(size));
 afterEach(cleanup);
 
 /** An API point of the nth family on the leaderboard, its own line. */
@@ -39,7 +36,9 @@ function apiPoint(n: number, score: number): ValuePoint {
 
 const points = [apiPoint(0, 50), apiPoint(1, 40), apiPoint(2, 30)];
 const [first, second, third] = points;
-const refOf = (p: ValuePoint) => pointRef(p.lineKey, p.benchmark.id);
+function refOf(p: ValuePoint) {
+	return pointRef(p.lineKey, p.benchmark.id);
+}
 const series = buildSeries(
 	points.map((p) => ({
 		key: p.lineKey,
@@ -60,10 +59,10 @@ function Linked({
 	children: ReactNode;
 }) {
 	const [pins, setPins] = useState(initial);
-	const onChange = (next: LinkedPins) => {
+	function onChange(next: LinkedPins) {
 		writes.push(next);
 		setPins(next);
-	};
+	}
 	return (
 		<PinLinkContext value={{ ...pins, onChange }}>{children}</PinLinkContext>
 	);
@@ -87,11 +86,14 @@ function valueChart(initial: LinkedPins) {
 	return writes;
 }
 
-const pointButton = (p: ValuePoint) =>
-	screen.getByRole("button", {
+function pointButton(p: ValuePoint) {
+	return screen.getByRole("button", {
 		name: new RegExp(`^${familyName(p.benchmark.family)} · API, `),
 	});
-const card = () => screen.queryByRole("button", { name: "Close details" });
+}
+function card() {
+	return screen.queryByRole("button", { name: "Close details" });
+}
 
 describe("a chart's pins in the page's link", () => {
 	it("opens the linked point's details, and writes nothing back", () => {
@@ -141,38 +143,39 @@ describe("a chart's pins in the page's link", () => {
 	});
 });
 
+const groups: RangeGroup[] = [
+	{
+		id: "ranked",
+		rows: [
+			{
+				id: "opus@api",
+				label: "Opus",
+				color: "red",
+				footing: "plan",
+				dots: [
+					{ id: "opus-low", label: "low", value: 1 },
+					{ id: "opus-high", label: "high", value: 4 },
+				],
+			},
+		],
+	},
+];
+const units = { format: String, axisLabel: "Cost", spoken: "per task" };
+
+function rangeChart(initial: LinkedPins) {
+	const writes: LinkedPins[] = [];
+	render(
+		<Linked initial={initial} writes={writes}>
+			<RangeChart groups={groups} units={units} />
+		</Linked>,
+	);
+	return writes;
+}
+function dot(label: string) {
+	return screen.getByRole("button", { name: new RegExp(`^${label}:`) });
+}
+
 describe("a range chart's pin in the page's link", () => {
-	const groups: RangeGroup[] = [
-		{
-			id: "ranked",
-			rows: [
-				{
-					id: "opus@api",
-					label: "Opus",
-					color: "red",
-					footing: "plan",
-					dots: [
-						{ id: "opus-low", label: "low", value: 1 },
-						{ id: "opus-high", label: "high", value: 4 },
-					],
-				},
-			],
-		},
-	];
-	const units = { format: String, axisLabel: "Cost", spoken: "per task" };
-
-	function rangeChart(initial: LinkedPins) {
-		const writes: LinkedPins[] = [];
-		render(
-			<Linked initial={initial} writes={writes}>
-				<RangeChart groups={groups} units={units} />
-			</Linked>,
-		);
-		return writes;
-	}
-	const dot = (label: string) =>
-		screen.getByRole("button", { name: new RegExp(`^${label}:`) });
-
 	it("pins the linked dot and reads its figure in the row", () => {
 		rangeChart({ pinned: "api.opus-high", held: null });
 		expect(dot("high").getAttribute("aria-pressed")).toBe("true");

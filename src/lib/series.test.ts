@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { FamilyId, Plan, PlanId } from "#/domain/model";
+import type { FamilyId, Plan } from "#/domain/model";
+import { familyId, planId } from "#/domain/test-ids";
 import type {
 	PlottableBenchmark,
 	Pricing,
@@ -14,11 +15,11 @@ import {
 } from "./series";
 import type { Series } from "./series";
 
-const haiku = "claude-haiku-5-5" as FamilyId;
-const opus = "claude-opus-5-5" as FamilyId;
+const haiku = familyId("claude-haiku-5-5");
+const opus = familyId("claude-opus-5-5");
 
 const basePlan: Plan = {
-	id: "claude-max-20x" as PlanId,
+	id: planId("claude-max-20x"),
 	vendor: "Anthropic",
 	lab: "anthropic",
 	label: "Max 20x",
@@ -41,7 +42,7 @@ const basePlan: Plan = {
 function plan(id: string, label: string): Pricing {
 	return {
 		kind: "plan",
-		plan: { ...basePlan, id: id as PlanId, label },
+		plan: { ...basePlan, id: planId(id), label },
 		allowance: {
 			apiUsd: 100,
 			capApiUsd: 100,
@@ -81,13 +82,15 @@ function line(
 	[firstCost, ...costs]: [number, ...number[]],
 ): ValueLine {
 	const key = `${family}@${pricing.kind === "api" ? "api" : pricing.plan.id}`;
-	const at = (costPerTaskUsd: number, i: number) => ({
-		lineKey: key,
-		benchmark: benchmark(family, i),
-		score: 40 + i,
-		costPerTaskUsd,
-		pricing,
-	});
+	function at(costPerTaskUsd: number, i: number) {
+		return {
+			lineKey: key,
+			benchmark: benchmark(family, i),
+			score: 40 + i,
+			costPerTaskUsd,
+			pricing,
+		};
+	}
 	return {
 		key,
 		family,
@@ -106,6 +109,14 @@ const lines = [
 	line(opus, max, [0.01, 0.15]),
 	line(haiku, go, [0.016, 0.14]),
 ];
+
+function markersOf(shown: ValueLine[]) {
+	return buildSeries(shown).map((s) => [s.id, s.pricing.marker]);
+}
+
+function untime(p: ValuePoint): ValuePoint {
+	return { ...p, benchmark: { ...p.benchmark, secondsPerTask: null } };
+}
 
 describe("buildSeries", () => {
 	it("gives each plan its own marker and keeps API lines apart", () => {
@@ -131,10 +142,8 @@ describe("buildSeries", () => {
 	});
 
 	it("gives a plan the same marker on every one of its lines", () => {
-		const markers = (shown: ValueLine[]) =>
-			buildSeries(shown).map((s) => [s.id, s.pricing.marker]);
 		expect(
-			markers([
+			markersOf([
 				line(opus, max, [1]),
 				line(haiku, go, [1]),
 				line(opus, go, [1]),
@@ -157,12 +166,12 @@ describe("pricingStyles", () => {
 	it("finds each plan's line style by plan id, and the API's by api", () => {
 		const styles = pricingStyles(buildSeries(lines));
 		expect(styles.get("api")?.footing).toBe("api");
-		expect(styles.get("opencode-go" as PlanId)?.marker).toBe("diamond");
+		expect(styles.get(planId("opencode-go"))?.marker).toBe("diamond");
 	});
 
 	it("has no style for a plan without lines", () => {
 		const styles = pricingStyles(buildSeries(lines));
-		expect(styles.has("claude-pro" as PlanId)).toBe(false);
+		expect(styles.has(planId("claude-pro"))).toBe(false);
 	});
 });
 
@@ -179,10 +188,6 @@ describe("groupByModel", () => {
 describe("timedSeries", () => {
 	it("leaves out a line with no timed points and keeps the others' styles", () => {
 		const [untimed, ...rest] = buildSeries(lines);
-		const untime = (p: ValuePoint): ValuePoint => ({
-			...p,
-			benchmark: { ...p.benchmark, secondsPerTask: null },
-		});
 		const [first, ...others] = untimed.points;
 		const noTime: Series = {
 			...untimed,

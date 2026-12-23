@@ -1,11 +1,5 @@
 import { cn } from "cn";
-import { PricingKey } from "#/components/chart/PricingKey";
-import type { Angles } from "#/components/chart/projection";
-import { TradeoffChart } from "#/components/chart/TradeoffChart";
 import { type TimedPoint, tradeoffFrontier } from "#/domain/tradeoffs";
-import { linePoints } from "#/domain/value";
-import type { BenchmarkView } from "#/lib/benchmarks";
-import type { ChartPng } from "#/lib/chart-export";
 import type { PricingStyle, Series } from "#/lib/series";
 
 /** The lines' timed options to draw, and every pricing on the page, which
@@ -25,52 +19,8 @@ export function TradeoffKey({
 }) {
 	const worth = tradeoffFrontier(points).size;
 	return (
-		<p className={cn("text-[13px] text-muted", className)}>
+		<p className={cn("text-13md text-muted", className)}>
 			{`${worth} of ${points.length} options worth weighing, drawn at full strength. Faded ones have another option no worse on cost, time and score, and better on one.`}
 		</p>
 	);
-}
-
-/**
- * The same key for the PNG header, which draws each text node as one line
- * without wrapping and trims its spaces: so one short line per node.
- */
-function TradeoffExportKey({ points }: { points: readonly TimedPoint[] }) {
-	const worth = tradeoffFrontier(points).size;
-	return (
-		<div className="text-[13px] leading-5 text-muted">
-			<span className="block">{`${worth} of ${points.length} options worth weighing`}</span>
-			<span className="block">Full strength: worth weighing</span>
-			<span className="block">
-				Faded: another is no worse on all, better on one
-			</span>
-		</div>
-	);
-}
-
-/** The trade-off chart's PNG. */
-export function tradeoffPng(
-	{ pricings, shown }: Plotted,
-	angles: Angles,
-	benchmark: BenchmarkView,
-): ChartPng {
-	return {
-		chart: (
-			<TradeoffChart
-				series={shown}
-				angles={angles}
-				onAnglesChange={() => {}}
-				view={benchmark}
-			/>
-		),
-		legend: (
-			<div className="flex flex-col items-end gap-1">
-				<TradeoffExportKey points={linePoints(shown)} />
-				<PricingKey pricings={pricings} className="justify-end" />
-			</div>
-		),
-		title: `Cost, time and ${benchmark.tabLabel} score`,
-		fileName: `slopsubs-tradeoffs-${benchmark.id}.png`,
-		height: "content",
-	};
 }

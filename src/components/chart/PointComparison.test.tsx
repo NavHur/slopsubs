@@ -1,11 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
-import type { FamilyId } from "#/domain/model";
+import { familyId } from "#/domain/test-ids";
 import type { ValuePoint } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { PointComparison } from "./PointComparison";
 
-const family = "claude-opus-5-5" as FamilyId;
+const family = familyId("claude-opus-5-5");
 
 function pointWith(costPerTaskUsd: number): ValuePoint {
 	return {
@@ -61,25 +61,26 @@ describe("comparison table columns", () => {
 	});
 });
 
-describe("score change chip", () => {
-	function chipFor(selected: number, hovered: number): string {
-		const html = renderToStaticMarkup(
-			<PointComparison
-				selected={{ ...pointWith(1), score: selected }}
-				hovered={{ ...pointWith(1), score: hovered }}
-				view={BENCHMARK_VIEWS.intelligence}
-			/>,
-		);
-		const scoreRow = html.match(
-			/<tr[^>]*>(?:(?!<\/tr>)[\s\S])*Score[\s\S]*?<\/tr>/,
-		);
-		if (!scoreRow) throw new Error("no Score row rendered");
-		return scoreRow[0]
-			.replace(/<[^>]+>/g, " ")
-			.replace(/\s+/g, " ")
-			.trim();
-	}
+/** The Score row's text, comparing two scores. */
+function chipFor(selected: number, hovered: number): string {
+	const html = renderToStaticMarkup(
+		<PointComparison
+			selected={{ ...pointWith(1), score: selected }}
+			hovered={{ ...pointWith(1), score: hovered }}
+			view={BENCHMARK_VIEWS.intelligence}
+		/>,
+	);
+	const scoreRow = html.match(
+		/<tr[^>]*>(?:(?!<\/tr>)[\s\S])*Score[\s\S]*?<\/tr>/,
+	);
+	if (!scoreRow) throw new Error("no Score row rendered");
+	return scoreRow[0]
+		.replace(/<[^>]+>/g, " ")
+		.replace(/\s+/g, " ")
+		.trim();
+}
 
+describe("score change chip", () => {
 	it("agrees with the shown figures when two different scores show alike", () => {
 		expect(chipFor(23.06, 23.11)).toBe("Score 23.1 23.1 Same");
 	});

@@ -1,3 +1,4 @@
+import * as Record from "effect/Record";
 import { type PlanCapacity, planCapacity } from "./capacity";
 import { EFFORTS, OUR_GAUGE_READINGS } from "./enums";
 import type {
@@ -7,12 +8,12 @@ import type {
 	LimitSample,
 	Plan,
 	Promotion,
+	PublishedAllowance,
 	ReportedCap,
 } from "./model";
 import { offerIdentity } from "./offer-identity";
 
 export const WEEKS_PER_MONTH = 52 / 12;
-
 /** How a plan's weekly cap is known. */
 type CapSource =
 	| { basis: "measured" }
@@ -130,16 +131,12 @@ function fasterFill(
 	report: ReportedCap,
 	capApiUsd: number,
 ): FasterFill | null {
-	const reported = Object.entries(report.weeklyCapApiUsdByFamily) as [
-		FamilyId,
-		number,
-	][];
-	const caps = reported.map(
+	const caps = Record.toEntries(report.weeklyCapApiUsdByFamily).map(
 		([family, cap]) => [family, cap * usageFactor(plan, family)] as const,
 	);
-	const [than, fullest] = caps.reduce((best, entry) =>
-		entry[1] > best[1] ? entry : best,
-	);
+	let [[than, fullest]] = caps;
+	for (const [family, cap] of caps)
+		if (cap > fullest) [than, fullest] = [family, cap];
 	if (fullest <= capApiUsd) return null;
 	return { times: fullest / capApiUsd, than };
 }
@@ -151,35 +148,47 @@ function wholeWeeklyAllowance(
 	switch (capacity.kind) {
 		case "unmeasured":
 			return null;
-		case "published": {
-			const monthly = capacity.allowance.apiUsdPerMonthByFamily[family];
-			return monthly === undefined
-				? null
-				: {
-						apiUsd: monthly / WEEKS_PER_MONTH,
-						basis: "published",
-						source: capacity.allowance.basis,
-					};
-		}
-		case "reported": {
-			const weekly = capacity.report.weeklyCapApiUsdByFamily[family];
-			return weekly === undefined
-				? null
-				: {
-						apiUsd: weekly,
-						basis: "estimated",
-						source: [
-							capacity.report.basis,
-							capacity.report.boostByFamily?.[family]?.note,
-						]
-							.filter(Boolean)
-							.join(". "),
-						by: capacity.report.by,
-					};
-		}
+		case "published":
+			return fromPublished(capacity.allowance, family);
+		case "reported":
+			return fromReport(capacity.report, family);
 		case "measured":
 			return { apiUsd: capacity.weeklyCapApiUsd, basis: "measured" };
+		default:
+			return capacity satisfies never;
 	}
+}
+
+/** A family's weekly average of its published monthly allowance. */
+function fromPublished(
+	allowance: PublishedAllowance,
+	family: FamilyId,
+): (CapSource & { apiUsd: number }) | null {
+	const monthly = allowance.apiUsdPerMonthByFamily[family];
+	return monthly === undefined
+		? null
+		: {
+				apiUsd: monthly / WEEKS_PER_MONTH,
+				basis: "published",
+				source: allowance.basis,
+			};
+}
+
+function fromReport(
+	report: ReportedCap,
+	family: FamilyId,
+): (CapSource & { apiUsd: number }) | null {
+	const weekly = report.weeklyCapApiUsdByFamily[family];
+	return weekly === undefined
+		? null
+		: {
+				apiUsd: weekly,
+				basis: "estimated",
+				source: [report.basis, report.boostByFamily?.[family]?.note]
+					.filter(Boolean)
+					.join(". "),
+				by: report.by,
+			};
 }
 
 /**
@@ -307,7 +316,7 @@ function lineFor(
 		pricing.kind === "plan" ? `${family}@${pricing.plan.id}` : `${family}@api`;
 	const [first, ...rest] = points
 		.filter((p) => p.family === family)
-		.sort((a, b) => a.effortOrder - b.effortOrder)
+		.toSorted((a, b) => a.effortOrder - b.effortOrder)
 		.map((benchmark): ValuePoint => ({
 			lineKey: key,
 			benchmark,
@@ -361,13 +370,13 @@ export function valueLines({
 		const value = planValue(plan, samples);
 		return [...value.families]
 			.filter(([family]) => shownFamilies.has(family))
-			.flatMap(([family, { allowance, valueMultiple }]) => {
+			.flatMap(([family, familyValue]) => {
 				const served = plottable.filter((p) => value.serves(family, p.effort));
 				return lineFor(served, family, {
 					kind: "plan",
 					plan,
-					allowance,
-					valueMultiple,
+					allowance: familyValue.allowance,
+					valueMultiple: familyValue.valueMultiple,
 				});
 			});
 	});

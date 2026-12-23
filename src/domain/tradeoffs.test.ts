@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { benchmarkPoint } from "./test-points";
 import { type TimedPoint, timedPoints, tradeoffFrontier } from "./tradeoffs";
 import type { ValuePoint } from "./value";
 
@@ -8,13 +9,17 @@ function valuePoint(
 	seconds: number | null,
 	score: number,
 ): ValuePoint {
-	// SAFETY: the trade-off code reads only these fields and identity.
 	return {
 		lineKey: id,
 		score,
 		costPerTaskUsd: cost,
-		benchmark: { secondsPerTask: seconds },
-	} as ValuePoint;
+		benchmark: {
+			...benchmarkPoint({ secondsPerTask: seconds }),
+			score,
+			costPerTaskUsd: cost,
+		},
+		pricing: { kind: "api" },
+	};
 }
 
 function timed(
@@ -26,7 +31,9 @@ function timed(
 	return { ...valuePoint(id, cost, seconds, score), secondsPerTask: seconds };
 }
 
-const ids = (points: Iterable<TimedPoint>) => [...points].map((p) => p.lineKey);
+function ids(points: Iterable<TimedPoint>) {
+	return [...points].map((p) => p.lineKey);
+}
 
 describe("timedPoints", () => {
 	it("keeps the points a benchmark timed, carrying their time", () => {

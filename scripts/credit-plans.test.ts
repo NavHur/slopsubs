@@ -1,8 +1,10 @@
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import plansJson from "../src/data/plans.json";
-import type { FamilyId, Plan, PlanId } from "../src/domain/model.ts";
+import { FamilyIdSchema, PlanIdSchema } from "../src/domain/model.ts";
+import type { Plan } from "../src/domain/model.ts";
 import { planValue } from "../src/domain/value.ts";
+import { requireValue } from "../src/lib/requireValue.ts";
 import {
 	type CreditPlan,
 	creditAllowance as creditAllowanceEffect,
@@ -10,18 +12,21 @@ import {
 } from "./credit-plans.ts";
 import type { TokenRates } from "./list-price.ts";
 
-const creditAllowance = (...args: Parameters<typeof creditAllowanceEffect>) =>
-	Effect.runSync(creditAllowanceEffect(...args));
+function creditAllowance(...args: Parameters<typeof creditAllowanceEffect>) {
+	return Effect.runSync(creditAllowanceEffect(...args));
+}
 
 const WEEKS_PER_MONTH = 52 / 12;
-const sonnet = "claude-sonnet-5-5" as FamilyId;
-const argon = "gemini-4-argon" as FamilyId;
+const sonnet = Schema.decodeSync(FamilyIdSchema)("claude-sonnet-5-5");
+const argon = Schema.decodeSync(FamilyIdSchema)("gemini-4-argon");
 
-const LIST: Record<string, TokenRates> = {
-	[sonnet]: [2, 10],
-	[argon]: [4, 20],
-};
-const listRates = (family: string) => Effect.succeed(LIST[family]);
+const LIST = new Map<string, TokenRates>([
+	[sonnet, [2, 10]],
+	[argon, [4, 20]],
+]);
+function listRates(family: string) {
+	return Effect.succeed(requireValue(LIST.get(family), family));
+}
 
 const copilot: CreditPlan = {
 	monthlyCredit: 15,
@@ -44,7 +49,7 @@ const copilot: CreditPlan = {
 /** A shipped plan around a credit plan's allowance. */
 function shipped(credit: CreditPlan, priceUsd: number): Plan {
 	return {
-		id: "copilot-pro" as PlanId,
+		id: Schema.decodeSync(PlanIdSchema)("copilot-pro"),
 		vendor: "Copilot",
 		lab: "github",
 		label: "Copilot Pro",
@@ -153,10 +158,8 @@ describe("the shipped Ollama plans", () => {
 		(id) => {
 			const credits = plansJson.find((p) => p.id === id)?.publishedAllowance
 				?.apiUsdPerMonthByFamily;
-			expect(credits).toMatchObject({
-				"gpt-oss-20b": expect.any(Number),
-				"nemotron-3-ultra-550b-a55b": expect.any(Number),
-			});
+			expect(credits?.["gpt-oss-20b"]).toBeTypeOf("number");
+			expect(credits?.["nemotron-3-ultra-550b-a55b"]).toBeTypeOf("number");
 		},
 	);
 

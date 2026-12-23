@@ -2,13 +2,14 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { FamilyId, Plan, PlanId } from "#/domain/model";
+import type { Plan } from "#/domain/model";
+import { familyId, planId } from "#/domain/test-ids";
 import type { ValuePoint, WeeklyAllowance } from "#/domain/value";
 import { BENCHMARK_VIEWS, type BenchmarkView } from "#/lib/benchmarks";
 import { familyColor } from "#/lib/families";
 import { PointTooltip } from "./PointTooltip";
 
-const opus = "claude-opus-5-5" as FamilyId;
+const opus = familyId("claude-opus-5-5");
 
 const point: ValuePoint = {
 	lineKey: `${opus}@api`,
@@ -35,7 +36,7 @@ const point: ValuePoint = {
 };
 
 const plan: Plan = {
-	id: "claude-max-20x" as PlanId,
+	id: planId("claude-max-20x"),
 	vendor: "Anthropic",
 	lab: "anthropic",
 	label: "Max 20x",
@@ -67,8 +68,8 @@ function tooltipHtml(
 			plot={{ left: 56, top: 28, width: 564, height: 520 }}
 			bounds={{ width: 800, height: 600 }}
 			pinned={false}
-			onClose={() => {}}
-			compare={{ armed: false, toggle: () => {} }}
+			onClose={vi.fn<() => void>()}
+			compare={{ armed: false, toggle: vi.fn<() => void>() }}
 			view={view}
 		/>,
 	);
@@ -80,6 +81,46 @@ function tooltipText(
 	selected: ValuePoint | null = null,
 ) {
 	return tooltipHtml(view, shown, selected).replace(/<[^>]+>/g, " ");
+}
+
+function onUltra(
+	share: number,
+	fillsFaster: WeeklyAllowance["fillsFaster"] = null,
+): ValuePoint {
+	const allowance: WeeklyAllowance = {
+		apiUsd: 100 * share,
+		capApiUsd: 100,
+		basis: "estimated",
+		source: "estimate",
+		by: "Theo",
+		share,
+		fillsFaster,
+	};
+	return {
+		...point,
+		costPerTaskUsd: point.benchmark.costPerTaskUsd / 3,
+		pricing: { kind: "plan", plan, allowance, valueMultiple: 3 },
+	};
+}
+
+const cheaper: ValuePoint = {
+	...point,
+	score: 36.36,
+	costPerTaskUsd: 3.2052,
+	benchmark: {
+		...point.benchmark,
+		id: `${opus}-low`,
+		effortLabel: "low",
+		tokensPerTask: null,
+		secondsPerTask: 355.7,
+	},
+};
+/** The card's text for `point` compared with `cheaper`. */
+function comparisonText() {
+	return tooltipText(BENCHMARK_VIEWS.intelligence, point, cheaper).replace(
+		/\s+/g,
+		" ",
+	);
 }
 
 describe("point tooltip", () => {
@@ -123,7 +164,9 @@ describe("point tooltip", () => {
 		expect(text).toContain("Output tokens 202K");
 		expect(text).not.toContain("Output tokens per task");
 	});
+});
 
+describe("point tooltip", () => {
 	it("leaves out the time where the benchmark did not time the task", () => {
 		const untimed = {
 			...point,
@@ -133,27 +176,9 @@ describe("point tooltip", () => {
 			"Time",
 		);
 	});
+});
 
-	function onUltra(
-		share: number,
-		fillsFaster: WeeklyAllowance["fillsFaster"] = null,
-	): ValuePoint {
-		const allowance: WeeklyAllowance = {
-			apiUsd: 100 * share,
-			capApiUsd: 100,
-			basis: "estimated",
-			source: "estimate",
-			by: "Theo",
-			share,
-			fillsFaster,
-		};
-		return {
-			...point,
-			costPerTaskUsd: point.benchmark.costPerTaskUsd / 3,
-			pricing: { kind: "plan", plan, allowance, valueMultiple: 3 },
-		};
-	}
-
+describe("point tooltip", () => {
 	it("says when the plan holds the model to part of its weekly cap", () => {
 		expect(tooltipText(BENCHMARK_VIEWS.intelligence, onUltra(0.5))).toMatch(
 			/Up to half the weekly cap/,
@@ -198,7 +223,9 @@ describe("point tooltip", () => {
 			"Credit plan",
 		);
 	});
+});
 
+describe("point tooltip", () => {
 	it("uses the brand colour only for the model's dot, never its name", () => {
 		const html = tooltipHtml(BENCHMARK_VIEWS.intelligence);
 		const brand = familyColor(opus);
@@ -208,47 +235,37 @@ describe("point tooltip", () => {
 		expect(dot?.[1]).toBe(brand);
 		expect(html.split(brand)).toHaveLength(2);
 	});
+});
 
+describe("point tooltip", () => {
 	describe("compared with a selected point", () => {
-		const cheaper: ValuePoint = {
-			...point,
-			score: 36.36,
-			costPerTaskUsd: 3.2052,
-			benchmark: {
-				...point.benchmark,
-				id: `${opus}-low`,
-				effortLabel: "low",
-				tokensPerTask: null,
-				secondsPerTask: 355.7,
-			},
-		};
-		const text = () =>
-			tooltipText(BENCHMARK_VIEWS.intelligence, point, cheaper).replace(
-				/\s+/g,
-				" ",
-			);
-
 		it("keeps the hovered point's usual header", () => {
-			expect(text()).toMatch(/^ ?Opus 5\.5 max · Pay per token \(API\)/);
+			expect(comparisonText()).toMatch(
+				/^ ?Opus 5\.5 max · Pay per token \(API\)/,
+			);
 		});
 
 		it("heads each column with its point, selected first", () => {
-			expect(text()).toMatch(
+			expect(comparisonText()).toMatch(
 				/Per task Selected: Opus 5\.5 low · API Compared: Opus 5\.5 max · API Change/,
 			);
 		});
 
 		it("gives a score's change in points", () => {
-			expect(text()).toMatch(/Score 36\.4 45\.5 \+9\.1 pts/);
+			expect(comparisonText()).toMatch(/Score 36\.4 45\.5 \+9\.1 pts/);
 		});
+	});
+});
 
+describe("point tooltip", () => {
+	describe("compared with a selected point", () => {
 		it("says which way a cost or time moved instead of a bare ratio", () => {
-			expect(text()).toMatch(/Cost \$3\.21 \$12\.82 4\.0× pricier/);
-			expect(text()).toMatch(/Time 5m 56s 11m 51s 2\.0× slower/);
+			expect(comparisonText()).toMatch(/Cost \$3\.21 \$12\.82 4\.0× pricier/);
+			expect(comparisonText()).toMatch(/Time 5m 56s 11m 51s 2\.0× slower/);
 		});
 
 		it("marks a figure only one point has instead of dividing by it", () => {
-			expect(text()).toMatch(/Tokens — 202K — /);
+			expect(comparisonText()).toMatch(/Tokens — 202K — /);
 		});
 
 		it("leaves out the plan note and source to stay on the table", () => {
@@ -269,25 +286,26 @@ describe("point tooltip", () => {
 	});
 });
 
+function pinnedCard(selected: ValuePoint | null, toggle = vi.fn<() => void>()) {
+	return render(
+		<PointTooltip
+			shown={{ point, at: { x: 0, y: 0 } }}
+			selected={selected && { point: selected, at: { x: 0, y: 0 } }}
+			plot={{ left: 56, top: 28, width: 564, height: 520 }}
+			bounds={{ width: 800, height: 600 }}
+			pinned
+			onClose={vi.fn<() => void>()}
+			compare={{ armed: false, toggle }}
+			view={BENCHMARK_VIEWS.intelligence}
+		/>,
+	);
+}
+
 describe("pinned point details", () => {
 	afterEach(cleanup);
 
-	const pinnedCard = (selected: ValuePoint | null, toggle = () => {}) =>
-		render(
-			<PointTooltip
-				shown={{ point, at: { x: 0, y: 0 } }}
-				selected={selected && { point: selected, at: { x: 0, y: 0 } }}
-				plot={{ left: 56, top: 28, width: 564, height: 520 }}
-				bounds={{ width: 800, height: 600 }}
-				pinned
-				onClose={() => {}}
-				compare={{ armed: false, toggle }}
-				view={BENCHMARK_VIEWS.intelligence}
-			/>,
-		);
-
 	it("says how to keep a comparison, and offers touch a button for it", () => {
-		const toggle = vi.fn();
+		const toggle = vi.fn<() => void>();
 		pinnedCard(null, toggle);
 		expect(
 			screen.getByText(

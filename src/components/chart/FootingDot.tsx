@@ -1,14 +1,9 @@
 import { cn } from "cn";
 
 import type { Footing } from "#/lib/footing";
+import { FOOTING_LABEL } from "./footingLabel";
 import { markerPath } from "./geometry";
 import { MARKER_STROKE_PX, PricingMarker } from "./PricingMarker";
-
-export const FOOTING_LABEL: Record<Footing, string> = {
-	plan: "Published or measured cap",
-	estimated: "Estimated cap",
-	api: "API price",
-};
 
 /**
  * A dot filled to show its footing, over the page background so a line
@@ -74,7 +69,7 @@ export function FootingKey({
 	return (
 		<div
 			className={cn(
-				"flex flex-wrap items-center gap-x-4 text-[12px] text-muted",
+				"flex flex-wrap items-center gap-x-4 text-12md text-muted",
 				className,
 			)}
 		>
