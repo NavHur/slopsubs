@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { AA_EVAL_IDS, BENCHMARK_IDS, EFFORTS } from "./enums.ts";
+import { sumOf } from "./sum.ts";
 import { IsoDate, UtcTimestamp, UrlString } from "./wire-schemas.ts";
 
 export const EffortSchema = Schema.Literals(EFFORTS);
@@ -129,7 +130,8 @@ export type FamilyBoost = typeof FamilyBoostSchema.Type;
 
 /**
  * A weekly cap estimated without usage samples: published by someone else, or
- * read off our own gauge by hand. Used until samples measure it.
+ * read off our own gauge by hand. Samples rescale it but keep its ratios
+ * between models.
  */
 const ReportedCapSchema = Schema.Struct({
 	boostByFamily: Schema.optionalKey(
@@ -232,6 +234,9 @@ const PlanSchema = Schema.Struct({
 export type Plan = typeof PlanSchema.Type;
 export const Plans = Schema.mutable(Schema.Array(PlanSchema));
 
+/** Float error allowed between a sample's total and its per-model spend. */
+const SPEND_TOLERANCE_USD = 1e-6;
+
 /**
  * API-equivalent spend observed while a plan's weekly-cap gauge moved from
  * `startUsedPercent` to `endUsedPercent`, inside one weekly window.
@@ -250,6 +255,11 @@ const LimitSampleSchema = Schema.Struct({
 		(s) =>
 			s.endUsedPercent > s.startUsedPercent ||
 			"endUsedPercent must exceed startUsedPercent",
+	),
+	Schema.makeFilter(
+		(s) =>
+			Math.abs(s.apiUsd - sumOf(Object.values(s.apiUsdByFamily), (v) => v)) <
+				SPEND_TOLERANCE_USD || "apiUsd must equal the sum of apiUsdByFamily",
 	),
 );
 export type LimitSample = typeof LimitSampleSchema.Type;

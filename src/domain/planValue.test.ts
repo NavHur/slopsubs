@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { FamilyId, LimitSample, Plan } from "./model";
+import type { LimitSample, Plan } from "./model";
 import { familyId, planId } from "./test-ids";
 import {
 	atRegularUsage,
@@ -7,6 +7,7 @@ import {
 	promotionsOn,
 	WEEKS_PER_MONTH,
 } from "./value";
+import { valueOf } from "./value-test-fixtures";
 
 const opus = familyId("claude-opus-5-5");
 const fable = familyId("claude-fable-5-2");
@@ -60,13 +61,6 @@ function sample(start: number, end: number, apiUsd: number): LimitSample {
 	};
 }
 
-/** The family's value on the plan, which the test expects to be known. */
-function valueOf(p: Plan, family: FamilyId, samples: LimitSample[] = []) {
-	const value = planValue(p, samples).families.get(family);
-	if (!value) throw new Error(`no value for ${family}`);
-	return value;
-}
-
 describe("planValue capacity", () => {
 	it("prices a reported cap as an estimate, by who reached it", () => {
 		const { capacity } = planValue({ ...plan, reportedCap }, []);
@@ -109,13 +103,10 @@ describe("planValue capacity", () => {
 describe("planValue measured capacity", () => {
 	it("extrapolates pooled samples to a full gauge, over any other figure", () => {
 		const samples = [sample(10, 20, 150), sample(40, 50, 50)];
-		const value = planValue(
-			{ ...plan, reportedCap, publishedAllowance },
-			samples,
-		);
+		const value = planValue({ ...plan, publishedAllowance }, samples);
 		expect(value.capacity).toMatchObject({
 			kind: "measured",
-			weeklyCapApiUsd: 1000,
+			weeklyCapApiUsdByFamily: { [opus]: 1000 },
 			sampleCount: 2,
 		});
 		expect(value.families.get(opus)?.allowance.basis).toBe("measured");

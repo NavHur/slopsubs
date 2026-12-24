@@ -66,7 +66,8 @@ function NameAndPrice({ plan }: { plan: Plan }) {
 	);
 }
 
-/** The reported boosts an estimated cap counts, for the models this week uses. */
+/** The reported boosts an estimated or measured cap counts, for the models
+ * this week uses. */
 function BoostNotes({
 	plan,
 	basis,
@@ -78,7 +79,7 @@ function BoostNotes({
 }) {
 	return families.map((family) => {
 		const boost =
-			basis === "estimated" && plan.reportedCap?.boostByFamily?.[family];
+			basis !== "published" && plan.reportedCap?.boostByFamily?.[family];
 		return boost && <BoostNote key={family} plan={plan} boost={boost} />;
 	});
 }

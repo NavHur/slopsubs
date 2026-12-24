@@ -166,7 +166,7 @@ describe("PlanRows' unmeasured plans", () => {
 });
 
 /** Runs `check` with a sample that measures the plan's cap. */
-function withSample(plan: Plan, check: () => void) {
+function withSample(plan: Plan, check: () => void, family = scored) {
 	samples.push({
 		plan: plan.id,
 		from: "2026-11-01T00:00:00Z",
@@ -174,7 +174,7 @@ function withSample(plan: Plan, check: () => void) {
 		startUsedPercent: 0,
 		endUsedPercent: 50,
 		apiUsd: 100,
-		apiUsdByFamily: { [scored]: 100 },
+		apiUsdByFamily: { [family]: 100 },
 		host: "test",
 	});
 	try {
@@ -207,6 +207,24 @@ it("links the measured multiple to its promotion only at promotional usage", () 
 			"2× promo",
 		);
 	});
+});
+
+it("keeps the Astra boost link once ChatGPT Plus is measured", () => {
+	const plus = plans.filter((plan) => plan.id === "chatgpt-plus");
+	const [plan] = plus;
+	const family = plan?.families[0];
+	if (!plan || !family) throw new Error("chatgpt-plus lists no model");
+	withSample(
+		plan,
+		() => {
+			const html = planRows(plus);
+			expect(html).toContain("weekly gauge observed");
+			expect(html).toMatch(
+				/href="https:\/\/help.openai.com[^>]+>GPT-6.3 Astra 3×/,
+			);
+		},
+		family,
+	);
 });
 
 it("returns no shared promotions or rows for an empty vendor group", () => {

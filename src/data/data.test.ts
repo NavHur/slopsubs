@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import type { AaEvalId } from "#/domain/eval-units";
 import { ChartDataSchema, LimitSamples, Plans } from "#/domain/model";
+import { planValue } from "#/domain/value";
 import aaEvalsJson from "./aa-evals.json";
 import chartJson from "./chart-benchmarks.json";
 import plansJson from "./plans.json";
@@ -16,6 +17,15 @@ describe("shipped data", () => {
 		["samples.json", LimitSamples, samplesJson],
 	] as const)("%s is what its schema outputs", (_file, schema, json) => {
 		expect(Schema.decodeUnknownSync(schema)(json)).toEqual(json);
+	});
+
+	it("has a reported rate for every model its samples spent on", () => {
+		const plans = Schema.decodeUnknownSync(Plans)(plansJson);
+		const samples = Schema.decodeUnknownSync(LimitSamples)(samplesJson);
+		const ids = plans.map((plan) => plan.id);
+		for (const sample of samples) expect(ids).toContain(sample.plan);
+		for (const plan of plans)
+			expect(() => planValue(plan, samples)).not.toThrow();
 	});
 });
 
@@ -112,7 +122,7 @@ describe("dataset validation", () => {
 		startUsedPercent: 10,
 		endUsedPercent: 20,
 		apiUsd: 3,
-		apiUsdByFamily: {},
+		apiUsdByFamily: { "claude-opus-5-5": 3 },
 		host: "test",
 	};
 
@@ -129,6 +139,16 @@ describe("dataset validation", () => {
 			decode([{ ...mark, startUsedPercent: mark.endUsedPercent }]),
 		).toThrow(/endUsedPercent must exceed startUsedPercent/);
 	});
+
+	it.each([{}, { "claude-opus-5-5": 1.5 }])(
+		"rejects a sample whose spend by model, %o, misses its total",
+		(apiUsdByFamily) => {
+			const decode = Schema.decodeUnknownSync(LimitSamples);
+			expect(() => decode([{ ...mark, apiUsdByFamily }])).toThrow(
+				/apiUsd must equal the sum of apiUsdByFamily/,
+			);
+		},
+	);
 });
 
 describe("dataset family keys", () => {

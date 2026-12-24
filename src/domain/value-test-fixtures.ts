@@ -1,8 +1,8 @@
 // A measured plan and its benchmark points for the value line tests.
 
-import type { BenchmarkPoint, LimitSample, Plan } from "./model";
+import type { BenchmarkPoint, FamilyId, LimitSample, Plan } from "./model";
 import { familyId, planId } from "./test-ids";
-import { linePoints, valueLines } from "./value";
+import { linePoints, planValue, valueLines } from "./value";
 
 /** Every plotted point, line by line. */
 export function valuePoints(input: Parameters<typeof valueLines>[0]) {
@@ -71,4 +71,15 @@ export function benchmark(
 		inputPricePerMTokUsd: 5,
 		outputPricePerMTokUsd: 25,
 	};
+}
+
+/** The family's value on the plan, which the test expects to be known. */
+export function valueOf(
+	p: Plan,
+	family: FamilyId,
+	samples: LimitSample[] = [],
+) {
+	const value = planValue(p, samples).families.get(family);
+	if (!value) throw new Error(`no value for ${family}`);
+	return value;
 }

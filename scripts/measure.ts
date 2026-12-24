@@ -5,12 +5,17 @@ import { homedir, hostname } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { Clock, Console, Effect, Schema } from "effect";
-import { BenchmarkDatasetSchema, LimitSamples } from "../src/domain/model.ts";
+import {
+	BenchmarkDatasetSchema,
+	LimitSamples,
+	Plans,
+} from "../src/domain/model.ts";
 import {
 	type Mark,
 	MarkSchema,
 	priceWindow,
 	readClaudeMessages,
+	requireRates,
 } from "./claude-usage.ts";
 import {
 	commandOptions,
@@ -24,6 +29,7 @@ const ROOT = new URL("..", import.meta.url);
 const MARKS = new URL("measurements/marks.jsonl", ROOT);
 const SAMPLES = new URL("src/data/samples.json", ROOT);
 const BENCHMARKS = new URL("src/data/benchmarks.json", ROOT);
+const PLANS = new URL("src/data/plans.json", ROOT);
 
 function mark(args: string[]) {
 	return Effect.gen(function* () {
@@ -116,6 +122,7 @@ const priceMarks = Effect.fnUntraced(function* (dirs: readonly string[]) {
 			priceWindow(window, messages, models, unpriced),
 		),
 	);
+	yield* requireRates(samples, yield* readJsonFile(Plans, PLANS));
 	return { samples, unpriced };
 });
 

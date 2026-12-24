@@ -52,25 +52,37 @@ function SourceLink({
 	);
 }
 
+/** A link per reported boost the plan's caps count. */
+function BoostLinks({ plan }: { plan: Plan }) {
+	const boosts = plan.reportedCap?.boostByFamily;
+	if (!boosts) return null;
+	return Record.toEntries(boosts).map(([family, boost]) => (
+		<SourceLink key={family} href={boost.url} title={boost.note}>
+			{familyName(family)} {boost.factor}×
+		</SourceLink>
+	));
+}
+
 function MultipleSource({ value }: { value: ValuedPlan }) {
 	const { capacity } = value;
 	const text = multipleText(value);
 	if (capacity.kind === "measured") {
 		return (
-			<span
-				className="whitespace-nowrap tabular-nums text-12md text-fg"
-				title={`${capacity.sampleCount} samples, ${capacity.gaugePercentObserved.toFixed(0)}% of the weekly gauge observed`}
-			>
-				{text}
-			</span>
+			<>
+				<span
+					className="whitespace-nowrap tabular-nums text-12md text-fg"
+					title={`${capacity.sampleCount} samples, ${capacity.gaugePercentObserved.toFixed(0)}% of the weekly gauge observed`}
+				>
+					{text}
+				</span>
+				<BoostLinks plan={value.plan} />
+			</>
 		);
 	}
 	const [source, by] =
 		capacity.kind === "published"
 			? [capacity.allowance, undefined]
 			: [capacity.report, capacity.report.by];
-	const boosts =
-		capacity.kind === "reported" ? capacity.report.boostByFamily : undefined;
 	return (
 		<>
 			<SourceLink
@@ -80,12 +92,7 @@ function MultipleSource({ value }: { value: ValuedPlan }) {
 			>
 				{text}
 			</SourceLink>
-			{boosts &&
-				Record.toEntries(boosts).map(([family, boost]) => (
-					<SourceLink key={family} href={boost.url} title={boost.note}>
-						{familyName(family)} {boost.factor}×
-					</SourceLink>
-				))}
+			{capacity.kind === "reported" && <BoostLinks plan={value.plan} />}
 		</>
 	);
 }
