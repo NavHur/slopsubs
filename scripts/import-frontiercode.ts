@@ -10,17 +10,10 @@ import { NonNegative } from "../src/domain/wire-schemas.ts";
 import { loadCatalogByFamily } from "./catalog-by-family.ts";
 import { TextFiles } from "./effects/files.ts";
 import { getText } from "./effects/http.ts";
+import { frontierCodeFamily } from "./frontiercode-family.ts";
 
 const ROOT = new URL("..", import.meta.url);
 const SOURCE = "https://cognition.com/data/frontier-code-2.0/data.json";
-
-/** Cognition names whose normalized form isn't our family id. */
-const FAMILY_ALIASES = new Map([
-	// Cognition's "Muse Wonder 1.0" is the family we chart as muse-wonder.
-	["muse-wonder-1-0", "muse-wonder"],
-	// Cognition's "Beam 1.0" is the family we chart as reflection-beam.
-	["beam-1-0", "reflection-beam"],
-]);
 
 const Result = Schema.Struct({
 	correct: Schema.Finite,
@@ -35,14 +28,6 @@ const Leaderboard = Schema.Struct({
 		Schema.Record(Schema.String, Schema.Struct({ main: Result })),
 	),
 });
-
-/** "GPT-6.1 Sol" -> "gpt-6-1-sol", the slug our catalog uses. */
-function slugify(name: string): string {
-	return name
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-+|-+$/g, "");
-}
 
 class DuplicateFrontierCodeRow extends Data.TaggedError(
 	"DuplicateFrontierCodeRow",
@@ -59,8 +44,7 @@ function collectRows(
 	const skippedFamilies = new Set<string>();
 	const skippedEfforts = new Set<string>();
 	const rows = Object.entries(leaderboard.data).flatMap(([name, efforts]) => {
-		const slug = slugify(name);
-		const family = FAMILY_ALIASES.get(slug) ?? slug;
+		const family = frontierCodeFamily(name);
 		return Object.entries(efforts).flatMap(([effort, { main }]) => {
 			const known = EFFORTS.find((e) => e === effort);
 			if (!known) {

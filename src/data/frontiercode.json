@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-24T23:30:43.007Z",
+  "fetchedAt": "2026-12-24T23:54:25.992Z",
   "source": "Cognition's FrontierCode 2.0",
   "rows": [
     {
@@ -78,6 +78,27 @@
       "score": 3.41,
       "costPerTaskUsd": 1.299,
       "tokensPerTask": 27971
+    },
+    {
+      "family": "deepseek-v4-1-flash",
+      "effort": "low",
+      "score": 22.85,
+      "costPerTaskUsd": 0.248,
+      "tokensPerTask": 43946
+    },
+    {
+      "family": "deepseek-v4-1-flash",
+      "effort": "high",
+      "score": 26.16,
+      "costPerTaskUsd": 0.371,
+      "tokensPerTask": 60594
+    },
+    {
+      "family": "deepseek-v4-1-flash",
+      "effort": "max",
+      "score": 30.03,
+      "costPerTaskUsd": 0.555,
+      "tokensPerTask": 87007
     },
     {
       "family": "glm-5-3",

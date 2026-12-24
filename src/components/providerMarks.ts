@@ -1,4 +1,4 @@
-// Marks from @lobehub/icons-static-svg 1.95.1 (MIT), simple-icons 16.35.0 (CC0-1.0, Xiaomi) and subq.ai's favicon.
+// Marks from @lobehub/icons-static-svg 1.95.1 (MIT), simple-icons 16.35.0 (CC0-1.0, Xiaomi) and subq.ai's favicon (retrieved 2026-12-24, under no package license).
 // All 24×24; brand marks belong to their owners and are shown only to identify each lab.
 
 /** One path of a mark; `fill` is set only for multicolor marks. */
@@ -84,14 +84,6 @@ const MARKS = {
 	stepfun: [
 		{
 			d: "M12 0C5.372 0 0 5.372 0 12s5.372 12 12 12 12-5.372 12-12S18.628 0 12 0zM8.762 19.614H4.376v-4.386h4.386v4.386zm5.423 0H9.798v-4.386h4.387v4.386zm0-5.42H9.798V9.81h4.387v4.386zm0-5.418H9.798V4.39h4.387v4.386zm5.422-.004h-4.386V4.386h4.386v4.386z",
-		},
-	],
-	longcat: [
-		{
-			d: "M.507 19.883a.507.507 0 01-.489-.642L4.29 3.745a1.013 1.013 0 011.533-.578l5.622 3.687a1.013 1.013 0 001.11 0L18.2 3.165a1.013 1.013 0 011.532.58l4.25 15.497a.506.506 0 01-.49.64H18.07a6.297 6.297 0 001.53-4.115v-.177a6.09 6.09 0 00-1.513-4.017l-.697-3.495a.438.438 0 00-.694-.266L14.07 9.781a.748.748 0 01-.654.121 5.156 5.156 0 00-2.833 0 .746.746 0 01-.653-.121L7.302 7.81a.435.435 0 00-.688.269l-.675 3.652a5.36 5.36 0 00-1.539 3.76v.333c0 1.474.527 2.9 1.488 4.02l.032.038H.507z",
-		},
-		{
-			d: "M9.213 16.843h1.52v-3.546h-1.29l-.23 3.546zm5.573 0h-1.52v-3.546h1.29l.23 3.546z",
 		},
 	],
 	tencent: [

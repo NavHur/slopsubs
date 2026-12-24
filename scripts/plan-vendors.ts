@@ -97,10 +97,13 @@ export const WARP_MODELS = [
 	"qwen3-8-max",
 ];
 export const CODEX = { lab: "openai", vendor: "Codex", families: OPENAI };
+/** Go offers fewer efforts of these models than their labs do
+ * (opencode.ai/inference/go/v1/models, 2026-12-24). */
 export const GO = {
 	lab: "opencode",
 	vendor: "OpenCode Go",
 	families: OPENCODE_GO,
+	minEffortByFamily: { "kimi-k3": "max", "deepseek-v4-pro": "high" } as const,
 };
 export const COPILOT = { lab: "github", vendor: "Copilot" };
 export const OLLAMA = {

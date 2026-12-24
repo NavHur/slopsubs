@@ -1522,6 +1522,10 @@
       "basis": "OpenCode's published monthly usage for each model, at list prices, with current promos"
     },
     "weeklyShareByFamily": {},
+    "minEffortByFamily": {
+      "kimi-k3": "max",
+      "deepseek-v4-pro": "high"
+    },
     "maxEffortByFamily": {},
     "promotionByFamily": {}
   },
@@ -1566,7 +1570,7 @@
       "deepseek-v4-pro",
       "grok-4-7"
     ],
-    "limits": "\"Higher limits and fewer interruptions\", e.g. Kimi K3: 392 req/5h, $60 monthly usage; Step 5 1,700 / $60; Kimi K3.1 Pro 1,180 / $120; GLM-5.3 5,280 / $400; Hy4 10,800 / $240; MiniMax-M3 9,620 / $180; LongCat-2.5 45,700 / $240; Muse Ember 1.1 165,000 / $240; DeepSeek V4.1 Flash 86,700 / $200.",
+    "limits": "Higher limits and fewer interruptions, e.g. Kimi K3: 392 req/5h, $60 monthly usage; Step 5 1,700 / $60; Kimi K3.1 Pro 1,180 / $120; GLM-5.3 5,280 / $400; Hy4 10,800 / $240; MiniMax-M3 9,620 / $180; LongCat-2.5 45,700 / $240; Muse Ember 1.1 165,000 / $240; DeepSeek V4.1 Flash 86,700 / $200.",
     "allowanceKind": "rate-window",
     "includedApiCreditUsd": 0,
     "thirdPartyHarnessAllowed": true,
@@ -1605,6 +1609,10 @@
       "basis": "OpenCode's published monthly usage for each model, at list prices, with current promos"
     },
     "weeklyShareByFamily": {},
+    "minEffortByFamily": {
+      "kimi-k3": "max",
+      "deepseek-v4-pro": "high"
+    },
     "maxEffortByFamily": {},
     "promotionByFamily": {}
   },
