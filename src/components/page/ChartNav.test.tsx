@@ -12,6 +12,12 @@ import { afterEach, expect, it } from "vite-plus/test";
 import { CHART_SECTIONS, parseViewSearch, SECTION_NAMES } from "#/lib/view";
 import { ChartNav } from "./ChartNav";
 
+// ScrollRow listens for font loads, which happy-dom does not have.
+Object.defineProperty(document, "fonts", {
+	configurable: true,
+	value: new EventTarget(),
+});
+
 afterEach(cleanup);
 
 const pin = "cost-vs-score.claude-max-20x.claude-fable-5-2-high";
@@ -19,10 +25,6 @@ const vs = "chatgpt-pro-200.gpt-6-2-sol-xhigh";
 
 /** The chart nav alone, on a page opened at `search`. */
 async function renderNav(search: string) {
-	Object.defineProperty(document, "fonts", {
-		value: new EventTarget(),
-		configurable: true,
-	});
 	const rootRoute = createRootRoute();
 	const page = createRoute({
 		getParentRoute: () => rootRoute,
@@ -41,10 +43,16 @@ async function renderNav(search: string) {
 
 it("links every section with the page's pin and comparison", async () => {
 	const nav = await renderNav(`?pin=${pin}&vs=${vs}&chart=cost-vs-score`);
-	const links = CHART_SECTIONS.map((id) => {
+	const hrefParams = CHART_SECTIONS.map((id) => {
 		const link = nav.getByRole("link", { name: SECTION_NAMES[id] });
 		const href = new URL(link.getAttribute("href") ?? "", "https://x.test");
-		return ["pin", "vs", "chart"].map((key) => href.searchParams.get(key));
+		return {
+			pin: href.searchParams.get("pin"),
+			vs: href.searchParams.get("vs"),
+			chart: href.searchParams.get("chart"),
+		};
 	});
-	expect(links).toEqual(CHART_SECTIONS.map((chart) => [pin, vs, chart]));
+	expect(hrefParams).toEqual(
+		CHART_SECTIONS.map((chart) => ({ pin, vs, chart })),
+	);
 });
