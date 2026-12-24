@@ -4,24 +4,30 @@ import { REASONING_LEVELS } from "#/domain/enums";
 import type { Effort, FamilyId } from "#/domain/model";
 import type { Workload } from "#/domain/recommend";
 import { type PlanValue, planValue } from "#/domain/value";
+import { familyName } from "./families";
 import { plansPriced } from "./promos";
 import { knownItems, optionalValid } from "./search-schema";
 
-const COVERED = plans.flatMap((p) => p.families);
+// Read from the data, not view.ts, which imports this module.
+const COVERED = [...new Set(plans.flatMap((p) => p.families))];
 
-/**
- * The models the "Which plan fits" section offers: frontier models some plan
- * covers, in the dataset's order. Read from the data, not view.ts, which
- * imports this module.
- */
-// ceiling: frontier families only, to keep the picker to a few chips; add
-// notable families behind a search if visitors ask for them.
-export const FIT_FAMILIES: readonly FamilyId[] = Object.keys(frontier).flatMap(
-	(key) => COVERED.find((family) => family === key) ?? [],
-);
+/** The models the quiz shows first: frontier ones, in the dataset's order. */
+export const FRONTIER_FIT_FAMILIES: readonly FamilyId[] = Object.keys(
+	frontier,
+).flatMap((key) => COVERED.find((family) => family === key) ?? []);
+
+/** Every other model some plan covers, by name, behind "More models". */
+export const MORE_FIT_FAMILIES: readonly FamilyId[] = [...COVERED]
+	.sort((a, b) =>
+		familyName(a).localeCompare(familyName(b), "en", { numeric: true }),
+	)
+	.filter((family) => !FRONTIER_FIT_FAMILIES.includes(family));
+
+/** Every model a quiz answer or a `fit` link can name. */
+const FIT_FAMILIES = [...FRONTIER_FIT_FAMILIES, ...MORE_FIT_FAMILIES];
 
 /** "Any flagship": each plan's largest frontier model. */
-export const ANY_FAMILIES: readonly FamilyId[] = FIT_FAMILIES.filter(
+export const ANY_FAMILIES: readonly FamilyId[] = FRONTIER_FIT_FAMILIES.filter(
 	(f) => frontier[f]?.tier === "Large",
 );
 

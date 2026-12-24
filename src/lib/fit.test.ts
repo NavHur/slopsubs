@@ -1,5 +1,6 @@
 import type * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
+import { frontier, plans } from "#/data";
 import type { FamilyId } from "#/domain/model";
 import { familyId } from "#/domain/test-ids";
 import {
@@ -68,6 +69,22 @@ describe("the fit param", () => {
 
 	it("reads a fit param that isn't an object as unset", () => {
 		expect(parseFit("max")).toEqual(parseFit(undefined));
+	});
+});
+
+describe("the models a fit param can name", () => {
+	it("opens a link to every model a plan covers, frontier or not", () => {
+		const covered = [...new Set(plans.flatMap((p) => p.families))];
+		expect(parseFit({ models: covered }).models).toEqual(covered);
+	});
+
+	it("keeps Any flagship to the largest frontier models", () => {
+		const { models } = fitWorkload(parseFit({ any: true }));
+		if (models.kind !== "any") throw new Error(models.kind);
+		expect(models.families).toContain(opus);
+		expect(models.families.map((f) => frontier[f]?.tier)).toEqual(
+			models.families.map(() => "Large"),
+		);
 	});
 });
 
