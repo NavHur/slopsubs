@@ -122,7 +122,7 @@ function weeklyAllowance(
 }
 
 /** How much faster a cap of `capApiUsd` fills than the plan's largest,
- * promotions counted; ties for the largest go to the first listed family. */
+ * promotions counted; ties for the largest go to the caps record's first. */
 function fasterFill(
 	plan: Plan,
 	capacity: PlanCapacity,

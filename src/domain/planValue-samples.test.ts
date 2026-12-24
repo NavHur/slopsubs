@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { FamilyId, LimitSample, Plan } from "./model";
+import type { LimitSample } from "./model";
 import { fable, opus, plan, reported } from "./recommend-test-fixtures";
 import { planValue } from "./value";
+import { valueOf } from "./value-test-fixtures";
 
 /** Claude Ultra's price, API credit and reported caps, as issue #69 has them. */
 const ultra = plan("claude-max-20x", {
@@ -23,13 +24,6 @@ function tenPercent(apiUsdByFamily: Record<string, number>): LimitSample {
 		apiUsdByFamily,
 		host: "mac",
 	};
-}
-
-/** The family's value on the plan, which the test expects to be known. */
-function valueOf(p: Plan, family: FamilyId, samples: LimitSample[]) {
-	const value = planValue(p, samples).families.get(family);
-	if (!value) throw new Error(`no value for ${family}`);
-	return value;
 }
 
 function capsOf(samples: LimitSample[]) {
@@ -72,6 +66,11 @@ describe("planValue samples against per-model reported caps", () => {
 		]);
 		expect(caps.opus).toBeCloseTo(3421 * 1.5);
 		expect(caps.fable).toBeCloseTo(1409.8 * 1.5);
+	});
+
+	it("needs no rate for a model the sample spent nothing on", () => {
+		const caps = capsOf([tenPercent({ [opus]: 342.1, "claude-opus-4": 0 })]);
+		expect(caps.opus).toBeCloseTo(3421);
 	});
 
 	it("rejects a sample with spend on a model that has no reported rate", () => {

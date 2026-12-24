@@ -4,8 +4,8 @@ import type {
 	Plan,
 	PublishedAllowance,
 	ReportedCap,
-} from "./model";
-import { sumOf } from "./sum";
+} from "./model.ts";
+import { sumOf } from "./sum.ts";
 
 const FULL_GAUGE_PERCENT = 100;
 
@@ -45,6 +45,21 @@ export function planCapacity(
 	};
 }
 
+/** The sample's spend by model, leaving out models it spent nothing on. */
+function paidSpends({ apiUsdByFamily }: LimitSample) {
+	return Object.entries(apiUsdByFamily).filter(([, apiUsd]) => apiUsd > 0);
+}
+
+/** The first model the sample spent on that the report gives no rate for. */
+export function unratedFamily(
+	{ weeklyCapApiUsdByFamily }: ReportedCap,
+	sample: LimitSample,
+) {
+	return paidSpends(sample).find(
+		([family]) => !Object.hasOwn(weeklyCapApiUsdByFamily, family),
+	)?.[0];
+}
+
 /**
  * The reported caps, all scaled by one factor so that together they explain
  * the gauge the samples used. A sample can't say how fast each model fills
@@ -57,7 +72,7 @@ function calibratedCaps(
 	gaugePercent: number,
 ) {
 	const caps = new Map<string, number>(Record.toEntries(reported));
-	const spends = samples.flatMap((s) => Object.entries(s.apiUsdByFamily));
+	const spends = samples.flatMap(paidSpends);
 	const expectedPercent = sumOf(spends, ([family, apiUsd]) => {
 		const cap = caps.get(family);
 		if (cap === undefined)
@@ -70,7 +85,9 @@ function calibratedCaps(
 	return Record.map(reported, (cap) => cap * scale);
 }
 
-/** One cap for every listed model, when nothing says how their rates differ. */
+/** One cap for every listed model, for a plan without reported caps.
+ * ceiling: ignores per-model published allowances; calibrate from them if
+ * such a plan gets samples. */
 function pooledCaps(
 	plan: Plan,
 	samples: readonly LimitSample[],
@@ -91,8 +108,8 @@ function unsampledCapacity(plan: Plan): PlanCapacity {
 	return report ? { kind: "reported", report } : { kind: "unmeasured" };
 }
 
-/** Each model's whole weekly cap on the plan's one gauge; null when the plan's
- * models share no gauge. */
+/** Each model's whole weekly cap on the plan's one gauge; null when the cap is
+ * unknown or the allowance is published per model. */
 export function gaugeCaps(capacity: PlanCapacity): CapsByFamily | null {
 	switch (capacity.kind) {
 		case "reported":

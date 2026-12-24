@@ -61,8 +61,9 @@ describe("PlanRow", () => {
 		expect(row).toContain('href="https://example.com/boost"');
 		expect(row).toContain("Argon gets 3x");
 		const measured = html(boosted, [argon], "measured");
-		expect(measured).not.toContain("Argon gets 3x");
-		expect(measured).not.toContain("https://example.com/boost");
+		expect(measured).toContain("Argon gets 3x");
+		expect(measured).toContain('href="https://example.com/boost"');
+		expect(html(boosted, [argon], "published")).not.toContain("Argon gets 3x");
 		expect(html(boosted, [opus], "estimated")).not.toContain(
 			"https://example.com/boost",
 		);

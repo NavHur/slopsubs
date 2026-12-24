@@ -1,11 +1,13 @@
 // Reads Claude Code's logs and prices them between two weekly-gauge marks.
 
 import { join } from "node:path";
-import { Effect, Option, Result, Schema } from "effect";
+import { Data, Effect, Option, Result, Schema } from "effect";
+import { unratedFamily } from "../src/domain/capacity.ts";
 import {
 	type BenchmarkPoint,
 	isPercent,
 	type LimitSamples,
+	type Plan,
 } from "../src/domain/model.ts";
 import {
 	type ClaudeUsage,
@@ -144,4 +146,30 @@ export function priceWindow(
 		apiUsdByFamily: byFamily,
 		host: start.host,
 	};
+}
+
+export class UnratedSpend extends Data.TaggedError("UnratedSpend")<{
+	message: string;
+}> {}
+
+/** Fails on a sample the site could not value, before it is written. */
+export function requireRates(
+	samples: typeof LimitSamples.Type,
+	plans: readonly Plan[],
+) {
+	return Effect.forEach(
+		samples,
+		(sample) => {
+			const report = plans.find((p) => p.id === sample.plan)?.reportedCap;
+			const family = report && unratedFamily(report, sample);
+			return family
+				? Effect.fail(
+						new UnratedSpend({
+							message: `${sample.plan} sample ${sample.from} → ${sample.to} has spend on ${family}, which its reported cap gives no rate for`,
+						}),
+					)
+				: Effect.void;
+		},
+		{ discard: true },
+	);
 }

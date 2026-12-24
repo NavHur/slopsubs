@@ -4,11 +4,13 @@ import { join } from "node:path";
 import { Effect, Schema } from "effect";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { BenchmarkDatasetSchema } from "../src/domain/model.ts";
+import { plan, reported } from "../src/domain/recommend-test-fixtures.ts";
 import {
 	type ClaudeMessage,
 	type Mark,
 	priceWindow,
 	readClaudeMessages,
+	requireRates,
 } from "./claude-usage.ts";
 import { TextFiles } from "./effects/files.ts";
 
@@ -230,6 +232,38 @@ describe("priceWindow", () => {
 		expect(sample.apiUsd).toBe(5);
 		expect(sample.apiUsdByFamily).toEqual({ "claude-opus-5-5": 5 });
 		expect([...unpriced]).toEqual(["mystery-model"]);
+	});
+});
+
+describe("requireRates", () => {
+	const rated = plan("claude-max-20x", {
+		reportedCap: reported({ "claude-opus-5-5": 3421 }),
+	});
+	function spending(apiUsdByFamily: Record<string, number>) {
+		return {
+			plan: rated.id,
+			from: start.at,
+			to: end.at,
+			startUsedPercent: 10,
+			endUsedPercent: 30,
+			apiUsd: 3,
+			apiUsdByFamily,
+			host: "devbox",
+		};
+	}
+
+	it("names the plan, window and model that has no reported rate", () => {
+		const samples = [spending({ "claude-sonnet-5-5": 3 })];
+		expect(() => Effect.runSync(requireRates(samples, [rated]))).toThrow(
+			/claude-max-20x sample 2026-10-01.*claude-sonnet-5-5/,
+		);
+	});
+
+	it("passes rated spend and unrated models that spent nothing", () => {
+		const samples = [
+			spending({ "claude-opus-5-5": 3, "claude-sonnet-5-5": 0 }),
+		];
+		expect(() => Effect.runSync(requireRates(samples, [rated]))).not.toThrow();
 	});
 });
 
