@@ -98,11 +98,15 @@ export function point(
 
 export const POINTS = [point(opus, 2), point(sonnet, 1), point(fable, 5)];
 
-export function recommend(plans: readonly Plan[], workload: Workload) {
+export function recommend(
+	plans: readonly Plan[],
+	workload: Workload,
+	points: readonly BenchmarkPoint[] = POINTS,
+) {
 	return Effect.runSync(
 		recommendPlans({
 			plans: plans.map((p) => planValue(p, [])),
-			points: POINTS,
+			points,
 			workload,
 		}),
 	);

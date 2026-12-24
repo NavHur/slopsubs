@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
+import type { BenchmarkPoint } from "./model";
 import { recommendPlans } from "./recommend";
 import {
 	opus,
@@ -11,6 +12,7 @@ import {
 	max,
 	small,
 	big,
+	point,
 	POINTS,
 	recommend,
 	apiUsd,
@@ -18,6 +20,7 @@ import {
 	tasks,
 	ranked,
 } from "./recommend-test-fixtures";
+import { familyId } from "./test-ids";
 
 describe("recommendPlans", () => {
 	it("says paying per token is cheaper for a light week", () => {
@@ -219,4 +222,17 @@ it("fails with EmptyWorkload for a chosen week with no models", () => {
 		),
 	);
 	expect(result).toMatchObject({ _tag: "EmptyWorkload" });
+});
+
+describe("a model with no named efforts", () => {
+	it("prices tasks at its one setting, whatever the effort", () => {
+		const step = familyId("step-5");
+		const go = plan("go", {
+			families: [step],
+			reportedCap: reported({ [step]: 300 }),
+		});
+		const setting: BenchmarkPoint = { ...point(step, 3), effort: "default" };
+		const result = ranked(recommend([go], tasks(10, [step]), [setting]));
+		expect(result.fits[0].capUse).toBeCloseTo(0.1);
+	});
 });
