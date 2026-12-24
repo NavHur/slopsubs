@@ -8,6 +8,7 @@ import {
 } from "./catalog-checks";
 import { EFFORTS } from "./enums";
 import { type Effort, EffortSchema } from "./model";
+import { aaForPoint, displayName, placeKey } from "./release-identity";
 import { roundedOrNull } from "./rounding";
 import { NonNegative } from "./wire-schemas";
 
@@ -60,11 +61,6 @@ export function slopaPoint(point: typeof SlopaWirePoint.Type) {
 }
 export type SlopaPoint = ReturnType<typeof slopaPoint>;
 
-/** AA's name without the effort it already states separately. */
-function displayName(name: string): string {
-	return name.replace(/\s*\([^)]*\)\s*$/, "");
-}
-
 type MergeOptions = {
 	/** Families a plan covers, so an AA-only model is one that would ship. */
 	coveredFamilies: ReadonlySet<string>;
@@ -86,7 +82,8 @@ type MergedCatalog = {
 	missingCost: string[];
 	/** AA models left out because no plan covers their family. */
 	skipped: string[];
-	/** Catalog points AA no longer lists, left out because no plan covers them. */
+	/** Catalog points AA no longer lists, or whose key it gave to another
+	 * release, left out because no plan covers them. */
 	unlisted: string[];
 };
 
@@ -178,11 +175,6 @@ const aaOnlyPoint = Effect.fnUntraced(function* (
 	};
 });
 
-/** Where a model sits in the catalog: its release (our family) and effort. */
-function placeKey(family: string, effort: string) {
-	return `${family}@${effort}`;
-}
-
 /** AA's slug can move between releases, so index by release and effort. */
 const aaByPlace = Effect.fnUntraced(function* (aaModels: readonly AaModel[]) {
 	const byPlace = new Map<string, AaModel>();
@@ -251,7 +243,7 @@ const mergeListed = Effect.fnUntraced(function* (
 });
 
 /** Merges one catalog point with AA's model at its place; null for an
- * uncovered point AA does not list. */
+ * uncovered point whose release AA does not list there. */
 const listedMerger = Effect.fnUntraced(function* (
 	aaModels: readonly AaModel[],
 	slopaPoints: readonly SlopaPoint[],
@@ -262,11 +254,13 @@ const listedMerger = Effect.fnUntraced(function* (
 	yield* checkSlopaPlaces(slopaPoints);
 	const accepted = indexAcceptedScores(options.acceptedPoints);
 	return Effect.fnUntraced(function* (point: SlopaPoint) {
-		const aa = byPlace.get(placeKey(point.family, point.effort));
-		if (!aa) {
-			if (options.coveredFamilies.has(point.family)) yield* unlistedByAa(point);
-			return null;
-		}
+		const aa = yield* aaForPoint(
+			point,
+			byPlace.get(placeKey(point.family, point.effort)),
+			options.coveredFamilies.has(point.family),
+			warnings,
+		);
+		if (!aa) return null;
 		const check = scoreCheckFor(point, options, accepted);
 		const { siteCosts } = options;
 		const model = yield* mergePoint(point, aa, siteCosts, warnings, check);
@@ -284,12 +278,6 @@ function scoreCheckFor(
 		accepted: acceptedScores.get(placeKey(family, effort)) ?? null,
 		covered: coveredFamilies.has(family),
 	};
-}
-
-function unlistedByAa({ id, name, family, effort }: SlopaPoint) {
-	return new CatalogMismatch({
-		message: `AA has no model for ${id} (${name}): nothing at ${placeKey(family, effort)}`,
-	});
 }
 
 /** The effort labels the catalog's points use, with those only AA has. */

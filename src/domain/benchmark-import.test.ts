@@ -73,6 +73,7 @@ function run({
 describe("importBenchmarks", () => {
 	it("writes slopalytics' point with AA's slug, score, prices, release and cost", () => {
 		const { models, frontier, warnings } = run({
+			records: [{ ...modelRecord(), name: "Claude Sonnet 5.5 (Max)" }],
 			points: [
 				wirePoint({
 					id: "sonnet-slopa",
