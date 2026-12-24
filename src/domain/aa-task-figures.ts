@@ -181,8 +181,8 @@ function carryForward(
 	return { rows, carry: carryReport(fresh, rows) };
 }
 
-/** The pages' rows with their tokens and time, and whether any model's token
- * counts were reconciled with its index total. */
+/** The pages' rows with their tokens and output speed, and whether any model's
+ * token counts were reconciled with its index total. */
 const readWebsite = Effect.fnUntraced(function* (input: ImportInput) {
 	const tokens = yield* evalTokens(input.evalPages);
 	const catalog = [...input.byFamily.values()].flat();
