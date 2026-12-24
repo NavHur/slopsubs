@@ -13,8 +13,8 @@ import { roundedOrNull } from "./rounding";
 const COST_DECIMALS = 5;
 
 /** A website row, under the catalog place its record fills; see
- * `readAaModelPages`. The model pages carry the cost per task but no tokens or
- * time, so those start null. */
+ * `readAaModelPages`. The model pages carry the cost per task but no tokens, so
+ * those start null. */
 export type EvalRow = {
 	family: string;
 	effort: string;
@@ -22,7 +22,8 @@ export type EvalRow = {
 	score: number;
 	costPerTaskUsd: number | null;
 	tokensPerTask: number | null;
-	secondsPerTask: number | null;
+	/** The model's output tokens per second, which turns tokens into time. */
+	outputSpeed: number | null;
 };
 
 /** A website row filed under a model the catalog lists. */
@@ -89,6 +90,7 @@ const recordRows = Effect.fnUntraced(function* ({
 	effort,
 }: PlacedRecord) {
 	const costs = yield* recordCosts(record);
+	const speed = yield* outputSpeed(record);
 	return AA_EVAL_IDS.flatMap((id): EvalRow[] => {
 		const score = AA_EVAL_INDEX[id].score(record);
 		if (score === null || score === undefined) return [];
@@ -100,19 +102,17 @@ const recordRows = Effect.fnUntraced(function* ({
 				score,
 				costPerTaskUsd: roundedOrNull(costs.get(id), COST_DECIMALS),
 				tokensPerTask: null,
-				secondsPerTask: null,
+				outputSpeed: speed,
 			},
 		];
 	});
 });
 
-/** A model page's record, read: its eval rows, and the output speed (tokens per
- * second) that turns its tokens per task into time. */
+/** A model page's record, read. */
 export type ModelReading = {
 	id: string;
 	slug: string;
 	rows: EvalRow[];
-	outputSpeed: number | null;
 	/** The index's output tokens per task, the sum of the evals' weighted tokens. */
 	indexOutputTokens: number | null;
 };
@@ -129,7 +129,7 @@ const outputSpeed = Effect.fnUntraced(function* (record: AaRecord) {
 	return speed;
 });
 
-/** Each placed record's eval rows, output speed and index output tokens. */
+/** Each placed record's eval rows and index output tokens. */
 export function readModels(placed: readonly PlacedRecord[]) {
 	return Effect.forEach(
 		placed,
@@ -139,7 +139,6 @@ export function readModels(placed: readonly PlacedRecord[]) {
 				id: record.id,
 				slug: record.slug,
 				rows: yield* recordRows(model),
-				outputSpeed: yield* outputSpeed(record),
 				indexOutputTokens:
 					record.intelligenceIndexOutputTokensPerTask?.output ?? null,
 			} satisfies ModelReading;

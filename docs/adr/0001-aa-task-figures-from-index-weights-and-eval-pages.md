@@ -7,7 +7,7 @@ We decided:
 - Cost per task comes from the model page. Its `intelligenceIndexCostPerTask.evaluations[].weightedCostPerTask`, divided by the eval's Intelligence Index weight, gives the exact cost for every variant. This reproduced every committed cost that was not hand-patched, to 5 decimals.
 - Tokens per task come from the eval pages' exact token totals, divided by each eval's task count.
 - Time per task is those tokens divided by the model's output speed, with no tool time. That matches all earlier data.
-- Wherever AA publishes no figure, the importer carries forward the last value in `aa-evals.json`. The run still counts as a success.
+- Wherever AA publishes no cost or tokens, the importer carries forward the last value in `aa-evals.json`. The run still counts as a success. Time is recomputed from the row's tokens at the run's output speed; it keeps its last value, with its tokens, only when AA gives no speed (#115).
 
 AA publishes neither the eval weights nor the task counts as data, so both are hard-coded. Each run checks them against figures AA does publish:
 
@@ -28,4 +28,4 @@ The step fails loudly if a check fails, if an eval page doesn't load, or if a ru
 
 Prior figures carry forward only while the eval's stamped `taskCounts` entry in `aa-evals.json` matches `AA_EVAL_INDEX`; a changed task count drops that eval's prior rows. Unstamped files use the v5.0 counts, leaving out GDP.pdf, whose workload changed at the same count of 100.
 
-Tokens and time for variants outside AA's chart defaults keep the value from the last run that saw them, while their cost and score stay fresh. The cost sum check confirms the set of evals; it cannot catch a reweight, because AA computes the weighted costs itself. The token check catches one, because it uses our hard-coded weights. It can only run on variants that appear on the eval pages, so it needs at least one such variant per run. When it fails, re-derive the weights and task counts from AA's methodology page.
+Tokens for variants outside AA's chart defaults keep the value from the last run that saw them, while their cost, score and output speed stay fresh. The cost sum check confirms the set of evals; it cannot catch a reweight, because AA computes the weighted costs itself. The token check catches one, because it uses our hard-coded weights. It can only run on variants that appear on the eval pages, so it needs at least one such variant per run. When it fails, re-derive the weights and task counts from AA's methodology page.

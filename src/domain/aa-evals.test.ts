@@ -54,7 +54,7 @@ describe("readModels", () => {
 				score: 0.5,
 				costPerTaskUsd: null,
 				tokensPerTask: null,
-				secondsPerTask: null,
+				outputSpeed: null,
 			},
 		]);
 	});
@@ -86,7 +86,7 @@ function row(family: string, effort: string) {
 		score: 0.5,
 		costPerTaskUsd: null,
 		tokensPerTask: null,
-		secondsPerTask: null,
+		outputSpeed: null,
 	};
 }
 
