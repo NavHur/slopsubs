@@ -5,9 +5,10 @@ import type { AaModel } from "./aa-site";
 import type { SlopaPoint } from "./catalog";
 import { CatalogMismatch } from "./catalog-checks";
 
-/** AA's name without the effort it already states separately. */
+/** AA's name without the effort it already states separately. A trailing
+ * parenthetical with a digit is a date or version, so it stays. */
 export function displayName(name: string): string {
-	return name.replace(/\s*\([^)]*\)\s*$/, "");
+	return name.replace(/\s*\([^)\d]*\)\s*$/, "");
 }
 
 /** Where a model sits in the catalog: its release (our family) and effort. */

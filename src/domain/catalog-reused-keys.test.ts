@@ -87,6 +87,34 @@ describe("mergeCatalog on a key AA gave to another release", () => {
 	});
 });
 
+describe("mergeCatalog on names that differ only by a dated suffix", () => {
+	const family = "qwen3-8-max";
+	const dated = point({
+		id: family,
+		family,
+		name: "Qwen3.8 Max (0902)",
+		released: "2026-09-02",
+	});
+
+	it.each([
+		"Qwen3.8 Max (1115) (Max)",
+		"Qwen3.8 Max (1115)",
+		"Qwen3.8 Max (Max)",
+	])("stops when AA gives the covered key to %s", (name) => {
+		const aa = aaModel(family, name, {
+			release: family,
+			releaseDate: "2026-11-15",
+		});
+		expect(() =>
+			mergeCatalog([aa], [dated], {
+				coveredFamilies: new Set([family]),
+				siteCosts: NO_SITE_COSTS,
+				acceptedPoints: NONE_ACCEPTED,
+			}),
+		).toThrow(/on AA, Qwen3\.8 Max \(0902\) \(2026-09-02\) on slopalytics/);
+	});
+});
+
 describe("importAaEvals on a key the catalog left out", () => {
 	it("leaves out its eval rows and keeps the other release's", () => {
 		const flash: Who = {
