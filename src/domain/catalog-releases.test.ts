@@ -159,7 +159,7 @@ describe("mergeCatalog release identity", () => {
 		expect(() =>
 			mergeCatalog(
 				[recycled],
-				[{ ...previewPoint, family: "step-5", score: 29.1 }],
+				[{ ...previewPoint, family: "step-5", name: "Step 5", score: 29.1 }],
 				{
 					coveredFamilies: new Set(["step-5"]),
 					siteCosts,

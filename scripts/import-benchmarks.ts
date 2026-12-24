@@ -36,7 +36,7 @@ const logCatalogNotes = Effect.fnUntraced(function* (
 ) {
 	if (merged.unlisted.length)
 		yield* Console.log(
-			`Left out ${merged.unlisted.length} catalog models AA no longer lists and no plan covers: ${merged.unlisted.join(", ")}`,
+			`Left out ${merged.unlisted.length} catalog models whose release AA no longer lists there and no plan covers: ${merged.unlisted.join(", ")}`,
 		);
 	if (merged.skipped.length)
 		yield* Console.log(
