@@ -34,17 +34,19 @@ export type Inputs = {
 	models?: object[];
 	evalPages?: Map<AaEvalId, string>;
 	prior?: PriorRow[];
+	byFamily?: ReturnType<typeof catalogOf>;
 };
 
 export function run({
 	models = [modelRecord()],
 	evalPages = evalPagesOf({}),
 	prior = [],
+	byFamily = catalogOf(SONNET.slug, ALPHA.slug),
 }: Inputs = {}) {
 	return importAaEvals({
 		modelPages: [pageOf(models)],
 		evalPages,
-		byFamily: catalogOf(SONNET.slug, ALPHA.slug),
+		byFamily,
 		prior,
 	});
 }
@@ -53,8 +55,9 @@ export function figuresOf(rows: ReturnType<typeof run>["rows"]) {
 	return Object.fromEntries(rows.map((r) => [r.eval, r.costPerTaskUsd]));
 }
 
+/** Sonnet's row for an eval. */
 export function rowOf(rows: ReturnType<typeof run>["rows"], evalId: string) {
-	return rows.find((r) => r.eval === evalId);
+	return rows.find((r) => r.family === SONNET.slug && r.eval === evalId);
 }
 
 /** Sonnet's record on the AA Briefcase page, with other counts if given. */
