@@ -25,7 +25,11 @@ export function runOxlint(
 	plugins: Plugin[],
 	rules: RuleSettings | Schema.JsonObject,
 	target: string,
-	options: { settings?: object; plugins?: readonly string[] } = {},
+	options: {
+		settings?: object;
+		plugins?: readonly string[];
+		overrides?: readonly object[];
+	} = {},
 ) {
 	const configFile = join(directory, "config.json");
 	writeFileSync(

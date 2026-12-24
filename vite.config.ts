@@ -40,13 +40,13 @@ const config = defineConfig({
 			webPreset,
 			reactPreset,
 			testPreset,
-			// scripts/ runs on Node or Bun; only src/ ships to a browser.
+			// Only src/ ships to visitors, not scripts/ or what the checks inject.
 			browserPreset({
 				files: ["src/**"],
 				excludeFiles: [
 					"src/**/*{Fixture,Fixtures,-fixtures}.{ts,tsx}",
-					"src/domain/test-{ids,points}.ts",
-					"src/components/testPlan.ts",
+					"src/domain/{aa-test-pages,test-ids,test-points}.ts",
+					"src/components/{pinSteps,testPlan}.ts",
 					"src/components/chart/{markupOpacity,stubChartSize}.ts",
 					"src/lib/{fakeIntersectionObserver,fakeSectionsPage}.ts",
 				],

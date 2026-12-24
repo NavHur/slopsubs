@@ -82,19 +82,19 @@ function weeklyOverflow(needs: readonly FamilyNeed[]): number {
 		cap: n.allowance.capApiUsd,
 		usd: Math.min(n.apiUsdPerWeek, n.allowance.apiUsd),
 	}));
-	const pastShare = sumOf(
+	let overflow = sumOf(
 		needs,
 		(n) => n.apiUsdPerWeek - Math.min(n.apiUsdPerWeek, n.allowance.apiUsd),
 	);
 	let excessGauge = sumOf(kept, (k) => k.usd / k.cap) - 1;
-	let moved = 0;
-	for (const { cap, usd } of [...kept].sort((a, b) => a.cap - b.cap)) {
+	kept.sort((a, b) => a.cap - b.cap);
+	for (const { cap, usd } of kept) {
 		if (excessGauge <= 0) break;
 		const take = Math.min(usd, excessGauge * cap);
-		moved += take;
+		overflow += take;
 		excessGauge -= take / cap;
 	}
-	return pastShare + moved;
+	return overflow;
 }
 
 /** The family past its share by the most, else the one filling the most gauge. */
