@@ -88,7 +88,7 @@ function weeklyOverflow(needs: readonly FamilyNeed[]): number {
 	);
 	let excessGauge = sumOf(kept, (k) => k.usd / k.cap) - 1;
 	let moved = 0;
-	for (const { cap, usd } of kept.toSorted((a, b) => a.cap - b.cap)) {
+	for (const { cap, usd } of [...kept].sort((a, b) => a.cap - b.cap)) {
 		if (excessGauge <= 0) break;
 		const take = Math.min(usd, excessGauge * cap);
 		moved += take;

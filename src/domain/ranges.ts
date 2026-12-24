@@ -74,7 +74,7 @@ export function rankedCost(lines: readonly ValueLine[]): CostRow[] {
 	function cheapest(row: CostRow) {
 		return Math.min(...row.efforts.map((e) => e.value));
 	}
-	return rows.toSorted(
+	return [...rows].sort(
 		(a, b) => cheapest(a) - cheapest(b) || a.lineKey.localeCompare(b.lineKey),
 	);
 }

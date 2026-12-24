@@ -34,7 +34,7 @@ const FRONTIER: readonly string[] = Object.keys(frontier);
 /** Families a plan covers, frontier first, in dataset order. */
 export const COVERED_FAMILIES: FamilyId[] = [
 	...new Set(plans.flatMap((p) => p.families)),
-].toSorted((a, b) => rank(a) - rank(b));
+].sort((a, b) => rank(a) - rank(b));
 
 function rank(family: FamilyId): number {
 	const index = FRONTIER.indexOf(family);

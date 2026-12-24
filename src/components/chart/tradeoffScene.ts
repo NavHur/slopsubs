@@ -124,8 +124,16 @@ export function tradeoffScene(
 		axes: sceneAxes(stand, camera),
 		...axisLabelling(stand, space.ticks, camera),
 		efforts: linesInPaintOrder(lines).flatMap(effortSteps),
-		points: lines.flat().toSorted((a, b) => a.at.depth - b.at.depth),
+		points: pointsInPaintOrder(lines),
 	};
+}
+
+function pointsInPaintOrder(
+	lines: readonly (readonly ScenePoint[])[],
+): ScenePoint[] {
+	const points = lines.flat();
+	points.sort((a, b) => a.at.depth - b.at.depth);
+	return points;
 }
 
 /** Each option in the cube, line by line. */
@@ -241,7 +249,7 @@ function linesInPaintOrder(
 	function start(line: readonly [ScenePoint, ...ScenePoint[]]) {
 		return line[0];
 	}
-	return lines.toSorted(
+	return [...lines].sort(
 		(a, b) =>
 			start(a).point.benchmark.effortOrder -
 				start(b).point.benchmark.effortOrder ||

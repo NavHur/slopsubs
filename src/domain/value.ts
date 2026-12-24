@@ -314,16 +314,15 @@ function lineFor(
 	const divisor = pricing.kind === "plan" ? pricing.valueMultiple : 1;
 	const key =
 		pricing.kind === "plan" ? `${family}@${pricing.plan.id}` : `${family}@api`;
-	const [first, ...rest] = points
-		.filter((p) => p.family === family)
-		.toSorted((a, b) => a.effortOrder - b.effortOrder)
-		.map((benchmark): ValuePoint => ({
-			lineKey: key,
-			benchmark,
-			score: benchmark.score,
-			costPerTaskUsd: benchmark.costPerTaskUsd / divisor,
-			pricing,
-		}));
+	const efforts = points.filter((p) => p.family === family);
+	efforts.sort((a, b) => a.effortOrder - b.effortOrder);
+	const [first, ...rest] = efforts.map((benchmark): ValuePoint => ({
+		lineKey: key,
+		benchmark,
+		score: benchmark.score,
+		costPerTaskUsd: benchmark.costPerTaskUsd / divisor,
+		pricing,
+	}));
 	return first ? [{ key, family, pricing, points: [first, ...rest] }] : [];
 }
 

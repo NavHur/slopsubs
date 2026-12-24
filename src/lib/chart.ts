@@ -4,7 +4,7 @@ import type { ValuePoint } from "#/domain/value";
 export function paretoFrontier<
 	P extends Pick<ValuePoint, "costPerTaskUsd" | "score">,
 >(points: readonly P[]): P[] {
-	const byCost = points.toSorted(
+	const byCost = [...points].sort(
 		(a, b) => a.costPerTaskUsd - b.costPerTaskUsd || b.score - a.score,
 	);
 	let best = Number.NEGATIVE_INFINITY;
@@ -31,7 +31,7 @@ export function spreadLabels<A extends { id: string; anchorY: number }>({
 	bottom: number;
 }): (A & { y: number })[] {
 	const placed: (A & { y: number })[] = [];
-	for (const anchor of anchors.toSorted((a, b) => a.anchorY - b.anchorY)) {
+	for (const anchor of [...anchors].sort((a, b) => a.anchorY - b.anchorY)) {
 		const previous = placed.at(-1);
 		const floor = previous ? previous.y + gap : top;
 		placed.push({ ...anchor, y: Math.max(anchor.anchorY, floor) });
