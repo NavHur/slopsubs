@@ -26,16 +26,13 @@ import { roundedOrNull } from "./rounding";
 
 const SECONDS_DECIMALS = 1;
 
+/** A row as the dataset ships it: the time its tokens take, not the speed. */
+type DatasetRow = Omit<ResolvedRow, "outputSpeed"> & {
+	secondsPerTask: number | null;
+};
+
 /** A row of the dataset as it stands, whose figures a run may keep. */
-type PriorRow = Pick<
-	ResolvedRow,
-	| "family"
-	| "effort"
-	| "eval"
-	| "costPerTaskUsd"
-	| "tokensPerTask"
-	| "secondsPerTask"
->;
+type PriorRow = Omit<DatasetRow, "score">;
 
 type ImportInput = {
 	/** The HTML of AA's model pages. */
@@ -49,7 +46,8 @@ type ImportInput = {
 
 /** How many rows have each task figure fresh from AA or carried forward from
  * the prior dataset. Tokens and time count as one figure, present only when
- * both are. `withoutFigures` counts rows still missing the cost or that pair. */
+ * both are, and carried when its tokens are. `withoutFigures` counts rows still
+ * missing the cost or that pair. */
 export type CarryReport = {
 	costFresh: number;
 	costCarried: number;
@@ -58,65 +56,79 @@ export type CarryReport = {
 	withoutFigures: number;
 };
 
-type ImportResult = { rows: ResolvedRow[]; skips: Skips; carry: CarryReport };
+type ImportResult = { rows: DatasetRow[]; skips: Skips; carry: CarryReport };
 
-/** The model's rows with the tokens its eval-page record gives them, and the
- * time those tokens take at the model page's output speed. */
-function withTokensAndTime(
+/** The model's rows with the tokens its eval-page record gives them. */
+function withTokens(
 	model: ModelReading,
 	tokens: EvalTokens | undefined,
 ): EvalRow[] {
-	return model.rows.map((row) => {
-		const perTask = tokens?.get(row.eval);
-		if (perTask === undefined || model.outputSpeed === null) return row;
-		const tokensPerTask = Math.round(perTask);
-		return {
-			...row,
-			tokensPerTask,
-			secondsPerTask: roundedOrNull(
-				tokensPerTask / model.outputSpeed,
-				SECONDS_DECIMALS,
-			),
-		};
-	});
+	return model.rows.map((row) => ({
+		...row,
+		tokensPerTask: roundedOrNull(tokens?.get(row.eval), 0),
+	}));
 }
 
-/** The row with any figure AA did not publish taken from `before`: the cost on
- * its own, tokens and time together. */
-function carryRow(row: ResolvedRow, before: PriorRow | undefined): ResolvedRow {
-	const pair = row.tokensPerTask === null ? before : row;
+/** The row's tokens, or the last ones read when AA published none, and the time
+ * they take at this run's output speed. Without a speed, tokens and time keep
+ * their last values together. */
+function tokensAndTime(
+	{ tokensPerTask, outputSpeed }: ResolvedRow,
+	before: PriorRow | undefined,
+) {
+	const priorTokens = before?.tokensPerTask ?? null;
+	if (outputSpeed === null)
+		return {
+			tokensPerTask: priorTokens,
+			secondsPerTask: before?.secondsPerTask ?? null,
+		};
+	const tokens = tokensPerTask ?? priorTokens;
 	return {
-		...row,
+		tokensPerTask: tokens,
+		secondsPerTask: roundedOrNull(
+			tokens === null ? null : tokens / outputSpeed,
+			SECONDS_DECIMALS,
+		),
+	};
+}
+
+/** The dataset row, with any figure AA did not publish taken from `before`. */
+function carryRow(row: ResolvedRow, before: PriorRow | undefined): DatasetRow {
+	const { outputSpeed: _, ...published } = row;
+	return {
+		...published,
 		costPerTaskUsd: row.costPerTaskUsd ?? before?.costPerTaskUsd ?? null,
-		tokensPerTask: pair?.tokensPerTask ?? null,
-		secondsPerTask: pair?.secondsPerTask ?? null,
+		...tokensAndTime(row, before),
 	};
 }
 
 /** By family, then effort and eval as their enums list them, so the file does
  * not follow the order AA's pages list models in. */
-const byPlaceAndEval = Order.combineAll<ResolvedRow>([
+const byPlaceAndEval = Order.combineAll<DatasetRow>([
 	Order.mapInput(Order.String, (r) => r.family),
 	Order.mapInput(Order.Number, (r) => EFFORTS.indexOf(r.effort)),
 	Order.mapInput(Order.Number, (r) => AA_EVAL_IDS.indexOf(r.eval)),
 ]);
 
-function count(rows: readonly ResolvedRow[], has: (r: ResolvedRow) => boolean) {
+function count<Row>(rows: readonly Row[], has: (r: Row) => boolean) {
 	return rows.filter(has).length;
 }
-function hasCost(r: ResolvedRow) {
+function hasCost(r: Pick<DatasetRow, "costPerTaskUsd">) {
 	return r.costPerTaskUsd !== null;
 }
-function hasTokensAndTime(r: ResolvedRow) {
+function hasFreshTokensAndTime(r: ResolvedRow) {
+	return r.tokensPerTask !== null && r.outputSpeed !== null;
+}
+function hasTokensAndTime(r: DatasetRow) {
 	return r.tokensPerTask !== null && r.secondsPerTask !== null;
 }
 
 function carryReport(
 	fresh: readonly ResolvedRow[],
-	carried: readonly ResolvedRow[],
+	carried: readonly DatasetRow[],
 ): CarryReport {
 	const costFresh = count(fresh, hasCost);
-	const figuresFresh = count(fresh, hasTokensAndTime);
+	const figuresFresh = count(fresh, hasFreshTokensAndTime);
 	return {
 		costFresh,
 		costCarried: count(carried, hasCost) - costFresh,
@@ -169,8 +181,8 @@ function carryForward(
 	return { rows, carry: carryReport(fresh, rows) };
 }
 
-/** The pages' rows with their tokens and time, and whether any model's token
- * counts were reconciled with its index total. */
+/** The pages' rows with their tokens and output speed, and whether any model's
+ * token counts were reconciled with its index total. */
 const readWebsite = Effect.fnUntraced(function* (input: ImportInput) {
 	const tokens = yield* evalTokens(input.evalPages);
 	const catalog = [...input.byFamily.values()].flat();
@@ -181,7 +193,7 @@ const readWebsite = Effect.fnUntraced(function* (input: ImportInput) {
 		checkTokenWeights(model, tokens.get(model.id)),
 	);
 	const raw = models.flatMap((model) =>
-		withTokensAndTime(model, tokens.get(model.id)),
+		withTokens(model, tokens.get(model.id)),
 	);
 	if (!raw.length)
 		return yield* new AaImportError({
