@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
+import { rowKey } from "./aa-evals";
 import {
 	type PriorRow,
+	catalogOf,
 	run,
 	figuresOf,
 	rowOf,
@@ -14,6 +16,9 @@ import {
 	evalPagesOf,
 	modelRecord,
 } from "./aa-test-pages";
+import { AA_EVAL_IDS } from "./enums";
+import { familyId } from "./test-ids";
+import { benchmarkPoint } from "./test-points";
 
 // AA's record with one eval's weighted cost gone and the total still adding up.
 function recordWithDroppedCost(index: number) {
@@ -30,6 +35,39 @@ describe("importAaEvals placement", () => {
 		const { rows } = run({ models: [unnamed] });
 		expect(rows.length).toBeGreaterThan(0);
 		expect(new Set(rows.map((r) => r.effort))).toEqual(new Set(["max"]));
+	});
+});
+
+describe("importAaEvals row order", () => {
+	it("orders rows by family, effort and eval, whatever order AA lists models in", () => {
+		const max = modelRecord();
+		const low = {
+			...max,
+			id: "b171d979-0000-0000-0000-000000000000",
+			slug: `${SONNET.slug}-low`,
+			effort: { slug: "low" },
+		};
+		const alpha = modelRecord({ who: ALPHA });
+		const byFamily = catalogOf(ALPHA.slug, SONNET.slug);
+		byFamily.set(
+			SONNET.slug,
+			(["max", "low"] as const).map((effort) =>
+				benchmarkPoint({ family: familyId(SONNET.slug), effort }),
+			),
+		);
+		const expected = [
+			"alpha@max",
+			`${SONNET.slug}@low`,
+			`${SONNET.slug}@max`,
+		].flatMap((place) => AA_EVAL_IDS.map((evalId) => `${place}@${evalId}`));
+		for (const models of [
+			[max, low, alpha],
+			[alpha, max, low],
+			[low, alpha, max],
+		]) {
+			const { rows } = run({ models, byFamily });
+			expect(rows.map(rowKey)).toEqual(expected);
+		}
 	});
 });
 

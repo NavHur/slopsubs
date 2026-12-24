@@ -1,7 +1,7 @@
 // Builds the AA eval rows: scores and cost from model pages, tokens from eval pages,
 // time from tokens over output speed; a figure a page drops is carried forward.
 
-import { Effect } from "effect";
+import { Effect, Order } from "effect";
 import {
 	checkTokenWeights,
 	tokensByRecord,
@@ -18,7 +18,7 @@ import {
 } from "./aa-evals";
 import { AaImportError } from "./aa-import-error";
 import { readAaModelPages } from "./aa-model-pages";
-import { AA_EVAL_IDS } from "./enums";
+import { AA_EVAL_IDS, EFFORTS } from "./enums";
 import type { AaEvalId } from "./eval-units";
 import { flightFromHtml } from "./flight";
 import type { BenchmarkPoint } from "./model";
@@ -93,6 +93,14 @@ function carryRow(row: ResolvedRow, before: PriorRow | undefined): ResolvedRow {
 	};
 }
 
+/** By family, then effort and eval as their enums list them, so the file does
+ * not follow the order AA's pages list models in. */
+const byPlaceAndEval = Order.combineAll<ResolvedRow>([
+	Order.mapInput(Order.String, (r) => r.family),
+	Order.mapInput(Order.Number, (r) => EFFORTS.indexOf(r.effort)),
+	Order.mapInput(Order.Number, (r) => AA_EVAL_IDS.indexOf(r.eval)),
+]);
+
 function count(rows: readonly ResolvedRow[], has: (r: ResolvedRow) => boolean) {
 	return rows.filter(has).length;
 }
@@ -145,7 +153,11 @@ export const importAaEvals = Effect.fnUntraced(function* (input: ImportInput) {
 			message:
 				"AA's eval pages gave no model with all eval counts and a usable index output token total to check the weights",
 		});
-	return { rows, skips, carry } satisfies ImportResult;
+	return {
+		rows: [...rows].sort(byPlaceAndEval),
+		skips,
+		carry,
+	} satisfies ImportResult;
 });
 
 function carryForward(
