@@ -160,12 +160,18 @@ export function requireRates(
 	return Effect.forEach(
 		samples,
 		(sample) => {
-			const report = plans.find((p) => p.id === sample.plan)?.reportedCap;
-			const family = report && unratedFamily(report, sample);
+			const window = `${sample.plan} sample ${sample.from} → ${sample.to}`;
+			const plan = plans.find((p) => p.id === sample.plan);
+			if (!plan)
+				return Effect.fail(
+					new UnratedSpend({ message: `${window} names no shipped plan` }),
+				);
+			const family =
+				plan.reportedCap && unratedFamily(plan.reportedCap, sample);
 			return family
 				? Effect.fail(
 						new UnratedSpend({
-							message: `${sample.plan} sample ${sample.from} → ${sample.to} has spend on ${family}, which its reported cap gives no rate for`,
+							message: `${window} has spend on ${family}, which its reported cap gives no rate for`,
 						}),
 					)
 				: Effect.void;

@@ -259,6 +259,13 @@ describe("requireRates", () => {
 		);
 	});
 
+	it("names the plan and window of a sample for no shipped plan", () => {
+		const samples = [{ ...spending({}), plan: plan("claude-max-2x", {}).id }];
+		expect(() => Effect.runSync(requireRates(samples, [rated]))).toThrow(
+			/claude-max-2x sample 2026-10-01.*no shipped plan/,
+		);
+	});
+
 	it("passes rated spend and unrated models that spent nothing", () => {
 		const samples = [
 			spending({ "claude-opus-5-5": 3, "claude-sonnet-5-5": 0 }),
