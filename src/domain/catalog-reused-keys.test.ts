@@ -96,6 +96,23 @@ describe("mergeCatalog on names that differ only by a dated suffix", () => {
 		released: "2026-09-02",
 	});
 
+	it.each(["2026-09-02", "2026-09-23"])(
+		"joins the same dated name AA dates %s",
+		(releaseDate) => {
+			const aa = aaModel(family, "Qwen3.8 Max (0902) (Max)", {
+				release: family,
+				releaseDate,
+				intelligenceIndex: 58.41,
+			});
+			const { models } = mergeCatalog([aa], [dated], {
+				coveredFamilies: new Set([family]),
+				siteCosts: NO_SITE_COSTS,
+				acceptedPoints: NONE_ACCEPTED,
+			});
+			expect(models.map((m) => m.id)).toEqual([family]);
+		},
+	);
+
 	it.each([
 		"Qwen3.8 Max (1115) (Max)",
 		"Qwen3.8 Max (1115)",
