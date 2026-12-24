@@ -115,7 +115,7 @@ describe("planValue measured capacity", () => {
 		);
 		expect(value.capacity).toMatchObject({
 			kind: "measured",
-			weeklyCapApiUsd: 1000,
+			weeklyCapApiUsdByFamily: { [opus]: 1000 },
 			sampleCount: 2,
 		});
 		expect(value.families.get(opus)?.allowance.basis).toBe("measured");

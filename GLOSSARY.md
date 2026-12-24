@@ -20,7 +20,7 @@
 
 **Page plot**: Everything the page's charts draw for one view of the URL: the checked plans and shown families, their plan lines and API lines, the tasks-per-week and ranked-cost rows, and how each pricing is drawn. Each chart's entry either holds what it draws or says why it is empty, never both. Every chart and the side panel read the same one.
 
-**Plan value**: What a plan is worth for each model family it lists: that family's weekly allowance and its value multiple, worked out from the plan's measured samples or published figures.
+**Plan value**: What a plan is worth for each model family it lists: that family's weekly allowance and its value multiple, worked out from the plan's measured samples or published figures. Samples set the size of a cap; how fast each model fills it relative to the others still comes from the reported caps, where there are any.
 
 **Value multiple**: The API-priced dollars a plan buys per subscription dollar for one model family, counting any bundled API credit, at the family's full weekly cap. A family held to a share of the cap keeps this multiple; the share limits only how much a week can use. Below 1, paying per token is cheaper.
 

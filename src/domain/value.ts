@@ -1,5 +1,5 @@
 import * as Record from "effect/Record";
-import { type PlanCapacity, planCapacity } from "./capacity";
+import { gaugeCaps, type PlanCapacity, planCapacity } from "./capacity";
 import { EFFORTS, OUR_GAUGE_READINGS } from "./enums";
 import type {
 	BenchmarkPoint,
@@ -117,10 +117,7 @@ function weeklyAllowance(
 		apiUsd: capApiUsd * share,
 		capApiUsd,
 		share,
-		fillsFaster:
-			capacity.kind === "reported"
-				? fasterFill(plan, capacity.report, capApiUsd)
-				: null,
+		fillsFaster: fasterFill(plan, capacity, capApiUsd),
 	};
 }
 
@@ -128,10 +125,12 @@ function weeklyAllowance(
  * promotions counted; ties for the largest go to the first listed family. */
 function fasterFill(
 	plan: Plan,
-	report: ReportedCap,
+	capacity: PlanCapacity,
 	capApiUsd: number,
 ): FasterFill | null {
-	const caps = Record.toEntries(report.weeklyCapApiUsdByFamily).map(
+	const capsByFamily = gaugeCaps(capacity);
+	if (capsByFamily === null) return null;
+	const caps = Record.toEntries(capsByFamily).map(
 		([family, cap]) => [family, cap * usageFactor(plan, family)] as const,
 	);
 	let [[than, fullest]] = caps;
@@ -153,10 +152,18 @@ function wholeWeeklyAllowance(
 		case "reported":
 			return fromReport(capacity.report, family);
 		case "measured":
-			return { apiUsd: capacity.weeklyCapApiUsd, basis: "measured" };
+			return fromSamples(capacity, family);
 		default:
 			return capacity satisfies never;
 	}
+}
+
+function fromSamples(
+	capacity: Extract<PlanCapacity, { kind: "measured" }>,
+	family: FamilyId,
+): (CapSource & { apiUsd: number }) | null {
+	const apiUsd = capacity.weeklyCapApiUsdByFamily[family];
+	return apiUsd === undefined ? null : { apiUsd, basis: "measured" };
 }
 
 /** A family's weekly average of its published monthly allowance. */
