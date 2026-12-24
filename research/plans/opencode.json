@@ -4,106 +4,108 @@
     "planId": "opencode-go",
     "label": "OpenCode Go",
     "monthlyPriceUsd": 10,
-    "annualMonthlyPriceUsd": null,
+    "annualMonthlyPriceUsd": 9,
     "harnesses": [
       "OpenCode",
-      "any agent (\"Use with any agent\")"
+      "Claude Code",
+      "Codex",
+      "Hermes",
+      "Pi",
+      "other coding agents that send a session ID"
     ],
     "models": [
       "Kimi K3.1 Pro",
+      "Kimi K3.1 Pro Fast",
+      "Kimi K3.2 Flash",
       "Kimi K3",
-      "Kimi K2.7 Code",
       "Gemini 4 Argon",
-      "GPT 6 Luna",
-      "GPT 5.6 Luna",
+      "GPT-6 Luna",
+      "GPT-5.6 Luna",
       "Claude Haiku 5.5",
       "Grok 4.7",
+      "GLM-5.4",
       "GLM-5.3",
+      "GLM-5.3 Fast",
       "GLM-5.3-Flash",
-      "GLM-5.2",
-      "MiniMax M3",
+      "MiniMax M4",
       "MiniMax M3.1 Flash",
+      "MiniMax-M3",
+      "Qwen4 Max",
       "Qwen3.8 Max",
       "Qwen3.8 Flash",
       "Qwen3.7 Plus",
-      "DeepSeek V4.1 Flash",
+      "DeepSeek V4.1 Flash 1214",
+      "DeepSeek V4.1 Flash 1214 Fast",
       "DeepSeek V4 Pro",
       "MiMo-V2.6-Pro",
       "MiMo-V2.6-Flash",
-      "MiMo-V2.5-Pro",
-      "MiMo-V2.5",
-      "Muse Spark 1.3 Contributor",
-      "Muse Spark 1.2 Contributor",
-      "LongCat-2.0",
+      "Muse Ember 1.1",
+      "SubQ Savant 1.5",
+      "SubQ Savant 1.4",
+      "LongCat-2.5",
       "Hy4",
-      "Hy4 preview",
-      "Hy3",
-      "Step 5 Preview",
-      "Beam Free",
-      "Iceman Contributor Free",
-      "Crouton Alpha Free"
+      "Hy4.1 flash",
+      "Step 5",
+      "Beam Contributor",
+      "Iceman Contributor Free"
     ],
-    "limits": "\"Estimated requests per 5 hours and monthly usage limits by model\"; the 5-hour window gets 20% of the monthly dollars and the weekly window 50%. E.g. Kimi K3: 110 req/5h, $15 monthly usage; Kimi K3.1 Pro 147 / $15; Kimi K2.7 Code 1,350 / $60; LongCat-2.0 11,400 / $60; MiniMax M3 3,200 / $60; DeepSeek V4.1 Flash 43,330 / $100; Hy4 2,710 / $60; GLM-5.3 $500 through 2026-11-22 (regularly 2,640 req/5h, $200). Beam Free, Iceman Contributor Free and Crouton Alpha Free are unlimited for a limited time.",
+    "limits": "Estimated requests per 5 hours and a monthly dollar limit for each model; the 5-hour window gets 20% of the monthly dollars and the weekly window 50%. E.g. Kimi K3: 98 req/5h, $15 monthly usage; Step 5 426 / $15; Kimi K3.1 Pro 588 / $60; GLM-5.3 2,640 / $200; Hy4 2,710 / $60; MiniMax-M3 3,210 / $60; LongCat-2.5 11,400 / $60; Muse Ember 1.1 41,200 / $60; DeepSeek V4.1 Flash 43,300 / $100. Beam Contributor and Iceman Contributor Free are unlimited for a limited time.",
     "allowanceKind": "rate-window",
     "availability": "on-sale",
     "thirdPartyHarnessAllowed": true,
     "sources": [
       {
         "url": "https://opencode.ai/go",
-        "accessed": "2026-11-06"
+        "accessed": "2026-12-24"
       },
       {
         "url": "https://opencode.ai/docs/go#usage-limits",
-        "accessed": "2026-12-01"
+        "accessed": "2026-12-24"
       },
       {
-        "url": "https://opencode.ai/docs/console/go/#usage-limits",
-        "accessed": "2026-11-06"
-      },
-      {
-        "url": "https://opencode.ai/console/go",
-        "accessed": "2026-11-17"
+        "url": "https://opencode.ai/inference/go/v1/models",
+        "accessed": "2026-12-24"
       }
     ],
     "confidence": "primary",
-    "notes": "Monthly usage is expressed in dollars per model at Go's token prices, regularly about 1.5-24x the subscription price (GLM-5.3's promo reaches 50x on Go). Limited-time promos: Gemini 4 Argon's 50% off ($2/$10 per MTok instead of $4/$20) ended 2026-11-30; GLM-5.3 is $500 a month on Go (regularly $200) through 2026-11-22, per the Console Go page and OpenCode's 2026-11-18 tweet \"$10 for $500 GLM 5.3 till end of the week\", with no promoted request estimates published (the req/5h figure above is the regular one); Beam Free is free with no cap for a limited time, in limited regions; Iceman Contributor Free is free with no cap for a limited time, in exchange for training on prompts; Crouton Alpha Free is free with no cap for a limited time, excluding many regions including China, Russia and the EU. Extra Usage lets requests continue on a pay-as-you-go balance after a limit, on by default for Teams. Go Teams costs $20 per member per month, with each member's allowance $5 above Go on every model. DeepSeek V4.1 Flash has served the 1017 build since 2026-10-19 (https://x.com/opencode/status/2112220734768779441). DeepSeek is billed at double rates during peak hours (01:00-04:00 and 06:00-10:00 UTC weekdays). The Muse Spark Contributor variants are cheap in exchange for training on prompts. GLM-5.3's allowance rose on 2026-11-17 from $15 (Go) and $120 (Go Plus) to $200 and $400, per the rendered Console Go page; the page's server-rendered HTML still showed the old figures."
+    "notes": "Monthly usage is expressed in dollars per model at Go's token prices, 1.5-20x the subscription price. No limited-time price or allowance promo runs on a paid chat model. Beam Contributor and Iceman Contributor Free are free with no cap for a limited time, in exchange for training on prompts. 3-, 6- and 12-month terms cost 5%, 7.5% and 10% less per month. Use balance lets requests continue on a pay-as-you-go balance after a limit, on by default for Teams. Go Teams costs $20 per member per month, with each member's allowance $5 above Go on every model. DeepSeek V4.1 Flash serves the 1214 build. DeepSeek is billed at double rates during peak hours (01:00-04:00 and 06:00-10:00 UTC weekdays). The Fast variants cost twice as much per token as the regular model. Go also serves decision and embedding models, at list price with no discount. Grok 4.7, Muse Ember 1.1, SubQ Savant and Beam Contributor are limited to some regions."
   },
   {
     "vendor": "Anomaly (OpenCode)",
     "planId": "opencode-go-plus",
     "label": "OpenCode Go Plus",
     "monthlyPriceUsd": 40,
-    "annualMonthlyPriceUsd": null,
+    "annualMonthlyPriceUsd": 36,
     "harnesses": [
       "OpenCode",
-      "any agent"
+      "Claude Code",
+      "Codex",
+      "Hermes",
+      "Pi",
+      "other coding agents that send a session ID"
     ],
     "models": [
       "same as Go"
     ],
-    "limits": "\"Higher limits and fewer interruptions\", e.g. Kimi K3: 440 req/5h, $60 monthly usage; Kimi K3.1 Pro 588 / $60; Kimi K2.7 Code 4,050 / $180; LongCat-2.0 45,600 / $240; DeepSeek V4.1 Flash 86,670 / $200; Hy4 10,840 / $240; GLM-5.3 $1,000 through 2026-11-22 (regularly 5,280 req/5h, $400).",
+    "limits": "\"Higher limits and fewer interruptions\", e.g. Kimi K3: 392 req/5h, $60 monthly usage; Step 5 1,700 / $60; Kimi K3.1 Pro 1,180 / $120; GLM-5.3 5,280 / $400; Hy4 10,800 / $240; MiniMax-M3 9,620 / $180; LongCat-2.5 45,700 / $240; Muse Ember 1.1 165,000 / $240; DeepSeek V4.1 Flash 86,700 / $200.",
     "allowanceKind": "rate-window",
     "availability": "on-sale",
     "thirdPartyHarnessAllowed": true,
     "sources": [
       {
         "url": "https://opencode.ai/go",
-        "accessed": "2026-11-06"
+        "accessed": "2026-12-24"
       },
       {
         "url": "https://opencode.ai/docs/go#usage-limits",
-        "accessed": "2026-12-01"
+        "accessed": "2026-12-24"
       },
       {
-        "url": "https://opencode.ai/docs/console/go/#usage-limits",
-        "accessed": "2026-11-06"
-      },
-      {
-        "url": "https://opencode.ai/console/go",
-        "accessed": "2026-11-17"
+        "url": "https://opencode.ai/inference/go/v1/models",
+        "accessed": "2026-12-24"
       }
     ],
     "confidence": "primary",
-    "notes": "Same token prices and promos as Go, except that the GLM-5.3 promo gives Go Plus $1,000 a month (regularly $400) through 2026-11-22; the tweet states only Go's $500, so the $1,000 figure is from the Console Go page as reported on 2026-11-18. The regular GLM-5.3 allowance rose on 2026-11-17 from $15 (Go) and $120 (Go Plus) to $200 and $400, per the rendered Console Go page; the page's server-rendered HTML still showed the old figures."
+    "notes": "Same models, token prices and terms as Go."
   }
 ]

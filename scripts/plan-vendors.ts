@@ -101,9 +101,7 @@ export const GO = {
 	lab: "opencode",
 	vendor: "OpenCode Go",
 	families: OPENCODE_GO,
-	// Max effort on Muse Spark is only served by Meta's own API.
-	maxEffortByFamily: { "muse-spark-1-3": "xhigh", "muse-spark-1-2": "xhigh" },
-} as const;
+};
 export const COPILOT = { lab: "github", vendor: "Copilot" };
 export const OLLAMA = {
 	lab: "ollama",
