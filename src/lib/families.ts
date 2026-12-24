@@ -19,12 +19,12 @@ const LAB_COLORS = new Map(
 );
 const FALLBACK_COLOR = "light-dark(#666, #aaa)";
 
-const firstOfFamily = new Map(
-	Object.values(leaderboards)
-		.flatMap((board) => board.models)
-		.map((m) => [m.family, m] as const)
-		.toReversed(),
-);
+const familyEntries = Object.values(leaderboards)
+	.flatMap((board) => board.models)
+	.map((m) => [m.family, m] as const);
+// A Map keeps the last entry per key, so reverse to keep each family's first.
+familyEntries.reverse();
+const firstOfFamily = new Map(familyEntries);
 
 export function familyColor(family: FamilyId): string {
 	const frontierFamily = frontier[family];

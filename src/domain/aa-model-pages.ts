@@ -83,13 +83,13 @@ const pageRecords = Effect.fnUntraced(function* (html: string) {
 function recordReading(record: AaRecord): string {
 	const cost = record.intelligenceIndexCostPerTask;
 	if (!cost) return JSON.stringify(record);
+	const evaluations = cost.evaluations.map((entry) => JSON.stringify(entry));
+	evaluations.sort();
 	return JSON.stringify({
 		...record,
 		intelligenceIndexCostPerTask: {
 			...cost,
-			evaluations: cost.evaluations
-				.map((entry) => JSON.stringify(entry))
-				.toSorted(),
+			evaluations,
 		},
 	});
 }

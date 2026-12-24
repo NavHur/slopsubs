@@ -174,10 +174,10 @@ function againstApi(
 
 /** The plans within budget that don't cover the week, by why. */
 function setAside(verdicts: readonly Verdict[]) {
+	const short = verdicts.filter((v) => v.kind === "short");
+	short.sort((a, b) => b.coverage - a.coverage);
 	return {
-		short: verdicts
-			.filter((v) => v.kind === "short")
-			.toSorted((a, b) => b.coverage - a.coverage),
+		short,
 		unsized: verdicts.filter((v) => v.kind === "unsized").map((v) => v.plan),
 		gaps: verdicts
 			.filter((v) => v.kind === "gap")
@@ -186,9 +186,9 @@ function setAside(verdicts: readonly Verdict[]) {
 }
 
 function cheapestFirst(verdicts: readonly Verdict[]): PlanFit[] {
-	return verdicts
-		.filter((v) => v.kind === "fits")
-		.toSorted((a, b) => a.plan.monthlyPriceUsd - b.plan.monthlyPriceUsd);
+	const fits = verdicts.filter((v) => v.kind === "fits");
+	fits.sort((a, b) => a.plan.monthlyPriceUsd - b.plan.monthlyPriceUsd);
+	return fits;
 }
 
 function weeklyTotal(demand: Demand): number {

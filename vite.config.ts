@@ -1,4 +1,5 @@
 import webPreset, {
+	browserPreset,
 	reactPreset,
 	testPreset,
 	typeAwareRules,
@@ -35,7 +36,22 @@ const config = defineConfig({
 		],
 	},
 	lint: {
-		extends: [webPreset, reactPreset, testPreset],
+		extends: [
+			webPreset,
+			reactPreset,
+			testPreset,
+			// Only src/ ships to visitors, not scripts/ or what the checks inject.
+			browserPreset({
+				files: ["src/**"],
+				excludeFiles: [
+					"src/**/*{Fixture,Fixtures,-fixtures}.{ts,tsx}",
+					"src/domain/{aa-test-pages,test-ids,test-points}.ts",
+					"src/components/{pinSteps,testPlan}.ts",
+					"src/components/chart/{markupOpacity,stubChartSize}.ts",
+					"src/lib/{fakeIntersectionObserver,fakeSectionsPage}.ts",
+				],
+			}),
+		],
 		settings: {
 			"jsx-a11y": {
 				components: { FocusablePoint: "g", LabelledGroupSvg: "svg" },
