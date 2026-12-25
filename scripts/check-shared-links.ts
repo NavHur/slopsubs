@@ -44,6 +44,8 @@ const LinkState = Schema.Struct({
 	pending: Schema.Boolean,
 	picked: Schema.UndefinedOr(Schema.NullOr(Schema.String)),
 	shown: Schema.Boolean,
+	/** How far the page scrolls sideways (px). */
+	sidewaysPx: Schema.Finite,
 	layoutShift: Schema.Finite,
 });
 
@@ -94,6 +96,9 @@ function readLinkState(page: Page, shows: string | undefined) {
 				picked: document.querySelector<HTMLSelectElement>(
 					'select[aria-label="Benchmark that defines a task"]',
 				)?.selectedOptions[0]?.textContent,
+				sidewaysPx:
+					document.documentElement.scrollWidth -
+					document.documentElement.clientWidth,
 				layoutShift: window.layoutShift,
 			}),
 			shows,
@@ -130,6 +135,8 @@ function stateProblems(
 	const problems: string[] = [];
 	if (state.pending) problems.push("the view is still hidden");
 	if (!state.shown) problems.push(`the page does not show ${shows}`);
+	if (state.sidewaysPx > 0)
+		problems.push(`the page scrolls ${state.sidewaysPx} px sideways`);
 	if (state.picked !== benchmark)
 		problems.push(`benchmark is ${state.picked}, not ${benchmark}`);
 	return problems;

@@ -35,7 +35,7 @@ bun run check-shared-links
 
 It builds first, opens each link at two desktop widths, a tablet width and a phone width, and fails on
 any console error (React's hydration error #418 among them), a view left
-hidden, the wrong benchmark, or a view that shows before slow scripts have
+hidden, the wrong benchmark, a page that scrolls sideways, or a view that shows before slow scripts have
 run. That last case holds the scripts back for 3 s: a bundle that is slow or
 never loads keeps the view hidden for 10 s (`src/styles.css`), so a shorter net
 would flash the default view and shift the layout. For every link that names a section to

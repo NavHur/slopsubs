@@ -40,6 +40,12 @@ export const LINKS: {
 		search: '?plans=["claude-pro"]&families=["gpt-5-5"]&chart=tasks-per-week',
 		benchmark: "Intelligence Index",
 	},
+	{
+		// Long plan and model names beside a cost range, too wide for one line.
+		search:
+			'?plans=["google-ai-pro-deal-4-99","ollama-max"]&benchmark=terminalbench-4-1&chart=ranked-cost',
+		benchmark: "Terminal-Bench 4.1",
+	},
 	{ search: "?benchmark=retired&scale=nope", benchmark: "Intelligence Index" },
 	{ search: `?fit=${QUIZ_RESULT}`, benchmark: "Intelligence Index" },
 	{

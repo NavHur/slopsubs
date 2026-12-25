@@ -89,7 +89,8 @@ export function Row(props: RowProps) {
 
 function RowLabel({ row }: { row: RangeRow }) {
 	return (
-		<span className="flex items-center gap-1.5 whitespace-nowrap">
+		// Wraps, so a long model and plan never push the row past its width.
+		<span className="flex min-w-0 items-center gap-1.5">
 			<ColorDot color={row.color} />
 			<RowName row={row} />
 		</span>
@@ -98,7 +99,7 @@ function RowLabel({ row }: { row: RangeRow }) {
 
 function RowName({ row }: { row: RangeRow }) {
 	return (
-		<span>
+		<span className="min-w-0 [overflow-wrap:anywhere]">
 			{row.label}
 			{row.note && <span className="ml-1 text-muted">{`· ${row.note}`}</span>}
 		</span>
