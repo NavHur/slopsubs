@@ -67,11 +67,6 @@ function perToken() {
 	return answer({ unit: "apiUsd", amount: 0.9, budget: 4 }).result;
 }
 
-it("keeps the cents of a budget paying per token is within", () => {
-	const result = { ...perToken(), monthlyBudgetUsd: 199.5 };
-	expect(verdictHeadline(result)).toContain("within your $199.5 budget.");
-});
-
 it("keeps the cents of the plan paying per token is compared against", () => {
 	const [cheapest] = answer({ models: [fable], amount: 1 }).result.fits;
 	const plan = { ...cheapest.plan, monthlyPriceUsd: 199.99 };

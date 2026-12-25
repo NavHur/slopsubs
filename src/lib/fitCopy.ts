@@ -111,12 +111,29 @@ function perTokenBudgetClause({ apiUsdPerMonth, monthlyBudgetUsd }: Ranked) {
 		: `, though that is over your ${budget} budget`;
 }
 
+/** The per-token cost beside the budget, to the cent when whole dollars would
+ * put it on the other side. */
+function costBesideBudget({ apiUsdPerMonth, monthlyBudgetUsd }: Ranked) {
+	const roundingCrosses =
+		monthlyBudgetUsd !== null &&
+		Math.round(apiUsdPerMonth) <= monthlyBudgetUsd !==
+			apiUsdPerMonth <= monthlyBudgetUsd;
+	return roundingCrosses
+		? formatPrice(apiUsdPerMonth)
+		: formatUsd(apiUsdPerMonth);
+}
+
+function perTokenLead(cost: string) {
+	return `Paying per token is cheaper: about ${cost} a month`;
+}
+
 /** The headline when paying per token costs less than every plan that fits. */
 function apiCheaperHeadline(result: Ranked): string {
-	const perToken = `Paying per token is cheaper: about ${formatUsd(result.apiUsdPerMonth)} a month`;
 	const [cheapest] = result.fits;
-	if (!cheapest) return `${perToken}${perTokenBudgetClause(result)}.`;
-	return `${perToken}, against ${formatPrice(cheapest.plan.monthlyPriceUsd)} for ${cheapest.plan.label}.`;
+	if (!cheapest) {
+		return `${perTokenLead(costBesideBudget(result))}${perTokenBudgetClause(result)}.`;
+	}
+	return `${perTokenLead(formatUsd(result.apiUsdPerMonth))}, against ${formatPrice(cheapest.plan.monthlyPriceUsd)} for ${cheapest.plan.label}.`;
 }
 
 /** The section's one-line answer. */
