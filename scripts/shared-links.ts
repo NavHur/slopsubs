@@ -4,6 +4,10 @@ const PIN = "cost-vs-score.claude-max-20x.claude-fable-5-2-high";
 const QUIZ_RESULT =
 	'{"models":["claude-fable-5-2"],"unit":"tasks","amount":40}';
 
+/** Long plan and model names beside a cost range, too wide for one line. */
+export const LONG_NAMES_SEARCH =
+	'?plans=["google-ai-pro-deal-4-99","ollama-max"]&benchmark=terminalbench-4-1&chart=ranked-cost';
+
 /**
  * Each link, the benchmark it must end on, what it must show, and
  * the section whose top must end up against the bottom of the sticky nav.
@@ -41,10 +45,11 @@ export const LINKS: {
 		benchmark: "Intelligence Index",
 	},
 	{
-		// Long plan and model names beside a cost range, too wide for one line.
-		search:
-			'?plans=["google-ai-pro-deal-4-99","ollama-max"]&benchmark=terminalbench-4-1&chart=ranked-cost',
+		search: LONG_NAMES_SEARCH,
 		benchmark: "Terminal-Bench 4.1",
+		// Without this plan the link no longer draws a name long enough to wrap.
+		shows:
+			'#ranked-cost [role="group"][aria-label*="Google AI Pro ($4.99 deal)"]',
 	},
 	{ search: "?benchmark=retired&scale=nope", benchmark: "Intelligence Index" },
 	{ search: `?fit=${QUIZ_RESULT}`, benchmark: "Intelligence Index" },

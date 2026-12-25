@@ -64,9 +64,8 @@ export function Row(props: RowProps) {
 	}
 	const shown =
 		dotAt(selection.active.preview) ?? dotAt(selection.active.pinned);
-	const value = shown
-		? `${shown.label} ${units.format(shown.value)}`
-		: rangeText(row.dots, units);
+	const range = rangeText(row.dots, units);
+	const value = shown ? readingText(shown, units) : range;
 	return (
 		<div
 			className="grid items-center border-b border-line py-1.5 text-13md"
@@ -74,23 +73,59 @@ export function Row(props: RowProps) {
 		>
 			<RowLabel row={row} />
 			<RangeTrack {...props} />
-			<span
+			<RowValue
+				value={value}
+				widths={[range, ...row.dots.map((d) => readingText(d, units))]}
 				className={cn(
-					"whitespace-nowrap text-right tabular-nums",
 					shown ? "text-fg" : "text-muted",
 					layout.compact && "col-start-2 row-start-1",
 				)}
-			>
-				{value}
-			</span>
+			/>
 		</div>
+	);
+}
+
+function readingText(dot: RangeDot, units: RangeUnits): string {
+	return `${dot.label} ${units.format(dot.value)}`;
+}
+
+/**
+ * The value cell, as wide as its widest text in `widths`, so that reading a
+ * dot never re-wraps the label beside it and moves the track from under it.
+ */
+function RowValue({
+	value,
+	widths,
+	className,
+}: {
+	value: string;
+	widths: string[];
+	className: string;
+}) {
+	return (
+		<span
+			className={cn(
+				"grid justify-items-end whitespace-nowrap tabular-nums",
+				className,
+			)}
+		>
+			{widths.map((text) => (
+				// Drawn by CSS, so the unread texts are not part of the page's text.
+				<span
+					key={text}
+					data-width={text}
+					className="invisible col-start-1 row-start-1 after:content-[attr(data-width)]"
+				/>
+			))}
+			<span className="col-start-1 row-start-1">{value}</span>
+		</span>
 	);
 }
 
 function RowLabel({ row }: { row: RangeRow }) {
 	return (
 		// Wraps, so a long model and plan never push the row past its width.
-		<span className="flex min-w-0 items-center gap-1.5">
+		<span className="flex items-center gap-1.5">
 			<ColorDot color={row.color} />
 			<RowName row={row} />
 		</span>
@@ -99,7 +134,7 @@ function RowLabel({ row }: { row: RangeRow }) {
 
 function RowName({ row }: { row: RangeRow }) {
 	return (
-		<span className="min-w-0 [overflow-wrap:anywhere]">
+		<span className="[overflow-wrap:anywhere]">
 			{row.label}
 			{row.note && <span className="ml-1 text-muted">{`· ${row.note}`}</span>}
 		</span>
