@@ -136,18 +136,6 @@ describe("plans.json against the vendors' pages", () => {
 		expect(familiesOf("copilot-pro")).not.toContain("claude-opus-5-6");
 	});
 
-	it.each([
-		// $60 at $0.07/$0.30 blends to 471 MTok, and list is $0.05/$0.22.
-		["gpt-oss-20b", 60 * (0.0925 / 0.1275)],
-		// $60 at $0.10/$3.00, and list is $0.60/$2.40.
-		["nemotron-3-ultra-550b-a55b", 60 * (1.05 / 0.825)],
-	])("values Ollama Pro's credit on %s at Ollama's own rate", (family, usd) => {
-		const pro = decodePlans(plansJson).find((p) => p.id === "ollama-pro");
-		expect(pro?.publishedAllowance?.apiUsdPerMonthByFamily[family]).toBeCloseTo(
-			usd,
-		);
-	});
-
 	it("doubles only GLM-5.3-Flash on Z.ai's plans until January 31", () => {
 		const lite = decodePlans(plansJson).find(
 			(p) => p.id === "zai-glm-coding-lite",

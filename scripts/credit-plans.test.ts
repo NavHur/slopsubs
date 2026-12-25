@@ -10,6 +10,7 @@ import {
 	creditAllowance as creditAllowanceEffect,
 	creditPromotions,
 } from "./credit-plans.ts";
+import { ollama } from "./credit-vendors.ts";
 import type { TokenRates } from "./list-price.ts";
 
 function creditAllowance(...args: Parameters<typeof creditAllowanceEffect>) {
@@ -149,6 +150,22 @@ describe("the shipped credit plans", () => {
 		expect(plan?.publishedAllowance?.basis).toMatch(
 			/blended 3:1, no cache discount/,
 		);
+	});
+});
+
+describe("Ollama's own rates", () => {
+	// Fixture list rates: the live ones move with each refresh.
+	it.each<[string, TokenRates, number]>([
+		// $60 at $0.07/$0.30 (3:1 blend $0.1275), and a list blend of $0.175.
+		["gpt-oss-20b", [0.1, 0.4], 60 * (0.175 / 0.1275)],
+		// $60 at $0.10/$3.00 (3:1 blend $0.825), and a list blend of $1.25.
+		["nemotron-3-ultra-550b-a55b", [1, 2], 60 * (1.25 / 0.825)],
+	])("values the credit on %s at them", (id, list, usd) => {
+		const family = Schema.decodeSync(FamilyIdSchema)(id);
+		const allowance = creditAllowance(ollama(60), 20, [family], () =>
+			Effect.succeed(list),
+		);
+		expect(allowance.apiUsdPerMonthByFamily[family]).toBeCloseTo(usd);
 	});
 });
 
