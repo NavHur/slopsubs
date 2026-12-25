@@ -279,7 +279,7 @@ describe("a week with reasoning off", () => {
 		const { inputs, result } = answer(week);
 		// 10 tasks a week at PRE_V51_COSTS.terraNone, over 52/12 weeks a month.
 		expect(result.apiUsdPerMonth).toBeCloseTo(9.79, 2);
-		expect(answersSummary(inputs, BENCHMARK)).toBe(
+		expect(answersSummary(inputs, BENCHMARK, points)).toBe(
 			"GPT-6.1 Terra · 10 Intelligence Index tasks a week with reasoning off · no budget",
 		);
 	});
@@ -301,6 +301,33 @@ describe("a week with reasoning off", () => {
 		if (result.kind !== "unpriced") throw new Error(result.kind);
 		expect(unpricedLine(result, inputs, BENCHMARK)).toMatch(
 			/^Intelligence Index has no non-reasoning cost for Opus 5\.6,/,
+		);
+	});
+});
+
+/** The summary of 50 tasks a week on `models`, asked at low effort. */
+function lowEffortSummary(models: FamilyId[]) {
+	const inputs = fitInputs({
+		models,
+		unit: "tasks",
+		amount: 50,
+		effort: "low",
+	});
+	return answersSummary(inputs, BENCHMARK, points);
+}
+
+describe("answersSummary's effort", () => {
+	const step = familyId("step-5");
+
+	it("is left out when no chosen model has a named effort", () => {
+		expect(lowEffortSummary([step, familyId("mimo-v2-6-pro")])).toMatch(
+			/ · 50 Intelligence Index tasks a week · no budget$/,
+		);
+	});
+
+	it("stays when a chosen model is priced at it", () => {
+		expect(lowEffortSummary([step, opus])).toContain(
+			"tasks a week at low effort · ",
 		);
 	});
 });

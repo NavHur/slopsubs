@@ -166,22 +166,24 @@ function Answer({
 	charts: ChartsAction;
 }) {
 	const inputs = useMemo(() => fitInputs(fit), [fit]);
+	const { models: points } = leaderboards[benchmark];
 	const result = useMemo(
 		() =>
 			Effect.runSync(
 				recommendPlans({
 					plans,
-					points: leaderboards[benchmark].models,
+					points,
 					workload: fitWorkload(inputs),
 				}),
 			),
-		[benchmark, plans, inputs],
+		[points, plans, inputs],
 	);
 	return (
 		<QuizResult
 			result={result}
 			inputs={inputs}
 			benchmarkName={BENCHMARK_VIEWS[benchmark].tabLabel}
+			points={points}
 			onChangeAnswers={onChangeAnswers}
 			charts={charts}
 		/>
