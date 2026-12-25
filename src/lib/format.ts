@@ -7,9 +7,18 @@ export function formatUsd(value: number): string {
 	return `$${Number(value.toPrecision(2))}`;
 }
 
+const decimalFormats = new Map<number, Intl.NumberFormat>();
+
 /** Dollars to at most `maxDecimals` places, trailing zeros trimmed. */
 export function formatUsdTo(value: number, maxDecimals: number): string {
-	return `$${value.toLocaleString("en-US", { maximumFractionDigits: maxDecimals })}`;
+	let format = decimalFormats.get(maxDecimals);
+	if (!format) {
+		format = new Intl.NumberFormat("en-US", {
+			maximumFractionDigits: maxDecimals,
+		});
+		decimalFormats.set(maxDecimals, format);
+	}
+	return `$${format.format(value)}`;
 }
 
 /** A price or a budget, which keeps its cents however large: "$199.99". */

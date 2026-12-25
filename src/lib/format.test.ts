@@ -17,6 +17,7 @@ import {
 	formatPercent,
 	formatPrice,
 	formatTokens,
+	formatUsdTo,
 	ratioFactor,
 } from "./format";
 
@@ -94,6 +95,16 @@ describe("formatPrice", () => {
 			"$4.99",
 			"$20",
 			"$99.99",
+		]);
+	});
+});
+
+describe("formatUsdTo", () => {
+	it("keeps each call to its own number of decimals", () => {
+		expect([2, 4, 2].map((max) => formatUsdTo(1.23456, max))).toEqual([
+			"$1.23",
+			"$1.2346",
+			"$1.23",
 		]);
 	});
 });
