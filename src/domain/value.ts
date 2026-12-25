@@ -308,7 +308,10 @@ export type ValueLine = {
 	points: readonly [ValuePoint, ...ValuePoint[]];
 };
 
-function isPlottable(point: BenchmarkPoint): point is PlottableBenchmark {
+/** Whether the benchmark gives the point both a score and a cost. */
+export function isPlottable(
+	point: BenchmarkPoint,
+): point is PlottableBenchmark {
 	return point.score !== null && point.costPerTaskUsd !== null;
 }
 

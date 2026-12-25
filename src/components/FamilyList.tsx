@@ -15,10 +15,11 @@ import {
 import { ResetButton } from "./ResetButton";
 import { ModelSearch } from "./SearchBox";
 
-/** The benchmark on the chart, and the families it has a score for. */
+/** The benchmark on the chart, and the families it scores. A plottable one
+ * also has a cost per task at some scored point; an uncosted one has none. */
 export type Coverage = {
 	benchmarkName: string;
-	scored: ReadonlySet<FamilyId>;
+	scored: ReadonlyMap<FamilyId, "plottable" | "uncosted">;
 };
 
 export function FamilyList({

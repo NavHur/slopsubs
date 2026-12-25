@@ -17,8 +17,10 @@ export type Selection = {
 };
 
 function noteFor(coverage: Coverage, family: FamilyId): string | undefined {
-	if (coverage.scored.has(family)) return undefined;
-	return `No ${coverage.benchmarkName} score`;
+	const status = coverage.scored.get(family);
+	if (status === "plottable") return undefined;
+	const missing = status === "uncosted" ? "cost" : "score";
+	return `No ${coverage.benchmarkName} ${missing}`;
 }
 
 export function FamilyGroup({
