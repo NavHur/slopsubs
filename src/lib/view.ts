@@ -278,7 +278,7 @@ export function selectedPlans(view: ViewSearch): PlanId[] {
 
 /**
  * Labs whose plans are bought for every model they serve, so selecting one
- * shows all its models: Muse Code's Wonder and Ember sit outside the default.
+ * shows all its models: Muse Code's Wonder, Spark and Ember sit outside the default.
  */
 const LABS_SHOWING_ALL_PLAN_MODELS = new Set(["meta"]);
 
