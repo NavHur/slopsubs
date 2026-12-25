@@ -15,6 +15,7 @@ import {
 	formatDuration,
 	formatIntelligence,
 	formatPercent,
+	formatPrice,
 	formatTokens,
 	ratioFactor,
 } from "./format";
@@ -75,6 +76,25 @@ describe("formatPercent", () => {
 	it("shows a percentage to one decimal, with its sign", () => {
 		expect(formatPercent(45.45)).toBe("45.5%");
 		expect(formatPercent(4)).toBe("4.0%");
+	});
+});
+
+describe("formatPrice", () => {
+	it("keeps the cents of a price from $100 up", () => {
+		expect([199.99, 199.5, 200, 1500].map(formatPrice)).toEqual([
+			"$199.99",
+			"$199.5",
+			"$200",
+			"$1,500",
+		]);
+	});
+
+	it("prints smaller prices as other dollar amounts", () => {
+		expect([4.99, 20, 99.99].map(formatPrice)).toEqual([
+			"$4.99",
+			"$20",
+			"$99.99",
+		]);
 	});
 });
 

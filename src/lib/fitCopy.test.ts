@@ -51,6 +51,17 @@ function answer(fit: FitSearch | undefined) {
 	return { inputs, result };
 }
 
+it("keeps the cents that put a plan over the budget", () => {
+	const { result } = answer({
+		models: [familyId("claude-opus-5-5")],
+		amount: 1500,
+		budget: 199.5,
+	});
+	expect(verdictHeadline(result)).toBe(
+		"No plan within your $199.5 budget covers this week. Google AI Ultra (20x) does, at $199.99 a month.",
+	);
+});
+
 describe("verdictHeadline", () => {
 	it("names the cheapest over-budget plan when the budget leaves none", () => {
 		const { result } = answer({ models: [fable], amount: 500, budget: 100 });

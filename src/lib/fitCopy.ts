@@ -8,7 +8,7 @@ import type {
 import { familyName } from "./families";
 import { ANY_FAMILIES, type FitInputs } from "./fit";
 import type { ChartPick } from "./fitCharts";
-import { formatCount, formatUsd } from "./format";
+import { formatCount, formatPrice, formatUsd } from "./format";
 
 /** "40%", rounded the way a gauge reads; "<1%" and ">99%" for a share that
  * would round to 0% or 100% without being either. */
@@ -61,7 +61,7 @@ export function answersSummary(
 	const budget =
 		inputs.budget === null
 			? "no budget"
-			: `up to ${formatUsd(inputs.budget)} a month`;
+			: `up to ${formatPrice(inputs.budget)} a month`;
 	return [
 		models,
 		`${formatAmount(inputs, inputs.amount, benchmarkName)} a week${effort}`,
@@ -73,7 +73,7 @@ export function answersSummary(
 function noPlanSubject(budgetUsd: number | null): string {
 	return budgetUsd === null
 		? "No single plan"
-		: `No plan within your ${formatUsd(budgetUsd)} budget`;
+		: `No plan within your ${formatPrice(budgetUsd)} budget`;
 }
 
 /**
@@ -91,7 +91,7 @@ function nothingFitsHeadline(result: Ranked): string {
 	const { monthlyBudgetUsd } = result;
 	const named = namedOverBudget(result);
 	if (named) {
-		return `${noPlanSubject(monthlyBudgetUsd)} covers this week. ${named.plan.label} does, at ${formatUsd(named.plan.monthlyPriceUsd)} a month.`;
+		return `${noPlanSubject(monthlyBudgetUsd)} covers this week. ${named.plan.label} does, at ${formatPrice(named.plan.monthlyPriceUsd)} a month.`;
 	}
 	const [closest] = result.short;
 	if (closest) {
@@ -105,7 +105,7 @@ function nothingFitsHeadline(result: Ranked): string {
 /** Where per-token spend stands against the budget, when plans are all above it. */
 function perTokenBudgetClause({ apiUsdPerMonth, monthlyBudgetUsd }: Ranked) {
 	if (monthlyBudgetUsd === null) return "";
-	const budget = formatUsd(monthlyBudgetUsd);
+	const budget = formatPrice(monthlyBudgetUsd);
 	return apiUsdPerMonth <= monthlyBudgetUsd
 		? `, within your ${budget} budget`
 		: `, though that is over your ${budget} budget`;
@@ -116,7 +116,7 @@ function apiCheaperHeadline(result: Ranked): string {
 	const perToken = `Paying per token is cheaper: about ${formatUsd(result.apiUsdPerMonth)} a month`;
 	const [cheapest] = result.fits;
 	if (!cheapest) return `${perToken}${perTokenBudgetClause(result)}.`;
-	return `${perToken}, against ${formatUsd(cheapest.plan.monthlyPriceUsd)} for ${cheapest.plan.label}.`;
+	return `${perToken}, against ${formatPrice(cheapest.plan.monthlyPriceUsd)} for ${cheapest.plan.label}.`;
 }
 
 /** The section's one-line answer. */

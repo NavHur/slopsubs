@@ -7,6 +7,13 @@ export function formatUsd(value: number): string {
 	return `$${Number(value.toPrecision(2))}`;
 }
 
+const exactUsd = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
+/** A price or a budget, which keeps its cents however large: "$199.99". */
+export function formatPrice(value: number): string {
+	return value >= 100 ? `$${exactUsd.format(value)}` : formatUsd(value);
+}
+
 export function formatMultiple(value: number): string {
 	return value >= 10 ? `${Math.round(value)}×` : `${value.toFixed(1)}×`;
 }
