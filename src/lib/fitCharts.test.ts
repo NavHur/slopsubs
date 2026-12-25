@@ -58,7 +58,7 @@ describe("chartPick", () => {
 		expect(pick).toEqual({
 			plans: ["chatgpt-plus", "chatgpt-pro-100", "chatgpt-pro-200"],
 			fitCount: 4,
-			effort: "high",
+			effort: null,
 			families: [astra],
 		});
 		expect(showInChartsLabel(pick, false)).toBe(
@@ -104,7 +104,15 @@ describe("isPickShown", () => {
 	});
 
 	it("shows a hidden effort the visitor answered with", () => {
-		const pick = required(pickFor({ effort: "none" }));
+		// Non-reasoning Luna: its tasks price at that effort.
+		const pick = required(
+			pickFor({
+				models: ["gpt-6-luna"],
+				unit: "tasks",
+				amount: 50,
+				effort: "none",
+			}),
+		);
 		const earlier = selection({});
 		expect(earlier.hiddenReasoning).toEqual(["none"]);
 		expect(isPickShown(pick, earlier)).toBe(false);
@@ -113,6 +121,14 @@ describe("isPickShown", () => {
 			shownAfter(pick, { hideReasoning: ["none", "low"] }).hiddenReasoning,
 		).toEqual(["low"]);
 	});
+});
+
+it("leaves the reasoning filter alone for a week in API dollars", () => {
+	// An effort can stay in the answers from an earlier choice of tasks.
+	const pick = required(pickFor({ unit: "apiUsd", effort: "none" }));
+	const patch = pickPatch(pick, selection({}));
+	expect(patch).not.toHaveProperty("hideReasoning");
+	expect(isPickShown(pick, shownAfter(pick))).toBe(true);
 });
 
 describe("isPickShown over the shown models", () => {

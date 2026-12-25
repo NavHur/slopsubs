@@ -5,7 +5,7 @@ import { offerIdentity } from "#/domain/offer-identity";
 import type { CapBasis } from "#/domain/recommend";
 import { promotionsOn } from "#/domain/value";
 import { capFooting } from "#/lib/footing";
-import { formatDay, formatUsd } from "#/lib/format";
+import { formatDay, formatPrice } from "#/lib/format";
 import { UnverifiedPrice } from "../UnverifiedPrice";
 
 const LINK =
@@ -58,7 +58,7 @@ function NameAndPrice({ plan }: { plan: Plan }) {
 			<span className="font-medium">{plan.label}</span>
 			<span className="text-13md text-muted tabular-nums">
 				<UnverifiedPrice plan={plan}>
-					{formatUsd(plan.monthlyPriceUsd)}
+					{formatPrice(plan.monthlyPriceUsd)}
 				</UnverifiedPrice>{" "}
 				a month
 			</span>
