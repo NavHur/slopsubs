@@ -255,7 +255,7 @@ function amount(usage: Usage): number {
 }
 
 /** Whether the benchmark has the family only at its unnamed default effort. */
-export function isDefaultOnly(
+function isDefaultOnly(
 	family: FamilyId,
 	points: readonly BenchmarkPoint[],
 ): boolean {

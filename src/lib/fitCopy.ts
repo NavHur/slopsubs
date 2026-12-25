@@ -1,10 +1,9 @@
 import type { BenchmarkPoint, Effort } from "#/domain/model";
-import {
-	isDefaultOnly,
-	type PlanFit,
-	type PlanShort,
-	type RankedRecommendation as Ranked,
-	type Recommendation,
+import type {
+	PlanFit,
+	PlanShort,
+	RankedRecommendation as Ranked,
+	Recommendation,
 } from "#/domain/recommend";
 import { familyName } from "./families";
 import { ANY_FAMILIES, type FitInputs } from "./fit";
@@ -55,7 +54,9 @@ export function answersSummary(
 	const families = inputs.any ? ANY_FAMILIES : inputs.models;
 	const pricedAtEffort =
 		inputs.unit === "tasks" &&
-		!families.every((family) => isDefaultOnly(family, points));
+		families.some((family) =>
+			points.some((p) => p.family === family && p.effort !== "default"),
+		);
 	const effort = pricedAtEffort ? ` ${effortClause(inputs.effort)}` : "";
 	const budget =
 		inputs.budget === null

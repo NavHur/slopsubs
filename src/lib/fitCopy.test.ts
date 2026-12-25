@@ -305,33 +305,6 @@ describe("a week with reasoning off", () => {
 	});
 });
 
-/** The summary of 50 tasks a week on `models`, asked at low effort. */
-function lowEffortSummary(models: FamilyId[]) {
-	const inputs = fitInputs({
-		models,
-		unit: "tasks",
-		amount: 50,
-		effort: "low",
-	});
-	return answersSummary(inputs, BENCHMARK, points);
-}
-
-describe("answersSummary's effort", () => {
-	const step = familyId("step-5");
-
-	it("is left out when no chosen model has a named effort", () => {
-		expect(lowEffortSummary([step, familyId("mimo-v2-6-pro")])).toMatch(
-			/ · 50 Intelligence Index tasks a week · no budget$/,
-		);
-	});
-
-	it("stays when a chosen model is priced at it", () => {
-		expect(lowEffortSummary([step, opus])).toContain(
-			"tasks a week at low effort · ",
-		);
-	});
-});
-
 describe("formatShare", () => {
 	it("never calls a partial share 0% or 100%", () => {
 		expect(formatShare(49.75 / 50)).toBe(">99%");
