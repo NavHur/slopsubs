@@ -23,7 +23,7 @@ export const MIN_COST_TICK_GAP = 0.1;
 const FLOOR_MIN = -1;
 const FLOOR_MAX = 1;
 
-/** The corner where all three axes start: no time, cheapest, lowest score. */
+/** The axes' shared corner: no time, cheapest, and score 0 or below it. */
 const ORIGIN: Vec3 = [FLOOR_MIN, FLOOR_MIN, 0];
 
 /** Each axis as a segment from the origin corner. */
