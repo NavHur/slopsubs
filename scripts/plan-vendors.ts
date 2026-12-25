@@ -74,6 +74,9 @@ export const OLLAMA_CLOUD = [
 	"nemotron-3-ultra-550b-a55b",
 	"tencent-hy4",
 	"amazon-ergo",
+	"reflection-beam",
+	"inkling-2-small",
+	"nemotron-3-5-super-vl",
 ];
 export const JETBRAINS_AI = [
 	"claude-opus-5-5",

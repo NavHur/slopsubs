@@ -1,4 +1,4 @@
-// Marks from @lobehub/icons-static-svg 1.95.1 (MIT), simple-icons 16.35.0 (CC0-1.0, Xiaomi) and subq.ai's favicon (retrieved 2026-12-24, under no package license).
+// Marks from @lobehub/icons-static-svg 1.95.1 (MIT; Reflection from 1.107.0), simple-icons 16.35.0 (CC0-1.0, Xiaomi), and the favicons of subq.ai and thinkingmachines.ai (retrieved 2026-12-24, under no package license).
 // All 24×24; brand marks belong to their owners and are shown only to identify each lab.
 
 /** One path of a mark; `fill` is set only for multicolor marks. */
@@ -109,6 +109,21 @@ const MARKS = {
 		},
 		{
 			d: "M.378 15.475c3.384 1.963 7.56 3.153 11.877 3.153 2.914 0 6.114-.607 9.06-1.852.44-.2.814.287.383.607-2.626 1.94-6.442 2.969-9.722 2.969-4.598 0-8.74-1.7-11.87-4.526-.247-.223-.024-.527.272-.351zm23.531-.2c.287.36-.08 2.826-1.485 4.007-.215.184-.423.088-.327-.151l.175-.439c.343-.88.802-2.198.52-2.555-.336-.43-2.22-.207-3.074-.103-.255.032-.295-.192-.063-.36 1.5-1.053 3.967-.75 4.254-.399z",
+		},
+	],
+	reflection: [
+		{
+			d: "M24 12a5.718 5.718 0 1 1-11.437 0A5.718 5.718 0 0 1 24 12M5.718 6.282a5.718 5.718 0 1 0 0 11.436 5.718 5.718 0 0 0 0-11.436M10.31 12a4.591 4.591 0 1 1-9.182 0 4.591 4.591 0 0 1 9.182 0",
+		},
+	],
+	"thinking-machines": [
+		{
+			d: "M2.4 0h19.2A2.4 2.4 0 0 1 24 2.4v19.2a2.4 2.4 0 0 1-2.4 2.4H2.4A2.4 2.4 0 0 1 0 21.6V2.4A2.4 2.4 0 0 1 2.4 0z",
+			fill: "#E6E7E8",
+		},
+		{
+			d: "M5.2 4h13.6A1.2 1.2 0 0 1 20 5.2v13.6a1.2 1.2 0 0 1-1.2 1.2H5.2A1.2 1.2 0 0 1 4 18.8V5.2A1.2 1.2 0 0 1 5.2 4z",
+			fill: "#31373D",
 		},
 	],
 } satisfies Record<string, readonly MarkPath[]>;

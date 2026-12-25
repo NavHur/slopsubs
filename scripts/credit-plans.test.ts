@@ -162,6 +162,10 @@ describe("Ollama's own rates", () => {
 		["nemotron-3-ultra-550b-a55b", [1, 2], 60 * (1.25 / 0.825)],
 		// $60 at $1.10/$3.30 (3:1 blend $1.65), and a list blend of $1.50.
 		["amazon-ergo", [1, 3], 60 * (1.5 / 1.65)],
+		// $60 at $0.125/$0.40 (3:1 blend $0.19375), and a list blend of $0.5375.
+		["reflection-beam", [0.35, 1.1], 60 * (0.5375 / 0.19375)],
+		// $60 at $0.19/$0.63 (3:1 blend $0.30), and a list blend of $0.2375.
+		["nemotron-3-5-super-vl", [0.15, 0.5], 60 * (0.2375 / 0.3)],
 	])("values the credit on %s at them", (id, list, usd) => {
 		const family = Schema.decodeSync(FamilyIdSchema)(id);
 		const allowance = creditAllowance(ollama(60), 20, [family], () =>
@@ -180,6 +184,9 @@ describe("the shipped Ollama plans", () => {
 			expect(credits?.["gpt-oss-20b"]).toBeTypeOf("number");
 			expect(credits?.["nemotron-3-ultra-550b-a55b"]).toBeTypeOf("number");
 			expect(credits?.["amazon-ergo"]).toBeTypeOf("number");
+			expect(credits?.["reflection-beam"]).toBeTypeOf("number");
+			expect(credits?.["inkling-2-small"]).toBeTypeOf("number");
+			expect(credits?.["nemotron-3-5-super-vl"]).toBeTypeOf("number");
 		},
 	);
 

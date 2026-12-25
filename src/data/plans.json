@@ -1109,7 +1109,10 @@
       "gpt-oss-20b",
       "nemotron-3-ultra-550b-a55b",
       "tencent-hy4",
-      "amazon-ergo"
+      "amazon-ergo",
+      "reflection-beam",
+      "inkling-2-small",
+      "nemotron-3-5-super-vl"
     ],
     "limits": "\"$60 of usage credits per month\"; \"Access to larger pro models\"; \"Run multiple models concurrently\"; resets monthly, no rollover; off-peak pricing outside 12:00-18:00 UTC on weekdays and all day on weekends.",
     "allowanceKind": "credit",
@@ -1139,10 +1142,13 @@
         "gpt-oss-20b": 43.52941176470588,
         "nemotron-3-ultra-550b-a55b": 76.36363636363636,
         "tencent-hy4": 60,
-        "amazon-ergo": 54.54545454545455
+        "amazon-ergo": 54.54545454545455,
+        "reflection-beam": 166.4516129032258,
+        "inkling-2-small": 60,
+        "nemotron-3-5-super-vl": 47.49999999999999
       },
       "url": "https://ollama.com/pricing",
-      "basis": "$60 of usage credits a month for $20, at Ollama's per-model rates: list price, except MiniMax M3, gpt-oss-20b, Nemotron 3 Ultra and Amazon Ergo (input and output blended 3:1). Ollama prices off-peak usage separately, which isn't counted"
+      "basis": "$60 of usage credits a month for $20, at Ollama's per-model rates: list price, except MiniMax M3, gpt-oss-20b, Nemotron 3 Ultra, Nemotron 3.5 Super, Amazon Ergo and Beam (input and output blended 3:1). Ollama prices off-peak usage separately, which isn't counted"
     },
     "weeklyShareByFamily": {},
     "maxEffortByFamily": {},
@@ -1177,7 +1183,10 @@
       "gpt-oss-20b",
       "nemotron-3-ultra-550b-a55b",
       "tencent-hy4",
-      "amazon-ergo"
+      "amazon-ergo",
+      "reflection-beam",
+      "inkling-2-small",
+      "nemotron-3-5-super-vl"
     ],
     "limits": "\"$300 of usage credits per month\"; \"10 concurrent requests\".",
     "allowanceKind": "credit",
@@ -1207,10 +1216,13 @@
         "gpt-oss-20b": 217.64705882352942,
         "nemotron-3-ultra-550b-a55b": 381.8181818181818,
         "tencent-hy4": 300,
-        "amazon-ergo": 272.72727272727275
+        "amazon-ergo": 272.72727272727275,
+        "reflection-beam": 832.2580645161289,
+        "inkling-2-small": 300,
+        "nemotron-3-5-super-vl": 237.49999999999997
       },
       "url": "https://ollama.com/pricing",
-      "basis": "$300 of usage credits a month for $100, at Ollama's per-model rates: list price, except MiniMax M3, gpt-oss-20b, Nemotron 3 Ultra and Amazon Ergo (input and output blended 3:1). Ollama prices off-peak usage separately, which isn't counted"
+      "basis": "$300 of usage credits a month for $100, at Ollama's per-model rates: list price, except MiniMax M3, gpt-oss-20b, Nemotron 3 Ultra, Nemotron 3.5 Super, Amazon Ergo and Beam (input and output blended 3:1). Ollama prices off-peak usage separately, which isn't counted"
     },
     "weeklyShareByFamily": {},
     "maxEffortByFamily": {},
