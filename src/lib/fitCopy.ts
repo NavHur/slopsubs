@@ -8,7 +8,10 @@ import type {
 import { familyName } from "./families";
 import { ANY_FAMILIES, type FitInputs } from "./fit";
 import type { ChartPick } from "./fitCharts";
-import { formatCount, formatPrice, formatUsd } from "./format";
+import { formatCount, formatPrice, formatUsd, formatUsdTo } from "./format";
+
+/** The most fraction digits number formatting takes. */
+const MAX_DECIMALS = 20;
 
 /** "40%", rounded the way a gauge reads; "<1%" and ">99%" for a share that
  * would round to 0% or 100% without being either. */
@@ -111,16 +114,16 @@ function perTokenBudgetClause({ apiUsdPerMonth, monthlyBudgetUsd }: Ranked) {
 		: `, though that is over your ${budget} budget`;
 }
 
-/** The per-token cost beside the budget, to the cent when whole dollars would
- * put it on the other side. */
-function costBesideBudget({ apiUsdPerMonth, monthlyBudgetUsd }: Ranked) {
-	const roundedWithin =
-		monthlyBudgetUsd !== null && Math.round(apiUsdPerMonth) <= monthlyBudgetUsd;
-	const within =
-		monthlyBudgetUsd !== null && apiUsdPerMonth <= monthlyBudgetUsd;
-	return roundedWithin !== within
-		? formatPrice(apiUsdPerMonth)
-		: formatUsd(apiUsdPerMonth);
+/** The per-token cost, printed only as precisely as it takes to stay on the
+ * side of the amount beside it that the true cost is on. */
+function costBeside(cost: number, isWithin: (value: number) => boolean) {
+	let printed = formatUsd(cost);
+	for (let decimals = 2; decimals <= MAX_DECIMALS; decimals++) {
+		const shown = Number(printed.replace(/[$,]/g, ""));
+		if (isWithin(shown) === isWithin(cost)) break;
+		printed = formatUsdTo(cost, decimals);
+	}
+	return printed;
 }
 
 function perTokenLead(cost: string) {
@@ -131,9 +134,16 @@ function perTokenLead(cost: string) {
 function apiCheaperHeadline(result: Ranked): string {
 	const [cheapest] = result.fits;
 	if (!cheapest) {
-		return `${perTokenLead(costBesideBudget(result))}${perTokenBudgetClause(result)}.`;
+		const { apiUsdPerMonth, monthlyBudgetUsd } = result;
+		const cost =
+			monthlyBudgetUsd === null
+				? formatUsd(apiUsdPerMonth)
+				: costBeside(apiUsdPerMonth, (value) => value <= monthlyBudgetUsd);
+		return `${perTokenLead(cost)}${perTokenBudgetClause(result)}.`;
 	}
-	return `${perTokenLead(formatUsd(result.apiUsdPerMonth))}, against ${formatPrice(cheapest.plan.monthlyPriceUsd)} for ${cheapest.plan.label}.`;
+	const price = cheapest.plan.monthlyPriceUsd;
+	const cost = costBeside(result.apiUsdPerMonth, (value) => value < price);
+	return `${perTokenLead(cost)}, against ${formatPrice(price)} for ${cheapest.plan.label}.`;
 }
 
 /** The section's one-line answer. */
