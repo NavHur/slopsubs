@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { type Ref, useId, useRef, useState } from "react";
 import type { FamilyId } from "#/domain/model";
 import { familyName } from "#/lib/families";
 import {
@@ -13,7 +13,7 @@ import { QuizOption } from "./QuizOption";
 const OPTION_GRID =
 	"grid max-w-[56rem] grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
 
-type Answer = {
+type PickerProps = {
 	inputs: FitInputs;
 	onChange: (patch: Partial<FitSearch>) => void;
 };
@@ -23,21 +23,38 @@ type Answer = {
  * covered model behind "More models". While that list is closed, the models
  * picked from it stay in sight beside the frontier ones.
  */
-export function FamilyPicker(answer: Answer) {
-	const { inputs, onChange } = answer;
+export function FamilyPicker({ inputs, onChange }: PickerProps) {
 	const [open, setOpen] = useState(false);
 	const moreId = useId();
+	const moreButton = useRef<HTMLButtonElement>(null);
+	// Unpicking a model while the list is closed removes its button, so focus
+	// moves to "More models" rather than dropping to the page.
+	function unpickClosed(patch: Partial<FitSearch>) {
+		moreButton.current?.focus();
+		onChange(patch);
+	}
 	return (
 		<>
 			<div className={OPTION_GRID}>
-				<FamilyOptions families={FRONTIER_FIT_FAMILIES} {...answer} />
-				{!open && <FamilyOptions families={pickedMore(inputs)} {...answer} />}
+				<FamilyOptions
+					families={FRONTIER_FIT_FAMILIES}
+					inputs={inputs}
+					onChange={onChange}
+				/>
+				{!open && (
+					<FamilyOptions
+						families={pickedMore(inputs)}
+						inputs={inputs}
+						onChange={unpickClosed}
+					/>
+				)}
 				<QuizOption
 					label="Any flagship"
 					on={inputs.any}
 					onClick={() => onChange({ any: !inputs.any })}
 				/>
 				<MoreModelsButton
+					ref={moreButton}
 					open={open}
 					controls={moreId}
 					onClick={() => setOpen(!open)}
@@ -45,7 +62,11 @@ export function FamilyPicker(answer: Answer) {
 			</div>
 			{open && (
 				<fieldset id={moreId} aria-label="More models" className={OPTION_GRID}>
-					<FamilyOptions families={MORE_FIT_FAMILIES} {...answer} />
+					<FamilyOptions
+						families={MORE_FIT_FAMILIES}
+						inputs={inputs}
+						onChange={onChange}
+					/>
 				</fieldset>
 			)}
 		</>
@@ -64,7 +85,7 @@ function FamilyOptions({
 	families,
 	inputs,
 	onChange,
-}: Answer & { families: readonly FamilyId[] }) {
+}: PickerProps & { families: readonly FamilyId[] }) {
 	function pick(family: FamilyId) {
 		const patch = modelToggle(inputs, family);
 		if (patch) onChange(patch);
@@ -81,16 +102,19 @@ function FamilyOptions({
 
 /** Opens and closes the rest of the models, in the last cell of the grid. */
 function MoreModelsButton({
+	ref,
 	open,
 	controls,
 	onClick,
 }: {
+	ref: Ref<HTMLButtonElement>;
 	open: boolean;
 	controls: string;
 	onClick: () => void;
 }) {
 	return (
 		<button
+			ref={ref}
 			type="button"
 			aria-expanded={open}
 			aria-controls={open ? controls : undefined}

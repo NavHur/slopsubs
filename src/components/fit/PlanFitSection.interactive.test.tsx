@@ -205,6 +205,18 @@ describe("PlanFitSection's More models", () => {
 		).toBeTruthy();
 	});
 
+	it("keeps focus in the picker on unpicking a model while closed", async () => {
+		const { user } = mountSection();
+		await user.click(press("More models"));
+		await user.click(press("Kimi K3"));
+		await user.click(press("More models"));
+
+		press("Kimi K3").focus();
+		await user.keyboard(" ");
+		expect(screen.queryByRole("button", { name: "Kimi K3" })).toBeNull();
+		expect(document.activeElement).toBe(press("More models"));
+	});
+
 	it("leaves a picked model for Any flagship", async () => {
 		const { user } = mountSection();
 		await user.click(press("More models"));

@@ -3,11 +3,14 @@ import { describe, expect, it } from "vite-plus/test";
 import { frontier, plans } from "#/data";
 import type { FamilyId } from "#/domain/model";
 import { familyId } from "#/domain/test-ids";
+import { familyName } from "./families";
 import {
 	effortLabel,
 	fitInputs,
 	fitWorkload,
+	FRONTIER_FIT_FAMILIES,
 	modelToggle,
+	MORE_FIT_FAMILIES,
 	unitChange,
 } from "./fit";
 import { parseViewSearch } from "./view";
@@ -76,6 +79,17 @@ describe("the models a fit param can name", () => {
 	it("opens a link to every model a plan covers, frontier or not", () => {
 		const covered = [...new Set(plans.flatMap((p) => p.families))];
 		expect(parseFit({ models: covered }).models).toEqual(covered);
+	});
+
+	it("lists frontier models in dataset order, then the rest by name", () => {
+		const covered = new Set<string>(plans.flatMap((p) => p.families));
+		const first = Object.keys(frontier).filter((key) => covered.has(key));
+		const rest = [...covered]
+			.filter((family) => !first.includes(family))
+			.map((family) => familyName(familyId(family)))
+			.toSorted((a, b) => a.localeCompare(b, "en", { numeric: true }));
+		expect(FRONTIER_FIT_FAMILIES).toEqual(first);
+		expect(MORE_FIT_FAMILIES.map(familyName)).toEqual(rest);
 	});
 
 	it("keeps Any flagship to the largest frontier models", () => {

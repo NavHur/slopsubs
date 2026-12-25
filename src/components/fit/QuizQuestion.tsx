@@ -148,10 +148,11 @@ function QuestionLegend({
 /**
  * Room for the tallest question, the models with two share fields, so Next
  * stays put and the charts below hold still from one question to the next.
- * From lg the charts share the screen with the quiz; the models fill three
- * rows of options there while "More models" is closed.
+ * From lg the charts share the screen with the quiz. With "More models" closed
+ * and two models picked from it, the options fill four rows at lg and three
+ * from xl. More picks or an open list grow the question.
  */
-const QUESTION_HEIGHT = "lg:min-h-[338px]";
+const QUESTION_HEIGHT = "lg:min-h-[390px] xl:min-h-[338px]";
 
 /** A question slides up into place after a step; still where motion is off. */
 const STEP_IN =
