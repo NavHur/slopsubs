@@ -1,11 +1,11 @@
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { onFirstSectionScroll, restsAt } from "./sectionScroll";
+import { useJumpWindow } from "./useJumpWindow";
 
 /** How far down the viewport a section's top must have risen to count as in view. */
 const READING_LINE = 0.4;
-/** Longest a smooth scroll to a section takes; the spy waits it out. */
-const JUMP_MS = 1000;
 
 /**
  * What the observers last saw: whether each rendered section's top has
@@ -221,13 +221,31 @@ export function observeAcrossResizes<T extends string>(
  * reader's first scroll on. IntersectionObservers report each crossing of
  * the reading line and of the scroller's end, the only moments the section
  * in view can change, so nothing runs on the scroll events in between.
+ * `reportAgain` reports the section in view even if it was the last reported,
+ * for a caller that ignored that report. `reportUnlessRestingAt` does so only if a
+ * jump to `id` did not land there, and `scrollTarget` what scrolls the sections.
  */
 function useScrollSpy<T extends string>(
 	ids: readonly T[],
 	onCross: (id: T) => void,
 ) {
 	const cross = useEffectEvent(onCross);
-	useEffect(() => watchSectionCrossings(ids, cross), [ids]);
+	const spy = useRef<ReturnType<typeof watchSectionCrossings<T>>>(null);
+	useEffect(() => {
+		const watch = watchSectionCrossings(ids, cross);
+		spy.current = watch;
+		return () => {
+			spy.current = null;
+			watch.stop();
+		};
+	}, [ids]);
+	return {
+		reportAgain: () => spy.current?.reportAgain(),
+		scrollTarget: () => spy.current?.scrollTarget() ?? document,
+		reportUnlessRestingAt: (id: T) => {
+			if (spy.current?.isRestingAt(id) === false) spy.current.reportAgain();
+		},
+	};
 }
 
 /** Reports distinct crossings only after the reader's first scroll. */
@@ -251,38 +269,17 @@ function watchSectionCrossings<T extends string>(
 		scrolled = true;
 		report(sections.seen);
 	});
-	return () => {
-		stopListening();
-		sections.stop();
-	};
-}
-
-function onFirstSectionScroll(target: () => EventTarget, start: () => void) {
-	function stop() {
-		window.removeEventListener("scroll", onScroll, true);
-	}
-	function onScroll(event: Event) {
-		if (event.target !== target()) return;
-		stop();
-		start();
-	}
-	window.addEventListener("scroll", onScroll, { capture: true, passive: true });
-	return stop;
-}
-
-/** A window after a jump that lasts JUMP_MS, cleared if the page unmounts. */
-function useJumpWindow() {
-	const open = useRef(false);
-	const timer = useRef(0);
-	useEffect(() => () => window.clearTimeout(timer.current), []);
 	return {
-		isOpen: () => open.current,
-		begin: () => {
-			open.current = true;
-			window.clearTimeout(timer.current);
-			timer.current = window.setTimeout(() => {
-				open.current = false;
-			}, JUMP_MS);
+		reportAgain: () => {
+			reported = undefined;
+			report(sections.seen);
+		},
+		scrollTarget: sections.scrollTarget,
+		isRestingAt: (id: T) =>
+			restsAt(id, sections.scrollTarget(), sections.seen.atEnd),
+		stop: () => {
+			stopListening();
+			sections.stop();
 		},
 	};
 }
@@ -299,12 +296,12 @@ function revealSection(section: HTMLElement) {
 /** Jumps to a rendered section: opens the jump window, selects it, reveals it. */
 function scrollToSection<T extends string>(
 	id: T,
-	beginJump: () => void,
+	beginJump: (id: T) => void,
 	select: (id: T) => void,
 ) {
 	const section = document.getElementById(id);
 	if (!section) return;
-	beginJump();
+	beginJump(id);
 	select(id);
 	revealSection(section);
 }
@@ -317,14 +314,13 @@ function scrollToSection<T extends string>(
 function useLinkedJump<T extends string>(
 	current: T | undefined,
 	onFound: (id: T) => void,
-	beginJump: () => void,
 ) {
 	const linked = useRef(current);
-	function jumpToLinked() {
+	function jumpToLinked(beginJump: (id: T) => void) {
 		const id = linked.current;
 		if (!id) return;
 		linked.current = undefined;
-		beginJump();
+		beginJump(id);
 		onFound(id);
 		document.getElementById(id)?.scrollIntoView();
 	}
@@ -357,26 +353,35 @@ export function useSectionNav<T extends string>(
 		if (id !== (current ?? ids[0])) onChange(id);
 	}
 
-	const { jumpToLinked, cancel } = useLinkedJump(
-		current,
-		setActive,
-		jump.begin,
-	);
-	useScrollSpy(ids, (id) => {
+	const linkedJump = useLinkedJump(current, setActive);
+	const spy = useScrollSpy(ids, (id) => {
 		if (jump.isOpen()) return;
-		cancel();
+		linkedJump.cancel();
 		select(id);
 	});
+	function beginJump(id: T) {
+		// The spy's reports went unheeded during the jump, so ask once more:
+		// also when it runs out short of `id`, as after a scrollbar drag.
+		jump.begin({
+			scroller: spy.scrollTarget,
+			onInterrupted: spy.reportAgain,
+			onExpired: () => spy.reportUnlessRestingAt(id),
+		});
+	}
 	function scrollTo(id: T) {
 		scrollToSection(
 			id,
-			() => {
-				cancel();
-				jump.begin();
+			(target) => {
+				linkedJump.cancel();
+				beginJump(target);
 			},
 			select,
 		);
 	}
 
-	return { active, scrollTo, jumpToLinked };
+	return {
+		active,
+		scrollTo,
+		jumpToLinked: () => linkedJump.jumpToLinked(beginJump),
+	};
 }
