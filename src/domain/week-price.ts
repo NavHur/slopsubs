@@ -15,6 +15,9 @@ export type Usage =
 /** One family's part of the week: its weight over the weights' sum. */
 export type FamilyWeight = { family: FamilyId; weight: number };
 
+/** A family with the fraction of the week it carries, from 0 to 1. */
+type FamilyShare = { family: FamilyId; part: number };
+
 /**
  * The models the week runs on: the chosen ones, split by weight, or any one of
  * `families`, whichever each plan serves best.
@@ -85,14 +88,24 @@ function anyDemands(
 		return need ? [[need]] : [];
 	});
 	if (options.length > 0) return { kind: "priced", options };
-	return {
-		kind: "unpriced",
+	return unpricedWeek({
 		families: families.map((family) => unpricedFamily(family, points)),
 		priced: [],
-		workingEfforts: REASONING_LEVELS.filter((effort) =>
+		pricesWeek: (effort) =>
 			families.some((f) => priceAt(effort, f, points) !== null),
-		),
-	};
+	});
+}
+
+/** A week with no price; `pricesWeek` picks the efforts that would price it. */
+function unpricedWeek({
+	families,
+	priced,
+	pricesWeek,
+}: Pick<UnpricedWeek, "families" | "priced"> & {
+	pricesWeek: (effort: ReasoningLevel) => boolean;
+}): UnpricedWeek {
+	const workingEfforts = REASONING_LEVELS.filter(pricesWeek);
+	return { kind: "unpriced", families, priced, workingEfforts };
 }
 
 /** The chosen families split the week by weight; all must be priced. */
@@ -105,20 +118,18 @@ const chosenDemands = Effect.fnUntraced(function* (
 	const demand: FamilyDemand[] = [];
 	const unpriced: UnpricedFamily[] = [];
 	for (const { family, weight } of weights) {
-		const share = { family, part: weight / total };
+		const share: FamilyShare = { family, part: weight / total };
 		const need = familyDemand(share, usage, points);
 		if (need) demand.push(need);
 		else unpriced.push(unpricedFamily(family, points));
 	}
 	if (unpriced.length > 0)
-		return {
-			kind: "unpriced",
+		return unpricedWeek({
 			families: unpriced,
 			priced: pricedFamilies(demand),
-			workingEfforts: REASONING_LEVELS.filter((effort) =>
+			pricesWeek: (effort) =>
 				weights.every((w) => priceAt(effort, w.family, points) !== null),
-			),
-		} satisfies WeekPrice;
+		});
 	if (!isArrayNonEmpty(demand))
 		return yield* new EmptyWorkload({
 			message: "Choose at least one model for the week",
@@ -128,7 +139,7 @@ const chosenDemands = Effect.fnUntraced(function* (
 
 /** What `part` of the week needs of the family, or null without a price. */
 function familyDemand(
-	{ family, part }: { family: FamilyId; part: number },
+	{ family, part }: FamilyShare,
 	usage: Usage,
 	points: readonly BenchmarkPoint[],
 ): FamilyDemand | null {

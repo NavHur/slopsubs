@@ -229,8 +229,8 @@ export function shortDetail(short: PlanShort, any: boolean): string {
 	].join(", ");
 }
 
-/** Why the week can't be priced, naming the models without a cost. It suggests
- * another effort only when one the quiz offers would price the week. */
+/** Why the week can't be priced, naming the models with no cost at the effort
+ * asked for. It suggests another effort only if a quiz effort would work. */
 export function unpricedLine(
 	result: Extract<Recommendation, { kind: "unpriced" }>,
 	inputs: FitInputs,

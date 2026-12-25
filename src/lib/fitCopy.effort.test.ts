@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
+import type { FamilyId } from "#/domain/model";
 import type { Recommendation } from "#/domain/recommend";
+import { point, pro, recommend, tasks } from "#/domain/recommend-test-fixtures";
 import { familyId } from "#/domain/test-ids";
-import { fitInputs } from "./fit";
+import { fitInputs, type QuizEffort } from "./fit";
 import { answersSummary, unpricedLine } from "./fitCopy";
 
 type Unpriced = Extract<Recommendation, { kind: "unpriced" }>;
 
-const opus = familyId("claude-opus-5-6");
+const opus = familyId("claude-opus-5-5");
 const step = familyId("step-5");
 const kimi = familyId("kimi-k2-7-code");
 const glm = familyId("glm-5-4");
@@ -23,31 +25,27 @@ function unpriced(over: Partial<Unpriced>): Unpriced {
 	};
 }
 
+/** The summary of a 50-task week, priced by recommendPlans. */
+function taskWeekSummary(families: FamilyId[], effort: QuizEffort) {
+	const points = [point(opus, 2), point(step, 3, "default")];
+	const result = recommend([pro], tasks(50, families, effort), points);
+	const week = fitInputs({ unit: "tasks", amount: 50, effort });
+	return answersSummary(week, BENCHMARK, result);
+}
+
 describe("answersSummary's effort", () => {
 	it("is left out when every model was priced at its only effort", () => {
-		const result = unpriced({ priced: [{ family: step, effort: "default" }] });
-		expect(answersSummary(inputs, BENCHMARK, result)).toMatch(
+		expect(taskWeekSummary([step], "low")).toMatch(
 			/ · 50 Intelligence Index tasks a week · no budget$/,
 		);
 	});
 
 	it.each([
-		[
-			"priced at it",
-			unpriced({
-				priced: [
-					{ family: step, effort: "default" },
-					{ family: opus, effort: "low" },
-				],
-			}),
-		],
-		[
-			"unpriced only because of it",
-			unpriced({ families: [{ family: opus, lacks: "effort" }] }),
-		],
-	])("stays when a model is %s", (_, result) => {
-		expect(answersSummary(inputs, BENCHMARK, result)).toContain(
-			"tasks a week at low effort · ",
+		["priced at it", "high"],
+		["unpriced only because of it", "low"],
+	] as const)("stays when a model is %s", (_, effort) => {
+		expect(taskWeekSummary([step, opus], effort)).toContain(
+			`tasks a week at ${effort} effort · `,
 		);
 	});
 });
