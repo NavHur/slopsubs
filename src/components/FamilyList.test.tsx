@@ -93,8 +93,10 @@ it.each(BENCHMARK_IDS)(
 		renderList(coverage);
 		const note = `No ${coverage.benchmarkName} `;
 		expect(drawn.length).toBeGreaterThan(0);
-		expect(
-			drawn.filter((line) => rowText(line.modelId)?.includes(note) !== false),
-		).toEqual([]);
+		const missingOrNoted = drawn.filter((line) => {
+			const text = rowText(line.modelId);
+			return text === undefined || text.includes(note);
+		});
+		expect(missingOrNoted).toEqual([]);
 	},
 );
