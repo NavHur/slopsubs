@@ -44,7 +44,11 @@ function ModelsPanel({ tab, onSelect }: ListsProps) {
 				selected={[]}
 				filters={null}
 				isDefault
-				coverage={{ benchmarkName: "Benchmark", scored: new Set() }}
+				coverage={{
+					benchmarkName: "Benchmark",
+					scored: new Set(),
+					plotted: new Set(),
+				}}
 				onSelect={vi.fn<() => void>()}
 				onReset={vi.fn<() => void>()}
 				onReveal={() => onSelect("models")}

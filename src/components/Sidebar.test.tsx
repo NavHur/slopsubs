@@ -20,7 +20,11 @@ function rows() {
 			selected={[]}
 			filters={null}
 			isDefault
-			coverage={{ benchmarkName, scored: new Set([scored]) }}
+			coverage={{
+				benchmarkName,
+				scored: new Set([scored]),
+				plotted: new Set([scored]),
+			}}
 			onSelect={vi.fn<() => void>()}
 			onReset={vi.fn<() => void>()}
 			onReveal={vi.fn<() => void>()}

@@ -15,10 +15,12 @@ import {
 import { ResetButton } from "./ResetButton";
 import { ModelSearch } from "./SearchBox";
 
-/** The benchmark on the chart, and the families it has a score for. */
+/** The benchmark on the chart, the families it scores, and those of them it
+ * also has a cost per task for, which are all the charts can plot. */
 export type Coverage = {
 	benchmarkName: string;
 	scored: ReadonlySet<FamilyId>;
+	plotted: ReadonlySet<FamilyId>;
 };
 
 export function FamilyList({
