@@ -41,8 +41,10 @@ never loads keeps the view hidden for 10 s (`src/styles.css`), so a shorter net
 would flash the default view and shift the layout. For every link that names a section to
 land on, the check fails if the section lands more than 1 px under or below the
 sticky nav, or if the URL drops `chart`. The combined link must also show a completed
-quiz result. At phone widths it also focuses each cost dot in views with wrapped rows, and fails if reading one changes its row's height. The check prints each link's layout shift too. Like the brand images,
-it needs Chromium for `playwright-core`.
+quiz result. At phone widths it also focuses each cost dot in views with wrapped
+rows, and fails if reading one changes its row's height or if no row in a view wraps.
+The check prints each link's layout shift too. Like the brand images, it needs
+Chromium for `playwright-core`.
 
 ## Comparison Fit
 

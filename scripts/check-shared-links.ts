@@ -257,6 +257,19 @@ function rowHeight(dot: Locator) {
 	);
 }
 
+/** Whether the name in a dot's row runs past one line. */
+function rowWraps(dot: Locator) {
+	return browserRead(Schema.Boolean, "Read row wrapping", () =>
+		dot.evaluate((el) => {
+			const name =
+				el.closest("svg")?.parentElement?.firstElementChild?.lastElementChild;
+			if (!name) throw new Error("No row name");
+			const lineHeight = Number.parseFloat(getComputedStyle(name).lineHeight);
+			return name.getBoundingClientRect().height >= 2 * lineHeight;
+		}),
+	);
+}
+
 /** Focuses one dot; names it if its reading resizes its row. */
 const resizeOnRead = Effect.fnUntraced(function* (dot: Locator) {
 	const before = yield* rowHeight(dot);
@@ -282,10 +295,12 @@ const checkWrappedRows = Effect.fnUntraced(function* (
 	const dots = yield* browserOperation("Find cost dots", () =>
 		page.locator('#ranked-cost [role="button"]').all(),
 	);
+	// With no wrapped row, reading a dot could not move one: nothing is tested.
+	const wrapped = (yield* Effect.forEach(dots, rowWraps)).filter(Boolean);
 	const resized = (yield* Effect.forEach(dots, resizeOnRead)).flat();
-	const ok = dots.length > 0 && resized.length === 0;
+	const ok = wrapped.length > 0 && resized.length === 0;
 	yield* Console.log(
-		`${ok ? "ok  " : "FAIL"} ${width}px ${search}: ${resized.length} of ${dots.length} dots resize their row when read`,
+		`${ok ? "ok  " : "FAIL"} ${width}px ${search}: ${resized.length} of ${dots.length} dots resize their row when read, ${wrapped.length} on wrapped rows`,
 	);
 	for (const problem of resized) yield* Console.log(`     ${problem}`);
 	return ok;
