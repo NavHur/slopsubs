@@ -11,7 +11,7 @@
       "Warp cloud agents"
     ],
     "models": [
-      "GPT-6 Astra, GPT-6.1 Sol/Terra, GPT-6 Sol/Luna, GPT-5.6 Sol/Terra/Luna, Claude Opus 5.5, Fable 5.2, Sonnet 5.5, Haiku 5.5 and older Claude models, Gemini 4 Argon, 3.1 Pro and 3.8 Flash, Grok 4.7, and via Fireworks GLM 5.3, GLM 5.3 Flash, Kimi K3, MiniMax M3, Qwen 3.8 Max, DeepSeek V4.1 Flash (2026-11-15)"
+      "GPT-6.3 Astra, GPT-6.2 Astra/Sol, GPT-6 Astra, GPT-6.1 Sol/Terra, GPT-6 Sol/Luna, GPT-5.6 Sol/Terra/Luna and older GPT models, Claude Opus 5.6/5.5, Fable 5.2, Sonnet 5.6/5.5, Haiku 5.5 and older Claude models, Gemini 4 Neon, Hydrogen, Carbon and Argon, 3.1 Pro and 3.8 Flash, Grok 4.7, and via Fireworks GLM 5.3, GLM 5.3 Flash, Kimi K3.1 Pro, Kimi K3, MiniMax M3, Qwen 3.8 Max, DeepSeek V4.1 Flash (2026-12-24). GPT efforts run from low to max at most."
     ],
     "limits": "\"$20 of agent usage included each month at API rates\".",
     "allowanceKind": "credit",
@@ -20,11 +20,11 @@
     "sources": [
       {
         "url": "https://www.warp.dev/pricing",
-        "accessed": "2026-10-31"
+        "accessed": "2026-12-24"
       },
       {
         "url": "https://docs.warp.dev/agent-platform/capabilities/model-choice",
-        "accessed": "2026-11-15"
+        "accessed": "2026-12-24"
       }
     ],
     "confidence": "primary",
@@ -42,7 +42,7 @@
       "Warp cloud agents"
     ],
     "models": [
-      "GPT-6 Astra, GPT-6.1 Sol/Terra, GPT-6 Sol/Luna, GPT-5.6 Sol/Terra/Luna, Claude Opus 5.5, Fable 5.2, Sonnet 5.5, Haiku 5.5 and older Claude models, Gemini 4 Argon, 3.1 Pro and 3.8 Flash, Grok 4.7, and via Fireworks GLM 5.3, GLM 5.3 Flash, Kimi K3, MiniMax M3, Qwen 3.8 Max, DeepSeek V4.1 Flash (2026-11-15)"
+      "GPT-6.3 Astra, GPT-6.2 Astra/Sol, GPT-6 Astra, GPT-6.1 Sol/Terra, GPT-6 Sol/Luna, GPT-5.6 Sol/Terra/Luna and older GPT models, Claude Opus 5.6/5.5, Fable 5.2, Sonnet 5.6/5.5, Haiku 5.5 and older Claude models, Gemini 4 Neon, Hydrogen, Carbon and Argon, 3.1 Pro and 3.8 Flash, Grok 4.7, and via Fireworks GLM 5.3, GLM 5.3 Flash, Kimi K3.1 Pro, Kimi K3, MiniMax M3, Qwen 3.8 Max, DeepSeek V4.1 Flash (2026-12-24). GPT efforts run from low to max at most."
     ],
     "limits": "\"$200 of agent usage included each month (10× Build)\".",
     "allowanceKind": "credit",
@@ -51,11 +51,11 @@
     "sources": [
       {
         "url": "https://www.warp.dev/pricing",
-        "accessed": "2026-10-31"
+        "accessed": "2026-12-24"
       },
       {
         "url": "https://docs.warp.dev/agent-platform/capabilities/model-choice",
-        "accessed": "2026-11-15"
+        "accessed": "2026-12-24"
       }
     ],
     "confidence": "primary",

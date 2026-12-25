@@ -18,8 +18,9 @@ import {
 } from "./plan-builder.ts";
 import type { PlanEntry } from "./plan-families.ts";
 
+const usagePromotion = { ...promotion("2026-11-30"), usageFactor: 2 };
+
 describe("a usage promotion", () => {
-	const usagePromotion = { ...promotion("2026-11-30"), usageFactor: 2 };
 	const top = {
 		label: "Top",
 		base: "Base",
@@ -45,6 +46,16 @@ describe("a usage promotion", () => {
 		expect(plan.reportedCap?.weeklyCapApiUsdByFamily).toEqual(
 			top.cap.weeklyCapApiUsdByFamily,
 		);
+	});
+
+	it("covers only the families it names, which the plan must list", () => {
+		const some = { ...entry, usagePromotionFamilies: ["beta"] };
+		expect(build(researchRow(), some).promotionByFamily).toEqual({
+			beta: usagePromotion,
+		});
+		expect(() =>
+			build(researchRow(), { ...entry, usagePromotionFamilies: ["gamma"] }),
+		).toThrow("plan: usage promotion for unlisted gamma");
 	});
 
 	it("is refused past its end date, or uncited by the research row", () => {

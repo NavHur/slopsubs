@@ -198,6 +198,7 @@
       "OpenCode"
     ],
     "families": [
+      "claude-sonnet-5-6",
       "claude-sonnet-5-5",
       "claude-haiku-5-5",
       "gpt-6-1-terra",
@@ -217,6 +218,7 @@
     "reportedCap": null,
     "publishedAllowance": {
       "apiUsdPerMonthByFamily": {
+        "claude-sonnet-5-6": 15,
         "claude-sonnet-5-5": 15,
         "claude-haiku-5-5": 15,
         "gpt-6-1-terra": 15,
@@ -249,6 +251,7 @@
       "OpenCode"
     ],
     "families": [
+      "claude-opus-5-6",
       "claude-opus-5-5",
       "claude-fable-5-2",
       "gpt-6-3-astra",
@@ -258,6 +261,7 @@
       "gpt-6-1-sol",
       "gemini-4-carbon",
       "gemini-4-neon",
+      "claude-sonnet-5-6",
       "claude-sonnet-5-5",
       "claude-haiku-5-5",
       "gpt-6-1-terra",
@@ -277,6 +281,7 @@
     "reportedCap": null,
     "publishedAllowance": {
       "apiUsdPerMonthByFamily": {
+        "claude-opus-5-6": 70,
         "claude-opus-5-5": 70,
         "claude-fable-5-2": 70,
         "gpt-6-3-astra": 70,
@@ -286,6 +291,7 @@
         "gpt-6-1-sol": 70,
         "gemini-4-carbon": 70,
         "gemini-4-neon": 70,
+        "claude-sonnet-5-6": 70,
         "claude-sonnet-5-5": 70,
         "claude-haiku-5-5": 70,
         "gpt-6-1-terra": 70,
@@ -318,6 +324,7 @@
       "OpenCode"
     ],
     "families": [
+      "claude-opus-5-6",
       "claude-opus-5-5",
       "claude-fable-5-2",
       "gpt-6-3-astra",
@@ -327,6 +334,7 @@
       "gpt-6-1-sol",
       "gemini-4-carbon",
       "gemini-4-neon",
+      "claude-sonnet-5-6",
       "claude-sonnet-5-5",
       "claude-haiku-5-5",
       "gpt-6-1-terra",
@@ -346,6 +354,7 @@
     "reportedCap": null,
     "publishedAllowance": {
       "apiUsdPerMonthByFamily": {
+        "claude-opus-5-6": 200,
         "claude-opus-5-5": 200,
         "claude-fable-5-2": 200,
         "gpt-6-3-astra": 200,
@@ -355,6 +364,7 @@
         "gpt-6-1-sol": 200,
         "gemini-4-carbon": 200,
         "gemini-4-neon": 200,
+        "claude-sonnet-5-6": 200,
         "claude-sonnet-5-5": 200,
         "claude-haiku-5-5": 200,
         "gpt-6-1-terra": 200,
@@ -711,7 +721,8 @@
     ],
     "families": [
       "kimi-k3",
-      "kimi-k3-1-pro"
+      "kimi-k3-1-pro",
+      "kimi-k3-2-flash"
     ],
     "limits": "New plans with Kimi Code access (Plus and higher) have a rolling 5-hour usage limit and no weekly limit... Exhausting the monthly shared credit pool also affects Kimi Code. Both monthly and annual subscriptions refresh credits monthly, with no rollover.",
     "allowanceKind": "rate-window",
@@ -744,6 +755,7 @@
     "families": [
       "kimi-k3",
       "kimi-k3-1-pro",
+      "kimi-k3-2-flash",
       "kimi-k2-7-code"
     ],
     "limits": "Rolling 5-hour Kimi Code limit, no weekly limit, monthly shared credit pool ('More credits, Goal Mode, and a dedicated Kimi Claw').",
@@ -777,6 +789,7 @@
     "families": [
       "kimi-k3",
       "kimi-k3-1-pro",
+      "kimi-k3-2-flash",
       "kimi-k2-7-code"
     ],
     "limits": "Rolling 5-hour Kimi Code limit, no weekly limit, monthly shared credit pool ('More credits and higher Agent task concurrency').",
@@ -810,6 +823,7 @@
     "families": [
       "kimi-k3",
       "kimi-k3-1-pro",
+      "kimi-k3-2-flash",
       "kimi-k2-7-code"
     ],
     "limits": "Rolling 5-hour Kimi Code limit, no weekly limit; 'The largest credit pool among these international plans.'",
@@ -1076,12 +1090,14 @@
       "any harness via Ollama API (Claude Code, Codex, OpenCode, etc.)"
     ],
     "families": [
+      "glm-5-4",
       "glm-5-3",
       "glm-5-3-flash",
       "glm-5-2",
       "kimi-k3-1-pro",
       "kimi-k3",
       "kimi-k2-7-code",
+      "deepseek-v4-1-flash",
       "deepseek-v4-pro",
       "minimax-m3",
       "minimax-m3-1-flash",
@@ -1091,7 +1107,8 @@
       "muse-spark-open",
       "gpt-oss-120b",
       "gpt-oss-20b",
-      "nemotron-3-ultra-550b-a55b"
+      "nemotron-3-ultra-550b-a55b",
+      "tencent-hy4"
     ],
     "limits": "\"$60 of usage credits per month\"; \"Access to larger pro models\"; \"Run multiple models concurrently\"; resets monthly, no rollover; off-peak pricing outside 12:00-18:00 UTC on weekdays and all day on weekends.",
     "allowanceKind": "credit",
@@ -1102,12 +1119,14 @@
     "reportedCap": null,
     "publishedAllowance": {
       "apiUsdPerMonthByFamily": {
+        "glm-5-4": 60,
         "glm-5-3": 60,
         "glm-5-3-flash": 60,
         "glm-5-2": 60,
         "kimi-k3-1-pro": 60,
         "kimi-k3": 60,
         "kimi-k2-7-code": 60,
+        "deepseek-v4-1-flash": 60,
         "deepseek-v4-pro": 60,
         "minimax-m3": 30,
         "minimax-m3-1-flash": 60,
@@ -1116,11 +1135,12 @@
         "mistral-large-4": 60,
         "muse-spark-open": 60,
         "gpt-oss-120b": 60,
-        "gpt-oss-20b": 60,
-        "nemotron-3-ultra-550b-a55b": 60
+        "gpt-oss-20b": 43.52941176470588,
+        "nemotron-3-ultra-550b-a55b": 76.36363636363636,
+        "tencent-hy4": 60
       },
       "url": "https://ollama.com/pricing",
-      "basis": "$60 of usage credits a month for $20, at Ollama's per-model rates: list price, except MiniMax M3 at twice it. Ollama prices off-peak usage separately, which isn't counted"
+      "basis": "$60 of usage credits a month for $20, at Ollama's per-model rates: list price, except MiniMax M3, gpt-oss-20b and Nemotron 3 Ultra (input and output blended 3:1). Ollama prices off-peak usage separately, which isn't counted"
     },
     "weeklyShareByFamily": {},
     "maxEffortByFamily": {},
@@ -1136,12 +1156,14 @@
       "any harness via Ollama API"
     ],
     "families": [
+      "glm-5-4",
       "glm-5-3",
       "glm-5-3-flash",
       "glm-5-2",
       "kimi-k3-1-pro",
       "kimi-k3",
       "kimi-k2-7-code",
+      "deepseek-v4-1-flash",
       "deepseek-v4-pro",
       "minimax-m3",
       "minimax-m3-1-flash",
@@ -1151,7 +1173,8 @@
       "muse-spark-open",
       "gpt-oss-120b",
       "gpt-oss-20b",
-      "nemotron-3-ultra-550b-a55b"
+      "nemotron-3-ultra-550b-a55b",
+      "tencent-hy4"
     ],
     "limits": "\"$300 of usage credits per month\"; \"10 concurrent requests\".",
     "allowanceKind": "credit",
@@ -1162,12 +1185,14 @@
     "reportedCap": null,
     "publishedAllowance": {
       "apiUsdPerMonthByFamily": {
+        "glm-5-4": 299.99999999999994,
         "glm-5-3": 299.99999999999994,
         "glm-5-3-flash": 300,
         "glm-5-2": 299.99999999999994,
         "kimi-k3-1-pro": 300,
         "kimi-k3": 300,
         "kimi-k2-7-code": 300,
+        "deepseek-v4-1-flash": 300,
         "deepseek-v4-pro": 300,
         "minimax-m3": 150,
         "minimax-m3-1-flash": 300,
@@ -1176,11 +1201,12 @@
         "mistral-large-4": 300,
         "muse-spark-open": 300,
         "gpt-oss-120b": 300,
-        "gpt-oss-20b": 300,
-        "nemotron-3-ultra-550b-a55b": 300
+        "gpt-oss-20b": 217.64705882352942,
+        "nemotron-3-ultra-550b-a55b": 381.8181818181818,
+        "tencent-hy4": 300
       },
       "url": "https://ollama.com/pricing",
-      "basis": "$300 of usage credits a month for $100, at Ollama's per-model rates: list price, except MiniMax M3 at twice it. Ollama prices off-peak usage separately, which isn't counted"
+      "basis": "$300 of usage credits a month for $100, at Ollama's per-model rates: list price, except MiniMax M3, gpt-oss-20b and Nemotron 3 Ultra (input and output blended 3:1). Ollama prices off-peak usage separately, which isn't counted"
     },
     "weeklyShareByFamily": {},
     "maxEffortByFamily": {},
@@ -1628,21 +1654,31 @@
       "Warp cloud agents"
     ],
     "families": [
+      "gpt-6-3-astra",
+      "gpt-6-2-astra",
+      "gpt-6-2-sol",
       "gpt-6-astra",
       "gpt-6-1-sol",
       "gpt-6-1-terra",
       "gpt-6-luna",
       "gpt-5-6-luna",
+      "claude-opus-5-6",
       "claude-opus-5-5",
+      "claude-sonnet-5-6",
       "claude-sonnet-5-5",
       "claude-haiku-5-5",
       "claude-fable-5-2",
+      "gemini-4-carbon",
+      "gemini-4-neon",
+      "gemini-4-hydrogen",
       "gemini-4-argon",
       "gemini-3-8-flash",
       "grok-4-7",
       "glm-5-3",
       "glm-5-3-flash",
+      "kimi-k3-1-pro",
       "kimi-k3",
+      "deepseek-v4-1-flash",
       "minimax-m3",
       "qwen3-8-max"
     ],
@@ -1655,21 +1691,31 @@
     "reportedCap": null,
     "publishedAllowance": {
       "apiUsdPerMonthByFamily": {
+        "gpt-6-3-astra": 20,
+        "gpt-6-2-astra": 20,
+        "gpt-6-2-sol": 20,
         "gpt-6-astra": 20,
         "gpt-6-1-sol": 20,
         "gpt-6-1-terra": 20,
         "gpt-6-luna": 20,
         "gpt-5-6-luna": 20,
+        "claude-opus-5-6": 20,
         "claude-opus-5-5": 20,
+        "claude-sonnet-5-6": 20,
         "claude-sonnet-5-5": 20,
         "claude-haiku-5-5": 20,
         "claude-fable-5-2": 20,
+        "gemini-4-carbon": 20,
+        "gemini-4-neon": 20,
+        "gemini-4-hydrogen": 20,
         "gemini-4-argon": 20,
         "gemini-3-8-flash": 20,
         "grok-4-7": 20,
         "glm-5-3": 20,
         "glm-5-3-flash": 20,
+        "kimi-k3-1-pro": 20,
         "kimi-k3": 20,
+        "deepseek-v4-1-flash": 20,
         "minimax-m3": 20,
         "qwen3-8-max": 20
       },
@@ -1677,7 +1723,16 @@
       "basis": "$20 of agent usage a month at API rates, for $20"
     },
     "weeklyShareByFamily": {},
-    "maxEffortByFamily": {},
+    "minEffortByFamily": {
+      "gpt-6-1-terra": "low",
+      "gpt-6-luna": "low",
+      "gpt-5-6-luna": "low"
+    },
+    "maxEffortByFamily": {
+      "gpt-6-3-astra": "max",
+      "gpt-6-1-terra": "xhigh",
+      "gpt-5-6-luna": "xhigh"
+    },
     "promotionByFamily": {}
   },
   {
@@ -1692,21 +1747,31 @@
       "Warp cloud agents"
     ],
     "families": [
+      "gpt-6-3-astra",
+      "gpt-6-2-astra",
+      "gpt-6-2-sol",
       "gpt-6-astra",
       "gpt-6-1-sol",
       "gpt-6-1-terra",
       "gpt-6-luna",
       "gpt-5-6-luna",
+      "claude-opus-5-6",
       "claude-opus-5-5",
+      "claude-sonnet-5-6",
       "claude-sonnet-5-5",
       "claude-haiku-5-5",
       "claude-fable-5-2",
+      "gemini-4-carbon",
+      "gemini-4-neon",
+      "gemini-4-hydrogen",
       "gemini-4-argon",
       "gemini-3-8-flash",
       "grok-4-7",
       "glm-5-3",
       "glm-5-3-flash",
+      "kimi-k3-1-pro",
       "kimi-k3",
+      "deepseek-v4-1-flash",
       "minimax-m3",
       "qwen3-8-max"
     ],
@@ -1719,21 +1784,31 @@
     "reportedCap": null,
     "publishedAllowance": {
       "apiUsdPerMonthByFamily": {
+        "gpt-6-3-astra": 200,
+        "gpt-6-2-astra": 200,
+        "gpt-6-2-sol": 200,
         "gpt-6-astra": 200,
         "gpt-6-1-sol": 200,
         "gpt-6-1-terra": 200,
         "gpt-6-luna": 200,
         "gpt-5-6-luna": 200,
+        "claude-opus-5-6": 200,
         "claude-opus-5-5": 200,
+        "claude-sonnet-5-6": 200,
         "claude-sonnet-5-5": 200,
         "claude-haiku-5-5": 200,
         "claude-fable-5-2": 200,
+        "gemini-4-carbon": 200,
+        "gemini-4-neon": 200,
+        "gemini-4-hydrogen": 200,
         "gemini-4-argon": 200,
         "gemini-3-8-flash": 200,
         "grok-4-7": 200,
         "glm-5-3": 200,
         "glm-5-3-flash": 200,
+        "kimi-k3-1-pro": 200,
         "kimi-k3": 200,
+        "deepseek-v4-1-flash": 200,
         "minimax-m3": 200,
         "qwen3-8-max": 200
       },
@@ -1741,7 +1816,16 @@
       "basis": "$200 of agent usage a month at API rates, for $200"
     },
     "weeklyShareByFamily": {},
-    "maxEffortByFamily": {},
+    "minEffortByFamily": {
+      "gpt-6-1-terra": "low",
+      "gpt-6-luna": "low",
+      "gpt-5-6-luna": "low"
+    },
+    "maxEffortByFamily": {
+      "gpt-6-3-astra": "max",
+      "gpt-6-1-terra": "xhigh",
+      "gpt-5-6-luna": "xhigh"
+    },
     "promotionByFamily": {}
   },
   {
@@ -2035,6 +2119,7 @@
       "Hermes Agent"
     ],
     "families": [
+      "glm-5-4",
       "glm-5-3",
       "glm-5-3-flash"
     ],
@@ -2046,6 +2131,7 @@
     "sourceUrl": "https://docs.z.ai/devpack/overview",
     "reportedCap": {
       "weeklyCapApiUsdByFamily": {
+        "glm-5-4": 28.859060402684563,
         "glm-5-3": 19.23937360178971,
         "glm-5-3-flash": 6.375838926174496
       },
@@ -2056,7 +2142,14 @@
     "publishedAllowance": null,
     "weeklyShareByFamily": {},
     "maxEffortByFamily": {},
-    "promotionByFamily": {}
+    "promotionByFamily": {
+      "glm-5-3-flash": {
+        "summary": "GLM-5.3-Flash uses half the credits, so a week buys 2x as much of it",
+        "endsOn": "2027-01-31",
+        "url": "https://docs.z.ai/devpack/overview",
+        "usageFactor": 2
+      }
+    }
   },
   {
     "id": "zai-glm-coding-pro",
@@ -2086,6 +2179,7 @@
       "Hermes Agent"
     ],
     "families": [
+      "glm-5-4",
       "glm-5-3",
       "glm-5-3-flash"
     ],
@@ -2097,6 +2191,7 @@
     "sourceUrl": "https://docs.z.ai/devpack/overview",
     "reportedCap": {
       "weeklyCapApiUsdByFamily": {
+        "glm-5-4": 173.15436241610738,
         "glm-5-3": 115.43624161073825,
         "glm-5-3-flash": 38.25503355704698
       },
@@ -2107,7 +2202,14 @@
     "publishedAllowance": null,
     "weeklyShareByFamily": {},
     "maxEffortByFamily": {},
-    "promotionByFamily": {}
+    "promotionByFamily": {
+      "glm-5-3-flash": {
+        "summary": "GLM-5.3-Flash uses half the credits, so a week buys 2x as much of it",
+        "endsOn": "2027-01-31",
+        "url": "https://docs.z.ai/devpack/overview",
+        "usageFactor": 2
+      }
+    }
   },
   {
     "id": "zai-glm-coding-max",
@@ -2137,6 +2239,7 @@
       "Hermes Agent"
     ],
     "families": [
+      "glm-5-4",
       "glm-5-3",
       "glm-5-3-flash"
     ],
@@ -2148,6 +2251,7 @@
     "sourceUrl": "https://docs.z.ai/devpack/overview",
     "reportedCap": {
       "weeklyCapApiUsdByFamily": {
+        "glm-5-4": 404.02684563758385,
         "glm-5-3": 269.3512304250559,
         "glm-5-3-flash": 89.26174496644295
       },
@@ -2158,6 +2262,13 @@
     "publishedAllowance": null,
     "weeklyShareByFamily": {},
     "maxEffortByFamily": {},
-    "promotionByFamily": {}
+    "promotionByFamily": {
+      "glm-5-3-flash": {
+        "summary": "GLM-5.3-Flash uses half the credits, so a week buys 2x as much of it",
+        "endsOn": "2027-01-31",
+        "url": "https://docs.z.ai/devpack/overview",
+        "usageFactor": 2
+      }
+    }
   }
 ]

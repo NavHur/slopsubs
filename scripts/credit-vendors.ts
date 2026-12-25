@@ -27,16 +27,22 @@ export function copilot(baseCredits: number, flexCredits: number): CreditPlan {
 	};
 }
 
-/** Ollama's rate table matches list price except MiniMax M3, at twice it. */
+/** Ollama's rate table (2026-12-24) matches list price except on these models. */
+const OLLAMA_OFF_LIST_RATES = {
+	"minimax-m3": [0.6, 2.4],
+	"gpt-oss-20b": [0.07, 0.3],
+	"nemotron-3-ultra-550b-a55b": [0.1, 3],
+} satisfies Record<string, TokenRates>;
+
 export function ollama(creditUsd: number): CreditPlan {
 	return {
 		monthlyCredit: creditUsd,
 		unit: "usd",
-		rates: { "minimax-m3": [0.6, 2.4] },
+		rates: OLLAMA_OFF_LIST_RATES,
 		promos: {},
 		url: "https://ollama.com/pricing",
 		basis: (priceUsd) =>
-			`$${creditUsd} of usage credits a month for $${priceUsd}, at Ollama's per-model rates: list price, except MiniMax M3 at twice it. Ollama prices off-peak usage separately, which isn't counted`,
+			`$${creditUsd} of usage credits a month for $${priceUsd}, at Ollama's per-model rates: list price, except MiniMax M3, gpt-oss-20b and Nemotron 3 Ultra (input and output blended 3:1). Ollama prices off-peak usage separately, which isn't counted`,
 	};
 }
 
