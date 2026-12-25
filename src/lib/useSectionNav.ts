@@ -1,11 +1,10 @@
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useJumpWindow } from "./useJumpWindow";
 
 /** How far down the viewport a section's top must have risen to count as in view. */
 const READING_LINE = 0.4;
-/** Longest a smooth scroll to a section takes; the spy waits it out. */
-const JUMP_MS = 1000;
 
 /**
  * What the observers last saw: whether each rendered section's top has
@@ -221,13 +220,24 @@ export function observeAcrossResizes<T extends string>(
  * reader's first scroll on. IntersectionObservers report each crossing of
  * the reading line and of the scroller's end, the only moments the section
  * in view can change, so nothing runs on the scroll events in between.
+ * `reportAgain` reports the section in view even if it was the last reported,
+ * for a caller that ignored that report.
  */
 function useScrollSpy<T extends string>(
 	ids: readonly T[],
 	onCross: (id: T) => void,
 ) {
 	const cross = useEffectEvent(onCross);
-	useEffect(() => watchSectionCrossings(ids, cross), [ids]);
+	const spy = useRef<ReturnType<typeof watchSectionCrossings>>(null);
+	useEffect(() => {
+		const watch = watchSectionCrossings(ids, cross);
+		spy.current = watch;
+		return () => {
+			spy.current = null;
+			watch.stop();
+		};
+	}, [ids]);
+	return { reportAgain: () => spy.current?.reportAgain() };
 }
 
 /** Reports distinct crossings only after the reader's first scroll. */
@@ -251,9 +261,15 @@ function watchSectionCrossings<T extends string>(
 		scrolled = true;
 		report(sections.seen);
 	});
-	return () => {
-		stopListening();
-		sections.stop();
+	return {
+		reportAgain: () => {
+			reported = undefined;
+			report(sections.seen);
+		},
+		stop: () => {
+			stopListening();
+			sections.stop();
+		},
 	};
 }
 
@@ -268,23 +284,6 @@ function onFirstSectionScroll(target: () => EventTarget, start: () => void) {
 	}
 	window.addEventListener("scroll", onScroll, { capture: true, passive: true });
 	return stop;
-}
-
-/** A window after a jump that lasts JUMP_MS, cleared if the page unmounts. */
-function useJumpWindow() {
-	const open = useRef(false);
-	const timer = useRef(0);
-	useEffect(() => () => window.clearTimeout(timer.current), []);
-	return {
-		isOpen: () => open.current,
-		begin: () => {
-			open.current = true;
-			window.clearTimeout(timer.current);
-			timer.current = window.setTimeout(() => {
-				open.current = false;
-			}, JUMP_MS);
-		},
-	};
 }
 
 /** Brings a section into view, smoothly unless motion is reduced, and focuses its heading. */
@@ -317,10 +316,9 @@ function scrollToSection<T extends string>(
 function useLinkedJump<T extends string>(
 	current: T | undefined,
 	onFound: (id: T) => void,
-	beginJump: () => void,
 ) {
 	const linked = useRef(current);
-	function jumpToLinked() {
+	function jumpToLinked(beginJump: () => void) {
 		const id = linked.current;
 		if (!id) return;
 		linked.current = undefined;
@@ -357,26 +355,30 @@ export function useSectionNav<T extends string>(
 		if (id !== (current ?? ids[0])) onChange(id);
 	}
 
-	const { jumpToLinked, cancel } = useLinkedJump(
-		current,
-		setActive,
-		jump.begin,
-	);
-	useScrollSpy(ids, (id) => {
+	const linkedJump = useLinkedJump(current, setActive);
+	const spy = useScrollSpy(ids, (id) => {
 		if (jump.isOpen()) return;
-		cancel();
+		linkedJump.cancel();
 		select(id);
 	});
+	function beginJump() {
+		// The spy's reports went unheeded during the jump, so ask once more.
+		jump.begin(spy.reportAgain);
+	}
 	function scrollTo(id: T) {
 		scrollToSection(
 			id,
 			() => {
-				cancel();
-				jump.begin();
+				linkedJump.cancel();
+				beginJump();
 			},
 			select,
 		);
 	}
 
-	return { active, scrollTo, jumpToLinked };
+	return {
+		active,
+		scrollTo,
+		jumpToLinked: () => linkedJump.jumpToLinked(beginJump),
+	};
 }

@@ -186,6 +186,52 @@ describe("useSectionNav jumping to a section", () => {
 	});
 });
 
+/** Dispatches the reader's `input` on the window. */
+function send(input: Event) {
+	act(() => {
+		window.dispatchEvent(input);
+	});
+}
+
+describe("useSectionNav when the reader scrolls during a jump", () => {
+	const { mount, onChange, browser } = setupSectionsPage();
+
+	it.each([
+		["Home", () => new KeyboardEvent("keydown", { key: "Home" })],
+		["the wheel", () => new Event("wheel")],
+		["a swipe", () => new Event("touchmove")],
+	])("follows %s back to the section it leaves the reader in", (_, input) => {
+		const nav = mount(undefined);
+		browser().fireScroll();
+		nav.scrollTo("ranked");
+		browser().scrollTo(500);
+
+		send(input());
+		browser().scrollTo(0);
+		expect(nav.active()).toBe("cost");
+	});
+
+	it("reports the section a stopped jump had already reached", () => {
+		const nav = mount(undefined);
+		browser().fireScroll();
+		nav.scrollTo("ranked");
+		browser().scrollTo(500);
+
+		send(new Event("wheel"));
+		expect(nav.active()).toBe("tasks");
+		expect(onChange).toHaveBeenLastCalledWith("tasks");
+	});
+
+	it("keeps the jump's section for a key that does not scroll", () => {
+		const nav = mount(undefined);
+		browser().fireScroll();
+		nav.scrollTo("ranked");
+		send(new KeyboardEvent("keydown", { key: "Tab" }));
+		browser().scrollTo(500);
+		expect(nav.active()).toBe("ranked");
+	});
+});
+
 describe("useSectionNav revealing a section", () => {
 	const { mount, browser } = setupSectionsPage();
 
