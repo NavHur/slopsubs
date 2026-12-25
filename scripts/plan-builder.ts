@@ -84,14 +84,14 @@ const promotionsOf = Effect.fnUntraced(function* (
 		yield* new PlanDataError({
 			message: `${row.planId}: usage promotion overlaps a cap promotion`,
 		});
-	yield* requireCited(row, usagePromotion.url, "usage promotion");
-	const covered = entry.usagePromotionFamilies ?? entry.families;
+	const { offer, families: covered = entry.families } = usagePromotion;
+	yield* requireCited(row, offer.url, "usage promotion");
 	const unlisted = covered.filter((f) => !entry.families.includes(f));
 	if (unlisted.length)
 		yield* new PlanDataError({
 			message: `${row.planId}: usage promotion for unlisted ${unlisted.join(", ")}`,
 		});
-	return Object.fromEntries(covered.map((f) => [f, usagePromotion]));
+	return Object.fromEntries(covered.map((f) => [f, offer]));
 });
 
 const checkEffortFloors = Effect.fnUntraced(function* (

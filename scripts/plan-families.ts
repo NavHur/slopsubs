@@ -52,7 +52,7 @@ import { zai, ZAI_FLASH_PROMO } from "./weekly-credit-caps.ts";
 const CLAUDE_CODE = {
 	lab: "anthropic",
 	vendor: "Claude Code",
-	usagePromotion: CLAUDE_HOLIDAY_2026,
+	usagePromotion: { offer: CLAUDE_HOLIDAY_2026 },
 };
 
 /** "Fable included, up to half your weekly limit" (claude.com/pricing). */
@@ -78,15 +78,16 @@ export type PlanEntry = {
 	cap: CapSource;
 	/** An offer that raises the cap of its families while it runs. The cap
 	 * stays the regular one, so the site can show either. */
-	usagePromotion?: Required<Promotion>;
-	/** The families `usagePromotion` covers, when it leaves some out. */
-	usagePromotionFamilies?: readonly string[];
+	usagePromotion?: {
+		offer: Required<Promotion>;
+		/** The families the offer covers, when it leaves some out. */
+		families?: readonly string[];
+	};
 };
 
 const GLM_CODING = {
 	...ZAI,
-	usagePromotion: ZAI_FLASH_PROMO,
-	usagePromotionFamilies: ["glm-5-3-flash"],
+	usagePromotion: { offer: ZAI_FLASH_PROMO, families: ["glm-5-3-flash"] },
 };
 
 /** Google AI Pro at a deal price: the same plan, so Pro's usage. */
