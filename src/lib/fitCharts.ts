@@ -20,7 +20,7 @@ export type ChartPick = {
 	/** "Any flagship" keeps the visible models, including plan defaults. */
 	families: readonly FamilyId[] | "kept";
 	/** The answered effort: its lines must be drawn for the verdict to hold.
-	 * Null for a week in API dollars, which has none. */
+	 * Null when no model was priced at it. */
 	effort: ReasoningLevel | null;
 };
 
@@ -36,14 +36,16 @@ export type ChartSelection = {
 /** The pick for a quiz result; null when no plan fits, so there is nothing to show. */
 export function chartPick(
 	result: Recommendation,
-	inputs: Pick<FitInputs, "any" | "models" | "unit" | "effort">,
+	inputs: Pick<FitInputs, "any" | "models" | "effort">,
 ): ChartPick | null {
 	if (result.kind !== "ranked" || result.fits.length === 0) return null;
 	return {
 		plans: result.fits.slice(0, MAX_CHARTED_FITS).map((fit) => fit.plan.id),
 		fitCount: result.fits.length,
 		families: inputs.any ? "kept" : inputs.models,
-		effort: inputs.unit === "tasks" ? inputs.effort : null,
+		effort: result.priced.some((p) => p.effort === inputs.effort)
+			? inputs.effort
+			: null,
 	};
 }
 

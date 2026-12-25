@@ -1,4 +1,3 @@
-import type { BenchmarkPoint } from "#/domain/model";
 import type { Recommendation } from "#/domain/recommend";
 import type { FitInputs } from "#/lib/fit";
 import {
@@ -27,15 +26,12 @@ export function QuizResult({
 	result,
 	inputs,
 	benchmarkName,
-	points,
 	onChangeAnswers,
 	charts,
 }: {
 	result: Recommendation;
 	inputs: FitInputs;
 	benchmarkName: string;
-	/** The benchmark's points the result was priced from. */
-	points: readonly BenchmarkPoint[];
 	onChangeAnswers: () => void;
 	charts: ChartsAction;
 }) {
@@ -44,7 +40,7 @@ export function QuizResult({
 		<div className="flex flex-col">
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-13md">
 				<p className="text-pretty text-muted">
-					{answersSummary(inputs, benchmarkName, points)}
+					{answersSummary(inputs, benchmarkName, result)}
 				</p>
 				<button
 					type="button"

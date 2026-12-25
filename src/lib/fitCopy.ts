@@ -1,4 +1,4 @@
-import type { BenchmarkPoint, Effort } from "#/domain/model";
+import type { Effort } from "#/domain/model";
 import type {
 	PlanFit,
 	PlanShort,
@@ -6,7 +6,7 @@ import type {
 	Recommendation,
 } from "#/domain/recommend";
 import { familyName } from "./families";
-import { ANY_FAMILIES, type FitInputs } from "./fit";
+import { type FitInputs, QUIZ_EFFORTS } from "./fit";
 import type { ChartPick } from "./fitCharts";
 import { formatCount, formatPrice, formatUsd, formatUsdTo } from "./format";
 
@@ -43,24 +43,19 @@ function effortAdjective(effort: Effort) {
 
 /**
  * The quiz's answers in one line, above its result: "Opus 5.5 · $250 of API
- * usage a week · no budget". The effort is left out when no model has a named
- * one in `points`, since none of them was priced at it.
+ * usage a week · no budget".
  */
 export function answersSummary(
 	inputs: FitInputs,
 	benchmarkName: string,
-	points: readonly BenchmarkPoint[],
+	result: Recommendation,
 ): string {
 	const models = inputs.any
 		? "Any flagship"
 		: inputs.models.map(familyName).join(" and ");
-	const families = inputs.any ? ANY_FAMILIES : inputs.models;
-	const pricedAtEffort =
-		inputs.unit === "tasks" &&
-		families.some((family) =>
-			points.some((p) => p.family === family && p.effort !== "default"),
-		);
-	const effort = pricedAtEffort ? ` ${effortClause(inputs.effort)}` : "";
+	const effort = effortMattered(result, inputs)
+		? ` ${effortClause(inputs.effort)}`
+		: "";
 	const budget =
 		inputs.budget === null
 			? "no budget"
@@ -70,6 +65,19 @@ export function answersSummary(
 		`${formatAmount(inputs, inputs.amount, benchmarkName)} a week${effort}`,
 		budget,
 	].join(" · ");
+}
+
+/** Whether a model was priced at the effort asked for, or has no price only
+ * because of it. */
+function effortMattered(
+	result: Recommendation,
+	{ effort }: Pick<FitInputs, "effort">,
+): boolean {
+	return (
+		result.priced.some((p) => p.effort === effort) ||
+		(result.kind === "unpriced" &&
+			result.families.some((f) => f.lacks === "effort"))
+	);
 }
 
 /** "No single plan", or "No plan within your $50 budget" when one is set. */
@@ -221,14 +229,21 @@ export function shortDetail(short: PlanShort, any: boolean): string {
 	].join(", ");
 }
 
-/** Why the week can't be priced, naming the models without a result. */
+/** Why the week can't be priced, naming the models without a cost. It suggests
+ * another effort only when one the quiz offers would price the week. */
 export function unpricedLine(
 	result: Extract<Recommendation, { kind: "unpriced" }>,
 	inputs: FitInputs,
 	benchmarkName: string,
 ): string {
-	const names = result.families.map(familyName).join(", ");
-	return `${benchmarkName} has no ${effortAdjective(inputs.effort)} cost for ${names}, so a week of its tasks can't be priced. Try another effort or benchmark, or enter API dollars.`;
+	const names = result.families.map((f) => familyName(f.family)).join(", ");
+	const cost = result.families.some((f) => f.lacks === "effort")
+		? `${effortAdjective(inputs.effort)} cost`
+		: "cost";
+	const change = QUIZ_EFFORTS.some((e) => result.workingEfforts.includes(e))
+		? "effort or benchmark"
+		: "benchmark";
+	return `${benchmarkName} has no ${cost} for ${names}, so a week of its tasks can't be priced. Try another ${change}, or enter API dollars.`;
 }
 
 /**

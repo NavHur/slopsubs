@@ -60,7 +60,7 @@ it("keeps the cents that put a plan over the budget", () => {
 	expect(verdictHeadline(result)).toBe(
 		"No plan within your $199.5 budget covers this week. Google AI Ultra (20x) does, at $199.99 a month.",
 	);
-	expect(answersSummary(inputs, BENCHMARK, points)).toContain("$199.5 a month");
+	expect(answersSummary(inputs, BENCHMARK, result)).toContain("$199.5 a month");
 });
 
 function perToken() {
@@ -302,7 +302,7 @@ describe("a week with reasoning off", () => {
 		const { inputs, result } = answer(week);
 		// 10 tasks a week at PRE_V51_COSTS.terraNone, over 52/12 weeks a month.
 		expect(result.apiUsdPerMonth).toBeCloseTo(9.79, 2);
-		expect(answersSummary(inputs, BENCHMARK, points)).toBe(
+		expect(answersSummary(inputs, BENCHMARK, result)).toBe(
 			"GPT-6.1 Terra · 10 Intelligence Index tasks a week with reasoning off · no budget",
 		);
 	});

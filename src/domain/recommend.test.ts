@@ -123,13 +123,16 @@ describe("recommendPlans plan gaps", () => {
 	it("gives the same answer for tasks and their API-priced dollars", () => {
 		// 100 Opus tasks at $2 and 100 Sonnet tasks at $1.
 		const byTasks = recommend([pro, max], tasks(200, [opus, sonnet]));
-		expect(byTasks).toEqual(recommend([pro, max], apiUsd(300, [opus, sonnet])));
+		const byUsd = recommend([pro, max], apiUsd(300, [opus, sonnet]));
+		expect(byTasks).toEqual({ ...byUsd, priced: byTasks.priced });
 	});
 
 	it("won't guess a cost for a model the benchmark didn't run at the effort", () => {
 		expect(recommend([pro], tasks(10, [opus], "max"))).toEqual({
 			kind: "unpriced",
-			families: [opus],
+			families: [{ family: opus, lacks: "effort" }],
+			priced: [],
+			workingEfforts: ["high"],
 		});
 	});
 });

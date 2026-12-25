@@ -1,26 +1,20 @@
-import { Data, Effect } from "effect";
+import { Effect } from "effect";
 import { isArrayNonEmpty } from "effect/Array";
-import type { BenchmarkPoint, Effort, FamilyId, Plan } from "./model";
+import type { BenchmarkPoint, FamilyId, Plan } from "./model";
 import { breakEvenScale, payOffRanges } from "./pay-off";
 import { type FamilyNeed, planFit, type PlanFitOutcome } from "./planFit";
 import { sumOf } from "./sum";
 import { type PlanValue, WEEKS_PER_MONTH, type WeeklyAllowance } from "./value";
-
-/** How much the week uses, in one unit or the other, never both. */
-export type Usage =
-	| { unit: "tasks"; tasksPerWeek: number; effort: Effort }
-	| { unit: "apiUsd"; apiUsdPerWeek: number };
-
-/** One family's part of the week: its weight over the weights' sum. */
-export type FamilyWeight = { family: FamilyId; weight: number };
-
-/**
- * The models the week runs on: the chosen ones, split by weight, or any one of
- * `families`, whichever each plan serves best.
- */
-export type ModelChoice =
-	| { kind: "chosen"; weights: readonly FamilyWeight[] }
-	| { kind: "any"; families: readonly FamilyId[] };
+import {
+	type Demand,
+	type FamilyDemand,
+	type ModelChoice,
+	type PricedFamily,
+	pricedFamilies,
+	priceWeek,
+	type UnpricedWeek,
+	type Usage,
+} from "./week-price";
 
 export type Workload = {
 	models: ModelChoice;
@@ -42,10 +36,11 @@ export type PlanShort = Basis & Extract<PlanFitOutcome, { kind: "short" }>;
 export type PlanGap = { plan: Plan; family: FamilyId; gap: "model" | "effort" };
 
 export type Recommendation =
-	/** The benchmark has no cost per task for these families at the effort. */
-	| { kind: "unpriced"; families: FamilyId[] }
+	| UnpricedWeek
 	| {
 			kind: "ranked";
+			/** The families the week was priced for; none for one in API dollars. */
+			priced: PricedFamily[];
 			/** The week at API prices, over a month: the per-token baseline. */
 			apiUsdPerMonth: number;
 			/**
@@ -78,14 +73,6 @@ export type Recommendation =
 
 export type RankedRecommendation = Extract<Recommendation, { kind: "ranked" }>;
 
-/** One way to run the week: an API-priced need per family. */
-type FamilyDemand = { family: FamilyId; apiUsdPerWeek: number };
-type Demand = [FamilyDemand, ...FamilyDemand[]];
-
-export class EmptyWorkload extends Data.TaggedError("EmptyWorkload")<{
-	message: string;
-}> {}
-
 type Verdict =
 	| (Basis & PlanFitOutcome)
 	| { kind: "unsized"; plan: Plan }
@@ -104,32 +91,29 @@ export const recommendPlans = Effect.fnUntraced(function* ({
 	points: readonly BenchmarkPoint[];
 	workload: Workload;
 }) {
-	const priced = yield* demands(workload, points);
+	const priced = yield* priceWeek(workload, points);
 	if (priced.kind === "unpriced") return priced;
-	const effort = workload.usage.unit === "tasks" ? workload.usage.effort : null;
-	return rankPlans(plans, { options: priced.options, effort }, workload);
+	return rankPlans(plans, priced.options, workload);
 });
-
-/** The ways to run the week, at the effort it is costed at. */
-type Week = { options: Demand[]; effort: Effort | null };
 
 function rankPlans(
 	plans: readonly PlanValue[],
-	week: Week,
+	options: readonly Demand[],
 	{ monthlyBudgetUsd }: Workload,
 ): RankedRecommendation {
 	const budget = monthlyBudgetUsd ?? Infinity;
 	const inBudget = plans.filter((p) => p.plan.monthlyPriceUsd <= budget);
 	const overBudget = plans.filter((p) => p.plan.monthlyPriceUsd > budget);
-	const verdicts = verdictsOf(inBudget, week);
+	const verdicts = verdictsOf(inBudget, options);
 	const fits = cheapestFirst(verdicts);
-	const overBudgetFits = cheapestFirst(verdictsOf(overBudget, week));
+	const overBudgetFits = cheapestFirst(verdictsOf(overBudget, options));
 	// Plans above the budget are dearer than any within it, so this is the
 	// cheapest plan that fits at all.
 	const cheapestFit = fits.at(0) ?? overBudgetFits.at(0);
 	return {
 		kind: "ranked",
-		...againstApi(week, { inBudget, fits, cheapestFit }),
+		priced: pricedFamilies(options.flat()),
+		...againstApi(options, { inBudget, fits, cheapestFit }),
 		fits,
 		monthlyBudgetUsd,
 		cheapestOverBudget: overBudgetFits.at(0) ?? null,
@@ -138,13 +122,13 @@ function rankPlans(
 	} satisfies Recommendation;
 }
 
-function verdictsOf(values: readonly PlanValue[], { options, effort }: Week) {
-	return values.map((p) => bestVerdict(p, options, effort, 1));
+function verdictsOf(values: readonly PlanValue[], options: readonly Demand[]) {
+	return values.map((p) => bestVerdict(p, options, 1));
 }
 
 /** How paying per token compares with the plans, over a month. */
 function againstApi(
-	{ options, effort }: Week,
+	options: readonly Demand[],
 	{
 		inBudget,
 		fits,
@@ -161,7 +145,7 @@ function againstApi(
 		cheapestFit !== undefined &&
 		apiUsdPerMonth < cheapestFit.plan.monthlyPriceUsd;
 	function fitsAt(p: PlanValue, scale: number) {
-		return bestVerdict(p, options, effort, scale).kind === "fits";
+		return bestVerdict(p, options, scale).kind === "fits";
 	}
 	const ranges =
 		fits.length > 0 ? payOffRanges(inBudget, fitsAt, apiUsdPerMonth) : [];
@@ -195,100 +179,14 @@ function weeklyTotal(demand: Demand): number {
 	return sumOf(demand, (d) => d.apiUsdPerWeek);
 }
 
-type Priced =
-	| { kind: "priced"; options: Demand[] }
-	| { kind: "unpriced"; families: FamilyId[] };
-
-/** The week's demand per way of running it, or the families left unpriced. */
-const demands = Effect.fnUntraced(function* (
-	{ models, usage }: Workload,
-	points: readonly BenchmarkPoint[],
-) {
-	function weekly(family: FamilyId, part: number) {
-		const price = apiUsdPerUnit(usage, family, points);
-		return price === null
-			? null
-			: { family, apiUsdPerWeek: price * amount(usage) * part };
-	}
-	return models.kind === "any"
-		? anyDemands(models.families, weekly)
-		: yield* chosenDemands(models.weights, weekly);
-});
-
-type WeeklyNeed = (family: FamilyId, part: number) => Demand[number] | null;
-
-/** Each priced family alone carries the whole week. */
-function anyDemands(families: readonly FamilyId[], weekly: WeeklyNeed): Priced {
-	const options = families.flatMap((family): Demand[] => {
-		const need = weekly(family, 1);
-		return need ? [[need]] : [];
-	});
-	return options.length > 0
-		? { kind: "priced", options }
-		: { kind: "unpriced", families: [...families] };
-}
-
-/** The chosen families split the week by weight; all must be priced. */
-const chosenDemands = Effect.fnUntraced(function* (
-	weights: readonly FamilyWeight[],
-	weekly: WeeklyNeed,
-) {
-	const total = sumOf(weights, (w) => w.weight);
-	const demand: FamilyDemand[] = [];
-	const unpriced: FamilyId[] = [];
-	for (const { family, weight } of weights) {
-		const need = weekly(family, weight / total);
-		if (need) demand.push(need);
-		else unpriced.push(family);
-	}
-	if (unpriced.length > 0)
-		return { kind: "unpriced", families: unpriced } satisfies Priced;
-	if (!isArrayNonEmpty(demand))
-		return yield* new EmptyWorkload({
-			message: "Choose at least one model for the week",
-		});
-	return { kind: "priced", options: [demand] } satisfies Priced;
-});
-
-function amount(usage: Usage): number {
-	return usage.unit === "tasks" ? usage.tasksPerWeek : usage.apiUsdPerWeek;
-}
-
-/** Whether the benchmark has the family only at its unnamed default effort. */
-function isDefaultOnly(
-	family: FamilyId,
-	points: readonly BenchmarkPoint[],
-): boolean {
-	const own = points.filter((p) => p.family === family);
-	return own.length > 0 && own.every((p) => p.effort === "default");
-}
-
-/**
- * API-priced dollars per unit of usage: per task at the effort, or 1. A model
- * with no named efforts runs its one setting whatever effort is asked for.
- */
-function apiUsdPerUnit(
-	usage: Usage,
-	family: FamilyId,
-	points: readonly BenchmarkPoint[],
-): number | null {
-	if (usage.unit === "apiUsd") return 1;
-	const efforts = points.filter((p) => p.family === family);
-	const match = isDefaultOnly(family, points)
-		? efforts.at(0)
-		: efforts.find((p) => p.effort === usage.effort);
-	return match?.costPerTaskUsd ?? null;
-}
-
 /** The plan's verdict on the way of running the week it serves best. */
 function bestVerdict(
 	value: PlanValue,
 	options: readonly Demand[],
-	effort: Effort | null,
 	scale: number,
 ): Verdict {
 	const [first, ...rest] = options.map((demand) =>
-		verdictFor(value, demand, effort, scale),
+		verdictFor(value, demand, scale),
 	);
 	let best = first;
 	for (const next of rest)
@@ -318,14 +216,9 @@ const BASIS_CERTAINTY: readonly CapBasis[] = [
 	"measured",
 ];
 
-function verdictFor(
-	value: PlanValue,
-	demand: Demand,
-	effort: Effort | null,
-	scale: number,
-): Verdict {
+function verdictFor(value: PlanValue, demand: Demand, scale: number): Verdict {
 	const { plan } = value;
-	const gap = demand.map((d) => gapIn(value, d.family, effort)).find(Boolean);
+	const gap = demand.map((d) => gapIn(value, d)).find(Boolean);
 	if (gap) return { kind: "gap", ...gap };
 	const needs = demand.flatMap(({ family, apiUsdPerWeek }) => {
 		const allowance = value.families.get(family)?.allowance;
@@ -358,8 +251,7 @@ function leastCertainBasis([first, ...rest]: [
 
 function gapIn(
 	{ plan, serves }: PlanValue,
-	family: FamilyId,
-	effort: Effort | null,
+	{ family, effort }: FamilyDemand,
 ): PlanGap | null {
 	if (!plan.families.includes(family)) return { plan, family, gap: "model" };
 	const unservedEffort = effort !== null && !serves(family, effort);
