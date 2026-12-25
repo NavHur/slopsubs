@@ -14,36 +14,57 @@ const SCROLL_KEYS: ReadonlySet<string> = new Set([
 	" ",
 ]);
 
-/** Calls `onScroll` when the reader scrolls by wheel, touch or key; returns
- * the stop. */
-function onReaderScroll(onScroll: () => void) {
-	function onKeyDown(event: KeyboardEvent) {
-		if (SCROLL_KEYS.has(event.key)) onScroll();
+/** Calls `onScroll` when the reader scrolls `sections`, what scrolls them, by
+ * wheel, touch or key; returns the stop. */
+function onReaderScroll(sections: Node, onScroll: () => void) {
+	// A widget that takes the input for itself prevents its default, and the
+	// sidebar is a scroller of its own.
+	function onInput(event: Event) {
+		const { target, defaultPrevented } = event;
+		const inSections = target instanceof Node && sections.contains(target);
+		if (inSections && !defaultPrevented) onScroll();
 	}
-	const options = { capture: true, passive: true };
-	window.addEventListener("wheel", onScroll, options);
-	window.addEventListener("touchmove", onScroll, options);
+	function onKeyDown(event: KeyboardEvent) {
+		if (SCROLL_KEYS.has(event.key)) onInput(event);
+	}
+	// Bubble phase, so a widget's own handler has run by now.
+	const options = { passive: true };
+	window.addEventListener("wheel", onInput, options);
+	window.addEventListener("touchmove", onInput, options);
 	window.addEventListener("keydown", onKeyDown, options);
 	return () => {
-		window.removeEventListener("wheel", onScroll, options);
-		window.removeEventListener("touchmove", onScroll, options);
-		window.removeEventListener("keydown", onKeyDown, options);
+		window.removeEventListener("wheel", onInput);
+		window.removeEventListener("touchmove", onInput);
+		window.removeEventListener("keydown", onKeyDown);
 	};
 }
 
+type Jump = {
+	/** The scroller holding the sections, or the document. */
+	sections: Node;
+	/** The reader scrolled the sections before the window ran out. */
+	onInterrupted: () => void;
+	/** The window ran out. */
+	onExpired: () => void;
+};
+
 /**
  * A window after a jump that lasts JUMP_MS, cleared if the page unmounts. The
- * reader scrolling ends it early, since that stops the jump's own scroll.
+ * reader scrolling the sections ends it early, since that stops the jump's
+ * own scroll.
  */
 export function useJumpWindow() {
 	const close = useRef<(() => void) | null>(null);
 	useEffect(() => () => close.current?.(), []);
 	return {
 		isOpen: () => close.current !== null,
-		begin: (onInterrupted: () => void) => {
+		begin: ({ sections, onInterrupted, onExpired }: Jump) => {
 			close.current?.();
-			const timer = window.setTimeout(() => close.current?.(), JUMP_MS);
-			const stopListening = onReaderScroll(() => {
+			const timer = window.setTimeout(() => {
+				close.current?.();
+				onExpired();
+			}, JUMP_MS);
+			const stopListening = onReaderScroll(sections, () => {
 				close.current?.();
 				onInterrupted();
 			});

@@ -34,21 +34,36 @@ function sectionElement(
 	element.id = id;
 	element.append(heading);
 	document.body.append(element);
+	function span() {
+		const top = offset - scrollY();
+		return { top, bottom: top + height };
+	}
 	return Object.assign(element, {
 		heading: Object.assign(heading, { focus: vi.fn<() => void>() }),
-		span: () => ({
-			top: offset - scrollY(),
-			bottom: offset + height - scrollY(),
-		}),
+		span,
+		getBoundingClientRect: () => new DOMRect(0, span().top, 0, height),
 		scrollIntoView: vi.fn<() => void>(),
 	});
 }
 
-function sizePage() {
-	Object.defineProperties(document.documentElement, {
+function sizeScroller(scroller: Element) {
+	Object.defineProperties(scroller, {
 		scrollHeight: { configurable: true, value: END_OFFSET + 1 },
 		clientHeight: { configurable: true, value: VIEWPORT },
 	});
+}
+
+/** Moves the sections into a column that scrolls, beside a sidebar. */
+function splitColumns(sections: Iterable<Element>) {
+	const main = Object.assign(document.createElement("main"), {
+		span: () => ({ top: 0, bottom: VIEWPORT }),
+	});
+	main.style.overflowY = "auto";
+	main.append(...sections);
+	sizeScroller(main);
+	const aside = document.createElement("aside");
+	document.body.append(main, aside);
+	return { main, aside };
 }
 
 /** A page of the three sections and the end marker, scrolled by `scrollTo`. */
@@ -62,13 +77,20 @@ export function buildSectionsPage() {
 		...SECTIONS.map((s) => [s.id, element(s.id, s.offset, s.height)] as const),
 		[SCROLL_END_ID, element(SCROLL_END_ID, END_OFFSET, 1)],
 	]);
-	sizePage();
+	sizeScroller(document.documentElement);
+	let scroller: EventTarget = document;
 	vi.stubGlobal("IntersectionObserver", fake.FakeIntersectionObserver);
 	vi.stubGlobal("innerHeight", VIEWPORT);
 	vi.stubGlobal("matchMedia", motionPreference(true));
 	return {
 		/** A rendered section's element, whose scroll and heading focus calls are recorded. */
 		section: (id: Id) => requireValue(elements.get(id), `section ${id}`),
+		/** Before mounting: gives the sections a scroller beside a sidebar. */
+		splitColumns: () => {
+			const columns = splitColumns(elements.values());
+			scroller = columns.main;
+			return columns;
+		},
 		/** Scrolls the page to `y` and lets the observers see it. */
 		scrollTo: (y: number) => {
 			scrollY = y;
@@ -77,8 +99,31 @@ export function buildSectionsPage() {
 		/** The reader's scroll event, which the page fires on every scroll. */
 		fireScroll: () => {
 			act(() => {
-				document.dispatchEvent(new Event("scroll"));
+				scroller.dispatchEvent(new Event("scroll"));
 			});
 		},
 	};
+}
+
+/** Dispatches the reader's `input` on `target`, from where it bubbles. */
+export function send(input: Event, target: EventTarget = document.body) {
+	act(() => {
+		target.dispatchEvent(input);
+	});
+}
+
+export function wheel() {
+	return new Event("wheel", { bubbles: true, cancelable: true });
+}
+
+export function key(name: string) {
+	const init = { key: name, bubbles: true, cancelable: true };
+	return new KeyboardEvent("keydown", init);
+}
+
+/** Lets the jump's window run out. */
+export function expireJump() {
+	act(() => {
+		vi.advanceTimersByTime(1000);
+	});
 }

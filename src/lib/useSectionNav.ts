@@ -1,6 +1,7 @@
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { onFirstSectionScroll, restsAt } from "./sectionScroll";
 import { useJumpWindow } from "./useJumpWindow";
 
 /** How far down the viewport a section's top must have risen to count as in view. */
@@ -221,14 +222,15 @@ export function observeAcrossResizes<T extends string>(
  * the reading line and of the scroller's end, the only moments the section
  * in view can change, so nothing runs on the scroll events in between.
  * `reportAgain` reports the section in view even if it was the last reported,
- * for a caller that ignored that report.
+ * for a caller that ignored that report. `reportUnlessRestingAt` does so only if a
+ * jump to `id` did not land there, and `scrollTarget` what scrolls the sections.
  */
 function useScrollSpy<T extends string>(
 	ids: readonly T[],
 	onCross: (id: T) => void,
 ) {
 	const cross = useEffectEvent(onCross);
-	const spy = useRef<ReturnType<typeof watchSectionCrossings>>(null);
+	const spy = useRef<ReturnType<typeof watchSectionCrossings<T>>>(null);
 	useEffect(() => {
 		const watch = watchSectionCrossings(ids, cross);
 		spy.current = watch;
@@ -237,7 +239,13 @@ function useScrollSpy<T extends string>(
 			watch.stop();
 		};
 	}, [ids]);
-	return { reportAgain: () => spy.current?.reportAgain() };
+	return {
+		reportAgain: () => spy.current?.reportAgain(),
+		scrollTarget: () => spy.current?.scrollTarget() ?? document,
+		reportUnlessRestingAt: (id: T) => {
+			if (spy.current?.isRestingAt(id) === false) spy.current.reportAgain();
+		},
+	};
 }
 
 /** Reports distinct crossings only after the reader's first scroll. */
@@ -266,24 +274,14 @@ function watchSectionCrossings<T extends string>(
 			reported = undefined;
 			report(sections.seen);
 		},
+		scrollTarget: sections.scrollTarget,
+		isRestingAt: (id: T) =>
+			restsAt(id, sections.scrollTarget(), sections.seen.atEnd),
 		stop: () => {
 			stopListening();
 			sections.stop();
 		},
 	};
-}
-
-function onFirstSectionScroll(target: () => EventTarget, start: () => void) {
-	function stop() {
-		window.removeEventListener("scroll", onScroll, true);
-	}
-	function onScroll(event: Event) {
-		if (event.target !== target()) return;
-		stop();
-		start();
-	}
-	window.addEventListener("scroll", onScroll, { capture: true, passive: true });
-	return stop;
 }
 
 /** Brings a section into view, smoothly unless motion is reduced, and focuses its heading. */
@@ -298,12 +296,12 @@ function revealSection(section: HTMLElement) {
 /** Jumps to a rendered section: opens the jump window, selects it, reveals it. */
 function scrollToSection<T extends string>(
 	id: T,
-	beginJump: () => void,
+	beginJump: (id: T) => void,
 	select: (id: T) => void,
 ) {
 	const section = document.getElementById(id);
 	if (!section) return;
-	beginJump();
+	beginJump(id);
 	select(id);
 	revealSection(section);
 }
@@ -318,11 +316,11 @@ function useLinkedJump<T extends string>(
 	onFound: (id: T) => void,
 ) {
 	const linked = useRef(current);
-	function jumpToLinked(beginJump: () => void) {
+	function jumpToLinked(beginJump: (id: T) => void) {
 		const id = linked.current;
 		if (!id) return;
 		linked.current = undefined;
-		beginJump();
+		beginJump(id);
 		onFound(id);
 		document.getElementById(id)?.scrollIntoView();
 	}
@@ -361,16 +359,21 @@ export function useSectionNav<T extends string>(
 		linkedJump.cancel();
 		select(id);
 	});
-	function beginJump() {
-		// The spy's reports went unheeded during the jump, so ask once more.
-		jump.begin(spy.reportAgain);
+	function beginJump(id: T) {
+		// The spy's reports went unheeded during the jump, so ask once more:
+		// also when it runs out short of `id`, as after a scrollbar drag.
+		jump.begin({
+			sections: spy.scrollTarget(),
+			onInterrupted: spy.reportAgain,
+			onExpired: () => spy.reportUnlessRestingAt(id),
+		});
 	}
 	function scrollTo(id: T) {
 		scrollToSection(
 			id,
-			() => {
+			(target) => {
 				linkedJump.cancel();
-				beginJump();
+				beginJump(target);
 			},
 			select,
 		);
