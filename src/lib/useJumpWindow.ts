@@ -14,15 +14,15 @@ const SCROLL_KEYS: ReadonlySet<string> = new Set([
 	" ",
 ]);
 
-/** Calls `onScroll` when the reader scrolls `sections`, what scrolls them, by
- * wheel, touch or key; returns the stop. */
-function onReaderScroll(sections: Node, onScroll: () => void) {
+/** Calls `onScroll` when the reader scrolls what `scroller` returns at the time,
+ * by wheel, touch or key; returns the stop. */
+function onReaderScroll(scroller: () => Node, onScroll: () => void) {
 	// A widget that takes the input for itself prevents its default, and the
 	// sidebar is a scroller of its own.
 	function onInput(event: Event) {
 		const { target, defaultPrevented } = event;
-		const inSections = target instanceof Node && sections.contains(target);
-		if (inSections && !defaultPrevented) onScroll();
+		const inScroller = target instanceof Node && scroller().contains(target);
+		if (inScroller && !defaultPrevented) onScroll();
 	}
 	function onKeyDown(event: KeyboardEvent) {
 		if (SCROLL_KEYS.has(event.key)) onInput(event);
@@ -40,8 +40,8 @@ function onReaderScroll(sections: Node, onScroll: () => void) {
 }
 
 type Jump = {
-	/** The scroller holding the sections, or the document. */
-	sections: Node;
+	/** The scroller now holding the sections, or the document. */
+	scroller: () => Node;
 	/** The reader scrolled the sections before the window ran out. */
 	onInterrupted: () => void;
 	/** The window ran out. */
@@ -58,13 +58,13 @@ export function useJumpWindow() {
 	useEffect(() => () => close.current?.(), []);
 	return {
 		isOpen: () => close.current !== null,
-		begin: ({ sections, onInterrupted, onExpired }: Jump) => {
+		begin: ({ scroller, onInterrupted, onExpired }: Jump) => {
 			close.current?.();
 			const timer = window.setTimeout(() => {
 				close.current?.();
 				onExpired();
 			}, JUMP_MS);
-			const stopListening = onReaderScroll(sections, () => {
+			const stopListening = onReaderScroll(scroller, () => {
 				close.current?.();
 				onInterrupted();
 			});

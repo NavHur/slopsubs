@@ -85,7 +85,7 @@ export function buildSectionsPage() {
 	return {
 		/** A rendered section's element, whose scroll and heading focus calls are recorded. */
 		section: (id: Id) => requireValue(elements.get(id), `section ${id}`),
-		/** Before mounting: gives the sections a scroller beside a sidebar. */
+		/** Gives the sections a scroller beside a sidebar, as a wide screen does. */
 		splitColumns: () => {
 			const columns = splitColumns(elements.values());
 			scroller = columns.main;

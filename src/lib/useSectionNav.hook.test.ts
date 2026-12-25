@@ -256,11 +256,12 @@ describe("useSectionNav when a jump outlasts other input", () => {
 		expect(nav.active()).toBe("ranked");
 	});
 
-	it("keeps the jump's section for a wheel over the sidebar", () => {
-		const { main, aside } = browser().splitColumns();
+	it("keeps the jump's section for a wheel over a sidebar split off mid-jump", () => {
 		const nav = mount(undefined);
 		browser().fireScroll();
 		nav.scrollTo("ranked");
+		const { main, aside } = browser().splitColumns();
+		send(new Event("resize"), window);
 
 		send(wheel(), aside);
 		browser().scrollTo(500);

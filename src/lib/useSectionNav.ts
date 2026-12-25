@@ -363,7 +363,7 @@ export function useSectionNav<T extends string>(
 		// The spy's reports went unheeded during the jump, so ask once more:
 		// also when it runs out short of `id`, as after a scrollbar drag.
 		jump.begin({
-			sections: spy.scrollTarget(),
+			scroller: spy.scrollTarget,
 			onInterrupted: spy.reportAgain,
 			onExpired: () => spy.reportUnlessRestingAt(id),
 		});
