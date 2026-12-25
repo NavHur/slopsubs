@@ -90,6 +90,11 @@ describe("PlanRow's price", () => {
 		expect(row).toContain("$20*");
 	});
 
+	it("keeps the cents of a price over $100", () => {
+		const row = html(plan({ monthlyPriceUsd: 199.99 }), [argon]);
+		expect(row).toContain("$199.99");
+	});
+
 	it("leaves a primary-sourced price unmarked", () => {
 		const row = html(plan(), [argon]);
 		expect(row).not.toContain("Price from");

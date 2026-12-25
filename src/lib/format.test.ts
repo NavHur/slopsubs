@@ -89,7 +89,7 @@ describe("formatPrice", () => {
 		]);
 	});
 
-	it("prints smaller prices as other dollar amounts", () => {
+	it("prints whole-cent prices under $100 as they are", () => {
 		expect([4.99, 20, 99.99].map(formatPrice)).toEqual([
 			"$4.99",
 			"$20",

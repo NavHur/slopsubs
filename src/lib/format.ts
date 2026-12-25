@@ -11,7 +11,7 @@ const exactUsd = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
 /** A price or a budget, which keeps its cents however large: "$199.99". */
 export function formatPrice(value: number): string {
-	return value >= 100 ? `$${exactUsd.format(value)}` : formatUsd(value);
+	return `$${exactUsd.format(value)}`;
 }
 
 export function formatMultiple(value: number): string {

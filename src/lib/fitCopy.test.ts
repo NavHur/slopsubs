@@ -52,7 +52,7 @@ function answer(fit: FitSearch | undefined) {
 }
 
 it("keeps the cents that put a plan over the budget", () => {
-	const { result } = answer({
+	const { inputs, result } = answer({
 		models: [familyId("claude-opus-5-5")],
 		amount: 1500,
 		budget: 199.5,
@@ -60,6 +60,23 @@ it("keeps the cents that put a plan over the budget", () => {
 	expect(verdictHeadline(result)).toBe(
 		"No plan within your $199.5 budget covers this week. Google AI Ultra (20x) does, at $199.99 a month.",
 	);
+	expect(answersSummary(inputs, BENCHMARK, points)).toContain("$199.5 a month");
+});
+
+function perToken() {
+	return answer({ unit: "apiUsd", amount: 0.9, budget: 4 }).result;
+}
+
+it("keeps the cents of a budget paying per token is within", () => {
+	const result = { ...perToken(), monthlyBudgetUsd: 199.5 };
+	expect(verdictHeadline(result)).toContain("within your $199.5 budget.");
+});
+
+it("keeps the cents of the plan paying per token is compared against", () => {
+	const [cheapest] = answer({ models: [fable], amount: 1 }).result.fits;
+	const plan = { ...cheapest.plan, monthlyPriceUsd: 199.99 };
+	const result = { ...perToken(), fits: [{ ...cheapest, plan }] };
+	expect(verdictHeadline(result)).toContain("against $199.99 for");
 });
 
 describe("verdictHeadline", () => {
