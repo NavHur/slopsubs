@@ -114,11 +114,11 @@ function perTokenBudgetClause({ apiUsdPerMonth, monthlyBudgetUsd }: Ranked) {
 /** The per-token cost beside the budget, to the cent when whole dollars would
  * put it on the other side. */
 function costBesideBudget({ apiUsdPerMonth, monthlyBudgetUsd }: Ranked) {
-	const roundingCrosses =
-		monthlyBudgetUsd !== null &&
-		Math.round(apiUsdPerMonth) <= monthlyBudgetUsd !==
-			apiUsdPerMonth <= monthlyBudgetUsd;
-	return roundingCrosses
+	const roundedWithin =
+		monthlyBudgetUsd !== null && Math.round(apiUsdPerMonth) <= monthlyBudgetUsd;
+	const within =
+		monthlyBudgetUsd !== null && apiUsdPerMonth <= monthlyBudgetUsd;
+	return roundedWithin !== within
 		? formatPrice(apiUsdPerMonth)
 		: formatUsd(apiUsdPerMonth);
 }
