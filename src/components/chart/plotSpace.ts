@@ -23,7 +23,7 @@ export const MIN_COST_TICK_GAP = 0.1;
 const FLOOR_MIN = -1;
 const FLOOR_MAX = 1;
 
-/** The corner where all three axes start: no time, cheapest, score 0. */
+/** The corner where all three axes start: no time, cheapest, lowest score. */
 const ORIGIN: Vec3 = [FLOOR_MIN, FLOOR_MIN, 0];
 
 /** Each axis as a segment from the origin corner. */
@@ -78,7 +78,8 @@ const MAX_COST_TICKS = 6;
 
 /**
  * The cube for these points. Time and score start at zero, so heights and
- * depths compare honestly; cost is logarithmic like the 2D chart's. An axis
+ * depths compare honestly, except that a negative score, which Omniscience
+ * gives, lowers the floor; cost is logarithmic like the 2D chart's. An axis
  * with no spread still gets a positive extent, so every point maps inside.
  */
 export function plotSpace(
@@ -94,7 +95,7 @@ export function plotSpace(
 		.range([FLOOR_MIN, FLOOR_MAX]);
 	const [cheapestCost] = cost.domain();
 	const score = scaleLinear()
-		.domain([0, Math.max(...points.map((p) => p.score))])
+		.domain(scoreDomain(points.map((p) => p.score)))
 		.nice(SCORE_TICKS)
 		.range([0, SCORE_HEIGHT]);
 	widenFlatDomain(minutes);
@@ -129,6 +130,11 @@ function costDomain(costs: readonly number[]): [number, number] {
 		Math.min(...paid) * COST_PAD_BELOW,
 		Math.max(...paid) * COST_PAD_ABOVE,
 	];
+}
+
+/** From zero, or from the lowest score when it is below zero. */
+function scoreDomain(scores: readonly number[]): [number, number] {
+	return [Math.min(0, ...scores), Math.max(0, ...scores)];
 }
 
 function minutesOf(point: TimedPoint): number {

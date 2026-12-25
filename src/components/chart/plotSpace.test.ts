@@ -53,6 +53,23 @@ describe("plotSpace positions", () => {
 		expect(z).toBe(0);
 	});
 
+	it.each([
+		["some", [-25.8, 68.8]],
+		["all", [-25.8, -8.3]],
+	])("keeps %s negative scores on or above the floor", (_, scores) => {
+		const [low, high] = scores.map((score) => point(0.01, 60, score));
+		const negative = plotSpace([low, high]);
+		expect(insideCube(negative.position(low))).toBe(true);
+		expect(insideCube(negative.position(high))).toBe(true);
+		expect(negative.position(high)[2]).toBeGreaterThan(
+			negative.position(low)[2],
+		);
+		expect(values(negative.ticks.score)).toContain(0);
+		const [floor] = negative.ticks.score;
+		expect(floor.at).toBe(0);
+		expect(floor.value).toBeLessThanOrEqual(low.score);
+	});
+
 	it("keeps a lone point with no time or score inside the cube", () => {
 		const lone = point(0.5, 0, 0);
 		const position = plotSpace([lone]).position(lone);
