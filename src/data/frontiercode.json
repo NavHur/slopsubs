@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-24T16:24:24.289Z",
+  "fetchedAt": "2026-12-24T23:54:25.992Z",
   "source": "Cognition's FrontierCode 2.0",
   "rows": [
     {
@@ -38,25 +38,67 @@
       "tokensPerTask": 417808
     },
     {
-      "family": "deepseek-v4-1-flash-1017",
+      "family": "reflection-beam",
+      "effort": "minimal",
+      "score": 0,
+      "costPerTaskUsd": 0.059,
+      "tokensPerTask": 1550
+    },
+    {
+      "family": "reflection-beam",
       "effort": "low",
-      "score": 17.32,
-      "costPerTaskUsd": 0.206,
-      "tokensPerTask": 40659
+      "score": 0,
+      "costPerTaskUsd": 0.142,
+      "tokensPerTask": 3490
     },
     {
-      "family": "deepseek-v4-1-flash-1017",
+      "family": "reflection-beam",
+      "effort": "medium",
+      "score": 0.83,
+      "costPerTaskUsd": 0.315,
+      "tokensPerTask": 7243
+    },
+    {
+      "family": "reflection-beam",
       "effort": "high",
-      "score": 19.78,
-      "costPerTaskUsd": 0.274,
-      "tokensPerTask": 57169
+      "score": 1.99,
+      "costPerTaskUsd": 0.612,
+      "tokensPerTask": 14068
     },
     {
-      "family": "deepseek-v4-1-flash-1017",
+      "family": "reflection-beam",
+      "effort": "xhigh",
+      "score": 2.69,
+      "costPerTaskUsd": 1.126,
+      "tokensPerTask": 23156
+    },
+    {
+      "family": "reflection-beam",
       "effort": "max",
-      "score": 20.19,
-      "costPerTaskUsd": 0.384,
-      "tokensPerTask": 82220
+      "score": 3.41,
+      "costPerTaskUsd": 1.299,
+      "tokensPerTask": 27971
+    },
+    {
+      "family": "deepseek-v4-1-flash",
+      "effort": "low",
+      "score": 22.85,
+      "costPerTaskUsd": 0.248,
+      "tokensPerTask": 43946
+    },
+    {
+      "family": "deepseek-v4-1-flash",
+      "effort": "high",
+      "score": 26.16,
+      "costPerTaskUsd": 0.371,
+      "tokensPerTask": 60594
+    },
+    {
+      "family": "deepseek-v4-1-flash",
+      "effort": "max",
+      "score": 30.03,
+      "costPerTaskUsd": 0.555,
+      "tokensPerTask": 87007
     },
     {
       "family": "glm-5-3",

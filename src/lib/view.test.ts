@@ -196,9 +196,10 @@ describe("selecting a Muse Code plan", () => {
 		expect(isDefaultModelsView(view({ plans: [everyday] }))).toBe(true);
 	});
 
-	it("leaves Wonder and both Ember models off while no Muse plan is selected", () => {
+	it("leaves every Muse model off while no Muse plan is selected", () => {
 		const families = selectedFamilies(view({}));
 		expect(families).not.toContain("muse-wonder");
+		expect(families).not.toContain("muse-spark-1-3");
 		expect(families).not.toContain("muse-ember");
 		expect(families).not.toContain("muse-ember-1-1");
 	});

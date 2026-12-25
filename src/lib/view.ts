@@ -276,12 +276,9 @@ export function selectedPlans(view: ViewSearch): PlanId[] {
 	return plans.filter((p) => chosen.has(p.id)).map((p) => p.id);
 }
 
-/** Popular models shown by default alongside the frontier. */
-const DEFAULT_EXTRA_FAMILIES: ReadonlySet<string> = new Set(["muse-spark-1-3"]);
-
 /**
  * Labs whose plans are bought for every model they serve, so selecting one
- * shows all its models: Muse Code's Wonder and Ember sit outside the default.
+ * shows all its models: Muse Code's Wonder, Spark and Ember sit outside the default.
  */
 const LABS_SHOWING_ALL_PLAN_MODELS = new Set(["meta"]);
 
@@ -295,14 +292,11 @@ function familiesShownWith(planIds: readonly string[]): FamilyId[] {
 		.flatMap((p) => p.families);
 }
 
-/** The frontier, the popular extras, and the models the selected plans turn on. */
+/** The frontier and the models the selected plans turn on. */
 function defaultFamilies(view: ViewSearch): FamilyId[] {
 	const shown = familiesShownWith(selectedPlans(view));
 	return COVERED_FAMILIES.filter(
-		(f) =>
-			FRONTIER.includes(f) ||
-			DEFAULT_EXTRA_FAMILIES.has(f) ||
-			shown.includes(f),
+		(f) => FRONTIER.includes(f) || shown.includes(f),
 	);
 }
 

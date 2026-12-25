@@ -1,8 +1,8 @@
 import { PROVIDER_MARKS } from "./providerMarks";
 
 /**
- * A lab's mark, drawn in the surrounding text color (Google keeps its own
- * colors). Works in HTML and, with `x`/`y`, inside a chart's SVG. Renders
+ * A lab's mark, drawn in the surrounding text color (multicolor marks keep
+ * their own colors). Works in HTML and, with `x`/`y`, inside a chart's SVG. Renders
  * nothing for a lab without a mark.
  */
 export function ProviderLogo({
