@@ -3,11 +3,9 @@ import type { FamilyId } from "#/domain/model";
 import { familyName } from "#/lib/families";
 import {
 	effortLabel,
-	FIT_FAMILIES,
 	type FitInputs,
 	type FitSearch,
 	type FitUnit,
-	modelToggle,
 	modelWeight,
 	QUIZ_EFFORTS,
 	unitChange,
@@ -15,8 +13,8 @@ import {
 import { formatShare } from "#/lib/fitCopy";
 import { type FieldEntry, type QuizField, shareField } from "#/lib/fitQuiz";
 import { Segmented } from "../Segmented";
+import { FamilyPicker } from "./FamilyPicker";
 import { FieldError, NumberField } from "./NumberField";
-import { QuizOption } from "./QuizOption";
 
 const UNIT_OPTIONS = [
 	{ value: "apiUsd", label: "API $ a week" },
@@ -43,27 +41,9 @@ export function ModelPicker({
 	onChange: Patch;
 	onEntry: Entered;
 }) {
-	function pick(family: FamilyId) {
-		const patch = modelToggle(inputs, family);
-		if (patch) onChange(patch);
-	}
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="grid max-w-[56rem] grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-				{FIT_FAMILIES.map((family) => (
-					<QuizOption
-						key={family}
-						label={familyName(family)}
-						on={!inputs.any && inputs.models.includes(family)}
-						onClick={() => pick(family)}
-					/>
-				))}
-				<QuizOption
-					label="Any flagship"
-					on={inputs.any}
-					onClick={() => onChange({ any: !inputs.any })}
-				/>
-			</div>
+			<FamilyPicker inputs={inputs} onChange={onChange} />
 			{!inputs.any && inputs.models.length > 1 && (
 				<ShareFields inputs={inputs} invalid={invalid} onEntry={onEntry} />
 			)}

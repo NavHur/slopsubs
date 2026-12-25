@@ -181,6 +181,51 @@ function expectOverBudget() {
 	).toBeTruthy();
 }
 
+/** Kimi K3 alone, picked from More models, which is closed again. */
+async function pickKimiAlone(user: User) {
+	expect(screen.queryByRole("button", { name: "Kimi K3" })).toBeNull();
+	await user.click(press("More models"));
+	await user.click(press("Kimi K3"));
+	await user.click(press("Opus 5.6"));
+	await user.click(press("More models"));
+}
+
+describe("PlanFitSection's More models", () => {
+	it("ranks plans for a model picked there, which stays in sight once closed", async () => {
+		const { applyWrite, lastWritten, user } = mountSection();
+		await pickKimiAlone(user);
+		expect(press("Kimi K3").getAttribute("aria-pressed")).toBe("true");
+		expect(screen.queryByRole("button", { name: "GLM-5.3" })).toBeNull();
+
+		await acceptAll(user);
+		expect(lastWritten().models).toEqual(["kimi-k3"]);
+		applyWrite();
+		expect(
+			screen.getByText("Kimi K3 · $250 of API usage a week · no budget"),
+		).toBeTruthy();
+	});
+
+	it("keeps focus in the picker on unpicking a model while closed", async () => {
+		const { user } = mountSection();
+		await user.click(press("More models"));
+		await user.click(press("Kimi K3"));
+		await user.click(press("More models"));
+
+		press("Kimi K3").focus();
+		await user.keyboard(" ");
+		expect(screen.queryByRole("button", { name: "Kimi K3" })).toBeNull();
+		expect(document.activeElement).toBe(press("More models"));
+	});
+
+	it("leaves a picked model for Any flagship", async () => {
+		const { user } = mountSection();
+		await user.click(press("More models"));
+		await user.click(press("Kimi K3"));
+		await user.click(press("Any flagship"));
+		expect(press("Kimi K3").getAttribute("aria-pressed")).toBe("false");
+	});
+});
+
 function shareField(name: RegExp) {
 	return screen.getByRole("spinbutton", { name });
 }

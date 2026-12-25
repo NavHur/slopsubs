@@ -1,4 +1,4 @@
-import type { Effort } from "#/domain/model";
+import type { BenchmarkPoint, Effort } from "#/domain/model";
 import type {
 	PlanFit,
 	PlanShort,
@@ -6,7 +6,7 @@ import type {
 	Recommendation,
 } from "#/domain/recommend";
 import { familyName } from "./families";
-import type { FitInputs } from "./fit";
+import { ANY_FAMILIES, type FitInputs } from "./fit";
 import type { ChartPick } from "./fitCharts";
 import { formatCount, formatUsd } from "./format";
 
@@ -40,17 +40,24 @@ function effortAdjective(effort: Effort) {
 
 /**
  * The quiz's answers in one line, above its result: "Opus 5.5 · $250 of API
- * usage a week · no budget".
+ * usage a week · no budget". The effort is left out when no model has a named
+ * one in `points`, since none of them was priced at it.
  */
 export function answersSummary(
 	inputs: FitInputs,
 	benchmarkName: string,
+	points: readonly BenchmarkPoint[],
 ): string {
 	const models = inputs.any
 		? "Any flagship"
 		: inputs.models.map(familyName).join(" and ");
-	const effort =
-		inputs.unit === "tasks" ? ` ${effortClause(inputs.effort)}` : "";
+	const families = inputs.any ? ANY_FAMILIES : inputs.models;
+	const pricedAtEffort =
+		inputs.unit === "tasks" &&
+		families.some((family) =>
+			points.some((p) => p.family === family && p.effort !== "default"),
+		);
+	const effort = pricedAtEffort ? ` ${effortClause(inputs.effort)}` : "";
 	const budget =
 		inputs.budget === null
 			? "no budget"

@@ -279,7 +279,7 @@ describe("a week with reasoning off", () => {
 		const { inputs, result } = answer(week);
 		// 10 tasks a week at PRE_V51_COSTS.terraNone, over 52/12 weeks a month.
 		expect(result.apiUsdPerMonth).toBeCloseTo(9.79, 2);
-		expect(answersSummary(inputs, BENCHMARK)).toBe(
+		expect(answersSummary(inputs, BENCHMARK, points)).toBe(
 			"GPT-6.1 Terra · 10 Intelligence Index tasks a week with reasoning off · no budget",
 		);
 	});

@@ -254,16 +254,29 @@ function amount(usage: Usage): number {
 	return usage.unit === "tasks" ? usage.tasksPerWeek : usage.apiUsdPerWeek;
 }
 
-/** API-priced dollars per unit of usage: per task at the effort, or 1. */
+/** Whether the benchmark has the family only at its unnamed default effort. */
+function isDefaultOnly(
+	family: FamilyId,
+	points: readonly BenchmarkPoint[],
+): boolean {
+	const own = points.filter((p) => p.family === family);
+	return own.length > 0 && own.every((p) => p.effort === "default");
+}
+
+/**
+ * API-priced dollars per unit of usage: per task at the effort, or 1. A model
+ * with no named efforts runs its one setting whatever effort is asked for.
+ */
 function apiUsdPerUnit(
 	usage: Usage,
 	family: FamilyId,
 	points: readonly BenchmarkPoint[],
 ): number | null {
 	if (usage.unit === "apiUsd") return 1;
-	const match = points.find(
-		(p) => p.family === family && p.effort === usage.effort,
-	);
+	const efforts = points.filter((p) => p.family === family);
+	const match = isDefaultOnly(family, points)
+		? efforts.at(0)
+		: efforts.find((p) => p.effort === usage.effort);
 	return match?.costPerTaskUsd ?? null;
 }
 

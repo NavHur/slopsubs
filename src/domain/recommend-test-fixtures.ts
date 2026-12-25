@@ -73,20 +73,28 @@ export const big = plan("big", {
 	reportedCap: reported({ [opus]: 300 }),
 });
 
+/** How the shipped data labels and orders each setting a point can take. */
+const SETTINGS = {
+	high: { idSuffix: "-high", effortLabel: "High", effortOrder: 5 },
+	default: { idSuffix: "", effortLabel: "Default", effortOrder: 35 },
+};
+
 export function point(
 	family: FamilyId,
 	costPerTaskUsd: number,
+	effort: keyof typeof SETTINGS = "high",
 ): BenchmarkPoint {
+	const { idSuffix, effortLabel, effortOrder } = SETTINGS[effort];
 	return {
-		id: `${family}-high`,
+		id: `${family}${idSuffix}`,
 		family,
 		name: family,
 		lab: "anthropic",
 		labName: "Anthropic",
 		deprecated: false,
-		effort: "high",
-		effortLabel: "High",
-		effortOrder: 5,
+		effort,
+		effortLabel,
+		effortOrder,
 		score: 50,
 		costPerTaskUsd,
 		tokensPerTask: null,
@@ -98,11 +106,15 @@ export function point(
 
 export const POINTS = [point(opus, 2), point(sonnet, 1), point(fable, 5)];
 
-export function recommend(plans: readonly Plan[], workload: Workload) {
+export function recommend(
+	plans: readonly Plan[],
+	workload: Workload,
+	points: readonly BenchmarkPoint[] = POINTS,
+) {
 	return Effect.runSync(
 		recommendPlans({
 			plans: plans.map((p) => planValue(p, [])),
-			points: POINTS,
+			points,
 			workload,
 		}),
 	);

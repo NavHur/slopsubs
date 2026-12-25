@@ -11,6 +11,7 @@ import {
 	max,
 	small,
 	big,
+	point,
 	POINTS,
 	recommend,
 	apiUsd,
@@ -18,6 +19,7 @@ import {
 	tasks,
 	ranked,
 } from "./recommend-test-fixtures";
+import { familyId } from "./test-ids";
 
 describe("recommendPlans", () => {
 	it("says paying per token is cheaper for a light week", () => {
@@ -219,4 +221,22 @@ it("fails with EmptyWorkload for a chosen week with no models", () => {
 		),
 	);
 	expect(result).toMatchObject({ _tag: "EmptyWorkload" });
+});
+
+describe("a model with no named efforts", () => {
+	it.each(["low", "high", "max", "none"] as const)(
+		"prices tasks at its one setting when asked for %s",
+		(effort) => {
+			const step = familyId("step-5");
+			const go = plan("go", {
+				families: [step],
+				reportedCap: reported({ [step]: 300 }),
+			});
+			const setting = point(step, 3, "default");
+			const result = ranked(
+				recommend([go], tasks(10, [step], effort), [setting]),
+			);
+			expect(result.fits[0].capUse).toBeCloseTo(0.1);
+		},
+	);
 });
