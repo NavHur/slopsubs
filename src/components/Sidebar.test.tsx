@@ -209,6 +209,54 @@ it("links the measured multiple to its promotion only at promotional usage", () 
 	});
 });
 
+const doubled = {
+	summary: "Double usage",
+	url: "https://example.com/promo",
+	endsOn: "2027-01-03",
+	usageFactor: 2,
+};
+
+/** A measured plan doubling `scored` alone, out of the models it includes. */
+const subsetPlan: Plan = {
+	...uncoveredPlan,
+	families: [scored, unscored],
+	promotionByFamily: { [scored]: doubled },
+};
+const subsetLabel = `>${familyName(scored)} 2× promo<`;
+
+it("names a limited promotion's models on the row it applies to", () => {
+	const other = {
+		...subsetPlan,
+		id: planId("other"),
+		label: "Other",
+		promotionByFamily: {},
+	};
+	const html = planRows([subsetPlan, other]);
+	expect(rowLabelled(html, "Uncovered")).toContain(subsetLabel);
+	expect(rowLabelled(html, "Other")).not.toContain("2× promo");
+});
+
+it("names a limited promotion once when every plan shares it", () => {
+	const other = { ...subsetPlan, id: planId("other"), label: "Other" };
+	const html = planRows([subsetPlan, other]);
+	expect(html.split(subsetLabel)).toHaveLength(2);
+	expect(rowLabelled(html, "Uncovered")).not.toContain("2× promo");
+	expect(rowLabelled(html, "Other")).not.toContain("2× promo");
+});
+
+it("labels each row when plans limit one promotion differently", () => {
+	const wider: Plan = {
+		...subsetPlan,
+		id: planId("wider"),
+		label: "Wider",
+		promotionByFamily: { [scored]: doubled, [unscored]: doubled },
+	};
+	const html = planRows([subsetPlan, wider]);
+	expect(rowLabelled(html, "Uncovered")).toContain(subsetLabel);
+	expect(rowLabelled(html, "Wider")).toContain(">2× promo<");
+	expect(html.match(/2× promo</g)).toHaveLength(2);
+});
+
 it("keeps the Astra boost link once ChatGPT Plus is measured", () => {
 	const plus = plans.filter((plan) => plan.id === "chatgpt-plus");
 	const [plan] = plus;

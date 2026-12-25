@@ -19,7 +19,8 @@
     "models": [
       "Kimi K3 (k3, k3-256k; 1M context needs Pro+)",
       "Kimi K3.1 Pro (k3.1-pro)",
-      "K2.8 Preview (kimi-for-coding)"
+      "K2.8 Preview (kimi-for-coding)",
+      "Kimi K3.2 Flash (membership docs, 2026-12-24)"
     ],
     "limits": "New plans with Kimi Code access (Plus and higher) have a rolling 5-hour usage limit and no weekly limit... Exhausting the monthly shared credit pool also affects Kimi Code. Both monthly and annual subscriptions refresh credits monthly, with no rollover.",
     "allowanceKind": "rate-window",
@@ -36,7 +37,7 @@
       },
       {
         "url": "https://www.kimi.com/code/docs/en/kimi-code/membership.html",
-        "accessed": "2026-10-31"
+        "accessed": "2026-12-24"
       }
     ],
     "confidence": "primary",
@@ -63,7 +64,8 @@
       "Kimi K3.1 Pro",
       "Kimi K3.1 Pro Highspeed",
       "K2.8 Preview",
-      "K2.7 Code HighSpeed (kimi-for-coding-highspeed)"
+      "K2.7 Code HighSpeed (kimi-for-coding-highspeed)",
+      "Kimi K3.2 Flash (membership docs, 2026-12-24)"
     ],
     "limits": "Rolling 5-hour Kimi Code limit, no weekly limit, monthly shared credit pool ('More credits, Goal Mode, and a dedicated Kimi Claw').",
     "allowanceKind": "rate-window",
@@ -77,6 +79,10 @@
       {
         "url": "https://www.kimi.com/code/docs/en/",
         "accessed": "2026-10-31"
+      },
+      {
+        "url": "https://www.kimi.com/code/docs/en/kimi-code/membership.html",
+        "accessed": "2026-12-24"
       }
     ],
     "confidence": "primary",
@@ -103,7 +109,8 @@
       "Kimi K3.1 Pro",
       "Kimi K3.1 Pro Highspeed",
       "K2.8 Preview",
-      "K2.7 Code HighSpeed"
+      "K2.7 Code HighSpeed",
+      "Kimi K3.2 Flash (membership docs, 2026-12-24)"
     ],
     "limits": "Rolling 5-hour Kimi Code limit, no weekly limit, monthly shared credit pool ('More credits and higher Agent task concurrency').",
     "allowanceKind": "rate-window",
@@ -113,6 +120,10 @@
       {
         "url": "https://www.kimi.ai/help/membership/membership-pricing",
         "accessed": "2026-10-31"
+      },
+      {
+        "url": "https://www.kimi.com/code/docs/en/kimi-code/membership.html",
+        "accessed": "2026-12-24"
       }
     ],
     "confidence": "primary",
@@ -139,7 +150,8 @@
       "Kimi K3.1 Pro",
       "Kimi K3.1 Pro Highspeed",
       "K2.8 Preview",
-      "K2.7 Code HighSpeed"
+      "K2.7 Code HighSpeed",
+      "Kimi K3.2 Flash (membership docs, 2026-12-24)"
     ],
     "limits": "Rolling 5-hour Kimi Code limit, no weekly limit; 'The largest credit pool among these international plans.'",
     "allowanceKind": "rate-window",
@@ -149,6 +161,10 @@
       {
         "url": "https://www.kimi.ai/help/membership/membership-pricing",
         "accessed": "2026-10-31"
+      },
+      {
+        "url": "https://www.kimi.com/code/docs/en/kimi-code/membership.html",
+        "accessed": "2026-12-24"
       }
     ],
     "confidence": "primary",

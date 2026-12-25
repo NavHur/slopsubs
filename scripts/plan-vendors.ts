@@ -26,9 +26,10 @@ export const OPENCODE_GO = Object.keys(GO_PRICING.usageUsd);
 // The benchmarked models each credit plan serves, from the vendors' model
 // pages. A deprecated family stays while its vendor still names it.
 /** Copilot's models on every plan; Pro+ and Max add the premium ones
- * (docs.github.com/en/copilot/get-started/plans, 2026-12-20). MAI Code 2 is
+ * (docs.github.com/en/copilot/get-started/plans, 2026-12-24). MAI Code 2 is
  * on every plan too, but AA has no score for it. */
 export const COPILOT_PRO = [
+	"claude-sonnet-5-6",
 	"claude-sonnet-5-5",
 	"claude-haiku-5-5",
 	"gpt-6-1-terra",
@@ -40,6 +41,7 @@ export const COPILOT_PRO = [
 	"kimi-k3-1-pro",
 ];
 export const COPILOT_PREMIUM = [
+	"claude-opus-5-6",
 	"claude-opus-5-5",
 	"claude-fable-5-2",
 	"gpt-6-3-astra",
@@ -52,12 +54,14 @@ export const COPILOT_PREMIUM = [
 	...COPILOT_PRO,
 ];
 export const OLLAMA_CLOUD = [
+	"glm-5-4",
 	"glm-5-3",
 	"glm-5-3-flash",
 	"glm-5-2",
 	"kimi-k3-1-pro",
 	"kimi-k3",
 	"kimi-k2-7-code",
+	"deepseek-v4-1-flash",
 	"deepseek-v4-pro",
 	"minimax-m3",
 	"minimax-m3-1-flash",
@@ -68,6 +72,8 @@ export const OLLAMA_CLOUD = [
 	"gpt-oss-120b",
 	"gpt-oss-20b",
 	"nemotron-3-ultra-550b-a55b",
+	"tencent-hy4",
+	"amazon-ergo",
 ];
 export const JETBRAINS_AI = [
 	"claude-opus-5-5",
@@ -77,22 +83,33 @@ export const JETBRAINS_AI = [
 	"gpt-5-6-luna",
 	"gemini-3-8-flash",
 ];
+/** docs.warp.dev/agent-platform/capabilities/model-choice, 2026-12-24. */
 export const WARP_MODELS = [
+	"gpt-6-3-astra",
+	"gpt-6-2-astra",
+	"gpt-6-2-sol",
 	"gpt-6-astra",
 	"gpt-6-1-sol",
 	"gpt-6-1-terra",
 	"gpt-6-luna",
 	"gpt-5-6-luna",
+	"claude-opus-5-6",
 	"claude-opus-5-5",
+	"claude-sonnet-5-6",
 	"claude-sonnet-5-5",
 	"claude-haiku-5-5",
 	"claude-fable-5-2",
+	"gemini-4-carbon",
+	"gemini-4-neon",
+	"gemini-4-hydrogen",
 	"gemini-4-argon",
 	"gemini-3-8-flash",
 	"grok-4-7",
 	"glm-5-3",
 	"glm-5-3-flash",
+	"kimi-k3-1-pro",
 	"kimi-k3",
+	"deepseek-v4-1-flash",
 	"minimax-m3",
 	"qwen3-8-max",
 ];
@@ -116,7 +133,23 @@ export const JETBRAINS = {
 	vendor: "JetBrains AI",
 	families: JETBRAINS_AI,
 };
-export const WARP = { lab: "warp", vendor: "Warp", families: WARP_MODELS };
+/** Warp's effort-specific model IDs run from low to max, and stop at xhigh on
+ * GPT-6.1 Terra and GPT-5.6 Luna (the page above). */
+export const WARP = {
+	lab: "warp",
+	vendor: "Warp",
+	families: WARP_MODELS,
+	minEffortByFamily: {
+		"gpt-6-1-terra": "low",
+		"gpt-6-luna": "low",
+		"gpt-5-6-luna": "low",
+	} as const,
+	maxEffortByFamily: {
+		"gpt-6-3-astra": "max",
+		"gpt-6-1-terra": "xhigh",
+		"gpt-5-6-luna": "xhigh",
+	} as const,
+};
 export const MIMO = {
 	lab: "xiaomi",
 	vendor: "MiMo",
@@ -125,7 +158,7 @@ export const MIMO = {
 export const ZAI = {
 	lab: "zai",
 	vendor: "GLM Coding Plan",
-	families: ["glm-5-3", "glm-5-3-flash"],
+	families: ["glm-5-4", "glm-5-3", "glm-5-3-flash"],
 };
 /** Google AI Pro, and Ultra at "5x" and "20x higher usage limits vs. AI Pro".
  * Paid Pro and Ultra serve the same models; Argon and 3.8 Flash are
@@ -143,7 +176,7 @@ export const GOOGLE_FAMILIES = [
 	"claude-sonnet-5-5",
 	"claude-opus-5-5",
 ];
-export const KIMI_PLUS = ["kimi-k3", "kimi-k3-1-pro"];
+export const KIMI_PLUS = ["kimi-k3", "kimi-k3-1-pro", "kimi-k3-2-flash"];
 /** Pro and up add K2.7 Code HighSpeed. */
 export const KIMI = {
 	lab: "kimi",

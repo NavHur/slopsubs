@@ -18,8 +18,16 @@ import {
 } from "./plan-builder.ts";
 import type { PlanEntry } from "./plan-families.ts";
 
+const usagePromotion = { ...promotion("2026-11-30"), usageFactor: 2 };
+
+function covering(entry: PlanEntry, family: string): PlanEntry {
+	return {
+		...entry,
+		usagePromotion: { offer: usagePromotion, families: [family] },
+	};
+}
+
 describe("a usage promotion", () => {
-	const usagePromotion = { ...promotion("2026-11-30"), usageFactor: 2 };
 	const top = {
 		label: "Top",
 		base: "Base",
@@ -33,7 +41,7 @@ describe("a usage promotion", () => {
 	};
 	const entry = planEntry(tierLadder(top, 1), {
 		families: ["alpha", "beta"],
-		usagePromotion,
+		usagePromotion: { offer: usagePromotion },
 	});
 
 	it("covers every family and leaves the regular cap as it is", () => {
@@ -47,13 +55,23 @@ describe("a usage promotion", () => {
 		);
 	});
 
+	it("covers only the families it names, which the plan must list", () => {
+		const some = covering(entry, "beta");
+		expect(build(researchRow(), some).promotionByFamily).toEqual({
+			beta: usagePromotion,
+		});
+		expect(() => build(researchRow(), covering(entry, "gamma"))).toThrow(
+			"plan: usage promotion for unlisted gamma",
+		);
+	});
+
 	it("is refused past its end date, or uncited by the research row", () => {
 		expect(() => build(researchRow(), entry, "2026-12-01")).toThrow(
 			"plan: the alpha promotion ended on 2026-11-30",
 		);
 		const uncited = { ...usagePromotion, url: "https://example.com/other" };
 		expect(() =>
-			build(researchRow(), { ...entry, usagePromotion: uncited }),
+			build(researchRow(), { ...entry, usagePromotion: { offer: uncited } }),
 		).toThrow(
 			"plan: its usage promotion figure cites https://example.com/other",
 		);
@@ -76,7 +94,7 @@ describe("a plan's dates", () => {
 		expect(() =>
 			build(creditRow, {
 				...promoted("2026-11-19"),
-				usagePromotion: { ...promotion("2026-11-30"), usageFactor: 2 },
+				usagePromotion: { offer: usagePromotion },
 			}),
 		).toThrow("usage promotion overlaps");
 	});

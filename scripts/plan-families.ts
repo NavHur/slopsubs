@@ -47,12 +47,12 @@ import {
 	GOOGLE_ULTRA_5X,
 	GOOGLE_ULTRA_20X,
 } from "./reported-multiples.ts";
-import { zai } from "./weekly-credit-caps.ts";
+import { zai, ZAI_FLASH_PROMO } from "./weekly-credit-caps.ts";
 
 const CLAUDE_CODE = {
 	lab: "anthropic",
 	vendor: "Claude Code",
-	usagePromotion: CLAUDE_HOLIDAY_2026,
+	usagePromotion: { offer: CLAUDE_HOLIDAY_2026 },
 };
 
 /** "Fable included, up to half your weekly limit" (claude.com/pricing). */
@@ -76,9 +76,18 @@ export type PlanEntry = {
 	maxEffortByFamily?: Readonly<Record<string, Effort>>;
 	/** Where the plan's usage cap comes from: exactly one source. */
 	cap: CapSource;
-	/** An offer that raises the cap of every family here while it runs. The cap
+	/** An offer that raises the cap of its families while it runs. The cap
 	 * stays the regular one, so the site can show either. */
-	usagePromotion?: Required<Promotion>;
+	usagePromotion?: {
+		offer: Required<Promotion>;
+		/** The families the offer covers, when it leaves some out. */
+		families?: readonly string[];
+	};
+};
+
+const GLM_CODING = {
+	...ZAI,
+	usagePromotion: { offer: ZAI_FLASH_PROMO, families: ["glm-5-3-flash"] },
 };
 
 /** Google AI Pro at a deal price: the same plan, so Pro's usage. */
@@ -176,17 +185,17 @@ export const PLAN_FAMILIES = {
 	"mimo-token-pro": { ...MIMO, shortLabel: "MiMo Pro", cap: credit(mimo(38)) },
 	"mimo-token-max": { ...MIMO, shortLabel: "MiMo Max", cap: credit(mimo(82)) },
 	"zai-glm-coding-lite": {
-		...ZAI,
+		...GLM_CODING,
 		shortLabel: "GLM Coding Lite",
 		cap: weeklyCredits(zai(10_000)),
 	},
 	"zai-glm-coding-pro": {
-		...ZAI,
+		...GLM_CODING,
 		shortLabel: "GLM Coding Pro",
 		cap: weeklyCredits(zai(60_000)),
 	},
 	"zai-glm-coding-max": {
-		...ZAI,
+		...GLM_CODING,
 		shortLabel: "GLM Coding Max",
 		cap: weeklyCredits(zai(140_000)),
 	},

@@ -59,6 +59,8 @@ describe("aa-evals.json", () => {
 	});
 });
 
+const decodePlans = Schema.decodeUnknownSync(Plans);
+
 function familiesOf(planId: string) {
 	return plansJson.find((plan) => plan.id === planId)?.families;
 }
@@ -112,6 +114,39 @@ describe("plans.json model lineups", () => {
 			);
 		},
 	);
+});
+
+// Ollama's rate table, Z.ai's coding plan overview, Copilot's plans page, Warp's
+// model page and Kimi's membership page, read 2026-12-24.
+describe("plans.json against the vendors' pages", () => {
+	it.each([
+		["copilot-pro", ["claude-sonnet-5-6"]],
+		["copilot-pro-plus", ["claude-opus-5-6", "claude-sonnet-5-6"]],
+		["copilot-max", ["claude-opus-5-6", "claude-sonnet-5-6"]],
+		["warp-build", ["claude-opus-5-6", "gpt-6-3-astra", "gemini-4-neon"]],
+		["warp-max", ["claude-opus-5-6", "gpt-6-3-astra", "gemini-4-neon"]],
+		["ollama-pro", ["glm-5-4", "tencent-hy4", "deepseek-v4-1-flash"]],
+		["zai-glm-coding-lite", ["glm-5-4"]],
+		["kimi-plus", ["kimi-k3-2-flash"]],
+	])("%s serves %j", (planId, served) => {
+		expect(familiesOf(planId)).toEqual(expect.arrayContaining(served));
+	});
+
+	it("leaves Opus 5.6 off Copilot Pro", () => {
+		expect(familiesOf("copilot-pro")).not.toContain("claude-opus-5-6");
+	});
+
+	it("doubles only GLM-5.3-Flash on Z.ai's plans until January 31", () => {
+		const lite = decodePlans(plansJson).find(
+			(p) => p.id === "zai-glm-coding-lite",
+		);
+		const promotions = lite?.promotionByFamily ?? {};
+		expect(Object.keys(promotions)).toEqual(["glm-5-3-flash"]);
+		expect(promotions["glm-5-3-flash"]).toMatchObject({
+			endsOn: "2027-01-31",
+			usageFactor: 2,
+		});
+	});
 });
 
 describe("dataset validation", () => {
