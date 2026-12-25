@@ -22,8 +22,7 @@ function rows() {
 			isDefault
 			coverage={{
 				benchmarkName,
-				scored: new Set([scored]),
-				plotted: new Set([scored]),
+				scored: new Map([[scored, "plottable"]]),
 			}}
 			onSelect={vi.fn<() => void>()}
 			onReset={vi.fn<() => void>()}

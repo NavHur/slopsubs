@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vite-plus/test";
-import { plans } from "#/data";
-import { BENCHMARK_IDS } from "#/domain/enums";
+import { leaderboards, plans } from "#/data";
+import { BENCHMARK_IDS, type BenchmarkId } from "#/domain/enums";
 import type { FamilyId } from "#/domain/model";
+import { familyName } from "#/lib/families";
 import { pagePlot } from "#/lib/pagePlot";
 import { COVERED_FAMILIES, parseViewSearch } from "#/lib/view";
 import { type Coverage, FamilyList } from "./FamilyList";
@@ -25,23 +26,55 @@ function renderList(coverage: Coverage) {
 	);
 }
 
-/** The text of `family`'s row: the lists follow COVERED_FAMILIES. */
-function noteOn(family: FamilyId) {
-	const index = COVERED_FAMILIES.indexOf(family);
-	return screen.getAllByRole("listitem")[index].textContent;
+/** The text of `family`'s row, its note included. */
+function rowText(family: FamilyId) {
+	const title = `${familyName(family)} · `;
+	return screen
+		.getAllByRole("button")
+		.find((button) => button.title.startsWith(title))?.textContent;
 }
 
 it("says whether a model that plots nothing lacks a score or a cost", () => {
-	const [plotted, uncosted, unscored] = COVERED_FAMILIES;
+	const [plottable, uncosted, unscored] = COVERED_FAMILIES;
 	renderList({
 		benchmarkName: "Test Bench",
-		scored: new Set([plotted, uncosted]),
-		plotted: new Set([plotted]),
+		scored: new Map([
+			[plottable, "plottable"],
+			[uncosted, "uncosted"],
+		]),
 	});
-	expect(noteOn(plotted)).not.toContain("No Test Bench");
-	expect(noteOn(uncosted)).toContain("No Test Bench cost");
-	expect(noteOn(unscored)).toContain("No Test Bench score");
+	expect(rowText(plottable)).not.toContain("No Test Bench");
+	expect(rowText(uncosted)).toContain("No Test Bench cost");
+	expect(rowText(unscored)).toContain("No Test Bench score");
 });
+
+/** The note the shipped leaderboard calls for on `family`'s row, if any. */
+function expectedNote(benchmark: BenchmarkId, family: FamilyId) {
+	const points = leaderboards[benchmark].models.filter(
+		(point) => point.family === family && point.score !== null,
+	);
+	if (points.length === 0) return "score";
+	return points.some((point) => point.costPerTaskUsd !== null) ? null : "cost";
+}
+
+it.each(BENCHMARK_IDS)(
+	"notes on %s what the shipped data lacks for each model",
+	(benchmark) => {
+		const coverage = benchmarkCoverage(benchmark);
+		renderList(coverage);
+		const prefix = `No ${coverage.benchmarkName} `;
+		const shown = COVERED_FAMILIES.map((family) => [
+			family,
+			rowText(family)?.split(prefix)[1] ?? null,
+		]);
+		expect(shown).toEqual(
+			COVERED_FAMILIES.map((family) => [
+				family,
+				expectedNote(benchmark, family),
+			]),
+		);
+	},
+);
 
 it.each(BENCHMARK_IDS)(
 	"leaves no note on %s for a model some chart line draws",
@@ -56,8 +89,12 @@ it.each(BENCHMARK_IDS)(
 		);
 		const chart = charts["cost-vs-score"];
 		const drawn = chart.kind === "draws" ? chart.drawn : [];
-		const { plotted } = benchmarkCoverage(benchmark);
+		const coverage = benchmarkCoverage(benchmark);
+		renderList(coverage);
+		const note = `No ${coverage.benchmarkName} `;
 		expect(drawn.length).toBeGreaterThan(0);
-		expect(drawn.filter((line) => !plotted.has(line.modelId))).toEqual([]);
+		expect(
+			drawn.filter((line) => rowText(line.modelId)?.includes(note) !== false),
+		).toEqual([]);
 	},
 );

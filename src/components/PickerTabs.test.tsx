@@ -46,8 +46,7 @@ function ModelsPanel({ tab, onSelect }: ListsProps) {
 				isDefault
 				coverage={{
 					benchmarkName: "Benchmark",
-					scored: new Set(),
-					plotted: new Set(),
+					scored: new Map(),
 				}}
 				onSelect={vi.fn<() => void>()}
 				onReset={vi.fn<() => void>()}
