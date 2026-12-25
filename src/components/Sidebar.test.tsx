@@ -209,24 +209,52 @@ it("links the measured multiple to its promotion only at promotional usage", () 
 	});
 });
 
-it("names the models a promotion is limited to", () => {
-	const promotion = {
-		summary: "Double usage",
-		url: "https://example.com/promo",
-		endsOn: "2027-01-03",
-		usageFactor: 2,
+const doubled = {
+	summary: "Double usage",
+	url: "https://example.com/promo",
+	endsOn: "2027-01-03",
+	usageFactor: 2,
+};
+
+/** A measured plan doubling `scored` alone, out of the models it includes. */
+const subsetPlan: Plan = {
+	...uncoveredPlan,
+	families: [scored, unscored],
+	promotionByFamily: { [scored]: doubled },
+};
+const subsetLabel = `>${familyName(scored)} 2× promo<`;
+
+it("names a limited promotion's models on the row it applies to", () => {
+	const other = {
+		...subsetPlan,
+		id: planId("other"),
+		label: "Other",
+		promotionByFamily: {},
 	};
-	const plan: Plan = {
-		...uncoveredPlan,
-		families: [scored, unscored],
-		promotionByFamily: { [scored]: promotion },
+	const html = planRows([subsetPlan, other]);
+	expect(rowLabelled(html, "Uncovered")).toContain(subsetLabel);
+	expect(rowLabelled(html, "Other")).not.toContain("2× promo");
+});
+
+it("names a limited promotion once when every plan shares it", () => {
+	const other = { ...subsetPlan, id: planId("other"), label: "Other" };
+	const html = planRows([subsetPlan, other]);
+	expect(html.split(subsetLabel)).toHaveLength(2);
+	expect(rowLabelled(html, "Uncovered")).not.toContain("2× promo");
+	expect(rowLabelled(html, "Other")).not.toContain("2× promo");
+});
+
+it("labels each row when plans limit one promotion differently", () => {
+	const wider: Plan = {
+		...subsetPlan,
+		id: planId("wider"),
+		label: "Wider",
+		promotionByFamily: { [scored]: doubled, [unscored]: doubled },
 	};
-	const label = `>${familyName(scored)} 2× promo<`;
-	// Alone, the plan's offer sits in the vendor heading; beside a plan
-	// without it, on the plan's own row.
-	expect(planRows([plan])).toContain(label);
-	const other = { ...plan, id: planId("other"), promotionByFamily: {} };
-	expect(planRows([plan, other])).toContain(label);
+	const html = planRows([subsetPlan, wider]);
+	expect(rowLabelled(html, "Uncovered")).toContain(subsetLabel);
+	expect(rowLabelled(html, "Wider")).toContain(">2× promo<");
+	expect(html.match(/2× promo</g)).toHaveLength(2);
 });
 
 it("keeps the Astra boost link once ChatGPT Plus is measured", () => {
