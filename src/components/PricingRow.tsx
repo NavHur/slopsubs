@@ -7,7 +7,7 @@ import { formatDay, formatMultiple } from "#/lib/format";
 import type { PricingStyle } from "#/lib/series";
 import { PricingSwatch, SwatchSpace } from "./chart/PricingKey";
 import { UnverifiedPrice } from "./UnverifiedPrice";
-import type { UsagePromotion, ValuedPlan } from "./valuedPlan";
+import type { ListedPromotion, ValuedPlan } from "./valuedPlan";
 
 /** Shown when the cap covers none of the plan's models, as a published
  * allowance may: there is no multiple to give. */
@@ -97,21 +97,27 @@ function MultipleSource({ value }: { value: ValuedPlan }) {
 	);
 }
 
-/** Each promotion's usage factor, linked to its terms. */
+/** Each promotion's usage factor, and the models it is limited to, linked to
+ * its terms. */
 export function PromotionLinks({
 	promotions,
 }: {
-	promotions: readonly UsagePromotion[];
+	promotions: readonly ListedPromotion[];
 }) {
-	return promotions.map(({ summary, endsOn, url, usageFactor }) => (
-		<SourceLink
-			key={summary}
-			href={url}
-			title={`Until ${formatDay(endsOn)}: ${summary}`}
-		>
-			{usageFactor}× promo
-		</SourceLink>
-	));
+	return promotions.map(
+		({ summary, endsOn, url, usageFactor, onlyFamilies }) => {
+			const models = onlyFamilies.map(familyName).join(", ");
+			return (
+				<SourceLink
+					key={summary}
+					href={url}
+					title={`Until ${formatDay(endsOn)}: ${summary}`}
+				>
+					{`${models} ${usageFactor}× promo`.trimStart()}
+				</SourceLink>
+			);
+		},
+	);
 }
 
 export function PlanMultiple({
@@ -120,7 +126,7 @@ export function PlanMultiple({
 }: {
 	value: ValuedPlan;
 	/** The plan's promotions that its vendor's heading does not already name. */
-	promotions: readonly UsagePromotion[];
+	promotions: readonly ListedPromotion[];
 }) {
 	return (
 		<span className="flex flex-col items-end gap-1.5 text-12md text-muted">

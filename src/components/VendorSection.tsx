@@ -6,18 +6,18 @@ import {
 	PricingRow,
 	PromotionLinks,
 } from "./PricingRow";
-import type { UsagePromotion, ValuedPlan } from "./valuedPlan";
+import type { ListedPromotion, ValuedPlan } from "./valuedPlan";
 
 /** One vendor's plans, under the promotions they all share. */
 export type VendorPlans = {
 	vendor: string;
-	shared: readonly UsagePromotion[];
+	shared: readonly ListedPromotion[];
 	rows: readonly PlanRowData[];
 };
 
 type PlanRowData = {
 	value: ValuedPlan;
-	promotions: readonly UsagePromotion[];
+	promotions: readonly ListedPromotion[];
 };
 
 type RowState = {

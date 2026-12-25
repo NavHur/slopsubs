@@ -209,6 +209,26 @@ it("links the measured multiple to its promotion only at promotional usage", () 
 	});
 });
 
+it("names the models a promotion is limited to", () => {
+	const promotion = {
+		summary: "Double usage",
+		url: "https://example.com/promo",
+		endsOn: "2027-01-03",
+		usageFactor: 2,
+	};
+	const plan: Plan = {
+		...uncoveredPlan,
+		families: [scored, unscored],
+		promotionByFamily: { [scored]: promotion },
+	};
+	const label = `>${familyName(scored)} 2× promo<`;
+	// Alone, the plan's offer sits in the vendor heading; beside a plan
+	// without it, on the plan's own row.
+	expect(planRows([plan])).toContain(label);
+	const other = { ...plan, id: planId("other"), promotionByFamily: {} };
+	expect(planRows([plan, other])).toContain(label);
+});
+
 it("keeps the Astra boost link once ChatGPT Plus is measured", () => {
 	const plus = plans.filter((plan) => plan.id === "chatgpt-plus");
 	const [plan] = plus;
