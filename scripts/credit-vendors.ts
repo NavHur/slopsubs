@@ -32,6 +32,7 @@ const OLLAMA_OFF_LIST_RATES = {
 	"minimax-m3": [0.6, 2.4],
 	"gpt-oss-20b": [0.07, 0.3],
 	"nemotron-3-ultra-550b-a55b": [0.1, 3],
+	"amazon-ergo": [1.1, 3.3],
 } satisfies Record<string, TokenRates>;
 
 export function ollama(creditUsd: number): CreditPlan {
@@ -42,7 +43,7 @@ export function ollama(creditUsd: number): CreditPlan {
 		promos: {},
 		url: "https://ollama.com/pricing",
 		basis: (priceUsd) =>
-			`$${creditUsd} of usage credits a month for $${priceUsd}, at Ollama's per-model rates: list price, except MiniMax M3, gpt-oss-20b and Nemotron 3 Ultra (input and output blended 3:1). Ollama prices off-peak usage separately, which isn't counted`,
+			`$${creditUsd} of usage credits a month for $${priceUsd}, at Ollama's per-model rates: list price, except MiniMax M3, gpt-oss-20b, Nemotron 3 Ultra and Amazon Ergo (input and output blended 3:1). Ollama prices off-peak usage separately, which isn't counted`,
 	};
 }
 

@@ -73,6 +73,7 @@ export const OLLAMA_CLOUD = [
 	"gpt-oss-20b",
 	"nemotron-3-ultra-550b-a55b",
 	"tencent-hy4",
+	"amazon-ergo",
 ];
 export const JETBRAINS_AI = [
 	"claude-opus-5-5",
