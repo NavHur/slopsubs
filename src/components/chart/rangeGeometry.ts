@@ -23,7 +23,7 @@ export type RangeLayout = {
 
 export function rangeLayout(width: number): RangeLayout {
 	if (width < COMPACT_WIDTH) {
-		return { compact: true, trackWidth: width, columns: "1fr auto" };
+		return { compact: true, trackWidth: width, columns: "minmax(0, 1fr) auto" };
 	}
 	return {
 		compact: false,

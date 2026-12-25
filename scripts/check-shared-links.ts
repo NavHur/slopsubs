@@ -2,7 +2,7 @@
 // a view left hidden, or one shown before slow scripts run. See README.md.
 
 import { Console, Effect, Schema } from "effect";
-import type { Browser, Page } from "playwright-core";
+import type { Browser, Locator, Page } from "playwright-core";
 import {
 	browserOperation,
 	browserRead,
@@ -12,13 +12,20 @@ import {
 	routeRequests,
 	siteOrigin,
 } from "./effects/browser.ts";
-import { LINKS } from "./shared-links.ts";
+import { LINKS, LONG_NAMES_SEARCH } from "./shared-links.ts";
 
 const VIEWPORTS = [
 	{ width: 1440, height: 900 },
 	{ width: 390, height: 844 },
 	{ width: 1280, height: 800 },
 	{ width: 752, height: 900 },
+	{ width: 360, height: 800 },
+];
+
+/** Phone views whose ranked-cost rows wrap, so a wider reading could move them. */
+const WRAPPED_ROWS = [
+	{ width: 390, search: LONG_NAMES_SEARCH },
+	{ width: 360, search: "?benchmark=omniscience" },
 ];
 
 /** Long enough for the view to show and a linked section's jump to settle. */
@@ -44,6 +51,8 @@ const LinkState = Schema.Struct({
 	pending: Schema.Boolean,
 	picked: Schema.UndefinedOr(Schema.NullOr(Schema.String)),
 	shown: Schema.Boolean,
+	/** How far the page scrolls sideways (px). */
+	sidewaysPx: Schema.Finite,
 	layoutShift: Schema.Finite,
 });
 
@@ -94,6 +103,9 @@ function readLinkState(page: Page, shows: string | undefined) {
 				picked: document.querySelector<HTMLSelectElement>(
 					'select[aria-label="Benchmark that defines a task"]',
 				)?.selectedOptions[0]?.textContent,
+				sidewaysPx:
+					document.documentElement.scrollWidth -
+					document.documentElement.clientWidth,
 				layoutShift: window.layoutShift,
 			}),
 			shows,
@@ -130,6 +142,8 @@ function stateProblems(
 	const problems: string[] = [];
 	if (state.pending) problems.push("the view is still hidden");
 	if (!state.shown) problems.push(`the page does not show ${shows}`);
+	if (state.sidewaysPx > 0)
+		problems.push(`the page scrolls ${state.sidewaysPx} px sideways`);
 	if (state.picked !== benchmark)
 		problems.push(`benchmark is ${state.picked}, not ${benchmark}`);
 	return problems;
@@ -235,6 +249,63 @@ const checkSlowScripts = Effect.fnUntraced(function* (
 	return hidden;
 });
 
+function rowHeight(dot: Locator) {
+	return browserRead(Schema.Finite, "Read row height", () =>
+		dot.evaluate(
+			(el) => el.closest("svg")?.parentElement?.getBoundingClientRect().height,
+		),
+	);
+}
+
+/** Whether the name in a dot's row runs past one line. */
+function rowWraps(dot: Locator) {
+	return browserRead(Schema.Boolean, "Read row wrapping", () =>
+		dot.evaluate((el) => {
+			const name =
+				el.closest("svg")?.parentElement?.firstElementChild?.lastElementChild;
+			if (!name) throw new Error("No row name");
+			const lineHeight = Number.parseFloat(getComputedStyle(name).lineHeight);
+			return name.getBoundingClientRect().height >= 2 * lineHeight;
+		}),
+	);
+}
+
+/** Focuses one dot; names it if its reading resizes its row. */
+const resizeOnRead = Effect.fnUntraced(function* (dot: Locator) {
+	const before = yield* rowHeight(dot);
+	yield* browserOperation("focus", () => dot.focus());
+	const after = yield* rowHeight(dot);
+	const name = yield* browserOperation("getAttribute", () =>
+		dot.getAttribute("aria-label"),
+	);
+	yield* browserOperation("blur", () => dot.blur());
+	return after === before ? [] : [`${name}: ${before} px, then ${after} px`];
+});
+
+/** A row that grows or shrinks when read moves its dot from under a finger. */
+const checkWrappedRows = Effect.fnUntraced(function* (
+	browser: Browser,
+	origin: string,
+	{ width, search }: (typeof WRAPPED_ROWS)[number],
+) {
+	const page = yield* openBrowserPage(browser, {
+		viewport: { width, height: 844 },
+	});
+	yield* openLink(page, new URL(search, origin).href);
+	const dots = yield* browserOperation("Find cost dots", () =>
+		page.locator('#ranked-cost [role="button"]').all(),
+	);
+	// With no wrapped row, reading a dot could not move one: nothing is tested.
+	const wrapped = (yield* Effect.forEach(dots, rowWraps)).filter(Boolean);
+	const resized = (yield* Effect.forEach(dots, resizeOnRead)).flat();
+	const ok = wrapped.length > 0 && resized.length === 0;
+	yield* Console.log(
+		`${ok ? "ok  " : "FAIL"} ${width}px ${search}: ${resized.length} of ${dots.length} dots resize their row when read, ${wrapped.length} on wrapped rows`,
+	);
+	for (const problem of resized) yield* Console.log(`     ${problem}`);
+	return ok;
+}, Effect.scoped);
+
 const main = Effect.gen(function* () {
 	const origin = yield* siteOrigin();
 	const browser = yield* launchBrowser();
@@ -245,6 +316,8 @@ const main = Effect.gen(function* () {
 	);
 	let failures = failed.reduce((total, count) => total + count, 0);
 	if (!(yield* checkSlowScripts(browser, origin))) failures++;
+	for (const view of WRAPPED_ROWS)
+		if (!(yield* checkWrappedRows(browser, origin, view))) failures++;
 
 	if (failures > 0)
 		yield* new BrowserCheckError({
