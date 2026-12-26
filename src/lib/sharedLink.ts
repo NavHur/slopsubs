@@ -3,17 +3,17 @@ import { useEffect, useEffectEvent } from "react";
 import { DRAWN_PARAMS } from "#/lib/view";
 
 /**
- * Runs in <head> before first paint. A link that sets a drawn param gets
- * `data-view-pending` on <html>, which hides the prerendered default view
+ * Runs in <head> before first paint. A link that sets any part of the view
+ * gets `data-view-pending` on <html>, which hides the prerendered default view
  * (laid out, not shown) until the link's own view renders; see styles.css.
  */
 export const PENDING_VIEW_SCRIPT = `var p=new URLSearchParams(location.search);if(${JSON.stringify(DRAWN_PARAMS)}.some(function(k){return p.has(k)}))document.documentElement.dataset.viewPending=""`;
 
 /**
  * Once the link's view has rendered and its charts have measured themselves,
- * runs `settle` (the jump to the linked section), then shows the page. The
- * page calls it once: the jump has to wait for whatever the link adds above
- * its section, such as a quiz result, or the section ends up below the nav.
+ * runs `settle` (the jump to the linked chart), then shows the page. The page
+ * calls it once: the jump has to wait for the link's own week above the
+ * charts, whose answer can be taller or shorter than the prerendered one.
  * Chrome counts an element that moves in the frame it is shown as a layout
  * shift, so the new layout is painted once while still hidden, then shown
  * where it settled.

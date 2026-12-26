@@ -165,10 +165,8 @@ export const SCROLL_ONLY_PARAMS = [
 	"chart",
 ] as const satisfies readonly (keyof ViewSearch)[];
 
-/** Search keys that change what the prerendered page draws. */
-export const DRAWN_PARAMS = Object.keys(ViewSearchSchema.fields).filter(
-	(key) => !SCROLL_ONLY_PARAMS.some((scrollKey) => scrollKey === key),
-);
+/** Every search key: any of them can change what the prerendered page draws. */
+export const DRAWN_PARAMS = Object.keys(ViewSearchSchema.fields);
 
 /** Params only the "Which plan fits" section draws from. */
 export const FIT_ONLY_PARAMS = [

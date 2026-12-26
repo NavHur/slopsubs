@@ -1,22 +1,26 @@
-import { SkipToPlans } from "../SkipToPlans";
+import { leaderboards } from "#/data";
+import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
+import { PageFooter } from "../PageFooter";
+import { ChartsBlock } from "./ChartsBlock";
 import { PageHeader } from "./PageHeader";
-import { PageMain } from "./PageMain";
-import { PickerSheet } from "./PickerSheet";
-import { useOldValuePage } from "./useOldValuePage";
+import { useValuePage } from "./useValuePage";
+import { WeekBlock } from "./WeekBlock";
 
+/** The page: a week and what covers it, the charts behind that, the sources. */
 export function ValuePage() {
-	const page = useOldValuePage();
+	const page = useValuePage();
+	const { benchmark } = page.view;
 	return (
-		<div className="flex min-h-dvh flex-col bg-bg text-fg lg:h-dvh">
-			<SkipToPlans onShowPlans={() => page.sheet.setTab("plans")} />
-			<PageHeader page={page} />
-			<div
-				data-view-dependent
-				className="flex-1 lg:grid lg:min-h-0 lg:grid-cols-[1fr_288px]"
-			>
-				<PageMain page={page} />
-				<PickerSheet page={page} />
-			</div>
-		</div>
+		<>
+			<PageHeader />
+			<main data-view-dependent>
+				<WeekBlock page={page} />
+				<ChartsBlock page={page} />
+			</main>
+			<PageFooter
+				benchmark={BENCHMARK_VIEWS[benchmark]}
+				fetchedAt={leaderboards[benchmark].fetchedAt}
+			/>
+		</>
 	);
 }
