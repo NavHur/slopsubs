@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { REASONING_LEVELS } from "#/domain/enums";
 import type { FamilyId } from "#/domain/model";
 import { linePoints, type ValuePoint } from "#/domain/value";
 import { type ChartPlot, type PagePlot, pagePlot } from "./pagePlot";
@@ -109,7 +110,7 @@ describe("pagePlot on a link with no query string", () => {
 		).toBe(true);
 	});
 
-	it("hides the non-reasoning variants, as the Models panel does by default", () => {
+	it("hides the non-reasoning variants, as the model list does by default", () => {
 		expect(defaultPlot.hiddenEfforts).toEqual(["none"]);
 		expect(defaultPoints.filter((p) => p.benchmark.effort === "none")).toEqual(
 			[],
@@ -118,7 +119,7 @@ describe("pagePlot on a link with no query string", () => {
 		expect(shown.some((p) => p.benchmark.effort === "none")).toBe(true);
 	});
 
-	it("draws each pricing in one style on every line, as the side panel shows it", () => {
+	it("draws each pricing in one style on every line, as the plan list shows it", () => {
 		expect(defaultPlot.pricings.size).toBeGreaterThan(1);
 		for (const s of linesOf(defaultPlot)) {
 			expect(defaultPlot.pricings.get(s.pricing.id)).toEqual(s.pricing);
@@ -190,7 +191,7 @@ describe("pagePlot with API prices off", () => {
 	});
 });
 
-describe("pagePlot with no plan checked", () => {
+describe("pagePlot with no plan picked", () => {
 	const plot = plotOf({ plans: [], api: true });
 	const { charts } = plot;
 
@@ -200,41 +201,57 @@ describe("pagePlot with no plan checked", () => {
 	});
 
 	it("asks for a plan on the plotted charts", () => {
-		const checkAPlan = {
+		const pickAPlan = {
 			kind: "empty",
-			reason: "Nothing to plot. Check a plan to compare it with API prices.",
+			reason: "Nothing to draw. Pick a plan to compare it with API prices.",
 		};
-		expect(charts["cost-vs-score"]).toEqual(checkAPlan);
-		expect(charts.tradeoffs).toEqual(checkAPlan);
+		expect(charts["cost-vs-score"]).toEqual(pickAPlan);
+		expect(charts.tradeoffs).toEqual(pickAPlan);
 	});
 
-	it("asks only for a plan to fill the ranking, not for API prices", () => {
+	it("asks only for a plan on the charts that need no API prices", () => {
 		expect(charts["ranked-cost"]).toEqual({
 			kind: "empty",
-			reason: "Check a plan to rank its costs.",
+			reason: "Nothing to rank. Pick a plan to rank its costs.",
+		});
+		expect(charts["tasks-per-week"]).toEqual({
+			kind: "empty",
+			reason: "Nothing to draw. Pick a plan to count its tasks.",
 		});
 	});
 });
 
-describe("pagePlot with plans checked and no model picked", () => {
+describe("pagePlot with plans picked and no model", () => {
 	const plot = plotOf({ families: [] });
 
-	it("tells the visitor to pick a model, not to check a plan", () => {
+	it("tells the visitor to pick a model, not a plan", () => {
 		const { charts } = plot;
 		expect(plot.checkedPlans.length).toBeGreaterThan(0);
 		expect(charts["cost-vs-score"]).toEqual({
 			kind: "empty",
-			reason: "Nothing to plot. Pick a model, or measure a plan.",
+			reason: "Nothing to draw. Pick a model that the picked plans include.",
 		});
 		expect(charts.tradeoffs).toEqual(charts["cost-vs-score"]);
 		expect(charts["ranked-cost"]).toEqual({
 			kind: "empty",
-			reason: "Nothing to rank. Pick a model, or measure a plan.",
+			reason: "Nothing to rank. Pick a model that the picked plans include.",
 		});
-		expect(charts["tasks-per-week"]).toEqual({
-			kind: "empty",
-			reason: "No selected plan has a known cap for these models.",
-		});
+		expect(charts["tasks-per-week"]).toEqual(charts["cost-vs-score"]);
+	});
+});
+
+it("points at each model's reason when the picked plans draw none of them", () => {
+	const plot = plotOf({ hideReasoning: [...REASONING_LEVELS] });
+	const { charts } = plot;
+	expect(plot.shownFamilies.length).toBeGreaterThan(0);
+	expect(charts["tasks-per-week"]).toEqual({
+		kind: "empty",
+		reason: "Nothing to draw. The reason for each picked model is below.",
+	});
+	expect(charts["cost-vs-score"]).toEqual(charts["tasks-per-week"]);
+	expect(charts["ranked-cost"]).toEqual({
+		kind: "empty",
+		reason: "Nothing to rank. The reason for each picked model is below.",
 	});
 });
 
