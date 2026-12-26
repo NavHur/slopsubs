@@ -10,7 +10,6 @@ import {
 import {
 	readModels,
 	resolveRows,
-	rowKey,
 	type EvalRow,
 	type ModelReading,
 	type ResolvedRow,
@@ -18,30 +17,27 @@ import {
 } from "./aa-evals";
 import { AaImportError } from "./aa-import-error";
 import { readAaModelPages } from "./aa-model-pages";
+import {
+	type DatasetRow,
+	keepReusedFamilies,
+	priorOfSameRelease,
+} from "./aa-prior-rows";
 import { AA_EVAL_IDS, EFFORTS } from "./enums";
 import type { AaEvalId } from "./eval-units";
 import { flightFromHtml } from "./flight";
-import type { BenchmarkPoint } from "./model";
+import type { CatalogPoint } from "./model";
 import { roundedOrNull } from "./rounding";
 
 const SECONDS_DECIMALS = 1;
-
-/** A row as the dataset ships it: the time its tokens take, not the speed. */
-type DatasetRow = Omit<ResolvedRow, "outputSpeed"> & {
-	secondsPerTask: number | null;
-};
-
-/** A row of the dataset as it stands, whose figures a run may keep. */
-type PriorRow = Omit<DatasetRow, "score">;
 
 type ImportInput = {
 	/** The HTML of AA's model pages. */
 	modelPages: readonly string[];
 	/** The HTML of AA's eval pages, by the eval each was fetched for. */
 	evalPages: ReadonlyMap<AaEvalId, string>;
-	byFamily: Map<string, BenchmarkPoint[]>;
+	byFamily: Map<string, CatalogPoint[]>;
 	/** The rows the dataset holds now, for figures AA no longer publishes. */
-	prior: readonly PriorRow[];
+	prior: readonly DatasetRow[];
 };
 
 /** How many rows have each task figure fresh from AA or carried forward from
@@ -56,7 +52,13 @@ export type CarryReport = {
 	withoutFigures: number;
 };
 
-type ImportResult = { rows: DatasetRow[]; skips: Skips; carry: CarryReport };
+type ImportResult = {
+	rows: DatasetRow[];
+	skips: Skips;
+	carry: CarryReport;
+	/** Keys AA gave to another release, and what the import did about each. */
+	warnings: string[];
+};
 
 /** The model's rows with the tokens its eval-page record gives them. */
 function withTokens(
@@ -74,7 +76,7 @@ function withTokens(
  * their last values together. */
 function tokensAndTime(
 	{ tokensPerTask, outputSpeed }: ResolvedRow,
-	before: PriorRow | undefined,
+	before: DatasetRow | undefined,
 ) {
 	const priorTokens = before?.tokensPerTask ?? null;
 	if (outputSpeed === null)
@@ -93,7 +95,10 @@ function tokensAndTime(
 }
 
 /** The dataset row, with any figure AA did not publish taken from `before`. */
-function carryRow(row: ResolvedRow, before: PriorRow | undefined): DatasetRow {
+function carryRow(
+	row: ResolvedRow,
+	before: DatasetRow | undefined,
+): DatasetRow {
 	const { outputSpeed: _, ...published } = row;
 	return {
 		...published,
@@ -152,13 +157,15 @@ const checkSomethingFresh = Effect.fnUntraced(function* (carry: CarryReport) {
 });
 
 export const importAaEvals = Effect.fnUntraced(function* (input: ImportInput) {
-	const { raw, reconciled } = yield* readWebsite(input);
-	const { rows: fresh, skips } = yield* resolveRows(raw, input.byFamily);
+	const { byFamily, prior } = input;
+	const { raw, models, reconciled } = yield* readWebsite(input);
+	const reused = keepReusedFamilies(raw, models, prior, byFamily);
+	const { rows: fresh, skips } = yield* resolveRows(reused.raw, byFamily);
 	if (!fresh.length)
 		return yield* new AaImportError({
 			message: "No eval rows matched the catalog",
 		});
-	const { rows, carry } = carryForward(fresh, input.prior);
+	const { rows, carry, warnings } = carryForward(fresh, prior);
 	yield* checkSomethingFresh(carry);
 	if (input.evalPages.size === AA_EVAL_IDS.length && !reconciled)
 		return yield* new AaImportError({
@@ -166,22 +173,23 @@ export const importAaEvals = Effect.fnUntraced(function* (input: ImportInput) {
 				"AA's eval pages gave no model with all eval counts and a usable index output token total to check the weights",
 		});
 	return {
-		rows: [...rows].sort(byPlaceAndEval),
+		rows: [...rows, ...reused.kept].sort(byPlaceAndEval),
 		skips,
 		carry,
+		warnings: [...reused.warnings, ...warnings],
 	} satisfies ImportResult;
 });
 
 function carryForward(
 	fresh: readonly ResolvedRow[],
-	priorRows: readonly PriorRow[],
+	priorRows: readonly DatasetRow[],
 ) {
-	const prior = new Map(priorRows.map((r) => [rowKey(r), r]));
-	const rows = fresh.map((row) => carryRow(row, prior.get(rowKey(row))));
-	return { rows, carry: carryReport(fresh, rows) };
+	const { priorOf, warnings } = priorOfSameRelease(priorRows);
+	const rows = fresh.map((row) => carryRow(row, priorOf(row)));
+	return { rows, carry: carryReport(fresh, rows), warnings };
 }
 
-/** The pages' rows with their tokens and output speed, and whether any model's
+/** The pages' models, their rows with tokens and output speed, and whether any model's
  * token counts were reconciled with its index total. */
 const readWebsite = Effect.fnUntraced(function* (input: ImportInput) {
 	const tokens = yield* evalTokens(input.evalPages);
@@ -199,7 +207,7 @@ const readWebsite = Effect.fnUntraced(function* (input: ImportInput) {
 		return yield* new AaImportError({
 			message: "No eval rows extracted from website",
 		});
-	return { raw, reconciled: reconciled.some(Boolean) };
+	return { raw, models, reconciled: reconciled.some(Boolean) };
 });
 
 const evalTokens = Effect.fnUntraced(function* (

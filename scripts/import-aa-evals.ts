@@ -77,9 +77,12 @@ const loadImports = Effect.gen(function* () {
 
 const main = Effect.gen(function* () {
 	const files = yield* TextFiles;
-	const { rows, skips, carry } = yield* importAaEvals(yield* loadImports);
+	const { rows, skips, carry, warnings } = yield* importAaEvals(
+		yield* loadImports,
+	);
 	yield* logSummary(rows, skips);
 	yield* logCarry(carry);
+	for (const warning of warnings) yield* Console.warn(warning);
 	const output = yield* Schema.decodeUnknownEffect(AaEvalsDatasetSchema)({
 		fetchedAt: new Date(yield* Clock.currentTimeMillis).toISOString(),
 		source: "Artificial Analysis website (model and eval page flight payloads)",

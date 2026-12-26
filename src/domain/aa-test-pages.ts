@@ -59,7 +59,7 @@ export type ModelOverrides = Partial<{
 }>;
 
 /** The fields every model record carries besides its identity and scores. */
-const LISTING = {
+export const LISTING = {
 	releaseDate: "2026-10-23",
 	price1mInputTokens: 3,
 	price1mOutputTokens: 15,

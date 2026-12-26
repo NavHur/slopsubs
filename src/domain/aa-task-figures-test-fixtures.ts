@@ -4,6 +4,7 @@ import { Effect } from "effect";
 import { importAaEvals as importAaEvalsEffect } from "./aa-task-figures";
 import {
 	ALPHA,
+	LISTING,
 	SONNET,
 	evalPageOf,
 	evalPageRecord,
@@ -12,6 +13,7 @@ import {
 	pageOf,
 } from "./aa-test-pages";
 import type { AaEvalId } from "./eval-units";
+import type { CatalogPoint, Effort } from "./model";
 import { familyId } from "./test-ids";
 import { benchmarkPoint } from "./test-points";
 
@@ -19,13 +21,19 @@ export function importAaEvals(...args: Parameters<typeof importAaEvalsEffect>) {
 	return Effect.runSync(importAaEvalsEffect(...args));
 }
 
+/** The catalog's point for a model `modelRecord` lists. */
+export function catalogPoint(
+	family: string,
+	effort: Effort = "max",
+): CatalogPoint {
+	return {
+		...benchmarkPoint({ family: familyId(family), name: family, effort }),
+		released: LISTING.releaseDate,
+	};
+}
+
 export function catalogOf(...families: string[]) {
-	return new Map(
-		families.map((family) => [
-			family,
-			[benchmarkPoint({ family: familyId(family), effort: "max" })],
-		]),
-	);
+	return new Map(families.map((family) => [family, [catalogPoint(family)]]));
 }
 
 export type PriorRow = Parameters<typeof importAaEvals>[0]["prior"][number];

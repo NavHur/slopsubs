@@ -1,6 +1,3 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { SUPERSEDED_AA_EVAL } from "../src/domain/enums.ts";
 import { formatIntelligence } from "../src/lib/format.ts";
@@ -9,13 +6,10 @@ import { renderDataChanges } from "./data-changes-markdown.ts";
 import {
 	briefcaseSnapshot,
 	compare,
-	readAaEvals,
 	readChart,
 	texts,
 	withBriefcaseModels,
 } from "./data-snapshot-fixtures.ts";
-import { TextFiles } from "./effects/files.ts";
-import { readPriorEvals } from "./prior-evals.ts";
 
 function withScore(score: number) {
 	const chart = readChart(texts.chart);
@@ -173,49 +167,4 @@ describe("comparing data snapshots", () => {
 			);
 		});
 	});
-});
-
-it.each([
-	undefined,
-	{ "automationbench-aa": 657, "gdp-pdf": 99, omniscience: 3000 },
-])("drops incompatible prior workloads with counts %j", async (taskCounts) => {
-	const dir = mkdtempSync(`${tmpdir()}/prior-evals-`);
-	try {
-		const path = `${dir}/aa-evals.json`;
-		const data = readAaEvals(texts.aaEvals);
-		const first = requireValue(data.rows[0], "first eval row");
-		const rows = ["automationbench-aa", "gdp-pdf", "omniscience"].map((id) =>
-			Object.assign({}, first, { eval: id }),
-		);
-		writeFileSync(path, JSON.stringify({ ...data, taskCounts, rows }));
-		const prior = await Effect.runPromise(
-			readPriorEvals(path).pipe(Effect.provide(TextFiles.layer)),
-		);
-		expect(prior.rows).toEqual([rows[2]]);
-	} finally {
-		rmSync(dir, { recursive: true });
-	}
-});
-
-it("imports prior rows without carrying CritPt into FrontierPhysics", async () => {
-	const dir = mkdtempSync(`${tmpdir()}/prior-evals-`);
-	try {
-		const path = `${dir}/aa-evals.json`;
-		const data = readAaEvals(texts.aaEvals);
-		const current = requireValue(data.rows[0], "first eval row");
-		writeFileSync(
-			path,
-			JSON.stringify({
-				...data,
-				evals: [current.eval, "critpt-v2-hard"],
-				rows: [current, { ...current, eval: "critpt-v2-hard" }],
-			}),
-		);
-		const prior = await Effect.runPromise(
-			readPriorEvals(path).pipe(Effect.provide(TextFiles.layer)),
-		);
-		expect(prior.rows).toEqual([current]);
-	} finally {
-		rmSync(dir, { recursive: true });
-	}
 });

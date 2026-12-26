@@ -4,10 +4,11 @@
 import { Effect } from "effect";
 import { AA_EVAL_INDEX, isAaEvalId } from "./aa-eval-index";
 import { AaImportError } from "./aa-import-error";
-import type { AaRecord, PlacedRecord } from "./aa-model-pages";
+import type { AaRecord, CatalogPlace, PlacedRecord } from "./aa-model-pages";
 import { AA_EVAL_IDS } from "./enums";
 import type { AaEvalId } from "./eval-units";
-import type { BenchmarkPoint, Effort } from "./model";
+import type { BenchmarkPoint, Effort, Release } from "./model";
+import { aaRelease } from "./release-identity";
 import { roundedOrNull } from "./rounding";
 
 const COST_DECIMALS = 5;
@@ -19,6 +20,7 @@ export type EvalRow = {
 	family: string;
 	effort: string;
 	eval: AaEvalId;
+	release: Release;
 	score: number;
 	costPerTaskUsd: number | null;
 	tokensPerTask: number | null;
@@ -91,6 +93,7 @@ const recordRows = Effect.fnUntraced(function* ({
 }: PlacedRecord) {
 	const costs = yield* recordCosts(record);
 	const speed = yield* outputSpeed(record);
+	const release = aaRelease(record);
 	return AA_EVAL_IDS.flatMap((id): EvalRow[] => {
 		const score = AA_EVAL_INDEX[id].score(record);
 		if (score === null || score === undefined) return [];
@@ -99,6 +102,7 @@ const recordRows = Effect.fnUntraced(function* ({
 				family,
 				effort,
 				eval: id,
+				release,
 				score,
 				costPerTaskUsd: roundedOrNull(costs.get(id), COST_DECIMALS),
 				tokensPerTask: null,
@@ -109,8 +113,9 @@ const recordRows = Effect.fnUntraced(function* ({
 });
 
 /** A model page's record, read. */
-export type ModelReading = {
+export type ModelReading = CatalogPlace & {
 	id: string;
+	release: Release;
 	slug: string;
 	rows: EvalRow[];
 	/** The index's output tokens per task, the sum of the evals' weighted tokens. */
@@ -134,8 +139,11 @@ export function readModels(placed: readonly PlacedRecord[]) {
 	return Effect.forEach(
 		placed,
 		Effect.fnUntraced(function* (model) {
-			const { record } = model;
+			const { record, family, effort } = model;
 			return {
+				family,
+				effort,
+				release: aaRelease(record),
 				id: record.id,
 				slug: record.slug,
 				rows: yield* recordRows(model),

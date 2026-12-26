@@ -3,6 +3,7 @@ import { rowKey } from "./aa-evals";
 import {
 	type PriorRow,
 	catalogOf,
+	catalogPoint,
 	run,
 	figuresOf,
 	rowOf,
@@ -10,6 +11,7 @@ import {
 } from "./aa-task-figures-test-fixtures";
 import {
 	ALPHA,
+	LISTING,
 	SONNET,
 	evalPageOf,
 	evalPageRecord,
@@ -17,8 +19,6 @@ import {
 	modelRecord,
 } from "./aa-test-pages";
 import { AA_EVAL_IDS } from "./enums";
-import { familyId } from "./test-ids";
-import { benchmarkPoint } from "./test-points";
 
 // AA's record with one eval's weighted cost gone and the total still adding up.
 function recordWithDroppedCost(index: number) {
@@ -52,7 +52,7 @@ describe("importAaEvals row order", () => {
 		byFamily.set(
 			SONNET.slug,
 			(["max", "low"] as const).map((effort) =>
-				benchmarkPoint({ family: familyId(SONNET.slug), effort }),
+				catalogPoint(SONNET.slug, effort),
 			),
 		);
 		const expected = [
@@ -123,6 +123,8 @@ function priorRow(
 		family: SONNET.slug,
 		effort: "max",
 		eval: evalId,
+		release: { name: SONNET.slug, released: LISTING.releaseDate },
+		score: 30,
 		costPerTaskUsd: 1.5,
 		tokensPerTask: 1000,
 		secondsPerTask: 7.5,

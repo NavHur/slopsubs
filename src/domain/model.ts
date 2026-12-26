@@ -90,6 +90,9 @@ export const AaEvalRowSchema = Schema.Struct({
 	family: FamilyIdSchema,
 	effort: EffortSchema,
 	eval: Schema.Literals(AA_EVAL_IDS),
+	/** The release the figures belong to. Rows written before 2026-12-25 lack
+	 * it. */
+	release: Schema.optionalKey(ReleaseSchema),
 	score: Schema.Finite,
 	costPerTaskUsd: Schema.NullOr(Usd),
 	tokensPerTask: Schema.NullOr(Schema.Finite),
@@ -117,6 +120,18 @@ const LeaderboardSchema = Schema.Struct({
 	models: Schema.mutable(Schema.Array(BenchmarkPointSchema)),
 });
 export type Leaderboard = typeof LeaderboardSchema.Type;
+
+/** The models of benchmarks.json with their release dates, which the site's
+ * copy leaves out. */
+export const CatalogSchema = Schema.Struct({
+	models: Schema.Array(
+		Schema.Struct({
+			...BenchmarkPointSchema.fields,
+			released: ReleaseSchema.fields.released,
+		}),
+	),
+});
+export type CatalogPoint = (typeof CatalogSchema.Type)["models"][number];
 
 /** What the site ships: each benchmark's points for the families on plans. */
 export const ChartDataSchema = Schema.Struct({
