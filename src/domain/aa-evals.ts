@@ -86,14 +86,12 @@ const checkCostSum = Effect.fnUntraced(function* (
 });
 
 /** One row per eval the record has a score for. */
-const recordRows = Effect.fnUntraced(function* ({
-	record,
-	family,
-	effort,
-}: PlacedRecord) {
+const recordRows = Effect.fnUntraced(function* (
+	{ record, family, effort }: PlacedRecord,
+	release: Release,
+) {
 	const costs = yield* recordCosts(record);
 	const speed = yield* outputSpeed(record);
-	const release = aaRelease(record);
 	return AA_EVAL_IDS.flatMap((id): EvalRow[] => {
 		const score = AA_EVAL_INDEX[id].score(record);
 		if (score === null || score === undefined) return [];
@@ -140,13 +138,14 @@ export function readModels(placed: readonly PlacedRecord[]) {
 		placed,
 		Effect.fnUntraced(function* (model) {
 			const { record, family, effort } = model;
+			const release = aaRelease(record);
 			return {
 				family,
 				effort,
-				release: aaRelease(record),
+				release,
 				id: record.id,
 				slug: record.slug,
-				rows: yield* recordRows(model),
+				rows: yield* recordRows(model, release),
 				indexOutputTokens:
 					record.intelligenceIndexOutputTokensPerTask?.output ?? null,
 			} satisfies ModelReading;

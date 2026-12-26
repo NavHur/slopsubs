@@ -23,7 +23,7 @@ const Usd = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0));
 /** A model release: its name without the effort, and the date it came out. */
 export const ReleaseSchema = Schema.Struct({
 	name: Schema.NonEmptyString,
-	released: Schema.NonEmptyString,
+	released: IsoDate,
 });
 export type Release = typeof ReleaseSchema.Type;
 
@@ -90,8 +90,8 @@ export const AaEvalRowSchema = Schema.Struct({
 	family: FamilyIdSchema,
 	effort: EffortSchema,
 	eval: Schema.Literals(AA_EVAL_IDS),
-	/** The release the figures belong to. Rows written before 2026-12-25 lack
-	 * it. */
+	/** The release the figures belong to. Rows written before the import
+	 * recorded releases lack it (docs/adr/0001). */
 	release: Schema.optionalKey(ReleaseSchema),
 	score: Schema.Finite,
 	costPerTaskUsd: Schema.NullOr(Usd),
