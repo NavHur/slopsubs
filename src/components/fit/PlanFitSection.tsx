@@ -183,7 +183,6 @@ function Answer({
 			result={result}
 			inputs={inputs}
 			benchmarkName={BENCHMARK_VIEWS[benchmark].tabLabel}
-			points={points}
 			onChangeAnswers={onChangeAnswers}
 			charts={charts}
 		/>

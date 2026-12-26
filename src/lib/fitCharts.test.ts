@@ -131,6 +131,13 @@ it("leaves the reasoning filter alone for a week in API dollars", () => {
 	expect(isPickShown(pick, shownAfter(pick))).toBe(true);
 });
 
+it("leaves the reasoning filter alone for a model priced at its only effort", () => {
+	const pick = required(
+		pickFor({ models: ["step-5"], unit: "tasks", amount: 5, effort: "none" }),
+	);
+	expect(pickPatch(pick, selection({}))).not.toHaveProperty("hideReasoning");
+});
+
 describe("isPickShown over the shown models", () => {
 	it("keeps implicit Muse models when Any flagship replaces Muse Everyday", () => {
 		const search = { plans: ["muse-code-everyday"] };

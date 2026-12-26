@@ -50,6 +50,7 @@ function short(families: FamilyId[]): PlanShort {
 function ranked(overrides: Partial<Ranked>): Ranked {
 	return {
 		kind: "ranked",
+		priced: [],
 		apiUsdPerMonth: 100,
 		apiCheaper: false,
 		breakEvenScale: null,

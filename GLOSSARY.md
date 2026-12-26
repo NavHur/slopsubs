@@ -26,6 +26,8 @@
 
 **Served effort**: A reasoning effort at or above any minimum and at or below any maximum the plan sets for a model family. Plan lines and plan fit count only served efforts.
 
+**Priced effort**: The reasoning effort a model's tasks are costed at in the plan quiz: the one the visitor chose, or the model's only effort when it has no named ones. A week in API dollars has none.
+
 **Pay per token**: Buying model use at API list prices instead of through a plan. In the UI, the toggle that shows API lines.
 
 **Plan-covered family**: A model family that at least one checked plan draws a plan line for. API lines appear only for plan-covered families, so every API line has a plan line to compare against.
