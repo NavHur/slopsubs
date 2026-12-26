@@ -81,12 +81,19 @@ function planReason(
 		: null;
 }
 
-/** The picked models the charts leave out, a line for each reason. */
+/** The picked models the open chart leaves out, a line for each reason.
+ * `timed` holds the models a chart that also weighs time has a time for. */
 export function undrawnLines(
 	coverage: Coverage,
 	picked: readonly FamilyId[],
+	timed: ReadonlySet<FamilyId> | null = null,
 ): string[] {
-	const byReason = Map.groupBy(picked, (f) => undrawnReason(coverage, f));
+	const untimed = `No time per task on ${coverage.benchmarkName}`;
+	const byReason = Map.groupBy(
+		picked,
+		(f) =>
+			undrawnReason(coverage, f) ?? (timed && !timed.has(f) ? untimed : null),
+	);
 	byReason.delete(null);
 	return [...byReason].map(
 		([reason, families]) =>

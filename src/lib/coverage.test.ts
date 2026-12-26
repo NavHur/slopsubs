@@ -36,6 +36,13 @@ const COVERAGE: Coverage = {
 };
 
 describe("why a chart draws nothing for a model", () => {
+	it("says which model has no time on a chart that weighs time", () => {
+		expect(undrawnLines(COVERAGE, [drawn], new Set())).toEqual([
+			`No time per task on Test Bench: ${familyName(drawn)}.`,
+		]);
+		expect(undrawnLines(COVERAGE, [drawn], new Set([drawn]))).toEqual([]);
+	});
+
 	it("is first what the benchmark lacks", () => {
 		expect(undrawnReason(COVERAGE, unscored)).toBe("No Test Bench score");
 		expect(undrawnReason(COVERAGE, uncosted)).toBe("No Test Bench cost");
