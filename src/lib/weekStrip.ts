@@ -58,7 +58,8 @@ export function steppedAmount(
 ): number {
 	const position = positionOf(scale, amount) + hundredths;
 	const target = amountAt(scale, Math.min(100, Math.max(0, position)), unit);
-	if (target !== amount) return target;
+	// Rounding to whole tasks or two digits can land behind a typed amount.
+	if ((target - amount) * hundredths > 0) return target;
 	const digit = Math.max(
 		powerOfTenBelow(amount) / 10,
 		unit === "tasks" ? 1 : 0,

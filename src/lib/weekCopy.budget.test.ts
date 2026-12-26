@@ -33,7 +33,7 @@ it.each([
 	"puts a $%s per-token cost on its side of a $%s budget",
 	(apiUsdPerMonth, monthlyBudgetUsd, cost, side) => {
 		expect(headline({ apiUsdPerMonth, monthlyBudgetUsd })).toBe(
-			`Pay per token costs about ${cost} a month, less than any plan that covers it. That is ${side} budget.`,
+			`Pay per token costs ${cost} a month, less than any plan that covers it. That is ${side} budget.`,
 		);
 	},
 );
@@ -59,7 +59,7 @@ it.each([
 			creditUsdPerMonth: 0,
 		};
 		expect(headline({ apiUsdPerMonth, fits: [fit] })).toBe(
-			`Pay per token costs about ${cost} a month, less than any plan that covers it. The cheapest, ${plan.label}, is $${monthlyPriceUsd}.`,
+			`Pay per token costs ${cost} a month, less than any plan that covers it. The cheapest, ${plan.label}, is $${monthlyPriceUsd}.`,
 		);
 	},
 );

@@ -47,11 +47,16 @@ function aboutIf(basis: CapBasis): string {
 	return basis === "estimated" ? "about " : "";
 }
 
+/** Before "nothing" or "all", for a share that rounds to 0% or 100%. */
+function nearly(basis: CapBasis): string {
+	return basis === "estimated" ? "just about" : "almost";
+}
+
 /** What a plan has left when the week is done: "about 63% to spare". */
 export function toSpare({ basis, capUse }: PlanFit): string {
 	const percent = Math.round((1 - capUse) * 100);
-	if (percent === 0) return "almost nothing to spare";
-	if (percent === 100) return "almost all of it to spare";
+	if (percent === 0) return `${nearly(basis)} nothing to spare`;
+	if (percent === 100) return `${nearly(basis)} all of it to spare`;
 	return `${aboutIf(basis)}${percent}% to spare`;
 }
 
@@ -59,8 +64,8 @@ export function toSpare({ basis, capUse }: PlanFit): string {
  * week". */
 export function shareCovered({ basis, weeks }: PlanShort): string {
 	const percent = Math.round(weeks * 100);
-	if (percent === 0) return "almost none of the week";
-	if (percent === 100) return "almost all of the week";
+	if (percent === 0) return `${nearly(basis)} none of the week`;
+	if (percent === 100) return `${nearly(basis)} all of the week`;
 	return `${aboutIf(basis)}${percent}% of the week`;
 }
 
@@ -121,10 +126,10 @@ export function verdictNotes(verdict: PlanVerdict, any: boolean): string[] {
 	];
 }
 
-function creditNotes({ creditUsdPerMonth }: PlanFit): string[] {
+function creditNotes({ basis, creditUsdPerMonth }: PlanFit): string[] {
 	return creditUsdPerMonth > 0
 		? [
-				`Uses about ${formatUsd(creditUsdPerMonth)} a month of its included API credit.`,
+				`Uses ${aboutIf(basis)}${formatUsd(creditUsdPerMonth)} a month of its included API credit.`,
 			]
 		: [];
 }
@@ -139,6 +144,6 @@ function shortNotes(verdict: PlanShort): string[] {
 }
 
 /** What a plan that runs out leaves to pay for, without a full stop. */
-export function restOfWeek({ restUsdPerMonth }: PlanShort): string {
-	return `The rest would cost about ${formatUsd(restUsdPerMonth)} a month at API prices`;
+export function restOfWeek({ basis, restUsdPerMonth }: PlanShort): string {
+	return `The rest would cost ${aboutIf(basis)}${formatUsd(restUsdPerMonth)} a month at API prices`;
 }

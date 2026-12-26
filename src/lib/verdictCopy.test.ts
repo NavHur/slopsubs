@@ -71,9 +71,18 @@ describe("how a plan's week ends", () => {
 		expect(lastDay(short({ basis: "measured" }))).toBe("on Thursday");
 	});
 
-	it("never says 0% or 100% to spare", () => {
-		expect(toSpare(fit({ capUse: 0.999 }))).toBe("almost nothing to spare");
-		expect(toSpare(fit({ capUse: 0.001 }))).toBe("almost all of it to spare");
+	it("never says 0% or 100% to spare, and keeps the estimate in words", () => {
+		expect(toSpare(fit({ capUse: 0.999 }))).toBe("just about nothing to spare");
+		expect(toSpare(fit({ capUse: 0.001 }))).toBe(
+			"just about all of it to spare",
+		);
+		const published = { basis: "published" as const };
+		expect(toSpare(fit({ ...published, capUse: 0.999 }))).toBe(
+			"almost nothing to spare",
+		);
+		expect(toSpare(fit({ ...published, capUse: 0.001 }))).toBe(
+			"almost all of it to spare",
+		);
 	});
 
 	it("names the day the cap runs out, Monday to Sunday", () => {
@@ -93,8 +102,8 @@ describe("how a plan's week ends", () => {
 			shareCovered(short({ weeks })),
 		);
 		expect(half).toBe("about 50% of the week");
-		expect(none).toBe("almost none of the week");
-		expect(all).toBe("almost all of the week");
+		expect(none).toBe("just about none of the week");
+		expect(all).toBe("just about all of the week");
 		expect(shareCovered(short({ basis: "published" }))).toBe("50% of the week");
 	});
 
@@ -128,6 +137,18 @@ describe("what a verdict rests on besides its cap", () => {
 	it("counts the API credit the week draws on", () => {
 		expect(verdictNotes(fit({ creditUsdPerMonth: 43.3 }), false)).toEqual([
 			"Uses about $43.3 a month of its included API credit.",
+		]);
+	});
+
+	it("says about nowhere for a cap that is no estimate", () => {
+		const published = { basis: "published" as const };
+		const notes = [
+			...verdictNotes(short(published), false),
+			...verdictNotes(fit({ ...published, creditUsdPerMonth: 43.3 }), false),
+		];
+		expect(notes).toEqual([
+			"Covers 50% of the week. The rest would cost $40 a month at API prices.",
+			"Uses $43.3 a month of its included API credit.",
 		]);
 	});
 });

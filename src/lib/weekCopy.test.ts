@@ -31,13 +31,13 @@ describe("the answer when a plan covers the week", () => {
 	it("is the cheapest one, with what it leaves", () => {
 		expect(answer({ amount: 200 })).toMatchObject({
 			headline: "pro covers it for $20 a month, with about 33% to spare.",
-			note: "Paying per token would cost about $867 a month. It would cost less if your week fell to about $4.62.",
+			note: "Paying per token would cost $867 a month. It would cost less if your week fell to $4.62.",
 		});
 	});
 
 	it.each([50, 1])("names it over a $%s budget no plan is within", (budget) => {
 		expect(answer({ amount: 500, budget }).headline).toBe(
-			`max covers it for $100 a month. No plan within your $${budget} budget does.`,
+			`max covers it for $100 a month, with about 67% to spare. No plan within your $${budget} budget does.`,
 		);
 	});
 
@@ -47,7 +47,7 @@ describe("the answer when a plan covers the week", () => {
 			reportedCap: reported({ [opus]: 900 }),
 		});
 		expect(answer({ amount: 500, budget: 199.5 }, [nearly]).headline).toBe(
-			"nearly covers it for $199.99 a month. No plan within your $199.5 budget does.",
+			"nearly covers it for $199.99 a month, with about 44% to spare. No plan within your $199.5 budget does.",
 		);
 	});
 });
@@ -58,7 +58,7 @@ describe("the answer when a week is too big for every plan", () => {
 		expect(answer({ amount: 5000 })).toMatchObject({
 			headline:
 				"max gets furthest, for $100 a month, and still runs out around Wednesday.",
-			note: "It covers about 30% of the week. The rest would cost about $15,067 a month at API prices, and the whole week about $21,667.",
+			note: "It covers about 30% of the week. The rest would cost about $15,067 a month at API prices, and the whole week $21,667.",
 		});
 	});
 
@@ -66,7 +66,7 @@ describe("the answer when a week is too big for every plan", () => {
 		expect(answer({ amount: 5000, budget: 20 })).toMatchObject({
 			headline:
 				"pro gets furthest on your $20 budget, for $20 a month, and still runs out around Monday.",
-			note: "It covers about 6% of the week. The rest would cost about $20,367 a month at API prices, and the whole week about $21,667.",
+			note: "It covers about 6% of the week. The rest would cost about $20,367 a month at API prices, and the whole week $21,667.",
 		});
 	});
 
@@ -106,13 +106,13 @@ describe("the answer when paying per token is cheaper", () => {
 		const { result, headline } = answer({ amount: 0.9, budget: 4 });
 		expect(result.fits).toEqual([]);
 		expect(headline).toBe(
-			"Pay per token costs about $3.9 a month, less than any plan that covers it. That is within your $4 budget.",
+			"Pay per token costs $3.9 a month, less than any plan that covers it. That is within your $4 budget.",
 		);
 	});
 
 	it("says so when it still tops the budget", () => {
 		expect(answer({ amount: 1, budget: 4 }).headline).toBe(
-			"Pay per token costs about $4.33 a month, less than any plan that covers it. That is still over your $4 budget.",
+			"Pay per token costs $4.33 a month, less than any plan that covers it. That is still over your $4 budget.",
 		);
 	});
 
@@ -120,8 +120,8 @@ describe("the answer when paying per token is cheaper", () => {
 		const dear = { ...pro, monthlyPriceUsd: 199.99 };
 		expect(answer({ amount: 1 }, [dear])).toMatchObject({
 			headline:
-				"Pay per token costs about $4.33 a month, less than any plan that covers it. The cheapest, pro, is $199.99.",
-			note: "A plan starts to pay off above about $46.15 a week.",
+				"Pay per token costs $4.33 a month, less than any plan that covers it. The cheapest, pro, is $199.99.",
+			note: "A plan starts to pay off above $46.15 a week.",
 		});
 	});
 });
@@ -175,11 +175,11 @@ describe("the quoted crossing", () => {
 		const [light, heavy] = [counted(4), counted(20)];
 		expect(light.headline).toMatch(/^Pay per token costs /);
 		expect(light.note).toBe(
-			"A plan starts to pay off above about 4.6 Intelligence Index tasks a week.",
+			"A plan starts to pay off above 4.6 Intelligence Index tasks a week.",
 		);
 		expect(heavy.headline).toMatch(/^big covers it for \$40 a month/);
 		expect(heavy.note).toBe(
-			"Paying per token would cost about $173 a month. It would cost less if your week fell to about 4.6 Intelligence Index tasks.",
+			"Paying per token would cost $173 a month. It would cost less if your week fell to 4.6 Intelligence Index tasks.",
 		);
 	});
 });

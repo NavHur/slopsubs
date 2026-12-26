@@ -21,7 +21,16 @@ export function formatUsdTo(value: number, maxDecimals: number): string {
 	return `$${format.format(value)}`;
 }
 
-/** A price or a budget, which keeps its cents however large: "$199.99". */
+const budgetFormat = new Intl.NumberFormat("en-US", {
+	maximumSignificantDigits: 15,
+});
+
+/** A budget as given: rounding to cents could make 19.999 read as $20. */
+export function formatBudget(value: number): string {
+	return `$${budgetFormat.format(value)}`;
+}
+
+/** A price, which keeps its cents however large: "$199.99". */
 export function formatPrice(value: number): string {
 	return formatUsdTo(value, 2);
 }

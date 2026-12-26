@@ -3,7 +3,7 @@ import type { Effort } from "#/domain/model";
 import { BENCHMARK_VIEWS } from "./benchmarks";
 import { familyName } from "./families";
 import type { FitInputs } from "./fit";
-import { formatPrice } from "./format";
+import { formatBudget } from "./format";
 import type { WeekUnit } from "./weekUnit";
 
 const LIST = new Intl.ListFormat("en-US", { type: "conjunction" });
@@ -39,5 +39,5 @@ export function effortPhrase(effort: Effort): string {
 export function budgetPhrase(budget: number | null): string {
 	return budget === null
 		? "on any budget"
-		: `for up to ${formatPrice(budget)} a month`;
+		: `for up to ${formatBudget(budget)} a month`;
 }

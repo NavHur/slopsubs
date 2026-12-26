@@ -111,6 +111,16 @@ function runs({ segments }: Pick<ReturnType<typeof strip>, "segments">) {
 	});
 }
 
+describe("a step from a typed fraction of a task", () => {
+	const widest = { min: 1, max: ENTRY_RANGE.maximum };
+	const typed = { amount: 1.1, unit: "tasks" as const };
+
+	it("never goes the other way", () => {
+		expect(steppedAmount(widest, typed, 1)).toBe(2);
+		expect(steppedAmount(widest, typed, -1)).toBeLessThan(1.1);
+	});
+});
+
 describe("labelRoom", () => {
 	const run = { from: 40, to: 100 };
 

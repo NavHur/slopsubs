@@ -50,5 +50,6 @@ describe("the words of the question", () => {
 		expect(budgetPhrase(null)).toBe("on any budget");
 		expect(budgetPhrase(50)).toBe("for up to $50 a month");
 		expect(budgetPhrase(199.5)).toBe("for up to $199.5 a month");
+		expect(budgetPhrase(19.999)).toBe("for up to $19.999 a month");
 	});
 });

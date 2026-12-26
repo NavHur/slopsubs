@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
 	apiUsd,
 	fable,
+	max,
 	opus,
 	plan,
 	pro,
@@ -39,11 +40,12 @@ describe("the plans left out of a week", () => {
 		]);
 	});
 
-	it("list the ones over the budget", () => {
+	it("list the ones over the budget, but not the one the answer names", () => {
 		const week = { ...apiUsd(100, [opus]), monthlyBudgetUsd: 10 };
-		expect(leftOut(ranked(recommend([pro], week)), chosen)).toEqual([
-			"Over your budget: pro.",
+		expect(leftOut(ranked(recommend([pro, max], week)), chosen)).toEqual([
+			"Over your budget: max.",
 		]);
+		expect(leftOut(ranked(recommend([pro], week)), chosen)).toEqual([]);
 	});
 
 	it("are none when every plan is weighed", () => {
