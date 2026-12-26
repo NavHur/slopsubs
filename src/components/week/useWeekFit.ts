@@ -14,7 +14,7 @@ type Edit = { fit: FitSearch; written: boolean };
 
 /** Calls `action` after the delay, or at the next press or move of focus: what
  * is pressed may be a button that copies the link. Returns how to call it off. */
-function soon(action: () => void): () => void {
+export function soon(action: () => void): () => void {
 	const cancel = new AbortController();
 	const { signal } = cancel;
 	const timer = setTimeout(action, WRITE_DELAY_MS);
