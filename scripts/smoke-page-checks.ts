@@ -19,22 +19,25 @@ export function headerFailures(id: string) {
 		: [`${id}: wrapped link`];
 }
 
+/** The 3D chart's axis labels without the paper-colored halo that keeps them
+ * legible over its lines. */
 export function axisHaloFailures() {
-	const labels = [
-		...document.querySelectorAll(
-			'#tradeoffs [aria-roledescription="3D chart"] text',
-		),
-	].filter((label) => !label.closest("[role=button]"));
+	const chart = document.querySelector('[aria-roledescription="3D chart"]');
+	const paper = chart?.closest(".paper");
+	if (!chart || !paper) return ["Missing 3D chart"];
+	const labels = [...chart.querySelectorAll("text")].filter(
+		(label) => !label.closest("[role=button]"),
+	);
 	if (!labels.length) return ["Missing axis labels"];
-	const background = getComputedStyle(document.body).backgroundColor;
+	const { backgroundColor } = getComputedStyle(paper);
 	return labels.flatMap((label) => {
 		const { stroke, strokeWidth, paintOrder } = getComputedStyle(label);
-		return stroke === background &&
+		return stroke === backgroundColor &&
 			strokeWidth === "4px" &&
 			paintOrder === "stroke"
 			? []
 			: [
-					`${label.textContent}: ${stroke} ${strokeWidth} ${paintOrder}, expected ${background} 4px stroke`,
+					`${label.textContent}: ${stroke} ${strokeWidth} ${paintOrder}, expected ${backgroundColor} 4px stroke`,
 				];
 	});
 }

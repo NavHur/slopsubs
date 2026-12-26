@@ -8,9 +8,6 @@ import type { ProbeScript } from "./page-probe.ts";
 export const VIEWPORTS = {
 	desktop: { width: 1440, height: 900 },
 	phone: { width: 390, height: 844 },
-	/** So tall the last section's top never reaches the reading line: only
-	 * reaching the scroller's end marks it. */
-	tall: { width: 1440, height: 1800 },
 } as const;
 export type ViewportName = keyof typeof VIEWPORTS;
 
@@ -28,6 +25,28 @@ export const settle = Effect.fnUntraced(function* (page: Page, ms?: number) {
 	);
 	yield* browserOperation("waitForTimeout", () =>
 		page.waitForTimeout(ms ?? SETTLE_MS),
+	);
+});
+
+/** Loads `url` until its fonts are in and the open chart has drawn itself at
+ * its own width, which it only learns once the page is hydrated. */
+export const loadDrawn = Effect.fnUntraced(function* (page: Page, url: string) {
+	yield* browserOperation("goto", () =>
+		page.goto(url, { waitUntil: "networkidle" }),
+	);
+	yield* browserOperation("Wait for the chart", () =>
+		page.waitForFunction(() => {
+			const plot = document.querySelector<HTMLElement>("[data-chart-width]");
+			return (
+				plot !== null &&
+				Math.abs(
+					Number(plot.dataset.chartWidth) - plot.getBoundingClientRect().width,
+				) < 1
+			);
+		}),
+	);
+	yield* browserOperation("Wait for the fonts", () =>
+		page.evaluate(() => document.fonts.ready),
 	);
 });
 
