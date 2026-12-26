@@ -57,6 +57,8 @@ const LinkState = Schema.Struct({
 	scrolledPx: Schema.Finite,
 	chartsPx: Schema.Finite,
 	layoutShift: Schema.Finite,
+	/** Each asked-for control's state; null for one the page lacks. */
+	controls: Schema.Record(Schema.String, Schema.NullOr(Schema.Boolean)),
 });
 
 type Expected = Omit<(typeof LINKS)[number], "search">;
@@ -74,10 +76,10 @@ function landingProblems(
 	];
 }
 
-/** The URL keeps each param the link names and the page understands. */
+/** The URL keeps the chart, pins and camera that the link names. */
 function urlProblems(page: Page, search: string): string[] {
 	const now = new URL(page.url()).searchParams;
-	return ["chart", "pin", "vs"]
+	return ["chart", "pin", "vs", "camera"]
 		.filter((key) => {
 			const wanted = new URLSearchParams(search).get(key);
 			return wanted !== null && now.get(key) !== wanted;
@@ -85,10 +87,26 @@ function urlProblems(page: Page, search: string): string[] {
 		.map((key) => `the URL lost ${key}`);
 }
 
-function readLinkState(page: Page, shows: string) {
+function readLinkState(
+	page: Page,
+	{ shows, controls = {} }: Pick<Expected, "shows" | "controls">,
+) {
 	return browserRead(LinkState, "Read link state", () =>
 		page.evaluate(
-			(selector) => ({
+			({ selector, names }) => ({
+				controls: Object.fromEntries(
+					names.map((name) => {
+						const control = Array.from(
+							document.querySelectorAll("label, button"),
+						).find((el) => el.textContent?.trim() === name);
+						const box = control?.querySelector("input");
+						const pressed = control?.getAttribute("aria-pressed");
+						return [
+							name,
+							box?.checked ?? (pressed ? pressed === "true" : null),
+						];
+					}),
+				),
 				pending: "viewPending" in document.documentElement.dataset,
 				shown: document.querySelector(selector) !== null,
 				picked: document.querySelector<HTMLSelectElement>(
@@ -102,7 +120,7 @@ function readLinkState(page: Page, shows: string) {
 					.top,
 				layoutShift: window.layoutShift,
 			}),
-			shows,
+			{ selector: shows, names: Object.keys(controls) },
 		),
 	);
 }
@@ -129,9 +147,18 @@ const openLink = Effect.fnUntraced(function* (page: Page, url: string) {
 	);
 });
 
+function controlProblems(
+	state: typeof LinkState.Type,
+	controls: Record<string, boolean>,
+) {
+	return Object.entries(controls)
+		.filter(([name, on]) => state.controls[name] !== on)
+		.map(([name, on]) => `"${name}" is ${state.controls[name]}, not ${on}`);
+}
+
 function stateProblems(
 	state: typeof LinkState.Type,
-	{ benchmark, shows }: Expected,
+	{ benchmark, shows, controls = {} }: Expected,
 ) {
 	const problems: string[] = [];
 	if (state.pending) problems.push("the view is still hidden");
@@ -140,7 +167,7 @@ function stateProblems(
 		problems.push(`the page scrolls ${state.sidewaysPx} px sideways`);
 	if (state.picked !== benchmark)
 		problems.push(`benchmark is ${state.picked}, not ${benchmark}`);
-	return problems;
+	return [...problems, ...controlProblems(state, controls)];
 }
 
 /** Opens one link; returns what went wrong on it, if anything. */
@@ -153,7 +180,7 @@ const checkLink = Effect.fnUntraced(function* (
 	const page = yield* openBrowserPage(browser, { viewport });
 	const problems = recordProblems(page);
 	yield* openLink(page, new URL(search, origin).href);
-	const state = yield* readLinkState(page, expected.shows);
+	const state = yield* readLinkState(page, expected);
 	problems.push(
 		...landingProblems(state, expected),
 		...urlProblems(page, search),

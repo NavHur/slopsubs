@@ -14,6 +14,8 @@ export const LINKS: {
 	benchmark: string;
 	shows: string;
 	onChart?: boolean;
+	/** Controls by their text, and whether each must be on. */
+	controls?: Record<string, boolean>;
 }[] = [
 	{ search: "", benchmark: "Intelligence Index", shows: "#cost-vs-score" },
 	{
@@ -25,12 +27,14 @@ export const LINKS: {
 		search: "?scale=linear&pareto=true",
 		benchmark: "Intelligence Index",
 		shows: "#cost-vs-score",
+		controls: { Linear: true, "Pareto line": true },
 	},
 	{
 		search: "?api=false&labels=false",
 		benchmark: "Intelligence Index",
 		// With no names beside the points, the models are listed under them.
 		shows: "#cost-vs-score [data-model-legend]",
+		controls: { "API prices": false },
 	},
 	{
 		search: "?chart=ranked-cost",
@@ -49,6 +53,13 @@ export const LINKS: {
 		benchmark: "Intelligence Index",
 		shows: "#tradeoffs",
 		onChart: true,
+	},
+	{
+		search: "?chart=tradeoffs&camera=0,0",
+		benchmark: "Intelligence Index",
+		shows: "#tradeoffs",
+		onChart: true,
+		controls: { "Time × score": true, "3D": false },
 	},
 	{
 		// The link's week, above the charts, is not as tall as the example.
