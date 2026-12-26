@@ -31,7 +31,7 @@ import {
 } from "./sceneLabels";
 
 /** Room around the cube for tick labels and the axis titles (px). */
-const PADDING = { top: 36, right: 48, bottom: 46, left: 56 };
+const PADDING = { top: 36, right: 40, bottom: 52, left: 24 };
 
 /** Heights of the plot at narrow and wide widths; between them it keeps
  * this shape, a little wider than tall. */
@@ -58,7 +58,7 @@ export function tradeoffViewport(
 
 /** Marker radius of an option worth weighing, a beaten one, and the one
  * whose details show (px). */
-export const MARKER_RADIUS_PX = { worth: 5, beaten: 4, active: 7 };
+export const MARKER_RADIUS_PX = { worth: 6, beaten: 5, active: 8 };
 
 export type Segment = { x1: number; y1: number; x2: number; y2: number };
 

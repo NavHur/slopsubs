@@ -31,10 +31,10 @@ export function SceneFrame({ scene }: { scene: TradeoffScene }) {
 					<line key={key} {...line} />
 				))}
 				{scene.wallGrid.map(({ key, ...line }) => (
-					<line key={key} {...line} strokeDasharray="2 6" />
+					<line key={key} {...line} />
 				))}
 			</g>
-			<g className="stroke-subtle" strokeWidth={1.5}>
+			<g className="stroke-fg" strokeWidth={2}>
 				{Object.entries(scene.axes).map(([id, line]) => (
 					<line key={id} {...line} />
 				))}
@@ -68,7 +68,7 @@ export function SceneLabels({
 			strokeLinejoin="round"
 			paintOrder="stroke"
 		>
-			<g className="fill-muted text-12md tabular-nums">
+			<g className="fill-muted text-14md tabular-nums">
 				{scene.tickLabels.map((label) => (
 					<text
 						key={label.key}
@@ -97,7 +97,7 @@ function SceneTitles({
 		return title ? [{ id, title }] : [];
 	});
 	return (
-		<g className="fill-subtle text-12md font-medium">
+		<g className="fill-fg text-14md font-bold">
 			{titles.map(({ id, title }) => (
 				<text
 					key={id}

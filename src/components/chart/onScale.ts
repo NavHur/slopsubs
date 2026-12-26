@@ -116,11 +116,11 @@ function isOnScale(point: CostScore, edge: number) {
 	return point.costPerTaskUsd <= edge;
 }
 
-export const SHORTEST_NOTE = "API off scale →";
+export const SHORTEST_NOTE = "API off scale";
 /** The note that API lines run past the plot's edge, longest first. */
 const OFF_SCALE_NOTES = [
-	"API prices continue off scale →",
-	"API prices off scale →",
+	"API prices continue past this edge",
+	"API prices off scale",
 	SHORTEST_NOTE,
 ] as const;
 /** Least clear space between the note and the score axis's title. */

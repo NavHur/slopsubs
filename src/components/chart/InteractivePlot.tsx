@@ -10,7 +10,7 @@ import {
 } from "./chartFocus";
 import { ModelLegend, ModelTag } from "./ChartNames";
 import { pointKey } from "./focusState";
-import { LABEL_GAP } from "./geometry";
+import { LABEL_GAP, TAG_COLUMN_GAP_PX } from "./geometry";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
 import { PlottedPoints } from "./nearestArea";
 import type { PlotFrame } from "./plotFrame";
@@ -28,9 +28,6 @@ export type PlotGeometry = {
 	/** Where the chart draws a point of its series. */
 	place: (point: ValuePoint) => Point | undefined;
 };
-
-/** Gap between the plot's right edge and the model tags (px). */
-const TAG_COLUMN_GAP_PX = 24;
 
 type InteractivePlotProps = {
 	frame: PlotFrame;

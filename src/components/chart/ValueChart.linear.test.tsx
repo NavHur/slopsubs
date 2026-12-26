@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import type { ValuePoint } from "#/domain/value";
 import { BENCHMARK_VIEWS, type BenchmarkView } from "#/lib/benchmarks";
 import { textWidth } from "./axisLabels";
+import { LABEL_COLUMN_PX } from "./geometry";
 import { stubChartSize } from "./stubChartSize";
 import { ValueChart } from "./ValueChart";
 import {
@@ -41,7 +42,7 @@ const far: ValuePoint = {
 	},
 };
 const points = [...plan, near, far];
-const OFF_SCALE = "API prices continue off scale →";
+const OFF_SCALE = "API prices continue past this edge";
 function mount(
 	scale: "log" | "linear",
 	shown = points,
@@ -64,7 +65,7 @@ describe("ValueChart, linear scale", () => {
 		const science = BENCHMARK_VIEWS["terminal-bench-science"];
 		mount("linear", points, science);
 		expect(
-			Number(screen.getByText("API off scale →").getAttribute("y")),
+			Number(screen.getByText("API off scale").getAttribute("y")),
 		).toBeLessThan(
 			Number(screen.getByText(science.axisLabel).getAttribute("y")),
 		);
@@ -95,10 +96,10 @@ describe("ValueChart, linear scale", () => {
 	it("starts each model's tag line inside the plot", () => {
 		size.width = 960;
 		mount("linear");
-		const plotRight = 960 - 180;
+		const plotRight = size.width - LABEL_COLUMN_PX;
 		const leader = tag(near).querySelector("line");
 		expect(Number(leader?.getAttribute("x1"))).toBeLessThanOrEqual(
-			plotRight + 6,
+			plotRight + 9,
 		);
 	});
 

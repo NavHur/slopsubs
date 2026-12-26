@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { planId } from "#/domain/test-ids";
 import type { TimedPoint } from "#/domain/tradeoffs";
 import type { PricingStyle } from "#/lib/series";
+import { LABEL_COLUMN_PX } from "./geometry";
 import { VIEW_PRESETS } from "./projection";
 import {
 	beaten,
@@ -75,8 +76,10 @@ describe("tradeoffViewport", () => {
 	});
 
 	it("keeps a column for the model tags only while they show", () => {
-		expect(tradeoffViewport(1200, "tags").padding.right).toBe(180);
-		expect(tradeoffViewport(1200, "legend").padding.right).toBeLessThan(180);
+		expect(tradeoffViewport(1200, "tags").padding.right).toBe(LABEL_COLUMN_PX);
+		expect(tradeoffViewport(1200, "legend").padding.right).toBeLessThan(
+			LABEL_COLUMN_PX,
+		);
 	});
 });
 

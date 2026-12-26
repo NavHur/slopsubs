@@ -78,13 +78,13 @@ const TICK_TEXT = {
 } satisfies Record<AxisId, (value: number) => string>;
 
 /** How a score tick's label stands off the axis, to its left (px). */
-const SCORE_TICK_OFFSET = { dx: -9, dy: 4 };
+const SCORE_TICK_OFFSET = { dx: -9, dy: 5 };
 /** Gap between a floor axis and its tick labels, and between those and the
  * axis's title (px). */
 const TICK_GAP_PX = 7;
 const TITLE_GAP_PX = 6;
-/** Drop from a 12px label's middle to its baseline (px). */
-const MIDDLE_TO_BASELINE_PX = 4;
+/** Drop from a 14px label's middle to its baseline (px). */
+const MIDDLE_TO_BASELINE_PX = 5;
 
 function scoreTickLabels(
 	ticks: Ticks,
@@ -146,6 +146,27 @@ function standOff(from: Point, toward: ScreenVector, distance: number): Point {
 	};
 }
 
+/** Room between two tick labels of a floor axis (px). */
+const TICK_CLEARANCE_PX = 4;
+
+function isClear(a: TickLabel, b: TickLabel): boolean {
+	const width = (textWidth(a.text) + textWidth(b.text)) / 2;
+	return (
+		Math.abs(a.x - b.x) >= width + TICK_CLEARANCE_PX ||
+		Math.abs(a.y - b.y) >= TICK_LABEL_HEIGHT_PX
+	);
+}
+
+/** Every nth label, for the smallest n that keeps each clear of the next: a
+ * phone's cube has no room for them all. */
+function spacedOut(labels: readonly TickLabel[]): TickLabel[] {
+	for (let stride = 1; stride < labels.length; stride++) {
+		const kept = labels.filter((_, i) => i % stride === 0);
+		if (kept.slice(1).every((label, i) => isClear(kept[i], label))) return kept;
+	}
+	return labels.slice(0, 1);
+}
+
 /** Each tick's label, centred just off the axis's edge, outward. */
 function floorTickLabels(
 	id: FloorAxisId,
@@ -153,7 +174,7 @@ function floorTickLabels(
 	ticks: Ticks,
 	camera: Camera,
 ): TickLabel[] {
-	return ticks[id].map((tick) => {
+	const labels = ticks[id].map((tick): TickLabel => {
 		const text = TICK_TEXT[id](tick.value);
 		const distance = TICK_GAP_PX + reach(side.outward, textWidth(text));
 		const at = project(side.at(tick.at), camera);
@@ -164,6 +185,17 @@ function floorTickLabels(
 			anchor: "middle",
 		};
 	});
+	return spacedOut(labels);
+}
+
+/** Room the score axis's tick labels and title take to its left. */
+function scoreLabelRoom(ticks: Ticks): number {
+	return (
+		widestTickLabel("score", ticks) -
+		SCORE_TICK_OFFSET.dx +
+		TITLE_GAP_PX +
+		TICK_LABEL_HEIGHT_PX
+	);
 }
 
 function titleDistance(id: FloorAxisId, side: FloorAxisSide, ticks: Ticks) {
@@ -198,8 +230,9 @@ function titleBox(
 	};
 }
 
-/** Room the floor titles need past the cube's outermost anchors, measured
- * on `camera`: only how far each title's turned box overhangs. */
+/** Room the labels need past the cube's outermost anchors, measured on
+ * `camera`: the score axis's stand left of them all, and each floor title's
+ * turned box overhangs them. */
 function titleOverhang(
 	sides: AxisStand["sides"],
 	ticks: Ticks,
@@ -215,7 +248,10 @@ function titleOverhang(
 	);
 	return {
 		top: 0,
-		left: Math.max(0, ...boxes.map((b) => left - (b.x - b.alongX))),
+		left: Math.max(
+			scoreLabelRoom(ticks),
+			...boxes.map((b) => left - (b.x - b.alongX)),
+		),
 		right: Math.max(0, ...boxes.map((b) => b.x + b.alongX - right)),
 		bottom: Math.max(0, ...boxes.map((b) => b.y + b.alongY - bottom)),
 	};

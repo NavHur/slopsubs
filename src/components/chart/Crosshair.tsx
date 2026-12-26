@@ -1,11 +1,11 @@
 import type { AxisReadout, AxisReadouts } from "./axisReadouts";
 import { type ChartLayout, px } from "./geometry";
 
-const DASHED = "4 4";
+const DASHED = "5 5";
 
 /**
- * Guides from a point to both axes, where pills show its value; the axes hide
- * the tick labels the pills cover. A compared point's guides are dashed and
+ * Guides from a point to both axes, where blocks in its colour show its value;
+ * the axes hide the tick labels the blocks cover. A compared point's guides are dashed and
  * the selected point's solid.
  */
 export function Crosshair({
@@ -28,7 +28,8 @@ export function Crosshair({
 		// oxlint-disable-next-line jsx-a11y/no-aria-hidden-on-focusable -- an SVG group is not focusable; the point's own label already reads these values
 		<g
 			aria-hidden="true"
-			className="pointer-events-none text-12md tabular-nums"
+			className="pointer-events-none text-14md font-bold tabular-nums"
+			strokeWidth={2}
 			style={{ color }}
 		>
 			<line
@@ -62,16 +63,14 @@ function Readout({ readout }: { readout: AxisReadout }) {
 				y={px(top)}
 				width={width}
 				height={height}
-				rx={4}
-				className="fill-panel"
-				stroke="currentColor"
+				fill="currentColor"
 			/>
 			<text
 				x={px(left + width / 2)}
 				y={px(top + height / 2)}
 				dy="0.32em"
 				textAnchor="middle"
-				className="fill-fg font-medium"
+				className="fill-bg stroke-none"
 			>
 				{text}
 			</text>

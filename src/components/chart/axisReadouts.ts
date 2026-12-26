@@ -2,7 +2,7 @@ import { textWidth, xTickLabelBox } from "./axisLabels";
 import type { ChartLayout } from "./geometry";
 import { type Box, clampSpan, overlaps, type Rect } from "./rects";
 
-/** A point's value shown on an axis, in a pill over the tick labels. */
+/** A point's value shown on an axis, in a block over the tick labels. */
 export type AxisReadout = Rect & { text: string };
 export type AxisReadouts = {
 	x: AxisReadout;
@@ -11,8 +11,8 @@ export type AxisReadouts = {
 	at: { x: number; y: number };
 };
 
-const READOUT_PAD_PX = 10;
-const READOUT_HEIGHT_PX = 18;
+const READOUT_PAD_PX = 14;
+const READOUT_HEIGHT_PX = 22;
 /** Gap between a y-axis readout and the plot. */
 const Y_READOUT_GAP_PX = 4;
 

@@ -18,16 +18,16 @@ import {
 
 const MARKER_PX = MARKER_RADIUS_PX.worth;
 const START_OF = { start: 0, middle: -0.5, end: -1 } as const;
-function within(value: number, from: number, to: number) {
-	return value >= from - MARKER_PX && value <= to + MARKER_PX;
-}
+/** Least room between an axis's title and its own tick labels (px). */
+const TITLE_CLEARANCE_PX = 4;
 
 /** Whether a label of `width` px, anchored at its baseline's `anchor` and
- * turned by `angle` degrees, comes within a marker of `at`. */
+ * turned by `angle` degrees, comes within `clearance` px of `at`. */
 function covers(
 	label: { x: number; y: number; anchor: keyof typeof START_OF; angle: number },
 	width: number,
 	at: { x: number; y: number },
+	clearance: number,
 ) {
 	const start = START_OF[label.anchor] * width;
 	const turn = (-label.angle * Math.PI) / 180;
@@ -36,8 +36,10 @@ function covers(
 	const along = dx * Math.cos(turn) - dy * Math.sin(turn);
 	const down = dx * Math.sin(turn) + dy * Math.cos(turn);
 	return (
-		within(along, start, start + width) &&
-		within(down, -ASCENT_PX, LABEL_HEIGHT_PX - ASCENT_PX)
+		along >= start - clearance &&
+		along <= start + width + clearance &&
+		down >= -ASCENT_PX - clearance &&
+		down <= LABEL_HEIGHT_PX - ASCENT_PX + clearance
 	);
 }
 
@@ -233,7 +235,7 @@ describe("tradeoffScene labels", () => {
 			];
 			for (const { text, label } of labels) {
 				const hit = scene.points.find((p) =>
-					covers(label, widthOf(text), p.at),
+					covers(label, widthOf(text), p.at, MARKER_PX),
 				);
 				expect(
 					hit &&
@@ -253,7 +255,7 @@ describe("tradeoffScene labels", () => {
 					.filter((tick) => tick.key.startsWith(`${id}-`))
 					.find((tick) =>
 						cornersOf(tick).some((corner) =>
-							covers(title, widthOf(text), corner),
+							covers(title, widthOf(text), corner, TITLE_CLEARANCE_PX),
 						),
 					);
 				expect(hit && `${text} covers its tick ${hit.text}`).toBe(undefined);

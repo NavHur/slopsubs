@@ -23,26 +23,29 @@ type AxesProps = {
 	axisLabel: string;
 };
 
+const TITLE_CLASS = "fill-fg font-bold";
+
 /** Gridlines, tick labels and both axis titles. */
 export function Axes(props: AxesProps) {
 	const { right, scale, layout, axisLabel } = props;
 	const { margin, height } = layout;
 	const bottom = height - margin.bottom;
 	return (
-		<g className="fill-muted text-12md tabular-nums">
+		<g className="fill-muted text-14md tabular-nums">
 			<ScoreTicks {...props} />
 			<line
 				x1={margin.left}
 				x2={right}
 				y1={bottom}
 				y2={bottom}
-				className="stroke-grid"
+				className="stroke-fg"
+				strokeWidth={2}
 			/>
 			<CostTicks {...props} />
 			<text
 				x={margin.left}
 				y={margin.top - TITLE_ROW_RISE_PX}
-				className="fill-subtle"
+				className={TITLE_CLASS}
 			>
 				{axisLabel}
 			</text>
@@ -50,19 +53,26 @@ export function Axes(props: AxesProps) {
 				x={(margin.left + right) / 2}
 				y={height - 6}
 				textAnchor="middle"
-				className="fill-subtle"
+				className={TITLE_CLASS}
 			>
-				Effective cost per task (USD{scale === "log" ? ", log scale" : ""})
+				{costTitle(scale, layout)}
 			</text>
 		</g>
 	);
+}
+
+/** The cost axis's title, shorter on a phone, which has no room for it all. */
+function costTitle(scale: AxisScale, { compact }: ChartLayout): string {
+	if (compact)
+		return `Effective cost, USD${scale === "log" ? " (log scale)" : ""}`;
+	return `Effective cost per task (USD${scale === "log" ? ", log scale" : ""})`;
 }
 
 function isCovered(readouts: readonly AxisReadouts[], label: Rect) {
 	return readouts.some((r) => overlaps(label, r.x) || overlaps(label, r.y));
 }
 
-/** A dashed gridline and its label at each score tick. */
+/** A gridline and its label at each score tick. */
 function ScoreTicks({ y, right, layout, readouts }: AxesProps) {
 	const { margin } = layout;
 	return y.ticks(layout.compact ? 5 : 6).map((t) => (
@@ -73,7 +83,6 @@ function ScoreTicks({ y, right, layout, readouts }: AxesProps) {
 				y1={px(y(t))}
 				y2={px(y(t))}
 				className="stroke-grid"
-				strokeDasharray="2 6"
 			/>
 			{!isCovered(readouts, yTickLabelBox(String(t), y(t), layout)) && (
 				<text
