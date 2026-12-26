@@ -4,9 +4,9 @@ import { afterEach, expect, it } from "vite-plus/test";
 import { leaderboards, plans } from "#/data";
 import { BENCHMARK_IDS, type BenchmarkId } from "#/domain/enums";
 import type { FamilyId } from "#/domain/model";
-import { familyName } from "#/lib/families";
+import { COVERED_FAMILIES, familyName } from "#/lib/families";
 import { pagePlot } from "#/lib/pagePlot";
-import { COVERED_FAMILIES, parseViewSearch } from "#/lib/view";
+import { parseViewSearch } from "#/lib/view";
 import { type Coverage, FamilyList } from "./FamilyList";
 import { benchmarkCoverage } from "./page/coverage";
 

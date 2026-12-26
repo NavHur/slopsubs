@@ -1,12 +1,10 @@
 import type { FamilyId } from "#/domain/model";
 import {
-	allSelected,
 	FRONTIER_FAMILIES,
 	FRONTIER_TIERS,
 	frontierTier,
-	toggled,
-	toggledGroup,
-} from "#/lib/view";
+} from "#/lib/families";
+import { allSelected, toggled, toggledGroup } from "#/lib/view";
 import type { Coverage } from "./FamilyList";
 import { FamilyRow } from "./FamilyRow";
 import { Chip } from "./Segmented";

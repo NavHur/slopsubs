@@ -3,11 +3,8 @@ import { familyId, planId } from "#/domain/test-ids";
 import { familyMatches } from "./families";
 import {
 	allSelected,
-	FRONTIER_FAMILIES,
-	frontierTier,
 	hiddenReasoning,
 	isDefaultModelsView,
-	NOTABLE_FAMILIES,
 	planToggled,
 	selectedFamilies,
 	selectedPlans,
@@ -150,13 +147,6 @@ describe("isDefaultModelsView", () => {
 });
 
 describe("model groups", () => {
-	it("splits covered families into frontier and notable", () => {
-		expect(FRONTIER_FAMILIES).toContain(opus);
-		expect(NOTABLE_FAMILIES).toContain(kimi);
-		expect(FRONTIER_FAMILIES.every((f) => frontierTier(f) !== null)).toBe(true);
-		expect(NOTABLE_FAMILIES.every((f) => frontierTier(f) === null)).toBe(true);
-	});
-
 	it("selects the whole group unless all of it is already selected", () => {
 		expect(toggledGroup([kimi, opus], [opus, haiku])).toEqual([
 			kimi,

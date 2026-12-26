@@ -1,34 +1,29 @@
 import * as Schema from "effect/Schema";
-import { frontier, plans, samples } from "#/data";
+import { samples } from "#/data";
 import { REASONING_LEVELS } from "#/domain/enums";
 import type { Effort, FamilyId } from "#/domain/model";
 import type { Workload } from "#/domain/recommend";
 import { type PlanValue, planValue } from "#/domain/value";
-import { familyName } from "./families";
+import {
+	COVERED_FAMILIES,
+	familyName,
+	FRONTIER_FAMILIES,
+	frontierTier,
+	NOTABLE_FAMILIES,
+} from "./families";
 import { plansPriced } from "./promos";
 import { knownItems, optionalValid } from "./search-schema";
 
-// Read from the data, not view.ts, which imports this module.
-const COVERED = [...new Set(plans.flatMap((p) => p.families))];
-
-/** The models the quiz shows first: frontier ones, in the dataset's order. */
-export const FRONTIER_FIT_FAMILIES: readonly FamilyId[] = Object.keys(
-	frontier,
-).flatMap((key) => COVERED.find((family) => family === key) ?? []);
-
-/** Every other model some plan covers, by name, behind "More models". */
-export const MORE_FIT_FAMILIES: readonly FamilyId[] = [...COVERED]
-	.sort((a, b) =>
-		familyName(a).localeCompare(familyName(b), "en", { numeric: true }),
-	)
-	.filter((family) => !FRONTIER_FIT_FAMILIES.includes(family));
-
-/** Every model a quiz answer or a `fit` link can name. */
-const FIT_FAMILIES = [...FRONTIER_FIT_FAMILIES, ...MORE_FIT_FAMILIES];
+/** The notable models by name, behind the quiz's "More models". */
+export const MORE_FIT_FAMILIES: readonly FamilyId[] = [
+	...NOTABLE_FAMILIES,
+].sort((a, b) =>
+	familyName(a).localeCompare(familyName(b), "en", { numeric: true }),
+);
 
 /** "Any flagship": each plan's largest frontier model. */
-export const ANY_FAMILIES: readonly FamilyId[] = FRONTIER_FIT_FAMILIES.filter(
-	(f) => frontier[f]?.tier === "Large",
+export const ANY_FAMILIES: readonly FamilyId[] = FRONTIER_FAMILIES.filter(
+	(f) => frontierTier(f) === "Large",
 );
 
 export const FIT_UNITS = ["apiUsd", "tasks"] as const;
@@ -47,9 +42,9 @@ export const DEFAULT_AMOUNT = {
 	apiUsd: 250,
 	tasks: 50,
 } satisfies Record<FitUnit, number>;
-const DEFAULT_FAMILY = Schema.decodeUnknownSync(Schema.Literals(FIT_FAMILIES))(
-	"claude-opus-5-6",
-);
+const DEFAULT_FAMILY = Schema.decodeUnknownSync(
+	Schema.Literals(COVERED_FAMILIES),
+)("claude-opus-5-6");
 
 /** The efforts the quiz offers: Minimal has no point on any quiz model. */
 export const QUIZ_EFFORTS = REASONING_LEVELS.filter(
@@ -71,7 +66,7 @@ function fitSelection(kept: string[]) {
 export const FitSearchSchema = Schema.Struct({
 	any: optionalValid(Schema.Boolean),
 	/** Plain strings: structural sharing reads a brand as String's methods. */
-	models: knownItems<string>(FIT_FAMILIES, fitSelection),
+	models: knownItems<string>(COVERED_FAMILIES, fitSelection),
 	/** Each model's percent of the week; unset models get an equal part. */
 	weights: optionalValid(Schema.Record(Schema.String, Positive)),
 	unit: optionalValid(Schema.Literals(FIT_UNITS)),

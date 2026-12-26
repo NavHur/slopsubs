@@ -10,10 +10,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { plans } from "#/data";
 import type { TimedPoint } from "#/domain/tradeoffs";
 import { linePoints, type ValuePoint } from "#/domain/value";
-import { familyName } from "#/lib/families";
+import { COVERED_FAMILIES, familyName } from "#/lib/families";
 import { pagePlot } from "#/lib/pagePlot";
 import type { Series } from "#/lib/series";
-import { COVERED_FAMILIES, parseViewSearch } from "#/lib/view";
+import { parseViewSearch } from "#/lib/view";
 import {
 	apiPoint,
 	valueChart,

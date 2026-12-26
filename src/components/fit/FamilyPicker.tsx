@@ -1,10 +1,9 @@
 import { type Ref, useId, useRef, useState } from "react";
 import type { FamilyId } from "#/domain/model";
-import { familyName } from "#/lib/families";
+import { familyName, FRONTIER_FAMILIES } from "#/lib/families";
 import {
 	type FitInputs,
 	type FitSearch,
-	FRONTIER_FIT_FAMILIES,
 	modelToggle,
 	MORE_FIT_FAMILIES,
 } from "#/lib/fit";
@@ -37,7 +36,7 @@ export function FamilyPicker({ inputs, onChange }: PickerProps) {
 		<>
 			<div className={OPTION_GRID}>
 				<FamilyOptions
-					families={FRONTIER_FIT_FAMILIES}
+					families={FRONTIER_FAMILIES}
 					inputs={inputs}
 					onChange={onChange}
 				/>
