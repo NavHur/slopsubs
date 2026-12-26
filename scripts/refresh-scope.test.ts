@@ -133,15 +133,25 @@ describe("check-refresh-scope.ts", () => {
 	});
 });
 
-/** The shell script of the workflow step that decides whether setup runs. */
-function detectScript() {
-	const step = workflow.split("- name: Detect code changes")[1];
-	return step.split("run: |\n")[1].split("\n\n")[0];
+/** The workflow step that decides whether setup runs: its env and shell script. */
+function detectStep() {
+	const step = workflow
+		.split("- name: Detect code changes")[1]
+		.split("\n\n")[0];
+	const [stepEnv, script] = step.split("run: |\n");
+	return { stepEnv, script };
 }
 
 describe("Verify's code change detection", () => {
 	beforeEach(initRepo);
 	afterEach(removeRepo);
+
+	// The cases below set HEAD_REF themselves, so only this sees the workflow's wiring.
+	it("passes the pull request's branch to the script as HEAD_REF", () => {
+		expect(detectStep().stepEnv).toContain(
+			"HEAD_REF: ${{ github.head_ref }}\n",
+		);
+	});
 
 	it.each([
 		["data-refresh/main", "code=true\n"],
@@ -151,7 +161,7 @@ describe("Verify's code change detection", () => {
 		writeFileSync(join(repo, "README.md"), "Docs\n");
 		const head = commit();
 		const file = join(repo, "output");
-		execFileSync("bash", ["-e", "-c", detectScript()], {
+		execFileSync("bash", ["-e", "-c", detectStep().script], {
 			cwd: repo,
 			env: {
 				...env,
