@@ -80,6 +80,8 @@ export type Recommendation =
 			cheapestOverBudget: PlanFit | null;
 			/** The one that lasts longest first. */
 			short: PlanShort[];
+			/** Every plan with a known cap for the week, whatever the budget. */
+			reaches: (Basis & PlanFitOutcome)[];
 			/** Plans with no known cap for a chosen family. */
 			unsized: Plan[];
 			gaps: PlanGap[];
@@ -121,7 +123,8 @@ function rankPlans(
 	const overBudget = plans.filter((p) => p.plan.monthlyPriceUsd > budget);
 	const verdicts = verdictsOf(inBudget, options);
 	const fits = fitsByPrice(verdicts);
-	const overBudgetFits = fitsByPrice(verdictsOf(overBudget, options));
+	const overVerdicts = verdictsOf(overBudget, options);
+	const overBudgetFits = fitsByPrice(overVerdicts);
 	const apiUsdPerMonth =
 		Math.min(...options.map(weeklyTotal)) * WEEKS_PER_MONTH;
 	// Plans above the budget are dearer than any within it, so this is the
@@ -136,6 +139,7 @@ function rankPlans(
 		monthlyBudgetUsd,
 		cheapestOverBudget: overBudgetFits.at(0) ?? null,
 		...setAside(verdicts, apiUsdPerMonth),
+		reaches: [...verdicts, ...overVerdicts].filter(isSized),
 		overBudget: overBudget.map((p) => p.plan),
 	} satisfies Recommendation;
 }

@@ -59,6 +59,7 @@ function ranked(overrides: Partial<Ranked>): Ranked {
 		fits: [],
 		cheapestOverBudget: null,
 		short: [],
+		reaches: [],
 		unsized: [],
 		gaps: [],
 		overBudget: [],

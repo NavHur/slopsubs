@@ -91,6 +91,8 @@ export type StripSegment = {
 	estimated: boolean;
 	/** Whether this week falls in it. */
 	current: boolean;
+	/** Whether the budget doesn't pay for it. */
+	overBudget: boolean;
 };
 
 /** Where a run's words go: a part of it, and the end of that they stand at. */
@@ -107,9 +109,35 @@ export function labelRoom(
 	return { from: handle, to, side: "end" };
 }
 
+/**
+ * The steps, with what the budget doesn't pay for marked: a plan dearer than
+ * it, and paying per token past the week that costs all of it.
+ */
+function budgeted(
+	ladder: readonly LadderStep<Ranked["reaches"][number]>[],
+	{ monthlyBudgetUsd, apiUsdPerMonth }: Ranked,
+) {
+	const budget = monthlyBudgetUsd ?? Infinity;
+	const spent = budget / apiUsdPerMonth;
+	let reached = 0;
+	return ladder.flatMap((step) => {
+		const start = reached;
+		reached = step.to;
+		if (step.plan)
+			return [{ ...step, overBudget: step.plan.monthlyPriceUsd > budget }];
+		if (step.to <= spent) return [{ ...step, overBudget: false }];
+		const to = Math.max(start, spent);
+		const paid = { plan: null, to, cappedBy: null, overBudget: false };
+		return [paid, { ...step, overBudget: true }];
+	});
+}
+
 /** Whether `step` covers this week in the way the recommendation says. */
-function holdsWeek(step: LadderStep, { fits, apiCheaper }: Ranked): boolean {
-	const answer = apiCheaper ? null : fits.at(0)?.plan;
+function holdsWeek(
+	step: LadderStep,
+	{ fits, cheapestOverBudget, apiCheaper }: Ranked,
+): boolean {
+	const answer = apiCheaper ? null : (fits.at(0) ?? cheapestOverBudget)?.plan;
 	// The step's end is worked out apart from the fit, so allow for rounding.
 	return step.plan === answer && step.to >= 1 - 1e-6;
 }
@@ -126,23 +154,24 @@ export function priceStrip(
 	amount: number,
 	held: StripScale | null = null,
 ) {
-	const ladder = priceLadder(
-		[...result.fits, ...result.short],
-		result.apiUsdPerMonth,
+	const ladder = budgeted(
+		priceLadder(result.reaches, result.apiUsdPerMonth),
+		result,
 	);
 	const lastReach = (ladder.at(-1)?.to ?? 0) * amount;
 	const scale = held ?? stripScale(amount, lastReach);
 	const now = ladder.findIndex((step) => holdsWeek(step, result));
 	let from = 0;
-	const segments = ladder.map(({ plan, to, cappedBy }, i): StripSegment => {
+	const segments = ladder.map((step, i): StripSegment => {
 		const start = from;
-		from = positionOf(scale, to * amount);
+		from = positionOf(scale, step.to * amount);
 		return {
-			covers: plan,
+			covers: step.plan,
 			from: start,
 			to: from,
-			estimated: cappedBy?.basis === "estimated",
+			estimated: step.cappedBy?.basis === "estimated",
 			current: i === now,
+			overBudget: step.overBudget,
 		};
 	});
 	segments.push({
@@ -151,6 +180,7 @@ export function priceStrip(
 		to: 100,
 		estimated: false,
 		current: now === -1,
+		overBudget: false,
 	});
 	return { scale, segments: segments.filter((s) => s.to > s.from) };
 }
