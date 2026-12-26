@@ -1,9 +1,10 @@
-// Tells whether AA and slopalytics mean the same release at one catalog place.
+// Tells whether two listings of one catalog place mean the same release.
 
 import { Effect } from "effect";
 import type { AaModel } from "./aa-site";
 import type { SlopaPoint } from "./catalog";
 import { CatalogMismatch } from "./catalog-checks";
+import type { Release } from "./model";
 
 /** AA's name without the effort it already states separately. A trailing
  * parenthetical with a digit is a date or version, so it stays. */
@@ -16,20 +17,31 @@ export function placeKey(family: string, effort: string) {
 	return `${family}@${effort}`;
 }
 
-/** Whether AA gave the point's key to another release. A corrected date or a
- * respelled name alone is still the same release; a reused key changes both. */
-function isOtherRelease(point: SlopaPoint, aa: AaModel) {
-	return (
-		point.released !== aa.releaseDate &&
-		displayName(point.name) !== displayName(aa.name)
-	);
+/** The release an AA record describes. */
+export function aaRelease(aa: Pick<AaModel, "name" | "releaseDate">): Release {
+	return { name: displayName(aa.name), released: aa.releaseDate };
+}
+
+/** The release a slopalytics or catalog point describes. */
+export function pointRelease({ name, released }: Release): Release {
+	return { name: displayName(name), released };
+}
+
+/** Whether one key's two listings are different releases. A corrected date or
+ * a respelled name alone is still the same release; a reused key changes both. */
+export function isOtherRelease(a: Release, b: Release) {
+	return a.released !== b.released && a.name !== b.name;
+}
+
+export function describeRelease({ name, released }: Release) {
+	return `${name} (${released})`;
 }
 
 function reusedKey(point: SlopaPoint, aa: AaModel) {
 	return (
 		`${placeKey(point.family, point.effort)} is ` +
-		`${displayName(aa.name)} (${aa.releaseDate}) on AA, ` +
-		`${displayName(point.name)} (${point.released}) on slopalytics`
+		`${describeRelease(aaRelease(aa))} on AA, ` +
+		`${describeRelease(pointRelease(point))} on slopalytics`
 	);
 }
 
@@ -42,7 +54,8 @@ export const aaForPoint = Effect.fnUntraced(function* (
 	covered: boolean,
 	warnings: string[],
 ) {
-	if (atPlace && !isOtherRelease(point, atPlace)) return atPlace;
+	if (atPlace && !isOtherRelease(pointRelease(point), aaRelease(atPlace)))
+		return atPlace;
 	const { id, name, family, effort } = point;
 	if (covered)
 		return yield* new CatalogMismatch({

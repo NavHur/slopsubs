@@ -20,6 +20,13 @@ const Percentage = Schema.Finite.check(isPercent);
 const PositiveUsd = Schema.Finite.check(Schema.isGreaterThan(0));
 const Usd = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0));
 
+/** A model release: its name without the effort, and the date it came out. */
+export const ReleaseSchema = Schema.Struct({
+	name: Schema.NonEmptyString,
+	released: Schema.NonEmptyString,
+});
+export type Release = typeof ReleaseSchema.Type;
+
 /** One model at one reasoning effort, as one benchmark scored it. */
 const BenchmarkPointSchema = Schema.Struct({
 	id: Schema.String,
