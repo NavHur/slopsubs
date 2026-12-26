@@ -44,16 +44,17 @@ function reusedPoint(
  * families, each with what the two list. */
 export function reusedKeys(models: readonly ModelReading[], catalog: Catalog) {
 	const places = new Set<string>();
-	const families = new Map<string, string>();
+	const families = new Map<string, { place: string; listings: string }>();
 	for (const model of models) {
 		const point = reusedPoint(model, models, catalog.get(model.family) ?? []);
 		if (!point) continue;
 		places.add(placeKey(model.family, model.effort));
 		if (families.has(model.family)) continue;
-		families.set(
-			model.family,
-			`${placeKey(point.family, point.effort)} is ${describeRelease(model.release)} on AA, ${describeRelease(pointRelease(point))} in benchmarks.json`,
-		);
+		const place = placeKey(point.family, point.effort);
+		families.set(model.family, {
+			place,
+			listings: `${place} is ${describeRelease(model.release)} on AA, ${describeRelease(pointRelease(point))} in benchmarks.json`,
+		});
 	}
 	return { places, families };
 }
@@ -70,7 +71,7 @@ function isListed(row: DatasetRow, catalog: Catalog) {
 /** The dataset's rows that stand in for a reused key: those of the listed
  * release, at the places this run has no fresh row for. */
 export function keepListedRows(
-	families: ReadonlyMap<string, string>,
+	families: ReturnType<typeof reusedKeys>["families"],
 	fresh: readonly ResolvedRow[],
 	prior: readonly DatasetRow[],
 	catalog: Catalog,
@@ -82,7 +83,9 @@ export function keepListedRows(
 			!filled.has(placeKey(row.family, row.effort)) &&
 			isListed(row, catalog),
 	);
-	const warnings = [...families].map(([family, listings]) => {
+	const warnings = [...families].flatMap(([family, { place, listings }]) => {
+		// AA's other effort filled a sole default: nothing there is left out.
+		if (filled.has(place)) return [];
 		const count = kept.filter((row) => row.family === family).length;
 		return `${listings}; left AA's out and kept the ${count} eval row${count === 1 ? "" : "s"} of the listed release`;
 	});

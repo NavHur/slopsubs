@@ -135,6 +135,16 @@ describe("importAaEvals on a new release AA has not scored", () => {
 		});
 		expect(rows).toEqual([priorRow()]);
 	});
+
+	it("keeps them when every eval page is read and lists none of it", () => {
+		const { rows } = run({
+			models: [{ ...sonnetAs(NEW), intelligenceIndex: null, ...UNSCORED }],
+			evalPages: evalPagesOf({ who: ALPHA }),
+			byFamily: catalogOf(SONNET.slug),
+			prior: [priorRow()],
+		});
+		expect(rows).toEqual([priorRow()]);
+	});
 });
 
 /** Sonnet's key at `effort`, listed by AA as `onAa`. */
@@ -204,12 +214,13 @@ describe("importAaEvals on a family AA lists under two releases", () => {
 
 	it("files a matching effort under a sole default once", () => {
 		const prior = [priorRow({ effort: "default" })];
-		const { rows } = runEfforts(
+		const { rows, warnings } = runEfforts(
 			{ max: OLD, low: NEW },
 			{ default: OLD },
 			prior,
 		);
 		expect(sonnetRows(rows, "default")).toHaveLength(AA_EVAL_IDS.length);
+		expect(warnings).toEqual([]);
 	});
 
 	it("names the catalog's place, and counts the kept rows as carried", () => {

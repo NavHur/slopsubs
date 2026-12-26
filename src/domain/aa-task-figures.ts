@@ -198,12 +198,15 @@ export const importAaEvals = Effect.fnUntraced(function* (input: ImportInput) {
 	const { rows, warnings } = carryForward(fresh, input.prior);
 	const written = [...rows, ...held.kept];
 	const carry = carryReport(fresh, written);
-	if (fresh.length) yield* checkSomethingFresh(carry);
-	if (input.evalPages.size === AA_EVAL_IDS.length && !website.reconciled)
-		return yield* new AaImportError({
-			message:
-				"AA's eval pages gave no model with all eval counts and a usable index output token total to check the weights",
-		});
+	// A run that only keeps the dataset's rows read nothing to check.
+	if (fresh.length) {
+		yield* checkSomethingFresh(carry);
+		if (input.evalPages.size === AA_EVAL_IDS.length && !website.reconciled)
+			return yield* new AaImportError({
+				message:
+					"AA's eval pages gave no model with all eval counts and a usable index output token total to check the weights",
+			});
+	}
 	return {
 		rows: [...written].sort(byPlaceAndEval),
 		skips,
