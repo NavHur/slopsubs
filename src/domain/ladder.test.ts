@@ -74,3 +74,15 @@ describe("priceLadder", () => {
 		expect(priceLadder([], 100)).toEqual([]);
 	});
 });
+
+describe("priceLadder with two plans at one price", () => {
+	it("gives the step to the one that covers more, however they are listed", () => {
+		const roomier = plan("roomier", { reportedCap: reported({ [opus]: 900 }) });
+		const expected = [
+			["per token", 4.62],
+			["roomier", 900],
+		];
+		expect(ladder([pro, roomier])).toEqual(expected);
+		expect(ladder([roomier, pro])).toEqual(expected);
+	});
+});

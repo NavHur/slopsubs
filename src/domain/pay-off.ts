@@ -3,6 +3,11 @@ import type { Plan } from "./model";
 /** A plan, and how many weeks like this one it covers. */
 export type PlanReach = { plan: Plan; weeks: number };
 
+/** Sorts plans cheapest first; at one price, the one that covers more leads. */
+export function byPrice(a: PlanReach, b: PlanReach): number {
+	return a.plan.monthlyPriceUsd - b.plan.monthlyPriceUsd || b.weeks - a.weeks;
+}
+
 /** The usage multiples at which a plan costs no more than paying per token. */
 type PayOffRange = { from: number; to: number };
 

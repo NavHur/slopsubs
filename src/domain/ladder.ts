@@ -1,5 +1,5 @@
 import type { Plan } from "./model";
-import { payOffStart, paysOff, type PlanReach } from "./pay-off";
+import { byPrice, payOffStart, paysOff, type PlanReach } from "./pay-off";
 
 /**
  * The cheapest way to cover weeks up to `to` times this one: a plan, or null
@@ -15,12 +15,9 @@ export function priceLadder(
 	reaches: readonly PlanReach[],
 	apiUsdPerMonth: number,
 ): LadderStep[] {
-	const byPrice = [...reaches].sort(
-		(a, b) =>
-			a.plan.monthlyPriceUsd - b.plan.monthlyPriceUsd || b.weeks - a.weeks,
-	);
 	let reached = 0;
-	const rising = byPrice
+	const rising = [...reaches]
+		.sort(byPrice)
 		.flatMap((reach) => stepsTo(reach, apiUsdPerMonth))
 		.filter(({ to }) => {
 			if (to <= reached) return false;

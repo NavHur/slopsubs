@@ -91,6 +91,26 @@ describe("recommendPlans shared weekly caps", () => {
 	});
 });
 
+describe("recommendPlans between plans at one price", () => {
+	it("puts the one with more to spare first, however they are listed", () => {
+		const roomier = plan("roomier", { reportedCap: reported({ [opus]: 900 }) });
+		for (const plans of [
+			[pro, roomier],
+			[roomier, pro],
+		]) {
+			const { fits } = ranked(recommend(plans, apiUsd(100, [opus])));
+			expect(fits.map((f) => f.plan.id)).toEqual(["roomier", "pro"]);
+		}
+	});
+
+	it("does the same for the cheapest one over the budget", () => {
+		const roomier = plan("roomier", { reportedCap: reported({ [opus]: 900 }) });
+		const week = { ...apiUsd(100, [opus]), monthlyBudgetUsd: 10 };
+		const result = ranked(recommend([pro, roomier], week));
+		expect(result.cheapestOverBudget?.plan.id).toBe("roomier");
+	});
+});
+
 describe("recommendPlans plan gaps", () => {
 	it("spends included API credit on a small overflow", () => {
 		const result = ranked(recommend([max], apiUsd(1510, [opus])));

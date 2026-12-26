@@ -1,7 +1,12 @@
 import { Effect } from "effect";
 import { isArrayNonEmpty } from "effect/Array";
 import type { BenchmarkPoint, FamilyId, Plan } from "./model";
-import { breakEvenScale, payOffRanges, type PlanReach } from "./pay-off";
+import {
+	breakEvenScale,
+	byPrice,
+	payOffRanges,
+	type PlanReach,
+} from "./pay-off";
 import {
 	type FamilyNeed,
 	planFit,
@@ -60,7 +65,7 @@ export type Recommendation =
 			 * paying per token wins. Null when no plan fits or no such multiple exists.
 			 */
 			breakEvenScale: number | null;
-			/** Cheapest first. */
+			/** Cheapest first; at one price, the one with more to spare leads. */
 			fits: PlanFit[];
 			/** The budget plans were held to, or null for none. */
 			monthlyBudgetUsd: number | null;
@@ -111,8 +116,8 @@ function rankPlans(
 	const inBudget = plans.filter((p) => p.plan.monthlyPriceUsd <= budget);
 	const overBudget = plans.filter((p) => p.plan.monthlyPriceUsd > budget);
 	const verdicts = verdictsOf(inBudget, options);
-	const fits = cheapestFirst(verdicts);
-	const overBudgetFits = cheapestFirst(verdictsOf(overBudget, options));
+	const fits = fitsByPrice(verdicts);
+	const overBudgetFits = fitsByPrice(verdictsOf(overBudget, options));
 	// Plans above the budget are dearer than any within it, so this is the
 	// cheapest plan that fits at all.
 	const cheapestFit = fits.at(0) ?? overBudgetFits.at(0);
@@ -180,9 +185,9 @@ function setAside(verdicts: readonly Verdict[]) {
 	};
 }
 
-function cheapestFirst(verdicts: readonly Verdict[]): PlanFit[] {
+function fitsByPrice(verdicts: readonly Verdict[]): PlanFit[] {
 	const fits = verdicts.filter((v) => v.kind === "fits");
-	fits.sort((a, b) => a.plan.monthlyPriceUsd - b.plan.monthlyPriceUsd);
+	fits.sort(byPrice);
 	return fits;
 }
 
