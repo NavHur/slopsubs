@@ -184,6 +184,40 @@ describe("comparing data snapshots", () => {
 	});
 });
 
+/** `files` with `point`'s Briefcase board cost, or its Index cost, tenfold. */
+function withTenfoldCost(
+	files: typeof texts,
+	point: Rated,
+	board: "aa-briefcase" | "intelligence",
+) {
+	const chart = readChart(files.chart);
+	const models = chart.leaderboards[board].models.map((m) =>
+		m.family === point.family && m.effort === point.effort
+			? { ...m, costPerTaskUsd: (m.costPerTaskUsd ?? 1) * 10 }
+			: m,
+	);
+	const leaderboards = {
+		...chart.leaderboards,
+		[board]: { ...chart.leaderboards[board], models },
+	};
+	return { ...files, chart: JSON.stringify({ ...chart, leaderboards }) };
+}
+
+describe("task figures when a Briefcase rating also moved", () => {
+	it.each(["aa-briefcase", "intelligence"] as const)(
+		"lists only the %s cost move",
+		async (board) => {
+			const before = briefcaseSnapshot(1700, 1626.76);
+			const after = briefcaseSnapshot(1701, 1626.76);
+			const changes = await compare(
+				before.files,
+				withTenfoldCost(after.files, before.point, board),
+			);
+			expect(changes.taskFigures.map((c) => c.benchmark)).toEqual([board]);
+		},
+	);
+});
+
 function withCritPtId(text: string) {
 	return text.replaceAll('"frontierphysics"', '"critpt-v2-hard"');
 }

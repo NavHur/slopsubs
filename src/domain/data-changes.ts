@@ -3,6 +3,7 @@
 
 import { Record, type Schema } from "effect";
 import {
+	byPoint,
 	type FrontierChange,
 	frontierChanges,
 	type IdentityChange,
@@ -22,7 +23,6 @@ import {
 import type {
 	AaEvalsDataset,
 	BenchmarkDataset,
-	BenchmarkPoint,
 	ChartData,
 	FamilyId,
 	FrontierCodeDataset,
@@ -123,7 +123,7 @@ export function summarizeDataChanges(
 			scoreChanges(id, before.chart, after.chart, dropped),
 		),
 		prices: priceChanges(before.chart, after.chart),
-		planValues: valueChanges(before, after),
+		planValues: valueChanges(before, after, names),
 		planFields: planFieldChanges(before.plans, after.plans),
 		taskFigures: taskFigureChanges(before.chart, after.chart, dropped),
 		frontier: frontierChanges(
@@ -131,7 +131,7 @@ export function summarizeDataChanges(
 			after.chart.frontier,
 			names,
 		),
-		identities: identityChanges(before.benchmarks, after.benchmarks),
+		identities: identityChanges(before, after),
 		...fileChanges(before, after),
 	};
 }
@@ -156,10 +156,6 @@ function familyChanges(before: BenchmarkDataset, after: BenchmarkDataset) {
 		familiesAdded: missingFrom(fresh, old),
 		familiesRemoved: missingFrom(old, fresh),
 	};
-}
-
-function byPoint(points: readonly BenchmarkPoint[]) {
-	return new Map(points.map((p) => [`${p.family}@${p.effort}`, p]));
 }
 
 function printedOrNull(score: number | null) {
@@ -231,14 +227,11 @@ function sameValue(a: number | null, b: number | null): boolean {
 function valueChanges(
 	before: DataSnapshot,
 	after: DataSnapshot,
+	names: ReadonlyMap<FamilyId, string>,
 ): ValueChange[] {
 	const old = valueMultiples(before);
 	const fresh = valueMultiples(after);
 	const values = new Map([...old.values, ...fresh.values]);
-	const names = new Map([
-		...familyNames(before.benchmarks),
-		...familyNames(after.benchmarks),
-	]);
 	return [...values].flatMap(([key, plan]) => {
 		const was = old.multiples.get(key) ?? null;
 		const now = fresh.multiples.get(key) ?? null;

@@ -28,13 +28,13 @@ import { describeEndingSoon, type EndingSoon } from "./offer-expiry.ts";
 
 /**
  * Lines past this per section are counted, not listed, to keep the PR readable.
- * Scores and the Briefcase section list every move because the reviewer has to
- * see each one (data-refresh.md, "Score moves").
+ * Scores, the Briefcase section and the frontier list every change because the
+ * reviewer has to see each one (data-refresh.md, "Score moves", "Frontier").
  */
 const MAX_LINES_PER_CAPPED_SECTION = 40;
 
 /** What a body with new data leaves to the diff, printed whatever else it lists. */
-const UNLISTED_CHANGES = `Not listed here: cost, token and time moves within ${LISTED_TASK_FIGURE_RATIO}×, score moves too small to change the printed score, and rows no chart shows (eval rows in \`aa-evals.json\`, models no plan covers). The diff has them.`;
+const UNLISTED_CHANGES = `Not listed here: cost, token and time moves within ${LISTED_TASK_FIGURE_RATIO}×, score moves too small to change the printed score, and the scores (AA Briefcase ratings aside), prices and task figures of rows no chart shows (eval rows in \`aa-evals.json\`, models no plan covers). The diff has them.`;
 
 function section(title: string, lines: string[]): string[] {
 	return lines.length ? [`### ${title}`, "", ...lines, ""] : [];

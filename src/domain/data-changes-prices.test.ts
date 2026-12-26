@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { requireValue } from "#/lib/requireValue";
 import { hasDataChanges, summarizeDataChanges } from "./data-changes";
 import { argon, astra, point, snapshot } from "./data-changes-test-fixtures";
+import type { BenchmarkPoint } from "./model";
 import { familyId } from "./test-ids";
 
 function complete(output: number) {
@@ -120,7 +121,12 @@ describe("summarizeDataChanges raw files", () => {
 describe("summarizeDataChanges list prices", () => {
 	it("reports a list-price change once per family", () => {
 		const changes = summarizeDataChanges(
-			snapshot(),
+			snapshot({
+				shipped: [
+					point(astra),
+					point(astra, { id: "gpt-6-astra-low", effort: "low" }),
+				],
+			}),
 			snapshot({
 				shipped: [
 					point(astra, { inputPricePerMTokUsd: 1.5 }),
@@ -240,5 +246,46 @@ describe("summarizeDataChanges added families", () => {
 				after: { input: 500, output: 10 },
 			}),
 		);
+	});
+});
+
+const lowEffort = {
+	id: "gpt-6-astra-low",
+	effort: "low",
+	effortLabel: "Low",
+} as const;
+
+function priceLines(before: BenchmarkPoint[], after: BenchmarkPoint[]) {
+	return summarizeDataChanges(
+		snapshot({ shipped: before }),
+		snapshot({ shipped: after }),
+	).prices.map((p) => [p.effortLabel, p.before.input, p.after.input]);
+}
+
+describe("summarizeDataChanges one-sided efforts", () => {
+	const pricey = point(astra, { ...lowEffort, inputPricePerMTokUsd: 20 });
+
+	it("lists an added effort's price beside a shared effort's move", () => {
+		const moved = point(astra, { inputPricePerMTokUsd: 20 });
+		expect(priceLines([point(astra)], [moved, pricey])).toEqual([
+			["High", 2, 20],
+			["Low", null, 20],
+		]);
+	});
+
+	it("lists a dropped effort's price", () => {
+		expect(priceLines([point(astra), pricey], [point(astra)])).toEqual([
+			["Low", 20, null],
+		]);
+	});
+
+	it("lists each price of a new family whose efforts differ", () => {
+		const nova = familyId("nova-1");
+		const high = point(nova, { inputPricePerMTokUsd: 500 });
+		const low = point(nova, { ...lowEffort, inputPricePerMTokUsd: 5 });
+		expect(priceLines([point(astra)], [point(astra), high, low])).toEqual([
+			["High", null, 500],
+			["Low", null, 5],
+		]);
 	});
 });

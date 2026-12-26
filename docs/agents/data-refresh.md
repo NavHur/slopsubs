@@ -192,7 +192,8 @@ Run these before committing, patched or not:
 - **Frontier.** The summary's **Frontier** section lists each family key, tier
   and colour that changed. Verify each against the Slopalytics bundle.
 - **Task figures.** The summary lists cost, tokens or time per task that moved
-  over 1.5×, largest first. A whole lab's costs moving together, or one
+  over 1.5×, largest first, then figures that appeared or went away, including
+  those of new points. A whole lab's costs moving together, or one
   model's moving 10×, usually means a unit or parse slip: check the AA page
   before you ship it.
 - **Point counts.** `build-plans` prints its chart point counts. Compare them

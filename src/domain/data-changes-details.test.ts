@@ -8,6 +8,7 @@ import {
 	point,
 	snapshot,
 } from "./data-changes-test-fixtures";
+import { planId } from "./test-ids";
 
 function withFrontier(
 	frontier: DataSnapshot["chart"]["frontier"],
@@ -137,5 +138,118 @@ describe("summarizeDataChanges plan fields", () => {
 				fields: ["limits", "sourceUrl"],
 			},
 		]);
+	});
+});
+
+describe("summarizeDataChanges one-sided figures", () => {
+	const low = point(astra, {
+		id: "gpt-6-astra-low",
+		effort: "low",
+		effortLabel: "Low",
+		costPerTaskUsd: 5000,
+	});
+
+	it("lists a new scored point's figures after every move", () => {
+		const changes = summarizeDataChanges(
+			snapshot(),
+			snapshot({ shipped: [point(astra, { costPerTaskUsd: 10 }), low] }),
+		);
+		const intelligence = changes.taskFigures.filter(
+			(c) => c.benchmark === "intelligence",
+		);
+		expect(intelligence.map((c) => c.effortLabel)).toEqual(["High", "Low"]);
+		expect(changes.taskFigures.at(-1)?.effortLabel).toBe("Low");
+	});
+
+	it("leaves a dropped family's figures to the catalog section", () => {
+		const changes = summarizeDataChanges(
+			snapshot({ shipped: [point(astra), point(argon, { score: null })] }),
+			snapshot({ catalog: [point(astra)] }),
+		);
+		expect(changes.taskFigures).toEqual([]);
+	});
+});
+
+describe("summarizeDataChanges negative figures", () => {
+	it.each([
+		[-100, -200],
+		[-10, 10],
+	])("lists tokens moving from %d to %d", (was, now) => {
+		const changes = summarizeDataChanges(
+			snapshot({ shipped: [point(astra, { tokensPerTask: was })] }),
+			snapshot({ shipped: [point(astra, { tokensPerTask: now })] }),
+		);
+		expect(changes.taskFigures[0]?.figures).toEqual([
+			{ figure: "tokens", before: was, after: now },
+		]);
+	});
+});
+
+describe("summarizeDataChanges frontier entries", () => {
+	it("lists an added family and a colour-only change", () => {
+		const large = { tier: "Large", color: "#111" } as const;
+		const recoloured = { ...large, color: "#222" };
+		const changes = summarizeDataChanges(
+			withFrontier({ [astra]: large }),
+			withFrontier({ [astra]: recoloured, [argon]: large }),
+		);
+		expect(changes.frontier.map((c) => [c.before, c.after])).toEqual([
+			[large, recoloured],
+			[null, large],
+		]);
+	});
+});
+
+describe("summarizeDataChanges identity fields", () => {
+	it.each([
+		["lab", "other"],
+		["labName", "Other"],
+		["effortLabel", "Max"],
+		["effortOrder", 10],
+	] as const)("lists a changed %s", (field, value) => {
+		const changes = summarizeDataChanges(
+			snapshot(),
+			snapshot({
+				catalog: [point(astra, { [field]: value }), point(argon)],
+			}),
+		);
+		expect(changes.identities.flatMap((c) => c.moves)).toMatchObject([
+			{ field, after: String(value) },
+		]);
+	});
+
+	it("lists a rename made only on the chart, once", () => {
+		const changes = summarizeDataChanges(
+			snapshot(),
+			snapshot({ shipped: [point(astra, { name: "Totally Different" })] }),
+		);
+		expect(changes.identities).toEqual([
+			expect.objectContaining({ family: astra, efforts: ["High"] }),
+		]);
+	});
+});
+
+describe("summarizeDataChanges plan presence", () => {
+	it("lists an added and a removed plan", () => {
+		const base = snapshot();
+		const added = { ...plan(1000), id: planId("claude-max-200"), label: "Max" };
+		const changes = summarizeDataChanges(base, { ...base, plans: [added] });
+		expect(changes.planFields).toEqual([
+			{ planId: added.id, label: "Max", kind: "added" },
+			{ planId: "chatgpt-pro-200", label: "Pro", kind: "removed" },
+		]);
+	});
+
+	it("ignores a change of key order alone", () => {
+		const base = snapshot();
+		const cap = plan(1000).reportedCap;
+		if (!cap) throw new Error("expected a reported cap");
+		const { basis, ...rest } = cap;
+		const reordered = { ...plan(1000), reportedCap: { basis, ...rest } };
+		const changes = summarizeDataChanges(base, {
+			...base,
+			plans: [reordered],
+		});
+		expect(changes.planFields).toEqual([]);
 	});
 });

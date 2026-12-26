@@ -1,7 +1,7 @@
 // The changes a refresh summary lists beside scores, prices and plan values:
 // task figures, the frontier, model identities and plan fields.
 
-import { Record } from "effect";
+import { Equal, Record } from "effect";
 import { BENCHMARK_IDS, type BenchmarkId } from "./enums";
 import type {
 	BenchmarkDataset,
@@ -39,7 +39,8 @@ export type TaskFigureChange = {
 	name: string;
 	effortLabel: string;
 	figures: FigureMove[];
-	/** The largest move's factor; Infinity when a figure appeared or went away. */
+	/** The largest factor among figures on both sides, Infinity from or to zero
+	 * or across signs; 0 when every figure appeared or went away. */
 	ratio: number;
 };
 
@@ -57,6 +58,7 @@ const IDENTITY_FIELDS = [
 	"lab",
 	"labName",
 	"effortLabel",
+	"effortOrder",
 	"deprecated",
 ] as const satisfies readonly (keyof BenchmarkPoint)[];
 
@@ -66,7 +68,7 @@ export type IdentityMove = {
 	after: string;
 };
 
-/** Catalog points of one family whose name, lab, effort label or deprecation
+/** Points of one family whose name, lab, effort label or order, or deprecation
  * changed the same way. */
 export type IdentityChange = {
 	family: FamilyId;
@@ -85,15 +87,20 @@ export type PlanFieldChange = {
 	| { kind: "removed" }
 );
 
-function byPoint(points: readonly BenchmarkPoint[]) {
+/** Points keyed "family@effort". */
+export function byPoint<T extends Pick<BenchmarkPoint, "family" | "effort">>(
+	points: readonly T[],
+) {
 	return new Map(points.map((p) => [`${p.family}@${p.effort}`, p]));
 }
 
-/** The factor between two figures; Infinity when exactly one is missing or zero. */
+/** The factor between two magnitudes; Infinity when one side is missing or
+ * zero, or the sign flipped. */
 function figureRatio(was: number | null, now: number | null): number {
 	if (was === now) return 1;
-	if (was === null || now === null || was === 0 || now === 0) return Infinity;
-	return Math.max(was, now) / Math.min(was, now);
+	if (was === null || now === null || was * now <= 0) return Infinity;
+	const [a, b] = [Math.abs(was), Math.abs(now)];
+	return Math.max(a, b) / Math.min(a, b);
 }
 
 function ratedMove(
@@ -109,22 +116,22 @@ function ratedMove(
 	};
 }
 
-/** A point on one side only is listed when unscored there, since a scored one
- * already has a score line. */
 function pointFigureChange(
 	benchmark: BenchmarkId,
 	point: BenchmarkPoint,
 	was: BenchmarkPoint | undefined,
 	now: BenchmarkPoint | undefined,
 ): TaskFigureChange[] {
-	if (!(was && now) && point.score !== null) return [];
 	const listed = TASK_FIGURES.map((f) => ratedMove(f, was, now)).filter(
 		(m) => m.ratio > LISTED_TASK_FIGURE_RATIO,
 	);
 	if (!listed.length) return [];
 	const { family, name, effortLabel } = point;
 	const figures = listed.map((m) => m.move);
-	const ratio = Math.max(...listed.map((m) => m.ratio));
+	const onBothSides = listed.filter(
+		(m) => m.move.before !== null && m.move.after !== null,
+	);
+	const ratio = Math.max(0, ...onBothSides.map((m) => m.ratio));
 	return [{ benchmark, family, name, effortLabel, figures, ratio }];
 }
 
@@ -143,8 +150,8 @@ function boardFigureChanges(
 	);
 }
 
-/** Largest moves first. Dropped families are skipped: the catalog section
- * names them. */
+/** Largest moves first, appearances and removals last. Dropped families are
+ * skipped: the catalog section names them. */
 export function taskFigureChanges(
 	before: ChartData,
 	after: ChartData,
@@ -205,17 +212,30 @@ function groupByMoves(changes: readonly IdentityChange[]): IdentityChange[] {
 	return [...groups.values()];
 }
 
-/** Points on both sides only: an added or dropped point is a catalog or score change. */
+type IdentityPoints = { benchmarks: BenchmarkDataset; chart: ChartData };
+
+/** The catalog, then each shipped board. */
+function pointLists({ benchmarks, chart }: IdentityPoints) {
+	const boards = BENCHMARK_IDS.map((id) => chart.leaderboards[id].models);
+	return [benchmarks.models, ...boards];
+}
+
+/** Points on both sides only: an added or dropped point is a catalog or score
+ * change. A point changed alike in several lists is listed once. */
 export function identityChanges(
-	before: BenchmarkDataset,
-	after: BenchmarkDataset,
+	before: IdentityPoints,
+	after: IdentityPoints,
 ): IdentityChange[] {
-	const old = byPoint(before.models);
-	return groupByMoves(
-		after.models.flatMap((now) =>
-			pointIdentityChange(old.get(`${now.family}@${now.effort}`), now),
+	const old = pointLists(before).map((points) => byPoint(points));
+	const changes = pointLists(after).flatMap((points, list) =>
+		points.flatMap((now) =>
+			pointIdentityChange(old[list].get(`${now.family}@${now.effort}`), now),
 		),
 	);
+	const unique = new Map(
+		changes.map((c) => [JSON.stringify([c.family, c.efforts, c.moves]), c]),
+	);
+	return groupByMoves([...unique.values()]);
 }
 
 /** Every field a plan has; a field missing here fails the type check. */
@@ -242,9 +262,7 @@ const PLAN_FIELDS = Record.keys({
 } as const satisfies Record<keyof Plan, true>);
 
 function changedFields(was: Plan, now: Plan): string[] {
-	return PLAN_FIELDS.filter(
-		(field) => JSON.stringify(was[field]) !== JSON.stringify(now[field]),
-	);
+	return PLAN_FIELDS.filter((field) => !Equal.equals(was[field], now[field]));
 }
 
 function planFieldChange(was: Plan | undefined, now: Plan): PlanFieldChange[] {
