@@ -150,9 +150,8 @@ with all nine eval pages also stops unless at least one model variant has
 counts from every eval and a usable index output token total to check the
 weights. When AA gives a key to another release than `benchmarks.json`
 lists, the import keeps the listed release's rows and warns. If that happens
-to every catalog family, leaving no fresh row, it writes the kept rows
-without the fresh-figure and eval-page
-coverage checks.
+to every catalog family, leaving no fresh row but at least one kept row, it
+writes the kept rows without the fresh-figure and eval-page coverage checks.
 
 Each script takes cached input for offline runs: `import-benchmarks` accepts
 `--bundle <bundle.js>`, and both AA importers accept `--html <page.html>`,

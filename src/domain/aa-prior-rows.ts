@@ -69,7 +69,8 @@ function movedEffort(model: ModelReading, point: CatalogPoint) {
 }
 
 /** The places where AA lists another release than the catalog, and the reused
- * families, each with what the two list at every effort that moved. */
+ * families, each with what the two list at every moved effort that no sibling
+ * at a listed effort speaks for. */
 export function reusedKeys(models: readonly ModelReading[], catalog: Catalog) {
 	const places = new Set<string>();
 	const families = new Map<string, { place: string; listing: string }[]>();

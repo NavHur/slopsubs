@@ -81,3 +81,16 @@ it("charts an unrecorded row whose frozen release the catalog still lists", () =
 		warnings: [],
 	});
 });
+
+it.each([
+	["the frozen table's", FROZEN],
+	["a later", NEWER],
+])(
+	"charts a row recorded at %s release the catalog lists",
+	(_kind, release) => {
+		expect(build({ ...unrecorded, release }, release)).toEqual({
+			charted: [FAMILY],
+			warnings: [],
+		});
+	},
+);

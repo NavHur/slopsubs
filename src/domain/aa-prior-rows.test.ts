@@ -293,4 +293,17 @@ describe("importAaEvals on a key that moved at several efforts", () => {
 			`${movedListing("max")}; ${movedListing("low")}; left AA's out and kept the 2 eval rows of the listed release`,
 		]);
 	});
+
+	it("names the first catalog place for a lone unlisted effort, keeping both", () => {
+		const prior = [priorRow({ effort: "default" }), priorRow()];
+		const { rows, warnings } = runEfforts(
+			{ none: NEW },
+			{ default: OLD, max: OLD },
+			prior,
+		);
+		expect(rows.filter((r) => r.family === SONNET.slug)).toEqual(prior);
+		expect(warnings).toEqual([
+			`${SONNET.slug}@none is Sonnet 1214 (2026-12-14) on AA, ${SONNET.slug} (2026-10-23) at ${SONNET.slug}@default in benchmarks.json; left AA's out and kept the 2 eval rows of the listed release`,
+		]);
+	});
 });
