@@ -1,5 +1,20 @@
-import { describe, expect, it } from "vite-plus/test";
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	renameSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import workflow from "../.github/workflows/verify.yml?raw";
 import { outsideRefreshScope } from "./refresh-scope.ts";
+
+const cli = fileURLToPath(new URL("./check-refresh-scope.ts", import.meta.url));
 
 describe("outsideRefreshScope", () => {
 	it("allows the generated data files", () => {
@@ -41,5 +56,104 @@ describe("outsideRefreshScope", () => {
 			"src/data/index.ts",
 			"src/data/nested/plans.json",
 		]);
+	});
+});
+
+// A hook's GIT_DIR would otherwise point these commands at the caller's repository.
+const gitEnvVars = execFileSync("git", ["rev-parse", "--local-env-vars"], {
+	encoding: "utf8",
+})
+	.trim()
+	.split("\n");
+const env = Object.fromEntries(
+	Object.entries(process.env).filter(([key]) => !gitEnvVars.includes(key)),
+);
+let repo: string;
+
+function git(...args: string[]) {
+	return execFileSync(
+		"git",
+		["-c", "core.hooksPath=/dev/null", "-c", "commit.gpgSign=false", ...args],
+		{ cwd: repo, encoding: "utf8", env },
+	).trim();
+}
+
+function commit() {
+	git("add", "-A");
+	git("commit", "-q", "--allow-empty", "-m", "Change");
+	return git("rev-parse", "HEAD");
+}
+
+function initRepo() {
+	repo = mkdtempSync(join(tmpdir(), "refresh-scope-"));
+	git("init", "-q");
+	git("config", "user.name", "Test");
+	git("config", "user.email", "test@example.com");
+}
+
+function removeRepo() {
+	rmSync(repo, { recursive: true, force: true });
+}
+
+function checkScope(...args: string[]) {
+	return spawnSync(process.execPath, [cli, ...args], {
+		cwd: repo,
+		encoding: "utf8",
+		env,
+	});
+}
+
+describe("check-refresh-scope.ts", () => {
+	beforeEach(initRepo);
+	afterEach(removeRepo);
+
+	it("names the old path of a file moved into src/data", () => {
+		writeFileSync(join(repo, "code.ts"), "export const value = 1;\n");
+		const base = commit();
+		mkdirSync(join(repo, "src/data"), { recursive: true });
+		renameSync(join(repo, "code.ts"), join(repo, "src/data/code.json"));
+		const result = checkScope(base, commit());
+		expect(result.status).toBe(1);
+		expect(result.stderr).toContain("code.ts");
+	});
+
+	it("rejects an extra argument", () => {
+		const head = commit();
+		const result = checkScope(head, head, "extra");
+		expect(result.status).toBe(1);
+		expect(result.stderr).toContain("Usage: check-refresh-scope.ts");
+	});
+});
+
+/** The shell script of the workflow step that decides whether setup runs. */
+function detectScript() {
+	const step = workflow.split("- name: Detect code changes")[1];
+	return step.split("run: |\n")[1].split("\n\n")[0];
+}
+
+describe("Verify's code change detection", () => {
+	beforeEach(initRepo);
+	afterEach(removeRepo);
+
+	it.each([
+		["data-refresh/main", "code=true\n"],
+		["pedro/1-docs", "code=false\n"],
+	])("for a docs-only pull request from %s writes %s", (branch, output) => {
+		const base = commit();
+		writeFileSync(join(repo, "README.md"), "Docs\n");
+		const head = commit();
+		const file = join(repo, "output");
+		execFileSync("bash", ["-e", "-c", detectScript()], {
+			cwd: repo,
+			env: {
+				...env,
+				EVENT: "pull_request",
+				BASE: base,
+				HEAD: head,
+				HEAD_REF: branch,
+				GITHUB_OUTPUT: file,
+			},
+		});
+		expect(readFileSync(file, "utf8")).toBe(output);
 	});
 });

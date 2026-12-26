@@ -1,8 +1,7 @@
 name: Verify
 
-# Light checks and the unit tests on pull requests ready for review (drafts skip); the full set on each
-# push to main, then deploy. Documentation-only pull requests still run the file-size guard but skip
-# setup and the tests. No scheduled runs.
+# Light checks and unit tests on ready pull requests (drafts skip); the full set and deploy on each push to
+# main. Docs-only pull requests, except a data refresh, skip setup and the tests. No scheduled runs.
 on:
   push:
     branches: [main]
@@ -37,7 +36,8 @@ jobs:
       - name: File size and complexity
         uses: NavHur/actions/checks@953f504f78b85bf5c1dd51979f0ec98f827d0dd9 # v1.0.19
 
-      # Documentation-only pull requests need only the guards above, not the toolchain.
+      # Documentation-only pull requests, except a data refresh, need only the guards above, not the
+      # toolchain: the refresh scope check below runs after setup.
       - name: Detect code changes
         id: changes
         if: ${{ !cancelled() }}
@@ -45,9 +45,10 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.head_ref }}
         run: |
           code=true
-          if [ "$EVENT" = pull_request ]; then
+          if [ "$EVENT" = pull_request ] && [ "$HEAD_REF" != data-refresh/main ]; then
             # A separate line so a failing git diff stops the step instead of reading as "no code".
             # --no-renames lists a moved file's old path too, so moving code into docs/ still counts.
             files=$(git diff --no-renames --name-only "$BASE...$HEAD")

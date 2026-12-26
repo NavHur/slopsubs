@@ -103,9 +103,11 @@ not benchmark; `scripts/plan-builder*.test.ts` cover each.
 and every refresh stops there. The run still ships: open an issue
 (`docs/agents/issue-tracker.md`) naming the plan, what ends and its date,
 unless one is open, even when no data changed. The fix is the code change the
-line names. Confirm the offer or promotion really ends (update the end date
-if extended). For an ended offer, [remove the plan](#adding-or-removing-a-plan).
-For a promotion, confirm the family's new rates or allowance, update those if
+line names. It is work for that issue, never part of a refresh run: from a
+refresh, change no code or research row. Whoever takes the issue confirms the
+offer or promotion really ends (updating the end date if extended). For an
+ended offer, they [remove the plan](#adding-or-removing-a-plan). For a
+promotion, they confirm the family's new rates or allowance, update those if
 needed, and remove the ended promotion from `scripts/go-pricing.ts` or
 `scripts/credit-vendors.ts`. A `usagePromotion` in `scripts/plan-families.ts`
 sits on top of the regular cap, so ending one is only deleting it.
@@ -192,6 +194,9 @@ Run these before committing, patched or not:
 - **Point counts.** `build-plans` prints its chart point counts. Compare them
   with `main`'s (`git show origin/main:src/data/chart-benchmarks.json`); a
   covered leaderboard losing points means a patch dropped rows.
+- **Scope.** After committing and before pushing, run
+  `node scripts/check-refresh-scope.ts origin/main HEAD`. Verify skips draft
+  PRs, so it will not report an out-of-scope file during your run.
 
 ## Failure modes
 
