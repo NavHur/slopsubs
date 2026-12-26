@@ -1,9 +1,6 @@
-import { cn } from "cn";
 import * as Effect from "effect/Effect";
 import { useState } from "react";
 import type { ChartExport } from "#/lib/chart-export";
-import { HEADER_BUTTON } from "./headerButton";
-import { HeaderIcon } from "./HeaderIcon";
 
 type ExportStatus = "idle" | "busy" | "failed";
 
@@ -41,11 +38,8 @@ export function DownloadPngButton({
 			type="button"
 			disabled={!onDownload || status === "busy"}
 			onClick={onDownload ? () => download(onDownload) : undefined}
-			className={cn(HEADER_BUTTON, "grid-flow-col gap-2 px-2 text-13md")}
+			className="action min-h-11 max-sm:hidden"
 		>
-			<HeaderIcon>
-				<path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
-			</HeaderIcon>
 			<span aria-live="polite">{STATUS_TEXT[status]}</span>
 		</button>
 	);

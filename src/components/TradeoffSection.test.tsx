@@ -128,7 +128,7 @@ function exportLegend() {
 		VIEW_PRESETS.perspective,
 		BENCHMARK_VIEWS.intelligence,
 	);
-	// The exporter draws each text node as one unwrapped line.
+	// The exporter reads the key as its text nodes.
 	const lines = renderToString(legend)
 		.split(/<[^>]*>/)
 		.map((text) => text.trim())
@@ -172,7 +172,6 @@ function expectExportLines(
 	pricings: ReturnType<typeof exportLegend>["pricings"],
 ) {
 	expect(lines).toContain(worthLine);
-	expect(lines.join(" ")).toMatch(/Full strength/);
 	expect(lines.join(" ")).toMatch(/Faded/);
 	const names = pricings.map((p) =>
 		p.footing === "estimated" ? `${p.label} (estimated cap)` : p.label,
@@ -209,7 +208,7 @@ describe("TradeoffSection", () => {
 		expect(pricings.length).toBeGreaterThan(1);
 		expect(lines.length).toBeGreaterThan(1);
 		expect(lines.filter((line) => line.length > 60)).toEqual([]);
-		const worthLine = `${worth} of ${all.length} options worth weighing`;
+		const worthLine = `${worth} of ${all.length} options worth weighing, at full strength`;
 		expectExportLines(lines, worthLine, pricings);
 	});
 });

@@ -1,9 +1,6 @@
-import { cn } from "cn";
 import * as Effect from "effect/Effect";
 import { type ReactNode, useEffect, useState } from "react";
 import { shareLink } from "#/lib/shareLink";
-import { HEADER_BUTTON } from "./headerButton";
-import { HeaderIcon } from "./HeaderIcon";
 
 type LinkStatus = "idle" | "copied" | "failed";
 
@@ -60,12 +57,8 @@ export function CopyLinkButton({
 		<button
 			type="button"
 			onClick={() => runShare(link(), setStatus)}
-			className={cn(HEADER_BUTTON, "grid-flow-col gap-2 px-2 text-13md")}
+			className="action min-h-11"
 		>
-			<HeaderIcon>
-				<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-				<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-			</HeaderIcon>
 			<span aria-live="polite">{LINK_STATUS_TEXT[status]}</span>
 		</button>
 	);
