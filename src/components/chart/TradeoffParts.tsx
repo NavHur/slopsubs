@@ -7,6 +7,7 @@ import type { ChartFocus } from "./chartFocus";
 import { FocusablePoint } from "./FocusablePoint";
 import { markerPath } from "./geometry";
 import { AXIS_IDS, type AxisId } from "./plotSpace";
+import { capNotes } from "./pointPricing";
 import { PricingMarker } from "./PricingMarker";
 import { FLOOR_TITLE } from "./sceneLabels";
 import {
@@ -167,9 +168,16 @@ function pointLabel(
 	view: BenchmarkView,
 ) {
 	const { benchmark } = point;
-	const measures = `${formatUsd(point.costPerTaskUsd)} per task, ${formatDuration(point.secondsPerTask)} per task, ${view.scoreLabel} ${view.formatScore(point.score)}`;
-	const verdict = worthWeighing ? "" : ", beaten by another option";
-	return `${familyName(benchmark.family)}, ${benchmark.effortLabel}, ${pricing.label}, ${measures}${verdict}`;
+	return [
+		familyName(benchmark.family),
+		benchmark.effortLabel,
+		pricing.label,
+		`${formatUsd(point.costPerTaskUsd)} per task`,
+		`${formatDuration(point.secondsPerTask)} per task`,
+		`${view.scoreLabel} ${view.formatScore(point.score)}`,
+		...capNotes(point),
+		...(worthWeighing ? [] : ["beaten by another option"]),
+	].join(", ");
 }
 
 /**

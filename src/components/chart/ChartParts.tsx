@@ -12,6 +12,7 @@ import {
 	px,
 	type XScale,
 } from "./geometry";
+import { capNotes } from "./pointPricing";
 import { PricingMarker } from "./PricingMarker";
 
 export function ParetoLine({
@@ -42,7 +43,13 @@ function pointLabel(
 	point: ValuePoint,
 	benchmark: BenchmarkView,
 ): string {
-	return `${series.label}, ${point.benchmark.effortLabel}, effective cost per task ${formatUsd(point.costPerTaskUsd)}, ${benchmark.scoreLabel} ${benchmark.formatScore(point.score)}`;
+	return [
+		series.label,
+		point.benchmark.effortLabel,
+		`effective cost per task ${formatUsd(point.costPerTaskUsd)}`,
+		`${benchmark.scoreLabel} ${benchmark.formatScore(point.score)}`,
+		...capNotes(point),
+	].join(", ");
 }
 
 /**

@@ -50,7 +50,7 @@ function optionButtons() {
 	return screen
 		.getAllByRole("button")
 		.filter((b) => b.tagName.toLowerCase() === "g")
-		.filter((b) => !b.hasAttribute("aria-pressed"));
+		.filter((b) => !b.getAttribute("aria-label")?.startsWith("Highlight "));
 }
 
 function familyOf(button: Element) {

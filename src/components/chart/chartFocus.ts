@@ -23,6 +23,7 @@ import {
 	type FocusState,
 	type FocusTarget,
 	NO_FOCUS,
+	type PointPins,
 	type PreviewSource,
 	pointKey,
 	updateFocus,
@@ -72,7 +73,7 @@ export type ChartFocus = Emphasis & {
 	 * are one roving group, a line per model. */
 	pointTarget: (
 		point: ValuePoint,
-	) => TargetHandlers & { roving: RovingItemProps };
+	) => TargetHandlers & { "aria-pressed": boolean; roving: RovingItemProps };
 };
 
 export type { RestingEmphasis, ShownDetails };
@@ -91,7 +92,7 @@ export function useChartFocus(
 	const details = shownDetails(state, points);
 	const closeDetails = useDismissals(chart, state, details, dispatch);
 	const modelTarget = useModelTargets(dispatch);
-	const pointTarget = usePointTargets(points, dispatch);
+	const pointTarget = usePointTargets(points, state.points, dispatch);
 	return {
 		...emphasisOf(state, details, resting),
 		details,
@@ -163,13 +164,18 @@ function useDismissals(
 
 function usePointTargets(
 	points: readonly ValuePoint[],
+	{ pinned, held }: PointPins,
 	dispatch: Dispatch,
 ): ChartFocus["pointTarget"] {
 	const roving = useRovingFocus(pointLines(points));
-	return (point) => ({
-		...pointHandlers(dispatch, point),
-		roving: roving(pointKey(point)),
-	});
+	return (point) => {
+		const key = pointKey(point);
+		return {
+			...pointHandlers(dispatch, point),
+			"aria-pressed": key === pinned || key === held,
+			roving: roving(key),
+		};
+	};
 }
 
 /** The points' keys, a line per model in its own order. */

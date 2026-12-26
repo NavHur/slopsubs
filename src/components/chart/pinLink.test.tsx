@@ -143,6 +143,14 @@ describe("a chart's pins in the page's link", () => {
 	});
 });
 
+it("tells a screen reader which of a chart's points are pinned and compared", () => {
+	valueChart({ pinned: refOf(first), held: refOf(third) });
+	const pressed = [first, second, third].map((point) =>
+		pointButton(point).getAttribute("aria-pressed"),
+	);
+	expect(pressed).toEqual(["true", "false", "true"]);
+});
+
 const groups: RangeGroup[] = [
 	{
 		id: "ranked",

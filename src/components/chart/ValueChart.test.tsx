@@ -6,7 +6,13 @@ import { familyName } from "#/lib/families";
 import { pointOpacities, lineOpacities, tagOpacities } from "./markupOpacity";
 import { stubChartSize } from "./stubChartSize";
 import { ValueChart } from "./ValueChart";
-import { point, benchmark, drawnThrough, apiPoint } from "./valueFixtures";
+import {
+	point,
+	benchmark,
+	drawnThrough,
+	apiPoint,
+	onPlan,
+} from "./valueFixtures";
 
 const size = { width: 960, height: 620 };
 beforeEach(() => stubChartSize(size));
@@ -67,6 +73,12 @@ describe("ValueChart", () => {
 		expect(html).toContain(`data-chart-width="${width}"`);
 		expect(html).toContain("Effective cost per task versus Intelligence index");
 		expect(html).toContain(familyName(point.benchmark.family));
+	});
+	it("says in a plan point's name that its cap is an estimate", () => {
+		expect(chart([onPlan(point)])).toMatch(
+			/aria-label="[^"]*effective cost per task[^"]*, estimated cap/,
+		);
+		expect(chart([point])).not.toContain("estimated cap");
 	});
 });
 

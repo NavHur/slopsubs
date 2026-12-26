@@ -64,13 +64,14 @@ function markup(benchmark: BenchmarkId) {
 	return markupOf(plotOf({ benchmark }), benchmark);
 }
 
+/** The chart's point buttons, without the model tags beside them. */
+const POINTS = 'g[role="button"][aria-label]:not([aria-label^="Highlight "])';
+
 /** The accessible names of the chart's point buttons, in markup order. */
 function pointLabels(html: string): string[] {
 	const document = new DOMParser().parseFromString(html, "text/html");
 	return Array.from(
-		document.querySelectorAll(
-			'g[role="button"][aria-label]:not([aria-pressed])',
-		),
+		document.querySelectorAll(POINTS),
 		(point) => point.getAttribute("aria-label") ?? "",
 	);
 }
@@ -156,9 +157,7 @@ function fillsAndBeaten(document: Document) {
 	const timed = timedOf(plotOf({}));
 	const fills = new Set<string>();
 	const beaten = new Set<boolean>();
-	for (const point of document.querySelectorAll(
-		'g[role="button"][aria-label]:not([aria-pressed])',
-	)) {
+	for (const point of document.querySelectorAll(POINTS)) {
 		const label = point.getAttribute("aria-label") ?? "";
 		fills.add(checkFill(point, label, timed));
 		beaten.add(label.includes("beaten"));
