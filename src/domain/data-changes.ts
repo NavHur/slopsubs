@@ -3,6 +3,11 @@
 
 import { Record, type Schema } from "effect";
 import { BENCHMARK_IDS, type BenchmarkId } from "./enums";
+import {
+	GENERATED_FILES,
+	type GeneratedField,
+	type GeneratedFile,
+} from "./generated-files";
 import type {
 	AaEvalsDataset,
 	BenchmarkDataset,
@@ -19,17 +24,6 @@ import { planValue } from "./value";
 
 /** Value multiples within this fraction of each other count as unchanged. */
 const MIN_VALUE_RATIO_DELTA = 0.001;
-
-/** The generated files a refresh rewrites, by snapshot field. */
-export const GENERATED_FILES = {
-	benchmarks: "benchmarks.json",
-	aaEvals: "aa-evals.json",
-	frontierCode: "frontiercode.json",
-	chart: "chart-benchmarks.json",
-	plans: "plans.json",
-} as const;
-export type GeneratedField = keyof typeof GENERATED_FILES;
-export type GeneratedFile = (typeof GENERATED_FILES)[GeneratedField];
 
 /**
  * Every generated data file, parsed, plus the samples plan values use. `raw`

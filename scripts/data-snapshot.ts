@@ -4,10 +4,10 @@
 import { Data, Effect, Predicate, Schema, Struct } from "effect";
 import {
 	type DataSnapshot,
-	GENERATED_FILES,
 	summarizeDataChanges,
 } from "../src/domain/data-changes.ts";
 import { RETIRED_AA_EVAL, SUPERSEDED_AA_EVAL } from "../src/domain/enums.ts";
+import { GENERATED_FILES } from "../src/domain/generated-files.ts";
 import {
 	AaEvalsDatasetSchema,
 	BenchmarkDatasetSchema,
