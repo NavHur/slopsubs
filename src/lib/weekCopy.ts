@@ -1,15 +1,17 @@
 import type { Effort, Plan } from "#/domain/model";
 import type {
 	PlanFit,
+	PlanGap,
 	PlanShort,
 	RankedRecommendation as Ranked,
 	Recommendation,
 } from "#/domain/recommend";
 import { familyName } from "./families";
-import type { FitInputs } from "./fit";
+import { ANY_FAMILIES, type FitInputs } from "./fit";
 import { formatCount, formatPrice, formatUsd, formatUsdTo } from "./format";
 import { effortPhrase } from "./questionCopy";
 import {
+	eitherOf,
 	lastDay,
 	markedPrice,
 	type PlanVerdict,
@@ -18,6 +20,7 @@ import {
 	starNote,
 	toSpare,
 } from "./verdictCopy";
+import type { ChartPick } from "./weekCharts";
 
 /** The most fraction digits number formatting takes. */
 const MAX_DECIMALS = 20;
@@ -265,4 +268,69 @@ function unpricedLine(
 	const change =
 		result.workingEfforts.length > 0 ? "effort or benchmark" : "benchmark";
 	return `for this week, because ${benchmarkName} has no ${cost} for ${names}. Try another ${change}, or set the week at API prices.`;
+}
+
+/** The plans that run none of the flagships the week could be priced for. */
+function flagshipGaps({ gaps, priced }: Ranked): string[] {
+	const families =
+		priced.length > 0 ? priced.map((p) => p.family) : ANY_FAMILIES;
+	const effort = priced.length > 0 ? " at this effort" : "";
+	return labelled(
+		`Without ${eitherOf(families.map(familyName))}${effort}`,
+		gaps.map((g) => g.plan),
+	);
+}
+
+function gapLines(gaps: readonly PlanGap[]): string[] {
+	const byReason = Map.groupBy(gaps, (g) => `${g.gap}:${g.family}`);
+	return [...byReason.values()].map((group) => {
+		const { family, gap } = group[0];
+		const plans = planList(group.map((g) => g.plan));
+		return gap === "model"
+			? `Without ${familyName(family)}: ${plans}.`
+			: `Without ${familyName(family)} at this effort: ${plans}.`;
+	});
+}
+
+/**
+ * Plans named briefly: a vendor's several plans as "Codex (4 plans)", a lone
+ * one by its own label, so a list across every vendor stays readable.
+ */
+function planList(plans: readonly Plan[]): string {
+	const byVendor = Map.groupBy(plans, (plan) => plan.vendor);
+	return [...byVendor]
+		.map(([vendor, group]) =>
+			group.length > 1 ? `${vendor} (${group.length} plans)` : group[0].label,
+		)
+		.join(", ");
+}
+
+function labelled(prefix: string, plans: readonly Plan[]): string[] {
+	return plans.length > 0 ? [`${prefix}: ${planList(plans)}.`] : [];
+}
+
+/** The plans the answer doesn't weigh, a line for each reason. */
+export function leftOut(
+	result: Ranked,
+	{ any }: Pick<FitInputs, "any">,
+): string[] {
+	return [
+		...(any ? flagshipGaps(result) : gapLines(result.gaps)),
+		...labelled("With no known cap yet", result.unsized),
+		...labelled("Over your budget", result.overBudget),
+	];
+}
+
+/** The action that puts the plans that cover the week in the charts, named for
+ * the ones that go in: the cheapest few when more of them cover it. */
+export function showInChartsLabel(
+	{ plans, fitCount }: ChartPick,
+	shown: boolean,
+): string {
+	if (shown) return `See ${plans.length > 1 ? "them" : "it"} in the charts`;
+	if (fitCount > plans.length)
+		return `Chart the ${plans.length} cheapest that cover the week`;
+	return fitCount > 1
+		? `Chart the ${fitCount} plans that cover the week`
+		: "Chart the plan that covers the week";
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import type { Plan } from "#/domain/model";
 import {
 	big,
 	fable,
@@ -15,7 +16,7 @@ import {
 	sonnet,
 } from "#/domain/recommend-test-fixtures";
 import { type FitSearch, fitInputs, fitWorkload } from "./fit";
-import { formatShare } from "./weekCopy";
+import { formatShare, showInChartsLabel } from "./weekCopy";
 import { said } from "./weekCopyFixtures";
 
 /** A week of Opus unless it names other models, and what the page says of it
@@ -204,6 +205,35 @@ describe("a week with reasoning off", () => {
 		const result = recommend([pro], fitWorkload(inputs), [...POINTS, off]);
 		// Ten tasks a week at $0.50, over 52/12 weeks a month.
 		expect(ranked(result).apiUsdPerMonth).toBeCloseTo(21.67, 2);
+	});
+});
+
+/** The action's name when these plans of `fitCount` that fit go in the charts. */
+function chartAction(plans: readonly Plan[], fitCount: number, shown = false) {
+	const pick = {
+		plans: plans.map(({ id }) => id),
+		fitCount,
+		families: [opus],
+		keepsOthers: false,
+		effort: null,
+	};
+	return showInChartsLabel(pick, shown);
+}
+
+describe("the action that charts the plans that cover the week", () => {
+	it("says how many go in, and that they are the cheapest of more", () => {
+		expect(chartAction([pro, big, max], 4)).toBe(
+			"Chart the 3 cheapest that cover the week",
+		);
+		expect(chartAction([pro, max], 2)).toBe(
+			"Chart the 2 plans that cover the week",
+		);
+		expect(chartAction([max], 1)).toBe("Chart the plan that covers the week");
+	});
+
+	it("only leads to the charts once they show them", () => {
+		expect(chartAction([pro, max], 2, true)).toBe("See them in the charts");
+		expect(chartAction([max], 1, true)).toBe("See it in the charts");
 	});
 });
 
