@@ -65,13 +65,36 @@ const COLORS = new Map(
 	]),
 );
 
-/** The color a model's name, lines and points take on every chart. */
+/** A model's own color, which it keeps unless another shown model has it. */
 export function familyColor(family: FamilyId): string {
 	return COLORS.get(family) ?? MODEL_COLORS[0];
 }
 
 /** The color a model's name, lines and points take on every chart. */
 export type ModelColor = (family: FamilyId) => string;
+
+/**
+ * The colors with these models shown. In dataset order, a model whose own color
+ * is taken gets the first that no shown model uses, while one is left.
+ */
+export function modelColors(shown: readonly FamilyId[]): ModelColor {
+	const wanted = new Set(shown);
+	const ordered = COVERED_FAMILIES.filter((family) => wanted.has(family));
+	const owners = new Map<string, FamilyId>();
+	for (const family of ordered)
+		if (!owners.has(familyColor(family)))
+			owners.set(familyColor(family), family);
+	const free = MODEL_COLORS.filter((color) => !owners.has(color)).values();
+	const colors = new Map(
+		ordered.map((family) => {
+			const own = familyColor(family);
+			const color =
+				owners.get(own) === family ? own : (free.next().value ?? own);
+			return [family, color];
+		}),
+	);
+	return (family) => colors.get(family) ?? familyColor(family);
+}
 
 type FrontierTier = Frontier[string]["tier"];
 export const FRONTIER_TIERS: readonly FrontierTier[] = [

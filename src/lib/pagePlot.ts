@@ -13,6 +13,7 @@ import {
 import type { TimedPoint } from "#/domain/tradeoffs";
 import { usagePromotionsOn, type ValueLine, valueLines } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "./benchmarks";
+import { type ModelColor, modelColors } from "./families";
 import { plansPriced } from "./promos";
 import {
 	buildSeries,
@@ -58,6 +59,8 @@ export type PagePlot = {
 	checkedPlans: readonly PlanId[];
 	shownFamilies: readonly FamilyId[];
 	hiddenEfforts: readonly ReasoningLevel[];
+	/** Each shown model's color, one across the charts and lists. */
+	colorOf: ModelColor;
 	/** How each pricing on the page draws, for the plan list and the keys. */
 	pricings: ReadonlyMap<PricingId, PricingStyle>;
 	/** Each chart's entry: what it draws (the plan lines and their API
@@ -158,11 +161,13 @@ export function pagePlot(
 		showApi: view.api,
 		hiddenEfforts,
 	});
-	const series = buildSeries(lines);
+	const colorOf = modelColors(shownFamilies);
+	const series = buildSeries(lines, colorOf);
 	return {
 		checkedPlans,
 		shownFamilies,
 		hiddenEfforts,
+		colorOf,
 		pricings: pricingStyles(series),
 		charts: chartPlots({
 			view,

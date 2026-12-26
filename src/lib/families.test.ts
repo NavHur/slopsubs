@@ -6,6 +6,9 @@ import {
 	FRONTIER_FAMILIES,
 	frontierTier,
 	NOTABLE_FAMILIES,
+	MODEL_COLORS,
+	familyColor,
+	modelColors,
 } from "./families";
 
 describe("the covered model lists", () => {
@@ -35,5 +38,30 @@ describe("the covered model lists", () => {
 		expect(NOTABLE_FAMILIES).toContain(familyId("kimi-k3"));
 		expect(FRONTIER_FAMILIES.every((f) => frontierTier(f) !== null)).toBe(true);
 		expect(NOTABLE_FAMILIES.every((f) => frontierTier(f) === null)).toBe(true);
+	});
+});
+
+describe("the colors of the models shown", () => {
+	const everyColorOnce = COVERED_FAMILIES.slice(0, MODEL_COLORS.length);
+
+	it("are each model's own while no two share one", () => {
+		const colorOf = modelColors(everyColorOnce);
+		expect(everyColorOnce.map(colorOf)).toEqual(
+			everyColorOnce.map(familyColor),
+		);
+	});
+
+	it("give a later model the first free color when its own is taken", () => {
+		const [first] = COVERED_FAMILIES;
+		const namesake = COVERED_FAMILIES[MODEL_COLORS.length];
+		expect(familyColor(namesake)).toBe(familyColor(first));
+		const colorOf = modelColors([namesake, first]);
+		expect(colorOf(first)).toBe(familyColor(first));
+		expect(colorOf(namesake)).toBe(MODEL_COLORS[1]);
+	});
+
+	it("tell any twelve shown models apart", () => {
+		const last = COVERED_FAMILIES.slice(-MODEL_COLORS.length);
+		expect(new Set(last.map(modelColors(last))).size).toBe(last.length);
 	});
 });
