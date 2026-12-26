@@ -75,6 +75,19 @@ describe("priceLadder", () => {
 	});
 });
 
+describe("priceLadder's step ends", () => {
+	it("are at a plan's cap, or at the price where the next plan pays off", () => {
+		const result = ranked(recommend([small, big], apiUsd(10, [opus])));
+		const steps = priceLadder(reaches(result), result.apiUsdPerMonth);
+		expect(steps.map((step) => step.cappedBy?.plan.id ?? "a price")).toEqual([
+			"a price",
+			"small",
+			"a price",
+			"big",
+		]);
+	});
+});
+
 describe("priceLadder with two plans at one price", () => {
 	it("gives the step to the one that covers more, however they are listed", () => {
 		const roomier = plan("roomier", { reportedCap: reported({ [opus]: 900 }) });
