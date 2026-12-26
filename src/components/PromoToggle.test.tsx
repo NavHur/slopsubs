@@ -7,7 +7,7 @@ import type { Plan } from "#/domain/model";
 import { pagePlot } from "#/lib/pagePlot";
 import { parseViewSearch } from "#/lib/view";
 import { fixturePlans, promotedPlans, TEST_PROMO } from "./promoFixture";
-import { PromoToggle } from "./PromoToggle";
+import { PromoRow } from "./PromoRow";
 
 afterEach(cleanup);
 
@@ -32,7 +32,7 @@ describe("the promo pricing toggle", () => {
 	it("turns promo pricing off", async () => {
 		const onViewChange = vi.fn<(patch: { promos: boolean }) => void>();
 		render(
-			<PromoToggle
+			<PromoRow
 				plans={promotedPlans}
 				view={{ promos: true }}
 				onViewChange={onViewChange}

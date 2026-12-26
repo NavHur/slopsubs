@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vite-plus/test";
 import { plans } from "#/data";
 import type { Plan } from "#/domain/model";
-import { PromoToggle } from "./PromoToggle";
+import { PromoRow } from "./PromoRow";
 
 function unpromoted(plan: Plan): Plan {
 	return Struct.assign(plan, { promotionByFamily: {} });
@@ -12,7 +12,7 @@ function unpromoted(plan: Plan): Plan {
 it("hides promo pricing when no plan has a usage promotion", () => {
 	expect(
 		renderToStaticMarkup(
-			<PromoToggle
+			<PromoRow
 				view={{ promos: true }}
 				onViewChange={vi.fn<() => void>()}
 				plans={plans.map(unpromoted)}

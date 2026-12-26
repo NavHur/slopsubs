@@ -8,7 +8,7 @@ const datasetHasPromotion = datasetPlans.some(hasUsagePromotion);
 
 /** Values plans with their usage promotions, on every chart at once. Gone
  * while no plan has one. */
-export function PromoToggle({
+export function PromoRow({
 	view,
 	onViewChange,
 	plans,
