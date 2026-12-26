@@ -38,6 +38,21 @@ export function catalogOf(...families: string[]) {
 
 export type PriorRow = Parameters<typeof importAaEvals>[0]["prior"][number];
 
+/** A prior dataset row, by default Sonnet's at max for one eval. */
+export function priorRow(over: Partial<PriorRow> = {}): PriorRow {
+	return {
+		family: SONNET.slug,
+		effort: "max",
+		eval: "omniscience",
+		release: { name: SONNET.slug, released: LISTING.releaseDate },
+		score: 30,
+		costPerTaskUsd: 1.5,
+		tokensPerTask: 1000,
+		secondsPerTask: 7.5,
+		...over,
+	};
+}
+
 export type Inputs = {
 	models?: object[];
 	evalPages?: Map<AaEvalId, string>;

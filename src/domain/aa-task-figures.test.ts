@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { rowKey } from "./aa-evals";
 import {
-	type PriorRow,
+	priorRow,
 	catalogOf,
 	catalogPoint,
 	run,
@@ -11,7 +11,6 @@ import {
 } from "./aa-task-figures-test-fixtures";
 import {
 	ALPHA,
-	LISTING,
 	SONNET,
 	evalPageOf,
 	evalPageRecord,
@@ -114,24 +113,6 @@ describe("importAaEvals tokens and time", () => {
 	});
 });
 
-/** A prior dataset row, filed under Sonnet at max. */
-function priorRow(
-	evalId: PriorRow["eval"],
-	figures: Partial<PriorRow>,
-): PriorRow {
-	return {
-		family: SONNET.slug,
-		effort: "max",
-		eval: evalId,
-		release: { name: SONNET.slug, released: LISTING.releaseDate },
-		score: 30,
-		costPerTaskUsd: 1.5,
-		tokensPerTask: 1000,
-		secondsPerTask: 7.5,
-		...figures,
-	};
-}
-
 /** Sonnet is off the eval pages, which still chart alpha. */
 const SONNET_UNCHARTED = {
 	models: [modelRecord(), modelRecord({ who: ALPHA })],
@@ -149,7 +130,7 @@ const SONNET_WITHOUT_SPEED = {
 
 describe("importAaEvals carried tokens and time", () => {
 	it("times a variant's carried tokens at this run's output speed", () => {
-		const prior = [priorRow("omniscience", {})];
+		const prior = [priorRow()];
 		const row = rowOf(run({ ...SONNET_UNCHARTED, prior }).rows, "omniscience");
 		// 1000 tokens at 285387.1 tokens per 1995.3 s; the prior row had 7.5 s.
 		expect([
@@ -160,7 +141,7 @@ describe("importAaEvals carried tokens and time", () => {
 	});
 
 	it("keeps tokens and time as a pair when AA gives no output speed", () => {
-		const prior = [priorRow("omniscience", {})];
+		const prior = [priorRow()];
 		const { rows } = run({ ...SONNET_WITHOUT_SPEED, prior });
 		const row = rowOf(rows, "omniscience");
 		expect([row?.tokensPerTask, row?.secondsPerTask]).toEqual([1000, 7.5]);
@@ -170,7 +151,7 @@ describe("importAaEvals carried tokens and time", () => {
 		const { rows } = run({
 			models: SONNET_WITHOUT_SPEED.models,
 			evalPages: evalPagesOf({}, { who: ALPHA }),
-			prior: [priorRow("omniscience", {})],
+			prior: [priorRow()],
 		});
 		const row = rowOf(rows, "omniscience");
 		expect([row?.tokensPerTask, row?.secondsPerTask]).toEqual([1000, 7.5]);
@@ -179,7 +160,7 @@ describe("importAaEvals carried tokens and time", () => {
 
 describe("importAaEvals carry-forward", () => {
 	it("keeps only the cost when AA lists no weighted cost for an eval", () => {
-		const prior = [priorRow("omniscience", { costPerTaskUsd: 0.2 })];
+		const prior = [priorRow({ costPerTaskUsd: 0.2 })];
 		const uncosted = { ...modelRecord(), intelligenceIndexCostPerTask: null };
 		const models = [uncosted, modelRecord({ who: ALPHA })];
 		const row = rowOf(run({ models, prior }).rows, "omniscience");
@@ -190,8 +171,8 @@ describe("importAaEvals carry-forward", () => {
 		const { record, droppedSlug } = recordWithDroppedCost(4);
 		expect(droppedSlug).toBe("omniscience");
 		const prior = [
-			priorRow("omniscience", { costPerTaskUsd: 0.2 }),
-			priorRow("aa-briefcase", { costPerTaskUsd: 9.9 }),
+			priorRow({ costPerTaskUsd: 0.2 }),
+			priorRow({ eval: "aa-briefcase", costPerTaskUsd: 9.9 }),
 		];
 		const { rows, carry } = run({ models: [record], prior });
 		const row = rowOf(rows, "omniscience");
@@ -214,7 +195,7 @@ describe("importAaEvals carry-forward", () => {
 
 describe("importAaEvals carry report", () => {
 	it("counts the figures read fresh, carried and missing", () => {
-		const prior = [priorRow("omniscience", {})];
+		const prior = [priorRow()];
 		const { carry } = run({ ...SONNET_UNCHARTED, prior });
 		expect(carry).toEqual({
 			costFresh: 18,
@@ -228,7 +209,7 @@ describe("importAaEvals carry report", () => {
 
 describe("importAaEvals carry report pairs", () => {
 	it("counts a carried row with tokens but no time as missing its figures", () => {
-		const prior = [priorRow("omniscience", { secondsPerTask: null })];
+		const prior = [priorRow({ secondsPerTask: null })];
 		const { carry } = run({ ...SONNET_WITHOUT_SPEED, prior });
 		expect([carry.figuresCarried, carry.withoutFigures]).toEqual([0, 9]);
 	});
