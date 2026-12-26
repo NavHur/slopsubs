@@ -72,9 +72,8 @@ describe("recommendPlans shared weekly caps", () => {
 		expect(result.fits[0].capUse).toBeCloseTo(0.85);
 	});
 
-	it("reports how much of the week a plan covers when the gauge overflows", () => {
-		// $1,000 of Opus (67% of the gauge) and $250 of Fable (42%) overflow it;
-		// moving $50 of Fable out costs $217 a month, $117 more than the credit.
+	it("prices the days a mix leaves, all of its models in them", () => {
+		// $1,000 of Opus (67% of the gauge) and $250 of Fable (42%) overflow it.
 		const result = ranked(
 			recommend(
 				[max],
@@ -85,9 +84,11 @@ describe("recommendPlans shared weekly caps", () => {
 			),
 		);
 		expect(result.short).toHaveLength(1);
-		expect(result.short[0].binding).toBe(opus);
-		expect(result.short[0].shortUsdPerMonth).toBeCloseTo(116.67, 1);
-		expect(result.short[0].coverage).toBeCloseTo(0.9785, 3);
+		const [{ binding, weeks, restUsdPerMonth }] = result.short;
+		expect(binding).toBe(opus);
+		// The credit fills $23 a week, 3.8% of the gauge, so it stops at 103.8/108.3.
+		expect(weeks).toBeCloseTo(0.9586, 3);
+		expect(restUsdPerMonth).toBeCloseTo((1 - weeks) * 1250 * (52 / 12));
 	});
 });
 

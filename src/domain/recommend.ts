@@ -41,7 +41,11 @@ export type CapBasis = WeeklyAllowance["basis"];
 type Basis = PlanReach & { families: FamilyId[]; basis: CapBasis };
 
 export type PlanFit = Basis & Extract<PlanFitOutcome, { kind: "fits" }>;
-export type PlanShort = Basis & Extract<PlanFitOutcome, { kind: "short" }>;
+type RunsOut = Basis & Extract<PlanFitOutcome, { kind: "short" }>;
+export type PlanShort = RunsOut & {
+	/** What paying per token for the week from there on costs, over a month. */
+	restUsdPerMonth: number;
+};
 
 /** A chosen family the plan doesn't include, or doesn't serve at the effort. */
 export type PlanGap = { plan: Plan; family: FamilyId; gap: "model" | "effort" };
@@ -74,7 +78,7 @@ export type Recommendation =
 			 * no budget or when none fits.
 			 */
 			cheapestOverBudget: PlanFit | null;
-			/** Closest to covering the week first. */
+			/** The one that lasts longest first. */
 			short: PlanShort[];
 			/** Plans with no known cap for a chosen family. */
 			unsized: Plan[];
@@ -118,17 +122,20 @@ function rankPlans(
 	const verdicts = verdictsOf(inBudget, options);
 	const fits = fitsByPrice(verdicts);
 	const overBudgetFits = fitsByPrice(verdictsOf(overBudget, options));
+	const apiUsdPerMonth =
+		Math.min(...options.map(weeklyTotal)) * WEEKS_PER_MONTH;
 	// Plans above the budget are dearer than any within it, so this is the
 	// cheapest plan that fits at all.
 	const cheapestFit = fits.at(0) ?? overBudgetFits.at(0);
 	return {
 		kind: "ranked",
 		priced: pricedFamilies(options.flat()),
-		...againstApi(options, { verdicts, fits, cheapestFit }),
+		apiUsdPerMonth,
+		...againstApi(apiUsdPerMonth, { verdicts, fits, cheapestFit }),
 		fits,
 		monthlyBudgetUsd,
 		cheapestOverBudget: overBudgetFits.at(0) ?? null,
-		...setAside(verdicts),
+		...setAside(verdicts, apiUsdPerMonth),
 		overBudget: overBudget.map((p) => p.plan),
 	} satisfies Recommendation;
 }
@@ -144,7 +151,7 @@ function verdictsOf(values: readonly PlanValue[], options: readonly Demand[]) {
 
 /** How paying per token compares with the plans, over a month. */
 function againstApi(
-	options: readonly Demand[],
+	apiUsdPerMonth: number,
 	{
 		verdicts,
 		fits,
@@ -156,8 +163,6 @@ function againstApi(
 		cheapestFit: PlanFit | undefined;
 	},
 ) {
-	const apiUsdPerMonth =
-		Math.min(...options.map(weeklyTotal)) * WEEKS_PER_MONTH;
 	const apiCheaper =
 		cheapestFit !== undefined &&
 		apiUsdPerMonth < cheapestFit.plan.monthlyPriceUsd;
@@ -166,23 +171,28 @@ function againstApi(
 			? payOffRanges(verdicts.filter(isSized), apiUsdPerMonth)
 			: [];
 	return {
-		apiUsdPerMonth,
 		apiCheaper,
 		breakEvenScale: breakEvenScale({ ranges, apiCheaper }),
 	};
 }
 
 /** The plans within budget that don't cover the week, by why. */
-function setAside(verdicts: readonly Verdict[]) {
-	const short = verdicts.filter((v) => v.kind === "short");
-	short.sort((a, b) => b.coverage - a.coverage);
+function setAside(verdicts: readonly Verdict[], apiUsdPerMonth: number) {
+	const runOut = verdicts.filter((v) => v.kind === "short");
+	runOut.sort((a, b) => b.weeks - a.weeks);
 	return {
-		short,
+		short: runOut.map((verdict) => withRest(verdict, apiUsdPerMonth)),
 		unsized: verdicts.filter((v) => v.kind === "unsized").map((v) => v.plan),
 		gaps: verdicts
 			.filter((v) => v.kind === "gap")
 			.map(({ plan, family, gap }) => ({ plan, family, gap })),
 	};
+}
+
+/** The plan's verdict with the cost of the days it leaves uncovered. */
+function withRest(verdict: RunsOut, apiUsdPerMonth: number): PlanShort {
+	const uncovered = Math.max(0, 1 - verdict.weeks);
+	return { ...verdict, restUsdPerMonth: uncovered * apiUsdPerMonth };
 }
 
 function fitsByPrice(verdicts: readonly Verdict[]): PlanFit[] {

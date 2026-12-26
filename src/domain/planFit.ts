@@ -22,10 +22,6 @@ export type PlanFitOutcome =
 			kind: "short";
 			/** The family whose limit runs out first. */
 			binding: FamilyId;
-			/** Share of the week's API-priced need the plan covers, 0 to 1. */
-			coverage: number;
-			/** API-priced need left over once the cap and credit are spent. */
-			shortUsdPerMonth: number;
 	  };
 
 /**
@@ -47,15 +43,7 @@ export function planFit(
 	if (overflowUsdPerMonth <= plan.includedApiCreditUsd) {
 		return { kind: "fits", capUse: 1, creditUsdPerMonth: overflowUsdPerMonth };
 	}
-	const shortUsdPerMonth = overflowUsdPerMonth - plan.includedApiCreditUsd;
-	const needUsdPerMonth =
-		sumOf(needs, (n) => n.apiUsdPerWeek) * WEEKS_PER_MONTH;
-	return {
-		kind: "short",
-		binding: bindingFamily(needs),
-		coverage: 1 - shortUsdPerMonth / needUsdPerMonth,
-		shortUsdPerMonth,
-	};
+	return { kind: "short", binding: bindingFamily(needs) };
 }
 
 /**

@@ -272,8 +272,7 @@ function short(families: FamilyId[], binding: FamilyId): PlanShort {
 		basis: "measured",
 		kind: "short",
 		binding,
-		coverage: 0.5,
-		shortUsdPerMonth: 40,
+		restUsdPerMonth: 40,
 	};
 }
 

@@ -43,9 +43,8 @@ function short(families: FamilyId[]): PlanShort {
 		plan: promoted,
 		families,
 		basis: "published",
-		coverage: 0.5,
 		binding: families[0],
-		shortUsdPerMonth: 10,
+		restUsdPerMonth: 10,
 	};
 }
 

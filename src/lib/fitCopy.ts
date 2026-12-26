@@ -106,7 +106,7 @@ function nothingFitsHeadline(result: Ranked): string {
 	}
 	const [closest] = result.short;
 	if (closest) {
-		return `${noPlanSubject(monthlyBudgetUsd)} covers this week. ${closest.plan.label} comes closest, at ${formatShare(closest.coverage)} of it and ${formatUsd(closest.shortUsdPerMonth)} a month short.`;
+		return `${noPlanSubject(monthlyBudgetUsd)} covers this week. ${closest.plan.label} comes closest, at ${formatShare(closest.weeks)} of it and ${formatUsd(closest.restUsdPerMonth)} a month short.`;
 	}
 	return monthlyBudgetUsd === null
 		? "No plan we can size covers these models."
@@ -225,7 +225,7 @@ export function shortDetail(short: PlanShort, any: boolean): string {
 	return [
 		...anyModelPart(short.families, any, short.binding),
 		`${familyName(short.binding)} runs out first`,
-		`${formatUsd(short.shortUsdPerMonth)} a month short`,
+		`${formatUsd(short.restUsdPerMonth)} a month short`,
 	].join(", ");
 }
 
