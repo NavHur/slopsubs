@@ -1,12 +1,12 @@
 import type { PlanId } from "#/domain/model";
 import type { PricingId, PricingStyle } from "#/lib/series";
+import type { ListedPromotion, ValuedPlan } from "./picker/valuedPlan";
 import {
 	PlanMultiple,
 	PlanPrice,
 	PricingRow,
 	PromotionLinks,
 } from "./PricingRow";
-import type { ListedPromotion, ValuedPlan } from "./valuedPlan";
 
 /** One vendor's plans, under the promotions they all share. */
 export type VendorPlans = {

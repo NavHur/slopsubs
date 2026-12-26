@@ -6,8 +6,8 @@ import { familyName } from "#/lib/families";
 import { formatDay, formatMultiple } from "#/lib/format";
 import type { PricingStyle } from "#/lib/series";
 import { PricingSwatch, SwatchSpace } from "./chart/PricingKey";
+import type { ListedPromotion, ValuedPlan } from "./picker/valuedPlan";
 import { UnverifiedPrice } from "./UnverifiedPrice";
-import type { ListedPromotion, ValuedPlan } from "./valuedPlan";
 
 /** Shown when the cap covers none of the plan's models, as a published
  * allowance may: there is no multiple to give. */

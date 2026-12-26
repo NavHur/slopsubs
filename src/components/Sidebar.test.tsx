@@ -6,9 +6,9 @@ import type { Plan } from "#/domain/model";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName, FRONTIER_FAMILIES } from "#/lib/families";
 import { FamilyList } from "./FamilyList";
+import { vendorPromotions } from "./picker/vendorPromotions";
 import { PlanRows } from "./Sidebar";
 import { planId } from "./testPlan";
-import { vendorPromotions } from "./vendorPromotions";
 
 const benchmarkName = BENCHMARK_VIEWS.frontiercode.tabLabel;
 const [scored, unscored] = FRONTIER_FAMILIES;
