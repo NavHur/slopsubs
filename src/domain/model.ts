@@ -90,9 +90,8 @@ export const AaEvalRowSchema = Schema.Struct({
 	family: FamilyIdSchema,
 	effort: EffortSchema,
 	eval: Schema.Literals(AA_EVAL_IDS),
-	/** The release the figures belong to. Rows written before the import
-	 * recorded releases lack it (docs/adr/0001). */
-	release: Schema.optionalKey(ReleaseSchema),
+	/** The release the figures belong to (docs/adr/0001). */
+	release: ReleaseSchema,
 	score: Schema.Finite,
 	costPerTaskUsd: Schema.NullOr(Usd),
 	tokensPerTask: Schema.NullOr(Schema.Finite),
@@ -104,11 +103,9 @@ export type AaEvalRow = typeof AaEvalRowSchema.Type;
 export const AaEvalsDatasetSchema = Schema.Struct({
 	fetchedAt: UtcTimestamp,
 	source: Schema.String,
-	taskCounts: Schema.optionalKey(
-		Schema.Record(
-			Schema.Literals(AA_EVAL_IDS),
-			Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
-		),
+	taskCounts: Schema.Record(
+		Schema.Literals(AA_EVAL_IDS),
+		Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
 	),
 	evals: Schema.mutable(Schema.Array(Schema.Literals(AA_EVAL_IDS))),
 	rows: Schema.mutable(Schema.Array(AaEvalRowSchema)),
