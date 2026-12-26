@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
-import type { ScoreChange } from "../src/domain/data-changes.ts";
+import type { DataChanges, ScoreChange } from "../src/domain/data-changes.ts";
 import { FamilyIdSchema } from "../src/domain/model.ts";
 import { printedScore } from "../src/domain/rounding.ts";
 import {
@@ -20,6 +20,7 @@ describe("renderDataChanges", () => {
 	it("shows every kind of change", () => {
 		const body = renderDataChanges(
 			{
+				...none,
 				familiesAdded: [
 					{
 						family: Schema.decodeSync(FamilyIdSchema)("muse-spark-1-4"),
@@ -37,6 +38,7 @@ describe("renderDataChanges", () => {
 					{
 						family: astra,
 						name: "GPT-6 Astra",
+						effortLabel: null,
 						before: { input: 2, output: 10 },
 						after: { input: 1.5, output: 10 },
 					},
@@ -94,6 +96,7 @@ describe("list prices that round the same", () => {
 						{
 							family: astra,
 							name: "GPT-6 Astra",
+							effortLabel: null,
 							before: { input: 5, output: 5, [side]: was },
 							after: { input: 5, output: 5, [side]: now },
 						},
@@ -190,5 +193,94 @@ describe("the closing line", () => {
 		);
 		const lastLine = body.split("\n").at(-1) ?? "";
 		expect(lastLine.startsWith("No data changed.")).toBe(false);
+	});
+});
+
+describe("what the summary leaves out", () => {
+	it("says so even when a score line is listed", () => {
+		const body = renderDataChanges(
+			{
+				...none,
+				scores: [scoreChange],
+				changedFiles: ["chart-benchmarks.json"],
+			},
+			[],
+		);
+		expect(body).toContain("70.0 → 72.5");
+		expect(body).toContain(
+			"Not listed here: cost, token and time moves within 1.5×",
+		);
+	});
+
+	it("says nothing about it when no data changed", () => {
+		const body = renderDataChanges(none, []);
+		expect(body).not.toContain("Not listed here");
+	});
+});
+
+const details: DataChanges = {
+	...none,
+	taskFigures: [
+		{
+			...point,
+			benchmark: "terminalbench-4-1",
+			figures: [{ figure: "cost", before: 11.36, after: 18.47 }],
+			ratio: 18.47 / 11.36,
+		},
+	],
+	frontier: [
+		{
+			family: astra,
+			name: "GPT-6 Astra",
+			before: { tier: "Large", color: "#111" },
+			after: null,
+		},
+	],
+	identities: [
+		{
+			family: astra,
+			name: "Claude Opus 5.6",
+			efforts: ["High", "Low"],
+			moves: [
+				{
+					field: "name",
+					before: "GPT-6 Astra",
+					after: "Claude Opus 5.6",
+				},
+			],
+		},
+	],
+	planFields: [
+		{
+			planId: valueChange.planId,
+			label: "Pro",
+			kind: "changed",
+			fields: ["sourceUrl"],
+		},
+	],
+	prices: [
+		{
+			family: astra,
+			name: "GPT-6 Astra",
+			effortLabel: "Low",
+			before: { input: 2, output: 10 },
+			after: { input: 20, output: 10 },
+		},
+	],
+	changedFiles: ["chart-benchmarks.json", "plans.json"],
+};
+
+describe("detail lines", () => {
+	it("names the model, plan or family behind each detail", () => {
+		const body = renderDataChanges(details, []);
+		const lines = body.split("\n");
+		for (const line of [
+			"- Terminal-Bench 4.1: GPT-6 Astra (High) cost $11.36 → $18.47",
+			"- GPT-6 Astra (`gpt-6-astra`): Large, #111 → not on the frontier",
+			"- Claude Opus 5.6 (`gpt-6-astra`, High, Low): name GPT-6 Astra → Claude Opus 5.6",
+			"- Pro (`chatgpt-pro-200`): `sourceUrl`",
+			"- GPT-6 Astra (Low): $2 / $10 → $20 / $10 per MTok (input / output)",
+		])
+			expect(lines).toContain(line);
 	});
 });

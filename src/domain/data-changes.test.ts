@@ -149,19 +149,6 @@ describe("summarizeDataChanges score points", () => {
 			expect.objectContaining({ kind: "unscored", before: 70 }),
 		);
 	});
-
-	it("leaves a family new to the catalog to the families sections", () => {
-		const muse = point(familyId("muse-spark-1-4"), { name: "Muse Spark" });
-		const changes = summarizeDataChanges(
-			snapshot(),
-			snapshot({
-				catalog: [point(astra), point(argon), muse],
-				shipped: [point(astra), muse],
-			}),
-		);
-		expect(changes.familiesAdded).toHaveLength(1);
-		expect(changes.scores).toEqual([]);
-	});
 });
 
 describe("summarizeDataChanges board rows", () => {

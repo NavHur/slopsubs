@@ -17,6 +17,10 @@ export const none: DataChanges = {
 	scores: [],
 	prices: [],
 	planValues: [],
+	planFields: [],
+	taskFigures: [],
+	frontier: [],
+	identities: [],
 	changedFiles: [],
 	refetchedFiles: [],
 };

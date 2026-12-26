@@ -2,6 +2,7 @@
 // compares them, for the refresh scripts.
 
 import { Data, Effect, Predicate, Schema, Struct } from "effect";
+import { byPoint } from "../src/domain/data-changes-details.ts";
 import {
 	type DataSnapshot,
 	summarizeDataChanges,
@@ -11,7 +12,6 @@ import { GENERATED_FILES } from "../src/domain/generated-files.ts";
 import {
 	AaEvalsDatasetSchema,
 	BenchmarkDatasetSchema,
-	type BenchmarkPoint,
 	ChartDataSchema,
 	FrontierCodeDatasetSchema,
 	LimitSamples,
@@ -194,19 +194,14 @@ export function changesSince(ref: string) {
 	});
 }
 
-function byPoint<T extends Pick<BenchmarkPoint, "family" | "effort">>(
-	points: readonly T[],
-) {
-	return new Map(points.map((p) => [`${p.family}@${p.effort}`, p]));
-}
-
 function briefcaseRatings(data: DataSnapshot) {
 	return byPoint(
 		data.aaEvals.rows.filter((row) => row.eval === "aa-briefcase"),
 	);
 }
 
-/** The board's models, re-scored where both snapshots rate a point apart. */
+/** The board's models, re-scored where both snapshots rate a point apart. A
+ * point the board lacks has no task figures: the catalog's are the Index's. */
 function importedBriefcaseModels(snapshot: DataSnapshot, other: DataSnapshot) {
 	const models = byPoint(snapshot.chart.leaderboards["aa-briefcase"].models);
 	const snapshotRatings = briefcaseRatings(snapshot);
@@ -214,8 +209,15 @@ function importedBriefcaseModels(snapshot: DataSnapshot, other: DataSnapshot) {
 	for (const [key, model] of byPoint(snapshot.benchmarks.models)) {
 		const rating = snapshotRatings.get(key);
 		const counterpart = otherRatings.get(key);
-		if (rating && counterpart && rating.score !== counterpart.score)
-			models.set(key, { ...model, score: rating.score });
+		if (rating && counterpart && rating.score !== counterpart.score) {
+			const point = models.get(key) ?? {
+				...model,
+				costPerTaskUsd: null,
+				tokensPerTask: null,
+				secondsPerTask: null,
+			};
+			models.set(key, { ...point, score: rating.score });
+		}
 	}
 	return [...models.values()];
 }

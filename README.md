@@ -54,9 +54,11 @@ bun run build-plans          # plans.json and chart-benchmarks.json
 ```
 
 Then it prints what changed since `HEAD` (`--base <ref>` picks another
-commit): plan value multiples, list prices, scores whose printed value (to the
-tenth) changed, and models AA added or dropped, led by any offer or promotion that ends
-within a week. When nothing but fetch dates moved, it puts the files back, so
+commit): plan value multiples and other plan fields, list prices, scores
+whose printed value (to the tenth) changed, cost, tokens or time per task that
+moved over 1.5×, frontier entries, model names and labs, and models AA added
+or dropped, led by any offer or promotion that ends within a week. A line
+under the lists names what they leave to the diff. When nothing but fetch dates moved, it puts the files back, so
 the footer's "Data as of" date is when the data last changed.
 `--allow-score-drift` and `--allow-missing-cost` pass through to
 `import-benchmarks`, and `--summary <file.md>` saves the summary.

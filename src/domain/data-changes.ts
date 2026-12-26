@@ -1,7 +1,19 @@
-// What a data refresh changed, in the terms a reviewer checks: models added or
-// removed, scores that moved, list prices, and plan value multiples.
+// What a data refresh changed, in the terms a reviewer checks: models, scores,
+// list prices, plan values, and the details in data-changes-details.ts.
 
 import { Record, type Schema } from "effect";
+import {
+	byPoint,
+	type FrontierChange,
+	frontierChanges,
+	type IdentityChange,
+	identityChanges,
+	type PlanFieldChange,
+	planFieldChanges,
+	type TaskFigureChange,
+	taskFigureChanges,
+} from "./data-changes-details";
+import { type PriceChange, priceChanges } from "./data-changes-prices";
 import { BENCHMARK_IDS, type BenchmarkId } from "./enums";
 import {
 	GENERATED_FILES,
@@ -11,7 +23,6 @@ import {
 import type {
 	AaEvalsDataset,
 	BenchmarkDataset,
-	BenchmarkPoint,
 	ChartData,
 	FamilyId,
 	FrontierCodeDataset,
@@ -59,15 +70,6 @@ export type ScoreChange = ScoredPoint &
 		| { kind: "unscored"; before: PrintedScore }
 	);
 
-type ListPrice = { input: number | null; output: number | null };
-
-export type PriceChange = {
-	family: FamilyId;
-	name: string;
-	before: ListPrice;
-	after: ListPrice;
-};
-
 /** A plan's value multiple for one family; null where it had none. */
 export type ValueChange = {
 	planId: PlanId;
@@ -87,9 +89,13 @@ export type DataChanges = {
 	/** Shipped scores whose printed value changed, and points that appeared
 	 * or lost their score. */
 	scores: ScoreChange[];
-	/** List prices of the families the site ships. */
+	/** List prices of the families the site ships, per effort when efforts differ. */
 	prices: PriceChange[];
 	planValues: ValueChange[];
+	planFields: PlanFieldChange[];
+	taskFigures: TaskFigureChange[];
+	frontier: FrontierChange[];
+	identities: IdentityChange[];
 	/** Files whose content changed beyond their fetch timestamps. */
 	changedFiles: GeneratedFile[];
 	/** Files whose only change is their fetch timestamps. */
@@ -106,18 +112,26 @@ export function summarizeDataChanges(
 	after: DataSnapshot,
 ): DataChanges {
 	const families = familyChanges(before.benchmarks, after.benchmarks);
-	const catalogChanged = new Set(
-		[...families.familiesAdded, ...families.familiesRemoved].map(
-			(f) => f.family,
-		),
-	);
+	const dropped = new Set(families.familiesRemoved.map((f) => f.family));
+	const names = new Map([
+		...familyNames(before.benchmarks),
+		...familyNames(after.benchmarks),
+	]);
 	return {
 		...families,
 		scores: BENCHMARK_IDS.flatMap((id) =>
-			scoreChanges(id, before.chart, after.chart, catalogChanged),
+			scoreChanges(id, before.chart, after.chart, dropped),
 		),
 		prices: priceChanges(before.chart, after.chart),
-		planValues: valueChanges(before, after),
+		planValues: valueChanges(before, after, names),
+		planFields: planFieldChanges(before.plans, after.plans),
+		taskFigures: taskFigureChanges(before.chart, after.chart, dropped),
+		frontier: frontierChanges(
+			before.chart.frontier,
+			after.chart.frontier,
+			names,
+		),
+		identities: identityChanges(before, after),
 		...fileChanges(before, after),
 	};
 }
@@ -144,10 +158,6 @@ function familyChanges(before: BenchmarkDataset, after: BenchmarkDataset) {
 	};
 }
 
-function byPoint(points: readonly BenchmarkPoint[]) {
-	return new Map(points.map((p) => [`${p.family}@${p.effort}`, p]));
-}
-
 function printedOrNull(score: number | null) {
 	return score === null ? null : printedScore(score);
 }
@@ -168,18 +178,18 @@ function scoreChange(
 	return { ...point, kind: "moved", before, after };
 }
 
-/** A family added to or dropped from the catalog has its own catalog entry,
- * so its points are skipped here. */
+/** A family dropped from the catalog has its own catalog entry, so its points
+ * are skipped here; an added family's scores are listed as new. */
 function scoreChanges(
 	benchmark: BenchmarkId,
 	before: ChartData,
 	after: ChartData,
-	catalogChanged: ReadonlySet<FamilyId>,
+	dropped: ReadonlySet<FamilyId>,
 ): ScoreChange[] {
 	const old = byPoint(before.leaderboards[benchmark].models);
 	const fresh = byPoint(after.leaderboards[benchmark].models);
 	return [...new Map([...old, ...fresh])].flatMap(([key, point]) => {
-		if (catalogChanged.has(point.family)) return [];
+		if (dropped.has(point.family)) return [];
 		const { family, name, effortLabel } = point;
 		const change = scoreChange(
 			{ benchmark, family, name, effortLabel },
@@ -187,38 +197,6 @@ function scoreChanges(
 			fresh.get(key)?.score ?? null,
 		);
 		return change ? [change] : [];
-	});
-}
-
-/** 2 for a price with both sides, 1 for one side, 0 for neither. */
-function priceRank(price: ListPrice): number {
-	return Number(price.input !== null) + Number(price.output !== null);
-}
-
-/** Each family's list price: one point's, the first with both prices, else one. */
-function listPrices(chart: ChartData) {
-	const prices = new Map<FamilyId, { name: string; price: ListPrice }>();
-	for (const p of chart.leaderboards.intelligence.models) {
-		const price = {
-			input: p.inputPricePerMTokUsd,
-			output: p.outputPricePerMTokUsd,
-		};
-		const seen = prices.get(p.family);
-		if (!seen || priceRank(price) > priceRank(seen.price)) {
-			prices.set(p.family, { name: p.name, price });
-		}
-	}
-	return prices;
-}
-
-/** A family on one side of the intelligence board only is newly shipped or dropped. */
-function priceChanges(before: ChartData, after: ChartData): PriceChange[] {
-	const old = listPrices(before);
-	return [...listPrices(after)].flatMap(([family, { name, price }]) => {
-		const was = old.get(family)?.price;
-		if (!was) return [];
-		if (was.input === price.input && was.output === price.output) return [];
-		return [{ family, name, before: was, after: price }];
 	});
 }
 
@@ -249,14 +227,11 @@ function sameValue(a: number | null, b: number | null): boolean {
 function valueChanges(
 	before: DataSnapshot,
 	after: DataSnapshot,
+	names: ReadonlyMap<FamilyId, string>,
 ): ValueChange[] {
 	const old = valueMultiples(before);
 	const fresh = valueMultiples(after);
 	const values = new Map([...old.values, ...fresh.values]);
-	const names = new Map([
-		...familyNames(before.benchmarks),
-		...familyNames(after.benchmarks),
-	]);
 	return [...values].flatMap(([key, plan]) => {
 		const was = old.multiples.get(key) ?? null;
 		const now = fresh.multiples.get(key) ?? null;
