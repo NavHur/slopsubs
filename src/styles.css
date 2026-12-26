@@ -1,80 +1,116 @@
 @import "tailwindcss";
-@import "@fontsource-variable/dm-sans/wght.css";
 
-/* Arial sized to DM Sans so the swap barely moves text; see README, "Styling". */
+/* The characters the page prints, cut from Anybody; see README, "Styling". */
 @font-face {
-  font-family: "DM Sans Fallback";
-  font-weight: 100 500;
+  font-family: "Anybody";
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  font-display: swap;
+  src: url("./fonts/anybody-basic.woff2") format("woff2");
+  unicode-range: U+20-7E, U+A0, U+B7, U+D7, U+F7, U+2013-2014, U+2018-2019,
+    U+201C-201D, U+2022, U+2026, U+2212;
+}
+
+/* Arial sized to Anybody, so the swap barely moves text. */
+@font-face {
+  font-family: "Anybody Fallback";
+  font-weight: 100 599;
   src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Arimo");
-  size-adjust: 101.8%;
-  ascent-override: 97.4%;
-  descent-override: 30.5%;
+  size-adjust: 112%;
+  ascent-override: 71%;
+  descent-override: 21.4%;
   line-gap-override: 0%;
 }
 
 @font-face {
-  font-family: "DM Sans Fallback";
-  font-weight: 600 1000;
+  font-family: "Anybody Fallback";
+  font-weight: 600 799;
   src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
     local("LiberationSans-Bold"), local("Arimo Bold");
-  size-adjust: 100.3%;
-  ascent-override: 98.9%;
-  descent-override: 30.9%;
+  size-adjust: 113%;
+  ascent-override: 70.4%;
+  descent-override: 21.2%;
   line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Anybody Fallback";
+  font-weight: 800 900;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold"), local("Arimo Bold");
+  size-adjust: 124%;
+  ascent-override: 64.1%;
+  descent-override: 19.4%;
+  line-gap-override: 0%;
+}
+
+/* How far a plan's cap reaches, across its name or the strip; on a name it
+   slides when the week changes. */
+@property --to {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 100%;
 }
 
 @theme {
-  --font-sans: "DM Sans Variable", "DM Sans Fallback", ui-sans-serif, system-ui,
+  --font-sans: "Anybody", "Anybody Fallback", ui-sans-serif, system-ui,
     sans-serif;
   /* Sizes only, so line height is inherited. `md` makes cn read them as sizes. */
-  --text-11md: 11px;
-  --text-12md: 12px;
   --text-13md: 13px;
   --text-14md: 14px;
   --text-15md: 15px;
   --text-16md: 16px;
-  --text-17md: 17px;
   --text-18md: 18px;
   --text-20md: 20px;
-  --text-22md: 22px;
-  --color-bg: var(--bg);
-  --color-panel: light-dark(#ffffff, #0d0b0a);
-  --color-fg: light-dark(#20201e, #f4f1ee);
-  --color-muted: light-dark(#625d57, #aaa39d);
-  --color-subtle: light-dark(#736d66, #8a847e);
-  --color-line: light-dark(#e8e4df, #1c1a18);
-  --color-grid: light-dark(#d6d0c9, #2c2825);
-  --color-accent: light-dark(#7a6a00, #e2d45c);
-  /* A compared figure that is better or worse; 4.5:1 or more on the panel and
+  --text-24md: 24px;
+  --text-28md: 28px;
+  --color-lime: #d8f53d;
+  /* Ink on lime, in both themes. */
+  --color-on-lime: #17113b;
+  --color-stripe: light-dark(#9a93ea, #2c2166);
+  --color-segment: light-dark(#8f87e4, #3b2f80);
+  --color-grid: light-dark(#d8d3fb, #33286e);
+  /* A compared figure that is better or worse; 4.5:1 or more on the paper and
      on the change chip's 12% tint of itself. */
-  --color-better: light-dark(#2a753e, #7dcf8e);
-  --color-worse: light-dark(#b13f2c, #f0907a);
+  --color-better: light-dark(#0b6b3a, #7fe3a4);
+  --color-worse: light-dark(#a3260f, #ff9e8a);
+}
+
+/* Colors that follow the region they are in: ground, band or paper. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
 }
 
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#fbfaf8, #000000);
-  --header-h: 60px;
-  --section-nav-h: 45px;
-  /* What stays above the section links: the phone's filter row, then the
-     whole header, then nothing once the charts scroll beneath it. */
-  --filters-h: 52px;
-  --above-nav-h: var(--filters-h);
-  /* All that covers a section's top when a link jumps to it. */
-  --sticky-h: calc(var(--above-nav-h) + var(--section-nav-h));
-  scrollbar-color: var(--color-grid) transparent;
+  --ground: light-dark(#a59ff2, #241a57);
+  --bg: var(--ground);
+  --fg: light-dark(#17113b, #efecff);
+  /* Solid means covered: a plan's name, as far as its cap reaches. */
+  --ink: light-dark(#17113b, #b9b2ff);
+  --muted: var(--fg);
+  --gutter: clamp(16px, 4vw, 56px);
+  --strip-h: 44px;
+  scrollbar-color: var(--ink) var(--bg);
 }
 
-@media (min-width: 40rem) {
-  :root {
-    --above-nav-h: var(--header-h);
-  }
+.band {
+  --bg: light-dark(#17113b, #0e0828);
+  --fg: #ffffff;
+  --ink: var(--color-lime);
+  --muted: #cfc8ff;
+  --color-stripe: light-dark(#251c55, #1a1142);
+  background: var(--bg);
+  color: var(--fg);
 }
 
-@media (min-width: 64rem) {
-  :root {
-    --above-nav-h: 0px;
-  }
+.paper {
+  --bg: light-dark(#f4f2ff, #150d38);
+  --muted: light-dark(#544b86, #b3abe0);
+  background: var(--bg);
 }
 
 :root[data-theme="light"] {
@@ -105,19 +141,381 @@ body {
   min-height: 100%;
   margin: 0;
   background: var(--bg);
+  color: var(--fg);
   font-family: var(--font-sans);
+  font-weight: 500;
+  text-wrap: pretty;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
 
 @layer base {
   ::selection {
-    background: color-mix(in oklab, var(--color-accent) 35%, transparent);
+    background: var(--color-lime);
+    color: var(--color-on-lime);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-    border-radius: 2px;
+    outline: 3px solid var(--fg);
+    outline-offset: 3px;
+  }
+
+  b,
+  strong {
+    font-weight: 900;
+  }
+}
+
+/* The page's one column: full bleed regions, content to 105rem. */
+@utility wrap {
+  width: 100%;
+  max-width: calc(105rem + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* Hollow letters mean not covered, not open, or not a plan. */
+@utility hollow {
+  color: var(--bg);
+  -webkit-text-stroke: 0.09em var(--fg);
+  paint-order: stroke fill;
+}
+
+/* A word in a sentence that changes it. */
+@utility handle {
+  font-weight: 900;
+  text-decoration: underline 0.12em;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.24em;
+
+  &:hover {
+    text-decoration-thickness: 0.2em;
+  }
+}
+
+/* Words that do something when pressed, or lead to a source. */
+@utility action {
+  cursor: pointer;
+  font-weight: 700;
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+
+  &:hover {
+    text-decoration-thickness: 4px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.55;
+    text-decoration-line: none;
+  }
+}
+
+@utility no-spin {
+  appearance: textfield;
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}
+
+@layer components {
+  .plan-name {
+    position: relative;
+    display: block;
+    /* How far its end leans to either side, at the name's top and bottom. */
+    --cut: 0%;
+    transition: --to 0.25s;
+    user-select: none;
+  }
+
+  .plan-name svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    font-weight: 900;
+    font-kerning: none;
+    fill: var(--ink);
+    clip-path: polygon(
+      -2% -20%,
+      calc(var(--to) + 1.4 * var(--cut)) -20%,
+      calc(var(--to) - 1.4 * var(--cut)) 120%,
+      -2% 120%
+    );
+  }
+
+  .plan-name svg + svg {
+    position: absolute;
+    inset: 0;
+    fill: var(--bg);
+    stroke: var(--ink);
+    stroke-width: 5.5px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    clip-path: polygon(
+      calc(var(--to) + 1.4 * var(--cut)) -20%,
+      102% -20%,
+      102% 120%,
+      calc(var(--to) - 1.4 * var(--cut)) 120%
+    );
+  }
+
+  /* The end of the ink, about as thick as the hollow letters' outline. */
+  .plan-name::after {
+    --half: max(1px, 0.15%);
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--ink);
+    clip-path: polygon(
+      calc(var(--to) + var(--cut) - var(--half)) 0,
+      calc(var(--to) + var(--cut) + var(--half)) 0,
+      calc(var(--to) - var(--cut) + var(--half)) 100%,
+      calc(var(--to) - var(--cut) - var(--half)) 100%
+    );
+  }
+
+  /* An estimated cap ends in a slant, a published or measured one straight. */
+  .plan-name[data-estimated] {
+    --cut: 1.6%;
+  }
+
+  /* What covers part of the strip, from its left end to where that stops,
+     over the longer runs behind it. */
+  .strip-run {
+    --cut: 0px;
+    position: absolute;
+    inset: 0;
+    background: var(--fg);
+    clip-path: polygon(
+      0 0,
+      calc(var(--to) + var(--cut)) 0,
+      calc(var(--to) - var(--cut)) 100%,
+      0 100%
+    );
+  }
+
+  .strip-run[data-estimated] {
+    --cut: calc(0.15 * var(--strip-h));
+  }
+
+  /* Its color, short of the line it ends in. */
+  .strip-run::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--color-segment);
+    clip-path: inherit;
+    translate: -2px;
+  }
+
+  .strip-run[data-current]::before {
+    background: var(--color-lime);
+  }
+
+  .week-days {
+    background: repeating-linear-gradient(
+      90deg,
+      var(--color-stripe) 0 calc(100% / 7),
+      transparent 0 calc(200% / 7)
+    );
+  }
+
+  .check {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    appearance: none;
+    border: 2px solid currentcolor;
+  }
+
+  .check:checked::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    background: currentcolor;
+    clip-path: polygon(14% 44%, 0 62%, 42% 100%, 100% 18%, 82% 2%, 40% 66%);
+  }
+
+  /* Room for the cost chart to fill, unless a legend under it needs more. */
+  .chart-band {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* The page's question keeps to one line on most screens. On a phone each
+     phrase has its own, which the longest dollar amount still fits at 320px. */
+  .question {
+    font-size: clamp(min(20px, 5.4vw), 1.66vw, 30px);
+    font-weight: 700;
+    line-height: 1.6;
+    text-wrap: balance;
+  }
+
+  /* A lane's own marker, since its summary isn't a list item. */
+  .lane > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Its price, promotion and end keep to one line on a phone. */
+  @media (width < 24rem) {
+    .lane-ends {
+      font-stretch: 75%;
+    }
+  }
+
+  @media (width < 40rem) {
+    .lane-ends:has([data-promo]) {
+      font-stretch: 75%;
+    }
+  }
+
+  @media (width < 22.5rem) {
+    .lane-ends:has([data-promo]) {
+      font-stretch: 60%;
+    }
+  }
+
+  .lane-mark {
+    width: 0.6em;
+    height: 0.6em;
+    background: currentcolor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
+  .lane[open] .lane-mark {
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+
+  /* The amount's slider, over the strip that answers for every amount. */
+  .strip-range {
+    position: absolute;
+    inset: -8px 0;
+    width: 100%;
+    height: calc(100% + 16px);
+    margin: 0;
+    appearance: none;
+    background: none;
+    cursor: ew-resize;
+  }
+
+  .strip-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 14px;
+    height: calc(var(--strip-h) + 16px);
+    border: 0;
+    border-radius: 0;
+    background: var(--fg);
+    outline: 3px solid var(--bg);
+  }
+
+  .strip-range::-moz-range-thumb {
+    width: 14px;
+    height: calc(var(--strip-h) + 16px);
+    border: 0;
+    border-radius: 0;
+    background: var(--fg);
+    outline: 3px solid var(--bg);
+  }
+}
+
+@media (width >= 40rem) {
+  :root {
+    --strip-h: 56px;
+  }
+}
+
+html:has(dialog:modal) {
+  overflow: hidden;
+}
+
+@media (width >= 64rem) {
+  .chart-band:not(:has([data-model-legend])) {
+    height: clamp(436px, 68svh, 680px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-name {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .hollow {
+    color: Canvas;
+    -webkit-text-stroke-color: CanvasText;
+  }
+
+  .plan-name {
+    --ink: CanvasText;
+    --bg: Canvas;
+  }
+
+  .plan-name::after,
+  .strip-run {
+    forced-color-adjust: none;
+  }
+
+  .strip-run {
+    background: CanvasText;
+  }
+
+  .strip-run::before {
+    background: Canvas;
+  }
+
+  .strip-run[data-current]::before {
+    background: Highlight;
+  }
+
+  .check {
+    appearance: auto;
+  }
+
+  .check:checked::before {
+    content: none;
+  }
+
+  .lane-mark {
+    forced-color-adjust: none;
+    background: LinkText;
+  }
+
+  button[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  /* Color ties a phone's model names to their lines. */
+  [data-model-legend],
+  [data-model-legend] button {
+    forced-color-adjust: none;
+    background: none;
+  }
+
+  .strip-range::-webkit-slider-thumb {
+    forced-color-adjust: none;
+    background: Highlight;
+    outline-color: Canvas;
+  }
+
+  .strip-range::-moz-range-thumb {
+    forced-color-adjust: none;
+    background: Highlight;
+    outline-color: Canvas;
   }
 }
