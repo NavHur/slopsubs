@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from "react";
+import { type ReactNode, type RefObject, useId, useRef } from "react";
 import { linePoints, type ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { spreadLabels } from "#/lib/chart";
@@ -10,7 +10,7 @@ import {
 } from "./chartFocus";
 import { ModelLegend, ModelTag } from "./ChartNames";
 import { pointKey } from "./focusState";
-import { LABEL_GAP, TAG_COLUMN_GAP_PX } from "./geometry";
+import { isCompact, LABEL_GAP, TAG_COLUMN_GAP_PX } from "./geometry";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
 import { PlottedPoints } from "./nearestArea";
 import type { PlotFrame } from "./plotFrame";
@@ -58,7 +58,8 @@ export function InteractivePlot({
 	renderSvg,
 	children,
 }: InteractivePlotProps) {
-	const focus = useChartFocus(element, points, resting);
+	const card = useRef<HTMLDivElement>(null);
+	const focus = useChartFocus(element, points, resting, () => revealSoon(card));
 	const pointsHintId = useId();
 	const modelsHintId = useId();
 	return (
@@ -87,7 +88,12 @@ export function InteractivePlot({
 			)}
 			<RovingHint id={pointsHintId} items="points" />
 			<RovingHint id={modelsHintId} items="models" />
-			<ShownPointDetails focus={focus} geometry={geometry} view={view} />
+			<ShownPointDetails
+				cardUnderPlot={card}
+				focus={focus}
+				geometry={geometry}
+				view={view}
+			/>
 			{modelNaming === "legend" && (
 				<ModelLegend models={models} focus={focus} hintId={modelsHintId} />
 			)}
@@ -121,12 +127,24 @@ function PlotMarks({
 	);
 }
 
-/** The shown point's card, docked in the plot. */
+/** Scrolls as far as it takes to see the card that a press opens under the
+ * plot, once it is drawn. A pin that a link brings leaves the page where the
+ * link landed. */
+function revealSoon(card: RefObject<HTMLElement | null>) {
+	requestAnimationFrame(() =>
+		card.current?.scrollIntoView({ block: "nearest" }),
+	);
+}
+
+/** The shown point's card: docked in the plot, or, on a phone, whose plot it
+ * would all but cover, under it while a point is pinned. */
 function ShownPointDetails({
+	cardUnderPlot,
 	focus,
 	geometry,
 	view,
 }: {
+	cardUnderPlot: RefObject<HTMLDivElement | null>;
 	focus: ChartFocus;
 	geometry: PlotGeometry;
 	view: BenchmarkView;
@@ -147,6 +165,8 @@ function ShownPointDetails({
 			view={view}
 		/>
 	);
+	if (isCompact(width) && (pinned || selected))
+		return <CardUnderPlot ref={cardUnderPlot}>{contents}</CardUnderPlot>;
 	return (
 		<PointTooltip
 			at={placeOf(point, place)}
@@ -156,6 +176,24 @@ function ShownPointDetails({
 		>
 			{contents}
 		</PointTooltip>
+	);
+}
+
+function CardUnderPlot({
+	ref,
+	children,
+}: {
+	ref: RefObject<HTMLDivElement | null>;
+	children: ReactNode;
+}) {
+	return (
+		<div
+			ref={ref}
+			data-point-card=""
+			className="mt-3 scroll-mb-4 border-y-2 border-fg pt-1 pb-3 text-14md leading-[1.45]"
+		>
+			{children}
+		</div>
 	);
 }
 

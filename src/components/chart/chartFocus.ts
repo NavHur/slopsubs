@@ -87,12 +87,17 @@ export function useChartFocus(
 	chart: RefObject<HTMLElement | null>,
 	points: readonly ValuePoint[],
 	resting: RestingEmphasis = NOTHING_RESTING,
+	/** Runs after a press on a point, by pointer or key. */
+	onPointPress: () => void = doNothing,
 ): ChartFocus {
 	const [state, dispatch] = useFocusState(points);
 	const details = shownDetails(state, points);
 	const closeDetails = useDismissals(chart, state, details, dispatch);
 	const modelTarget = useModelTargets(dispatch);
-	const pointTarget = usePointTargets(points, state.points, dispatch);
+	const pointTarget = usePointTargets(points, state.points, {
+		dispatch,
+		onPress: onPointPress,
+	});
 	return {
 		...emphasisOf(state, details, resting),
 		details,
@@ -162,16 +167,23 @@ function useDismissals(
 	return closeDetails;
 }
 
+/** What a point's handlers call. */
+type PointActions = { dispatch: Dispatch; onPress: () => void };
+
+function doNothing() {
+	// The chart has nothing to do after a press.
+}
+
 function usePointTargets(
 	points: readonly ValuePoint[],
 	{ pinned, held }: PointPins,
-	dispatch: Dispatch,
+	actions: PointActions,
 ): ChartFocus["pointTarget"] {
 	const roving = useRovingFocus(pointLines(points));
 	return (point) => {
 		const key = pointKey(point);
 		return {
-			...pointHandlers(dispatch, point),
+			...pointHandlers(point, actions),
 			"aria-pressed": key === pinned || key === held,
 			roving: roving(key),
 		};
@@ -217,7 +229,10 @@ function targetHandlers(dispatch: Dispatch, target: FocusTarget) {
 }
 
 /** A mouse press focuses a point too, so only keyboard focus previews it. */
-function pointHandlers(dispatch: Dispatch, point: ValuePoint): TargetHandlers {
+function pointHandlers(
+	point: ValuePoint,
+	{ dispatch, onPress }: PointActions,
+): TargetHandlers {
 	const { preview, handlers } = targetHandlers(dispatch, {
 		kind: "point",
 		point,
@@ -228,6 +243,7 @@ function pointHandlers(dispatch: Dispatch, point: ValuePoint): TargetHandlers {
 	function press(event?: { shiftKey: boolean }) {
 		if (event?.shiftKey) hold();
 		else handlers.onClick();
+		onPress();
 	}
 	return {
 		...handlers,

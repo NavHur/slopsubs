@@ -6,7 +6,14 @@ import {
 	screen,
 	within,
 } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vite-plus/test";
 import { plans } from "#/data";
 import type { TimedPoint } from "#/domain/tradeoffs";
 import { linePoints, type ValuePoint } from "#/domain/value";
@@ -21,6 +28,7 @@ import {
 	tradeoffChart,
 	pointButton,
 	optionButton,
+	cardFloats,
 	detailsLeft,
 	markerX,
 	leaderStart,
@@ -168,6 +176,53 @@ describe("InteractivePlot, naming models", () => {
 	});
 });
 
+/** The scrolls to a card since the test began. */
+function watchScrolls() {
+	const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+	const scrolls = vi.fn<(top: Element) => void>();
+	scroll.mockImplementation(function scrolled(this: Element) {
+		scrolls(this);
+	});
+	return scrolls;
+}
+
+describe("InteractivePlot, pressing crowded points", () => {
+	it("gives a press to the nearest of them", () => {
+		render(tradeoffChart(timedSeries));
+		const targets = screen
+			.getAllByRole("button", { name: /per task/ })
+			.map(pressArea);
+		expect(targets.length).toBeGreaterThan(20);
+		expect(targets.some(({ corners }) => corners.length !== 4)).toBe(true);
+		expect(takeEachOthersRoom(targets)).toBe(false);
+	});
+});
+
+describe("InteractivePlot, details on a phone", () => {
+	const [hovered, pressed] = [apiPoint(0, 60, 0.5), apiPoint(1, 20, 8)];
+	afterEach(() => vi.restoreAllMocks());
+
+	it("float over the plot until a point is pinned, then sit under it", () => {
+		size.width = 390;
+		render(valueChart([hovered, pressed]));
+		fireEvent.mouseEnter(pointButton(hovered));
+		expect(cardFloats()).toBe(true);
+		fireEvent.click(pointButton(pressed));
+		expect(cardFloats()).toBe(false);
+	});
+
+	it("come into view after a press", async () => {
+		size.width = 390;
+		const scrolls = watchScrolls();
+		render(valueChart([hovered, pressed]));
+		fireEvent.click(pointButton(pressed));
+		await vi.waitFor(() => expect(scrolls).toHaveBeenCalledOnce());
+		expect(scrolls.mock.lastCall?.[0].contains(screen.getByRole("table"))).toBe(
+			true,
+		);
+	});
+});
+
 describe("InteractivePlot, details", () => {
 	const topLeft = apiPoint(0, 60, 0.5);
 	const bottomRight = apiPoint(1, 20, 8);
@@ -211,17 +266,5 @@ describe("InteractivePlot, details", () => {
 		expect(screen.queryByRole("table")).not.toBeNull();
 		rendered.rerender(tradeoffChart([kept, ...others]));
 		expect(screen.queryByRole("table")).toBeNull();
-	});
-});
-
-describe("InteractivePlot, pressing crowded points", () => {
-	it("gives a press to the nearest of them", () => {
-		render(tradeoffChart(timedSeries));
-		const targets = screen
-			.getAllByRole("button", { name: /per task/ })
-			.map(pressArea);
-		expect(targets.length).toBeGreaterThan(20);
-		expect(targets.some(({ corners }) => corners.length !== 4)).toBe(true);
-		expect(takeEachOthersRoom(targets)).toBe(false);
 	});
 });
