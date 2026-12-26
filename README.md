@@ -98,7 +98,9 @@ A scheduled agent runs it twice a day (every 12 hours), in this order:
 
 A maintainer can start a run by asking the agent in its thread to run now, and
 names `--allow-score-drift` or `--allow-missing-cost` when it needs one. A
-maintainer reviews and merges the PR.
+maintainer reviews and merges the PR. Verify fails a `data-refresh/main` PR
+that changes any file outside `src/data/*.json`
+(`scripts/check-refresh-scope.ts`).
 
 [Artificial Analysis](https://artificialanalysis.ai) is the source of the
 model list, Intelligence Index scores, list prices and release dates, and the

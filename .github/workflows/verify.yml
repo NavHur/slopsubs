@@ -49,7 +49,8 @@ jobs:
           code=true
           if [ "$EVENT" = pull_request ]; then
             # A separate line so a failing git diff stops the step instead of reading as "no code".
-            files=$(git diff --name-only "$BASE...$HEAD")
+            # --no-renames lists a moved file's old path too, so moving code into docs/ still counts.
+            files=$(git diff --no-renames --name-only "$BASE...$HEAD")
             if ! printf '%s\n' "$files" | grep -qvE '^docs/|\.md$'; then
               code=false
             fi
@@ -67,6 +68,15 @@ jobs:
           node-version: 24
           cache: "true"
           cache-toolchain: "true"
+
+      # The refresh agent may change only src/data/*.json (docs/agents/data-refresh.md). This catches
+      # its mistakes; it binds nothing, since a pull request can edit this file.
+      - name: Data refresh changes only data
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && github.event_name == 'pull_request' && github.head_ref == 'data-refresh/main' }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/check-refresh-scope.ts "$BASE" "$HEAD"
 
       # Lint runs with typeCheck on (tsrs-lint), so `vp check` is also the type check.
       # Every command runs even when another fails, so one push reports every failure.
