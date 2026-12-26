@@ -1,10 +1,7 @@
 // A reported multiple sets the base allowance before family boosts.
 
 import type { FamilyBoost, ReportedCap } from "../src/domain/model.ts";
-
-/** Kept apart from src/domain/value.ts's copy, which node cannot load from a
- * script: value.ts imports its siblings without file extensions. */
-const WEEKS_PER_MONTH = 52 / 12;
+import { WEEKS_PER_MONTH } from "../src/domain/value.ts";
 
 /** The source and base monthly API dollars per dollar of plan or list price. */
 export type ReportedMultiple = {
