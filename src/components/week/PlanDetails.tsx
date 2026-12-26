@@ -1,7 +1,6 @@
 import { cn } from "cn";
-import type { ReactNode } from "react";
 import { FootingMark } from "#/components/chart/FootingDot";
-import type { Plan } from "#/domain/model";
+import { PlanSource, PlanSources, SourceRow } from "#/components/PlanSources";
 import { offerIdentity } from "#/domain/offer-identity";
 import { promotionsOn } from "#/domain/value";
 import { capFooting } from "#/lib/footing";
@@ -34,7 +33,9 @@ export function PlanDetails({
 			<CapLine verdict={verdict} />
 			<p>{verdictNotes(verdict, any).join(" ")}</p>
 			<BoostNotes verdict={verdict} />
-			<SourceLinks verdict={verdict} />
+			<SourceRow>
+				<PlanSources plan={verdict.plan} basis={verdict.basis} />
+			</SourceRow>
 		</div>
 	);
 }
@@ -49,25 +50,6 @@ function CapLine({ verdict: { plan, basis } }: { verdict: PlanVerdict }) {
 			</span>
 			<b>{CAP_LABEL[basis]}.</b> {capOrigin(plan, basis)}
 		</p>
-	);
-}
-
-/** A link to where one of a plan's figures comes from, named for the plan to
- * a screen reader, which may list links on their own. */
-function PlanSource({
-	plan,
-	href,
-	children,
-}: {
-	plan: Plan;
-	href: string;
-	children: ReactNode;
-}) {
-	return (
-		<a href={href} target="_blank" rel="noreferrer" className="action">
-			<span className="sr-only">{plan.label}: </span>
-			{children}
-		</a>
 	);
 }
 
@@ -113,30 +95,4 @@ function BoostNotes({
 			)
 		);
 	});
-}
-
-/** Where the cap was read: a report's own page, a published allowance's, or
- * failing both the plan's. */
-function capSourceUrl({ plan, basis }: PlanVerdict): string {
-	const cap =
-		basis === "published" ? plan.publishedAllowance : plan.reportedCap;
-	return cap?.url ?? plan.sourceUrl;
-}
-
-function SourceLinks({ verdict }: { verdict: PlanVerdict }) {
-	const { plan } = verdict;
-	const capUrl = capSourceUrl(verdict);
-	const shared = capUrl === plan.sourceUrl;
-	return (
-		<p className="flex gap-5">
-			<PlanSource plan={plan} href={plan.sourceUrl}>
-				{shared ? "Pricing and cap source" : "Pricing source"}
-			</PlanSource>
-			{!shared && (
-				<PlanSource plan={plan} href={capUrl}>
-					Cap source
-				</PlanSource>
-			)}
-		</p>
-	);
 }
