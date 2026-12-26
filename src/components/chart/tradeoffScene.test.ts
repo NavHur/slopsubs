@@ -23,7 +23,6 @@ function style(marker: PricingStyle["marker"], label: string): PricingStyle {
 		label,
 		footing: "plan",
 		marker,
-		lineWidth: 2,
 	};
 }
 /** The pricing labels on `family`'s points. */

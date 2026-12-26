@@ -2,10 +2,11 @@ import type { ScaleLinear } from "d3-scale";
 import type { ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { formatUsd } from "#/lib/format";
-import { API_DASH, type Series } from "#/lib/series";
+import type { Series } from "#/lib/series";
 import type { ChartFocus } from "./chartFocus";
 import { FocusablePoint } from "./FocusablePoint";
 import { type CostScore, markerPath, pathOf, type XScale } from "./geometry";
+import { LINE_STYLE } from "./lineStyle";
 import { capNotes } from "./pointPricing";
 import { PointTarget } from "./PointTarget";
 import { PricingMarker } from "./PricingMarker";
@@ -23,12 +24,16 @@ export function ParetoLine({
 		<path
 			d={pathOf(points, x, y)}
 			fill="none"
-			className="stroke-subtle"
-			strokeWidth={1}
-			strokeDasharray="6 4"
+			className="stroke-fg"
+			strokeWidth={2.5}
+			strokeDasharray="10 6"
 		/>
 	);
 }
+
+/** A marker's radius, and the shown point's (px). */
+const POINT_RADIUS = { plan: 6, estimated: 6, api: 4.5 };
+const SHOWN_RADIUS = 8;
 
 function pointLabel(
 	series: Series,
@@ -66,7 +71,6 @@ export function SeriesLine({
 	/** Names and formats the points' scores for screen readers. */
 	benchmark: BenchmarkView;
 }) {
-	const { footing, lineWidth } = series.pricing;
 	const emphasis = focus.series(series);
 	const runs = line ?? [series.points];
 	return (
@@ -76,9 +80,7 @@ export function SeriesLine({
 					d={runs.map((run) => pathOf(run, x, y)).join("")}
 					fill="none"
 					stroke={series.color}
-					strokeWidth={lineWidth}
-					strokeDasharray={footing === "api" ? API_DASH : undefined}
-					opacity={footing === "api" ? 0.6 : 1}
+					{...LINE_STYLE[series.pricing.footing]}
 				/>
 			</g>
 			<SeriesPoints
@@ -141,21 +143,18 @@ function SeriesPoint({
 	focus: ChartFocus;
 	benchmark: BenchmarkView;
 }) {
-	const { marker } = series.pricing;
+	const { marker, footing } = series.pricing;
+	const at = { x: x(point.costPerTaskUsd), y: y(point.score) };
+	const radius = focus.isShown(point) ? SHOWN_RADIUS : POINT_RADIUS[footing];
 	return (
 		<FocusablePoint
 			aria-label={pointLabel(series, point, benchmark)}
 			{...focus.pointTarget(point)}
 		>
-			<PointTarget x={x(point.costPerTaskUsd)} y={y(point.score)} />
+			<PointTarget {...at} />
 			<PricingMarker
-				d={markerPath(
-					marker,
-					x(point.costPerTaskUsd),
-					y(point.score),
-					focus.isShown(point) ? 6 : 4,
-				)}
-				footing={series.pricing.footing}
+				d={markerPath(marker, at.x, at.y, radius)}
+				footing={footing}
 				stroke={series.color}
 			/>
 		</FocusablePoint>

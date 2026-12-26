@@ -1,11 +1,10 @@
-import type { FamilyId } from "#/domain/model";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { familyColor, familyName } from "#/lib/families";
 import { formatDuration, formatUsd } from "#/lib/format";
-import { API_DASH } from "#/lib/series";
 import type { ChartFocus } from "./chartFocus";
 import { FocusablePoint } from "./FocusablePoint";
 import { markerPath } from "./geometry";
+import { LINE_STYLE } from "./lineStyle";
 import { AXIS_IDS, type AxisId } from "./plotSpace";
 import { capNotes } from "./pointPricing";
 import { PointTarget } from "./PointTarget";
@@ -117,12 +116,6 @@ function SceneTitles({
 	);
 }
 
-/** The model's colour pushed toward the text's: darker on a light page,
- * lighter on a dark one, so the options worth weighing stand off the grid. */
-function strongColor(family: FamilyId): string {
-	return `color-mix(in oklab, ${familyColor(family)} 75%, var(--color-fg))`;
-}
-
 /**
  * Each model's efforts joined low to high under each pricing, drawn as the
  * cost and score chart draws that pricing's lines.
@@ -145,16 +138,14 @@ export function EffortLines({
 
 function EffortLine({ step, focus }: { step: EffortStep; focus: ChartFocus }) {
 	const { family, worthWeighing } = step;
-	const { footing, lineWidth } = step.pricing;
 	return (
 		<line
 			x1={step.x1}
 			y1={step.y1}
 			x2={step.x2}
 			y2={step.y2}
-			stroke={worthWeighing ? strongColor(family) : familyColor(family)}
-			strokeWidth={worthWeighing ? lineWidth + 0.5 : lineWidth}
-			strokeDasharray={footing === "api" ? API_DASH : undefined}
+			stroke={familyColor(family)}
+			{...LINE_STYLE[step.pricing.footing]}
 			opacity={focus.effortLine(family, worthWeighing)}
 			className="transition-opacity"
 		/>
@@ -195,8 +186,7 @@ export function TradeoffPoint({
 	view: BenchmarkView;
 }) {
 	const { point, pricing, at, worthWeighing } = scenePoint;
-	const { family } = point.benchmark;
-	const color = worthWeighing ? strongColor(family) : familyColor(family);
+	const color = familyColor(point.benchmark.family);
 	const restingRadius = MARKER_RADIUS_PX[worthWeighing ? "worth" : "beaten"];
 	const radius = focus.isShown(point) ? MARKER_RADIUS_PX.active : restingRadius;
 	return (
@@ -248,6 +238,7 @@ function DropLine({
 			x2={floor.x}
 			y2={floor.y}
 			stroke={color}
+			strokeWidth={1.5}
 			strokeOpacity={worthWeighing ? 0.4 : 0.25}
 			pointerEvents="none"
 		/>
