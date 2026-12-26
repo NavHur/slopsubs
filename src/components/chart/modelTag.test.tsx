@@ -4,37 +4,56 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { familyId } from "#/domain/test-ids";
 import { useChartFocus } from "./chartFocus";
 import { ModelTag } from "./ChartNames";
+import { TAG_NAME_PX } from "./geometry";
 import { useRovingFocus } from "./rovingFocus";
 
 afterEach(cleanup);
 
-const model = { id: familyId("gpt"), name: "GPT", color: "red" };
+const id = familyId("gpt");
 
-function Tag() {
+function Tag({ name }: { name: string }) {
 	const focus = useChartFocus({ current: null }, []);
-	const roving = useRovingFocus([[model.id]]);
+	const roving = useRovingFocus([[id]]);
 	return (
 		<ModelTag
-			model={model}
+			model={{ id, name, color: "red" }}
 			from={[0, 0]}
 			at={[10, 10]}
 			focus={focus}
-			roving={roving(model.id)}
+			roving={roving(id)}
 		/>
 	);
 }
 
-describe("ModelTag press", () => {
+/** The length the browser must draw the name at, whatever its font. */
+function heldLength(name: string) {
+	render(
+		<svg>
+			<Tag name={name} />
+		</svg>,
+	);
+	return screen.getByText(name).getAttribute("textLength");
+}
+
+describe("ModelTag", () => {
 	it("keeps a press on the label from starting a camera turn", () => {
 		const turn = vi.fn<() => void>();
 		render(
 			<svg onPointerDown={turn}>
-				<Tag />
+				<Tag name="GPT" />
 			</svg>,
 		);
 		fireEvent.pointerDown(
 			screen.getByRole("button", { name: "Highlight GPT" }),
 		);
 		expect(turn).not.toHaveBeenCalled();
+	});
+
+	it("holds a long name to the column beside the plot", () => {
+		expect(heldLength("Nemotron 3 Ultra 550B A55B")).toBe(`${TAG_NAME_PX}`);
+	});
+
+	it("leaves a short name at its own length", () => {
+		expect(heldLength("GPT-6.3 Astra")).toBeNull();
 	});
 });

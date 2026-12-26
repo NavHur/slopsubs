@@ -55,7 +55,7 @@ describe("comparison table columns", () => {
 	it("keep figures and change chips on one line, and let labels and heads wrap", () => {
 		const html = render();
 		expect(html.match(/<td class="[^"]*whitespace-nowrap/g)).toHaveLength(8);
-		const chip = html.match(/<span class="[^"]*rounded[^"]*">1000× cheaper/);
+		const chip = html.match(/<span class="[^"]*">1000× cheaper/);
 		expect(chip?.[0]).toContain("whitespace-nowrap");
 		expect(html.match(/<th[^>]*whitespace-nowrap/g)).toBeNull();
 	});

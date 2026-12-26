@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import type { ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { familyColor, familyName } from "#/lib/families";
-import { ColorDot } from "./ColorDot";
 import {
 	type Change,
 	changeOf,
@@ -12,6 +11,7 @@ import {
 	pointMetricRows,
 	type Row,
 } from "./pointMetrics";
+import { pricedOn } from "./pointPricing";
 
 const TONE_CLASS = {
 	better: "text-better",
@@ -20,18 +20,20 @@ const TONE_CLASS = {
 } as const;
 
 export const ROW_LABEL_CLASS = "pt-1 text-left font-normal text-muted";
-export const FIGURE_CLASS = "pt-1 pl-1 text-right whitespace-nowrap text-fg";
+export const FIGURE_CLASS = "pt-1 pl-2 text-right font-bold whitespace-nowrap";
 
 /** The "Per task" table both point cards share: its head, divider, and body. */
 export function PerTaskTable({
 	heads,
 	children,
+	className,
 }: {
 	heads: ReactNode;
 	children: ReactNode;
+	className?: string;
 }) {
 	return (
-		<table className="mt-2 w-full tabular-nums">
+		<table className={cn("mt-2 w-full tabular-nums", className)}>
 			<PerTaskHead heads={heads} />
 			<tbody>{children}</tbody>
 		</table>
@@ -41,11 +43,8 @@ export function PerTaskTable({
 function PerTaskHead({ heads }: { heads: ReactNode }) {
 	return (
 		<thead>
-			<tr className="border-b border-line align-bottom">
-				<th
-					scope="col"
-					className="pb-1 text-left text-11md font-normal text-subtle"
-				>
+			<tr className="border-b-2 border-grid align-bottom">
+				<th scope="col" className="pb-1 text-left font-normal text-muted">
 					Per task
 				</th>
 				{heads}
@@ -76,6 +75,7 @@ export function PointComparison({
 	);
 	return (
 		<PerTaskTable
+			className="max-sm:font-stretch-75% max-[22.5rem]:font-stretch-60%"
 			heads={
 				<>
 					<ModelHead point={selected} side="Selected" />
@@ -134,7 +134,7 @@ function ComparisonRow({
 
 function ChangeCell({ change }: { change: Change }) {
 	return (
-		<td className="pt-1 pl-1 text-right">
+		<td className="pt-1 pl-2 text-right">
 			<ChangeChip change={change} />
 		</td>
 	);
@@ -145,7 +145,7 @@ function ChangeChip({ change }: { change: Change }) {
 	return (
 		<span
 			className={cn(
-				"rounded px-1 py-px text-11md leading-tight font-medium whitespace-nowrap",
+				"px-1 py-px text-13md leading-tight font-bold whitespace-nowrap",
 				TONE_CLASS[tone],
 				CHIP_BACKGROUND[tone],
 			)}
@@ -156,28 +156,22 @@ function ChangeChip({ change }: { change: Change }) {
 }
 
 /**
- * A point's column head: its model with the chart's colour dot, and its
- * effort and pricing beneath. Screen readers hear which side it is first.
+ * A point's column head: its model in the chart's colour, and its effort and
+ * pricing beneath. Screen readers hear which side it is first.
  */
 function ModelHead({ point, side }: { point: ValuePoint; side: string }) {
-	const { benchmark, pricing } = point;
-	const detail = `${benchmark.effortLabel} · ${pricing.kind === "api" ? "API" : pricing.plan.label}`;
+	const { benchmark } = point;
+	const detail = `${benchmark.effortLabel} · ${pricedOn(point, "API")}`;
 	return (
-		<th scope="col" className="pb-1 text-right font-normal">
+		<th scope="col" className="pb-1 pl-2 text-right font-normal">
 			<span className="sr-only">{side}: </span>
-			<HeadName family={benchmark.family} />
-			<span className="block text-11md text-muted">{detail}</span>
+			<b
+				className="block leading-tight break-words"
+				style={{ color: familyColor(benchmark.family) }}
+			>
+				{familyName(benchmark.family)}
+			</b>
+			<span className="block text-13md leading-tight text-muted">{detail}</span>
 		</th>
-	);
-}
-
-function HeadName({ family }: { family: ValuePoint["benchmark"]["family"] }) {
-	return (
-		<span className="flex items-start justify-end gap-1 text-12md leading-snug font-semibold text-fg">
-			<span className="mt-[0.3rem] shrink-0">
-				<ColorDot color={familyColor(family)} />
-			</span>
-			<span className="min-w-0 break-words">{familyName(family)}</span>
-		</span>
 	);
 }

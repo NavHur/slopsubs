@@ -126,6 +126,9 @@ describe("InteractivePlot, naming models", () => {
 	);
 });
 
+/** How far past its unrounded point a tag's leader starts. */
+const LEADER_GAP_PX = 9;
+
 describe("InteractivePlot, naming models", () => {
 	const timedNames = timedModelNames();
 	const names = [familyName(apiPoint(0, 40, 1).benchmark.family)];
@@ -135,9 +138,9 @@ describe("InteractivePlot, naming models", () => {
 		const cheap = apiPoint(0, 40, 1);
 		const pricier = apiPoint(0, 35, 3, "-pricier");
 		render(valueChart([pricier, cheap]));
-		// Value markers round to tenths. Leaders start 6px beyond the unrounded point.
+		// Value markers round to tenths.
 		expect(leaderStart(names[0])).toBeCloseTo(
-			markerX(pointButton(pricier)) + 6,
+			markerX(pointButton(pricier)) + LEADER_GAP_PX,
 			1,
 		);
 	});
@@ -149,13 +152,19 @@ describe("InteractivePlot, naming models", () => {
 			tradeoffChart(lines, VIEW_PRESETS["cost-score"]),
 		);
 		const before = markerXs(lines);
-		expect(leaderStart(timedNames[0])).toBeCloseTo(Math.max(...before) + 6, 1);
+		expect(leaderStart(timedNames[0])).toBeCloseTo(
+			Math.max(...before) + LEADER_GAP_PX,
+			1,
+		);
 		rerender(tradeoffChart(lines, { yaw: 90, pitch: 0 }));
 		const after = markerXs(lines);
 		expect(after.indexOf(Math.max(...after))).not.toBe(
 			before.indexOf(Math.max(...before)),
 		);
-		expect(leaderStart(timedNames[0])).toBeCloseTo(Math.max(...after) + 6, 1);
+		expect(leaderStart(timedNames[0])).toBeCloseTo(
+			Math.max(...after) + LEADER_GAP_PX,
+			1,
+		);
 	});
 });
 

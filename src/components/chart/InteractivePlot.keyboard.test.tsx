@@ -112,13 +112,14 @@ async function tabToModelsAndBack(user: UserEvent, p: ValuePoint) {
 	expect(document.activeElement).toBe(pointButton(p));
 }
 
-/** Clicks the first legend entry; the second fades but keeps a solid name. */
+/** Pins the first entry. The other's name turns to the muted text colour,
+ * which keeps its contrast, and never fades by opacity. */
 function pinFirstEntry(first: HTMLElement, second: HTMLElement) {
 	first.focus();
 	fireEvent.click(first);
-	const name = within(second).getByText(familyName(other.benchmark.family));
-	expect(name.closest("[style*=opacity]")).toBeNull();
-	expect(second.querySelector("span")?.style.opacity).toBe("0.4");
+	expect(second.textContent).toBe(familyName(other.benchmark.family));
+	expect(second.style.color).toBe("var(--muted)");
+	expect(second.closest("[style*=opacity]")).toBeNull();
 }
 
 /** Renders the 3D chart; returns the spy on its camera turning. */
