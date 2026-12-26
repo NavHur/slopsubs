@@ -20,8 +20,10 @@ describe("outsideRefreshScope", () => {
 	it("allows the generated data files", () => {
 		expect(
 			outsideRefreshScope([
+				"src/data/aa-evals.json",
 				"src/data/benchmarks.json",
 				"src/data/chart-benchmarks.json",
+				"src/data/frontiercode.json",
 				"src/data/plans.json",
 			]),
 		).toEqual([]);
@@ -41,6 +43,12 @@ describe("outsideRefreshScope", () => {
 			"src/domain/aa-eval-index.ts",
 			"docs/agents/data-refresh.md",
 			"package.json",
+		]);
+	});
+
+	it("names the hand-measured samples", () => {
+		expect(outsideRefreshScope(["src/data/samples.json"])).toEqual([
+			"src/data/samples.json",
 		]);
 	});
 
