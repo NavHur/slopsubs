@@ -1,3 +1,4 @@
+import { PlanSource, PlanSources, SourceRow } from "#/components/PlanSources";
 import type { PlanTasks, TaskRow } from "#/domain/ranges";
 import {
 	usagePromotionsOn,
@@ -73,6 +74,21 @@ function promotionNotes({ plan, rows }: PlanHeadingProps): string[] {
 	);
 }
 
+/** Links to what the heading says of the plan's price, cap and promotions. */
+function PlanLinks({ plan, rows }: PlanHeadingProps) {
+	const families = rows.map((row) => row.family);
+	return (
+		<SourceRow className="mt-1 text-14md">
+			<PlanSources plan={plan} basis={rows[0].allowance.basis} />
+			{usagePromotionsOn(plan, families).map((promotion) => (
+				<PlanSource key={promotion.url} plan={plan} href={promotion.url}>
+					Promo source
+				</PlanSource>
+			))}
+		</SourceRow>
+	);
+}
+
 type PlanHeadingProps = {
 	plan: PlanTasks["plan"];
 	rows: Readonly<PlanTasks["rows"]>;
@@ -95,6 +111,7 @@ function PlanHeading({ plan, rows }: PlanHeadingProps) {
 			<p className="mt-0.5 max-w-[110ch] text-14md text-muted [overflow-wrap:anywhere]">
 				{notes.join(" ")}
 			</p>
+			<PlanLinks plan={plan} rows={rows} />
 		</>
 	);
 }

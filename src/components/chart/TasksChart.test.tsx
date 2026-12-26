@@ -81,6 +81,8 @@ describe("TasksChart", () => {
 		const html = markup({ ...plan, promotionByFamily: { [opus]: promotion } });
 		expect(html).toContain("$100 a week at API prices");
 		expect(html).toContain("2× promo until Jan 3, 2027: Usage counts half.");
+		expect(html).toContain('href="https://example.com/holiday"');
+		expect(markup()).toContain(`href="${plan.sourceUrl}"`);
 		expect(markup()).not.toContain("promo");
 	});
 

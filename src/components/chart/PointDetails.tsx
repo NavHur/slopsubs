@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { PlanSource, PlanSources, SourceRow } from "#/components/PlanSources";
 import type { Promotion } from "#/domain/model";
 import type { Pricing, ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
@@ -25,7 +26,7 @@ export type PointDetailsProps = {
 	point: ValuePoint;
 	/** The pinned point this one is compared with, if another is pinned. */
 	selected: ValuePoint | null;
-	/** Only pinned details have interactive controls. */
+	/** Pinned details take the pointer and offer to close and to compare. */
 	pinned: boolean;
 	onClose: () => void;
 	/** How pinned details offer to hold another point against them. */
@@ -66,18 +67,17 @@ function PointFigures({
 	);
 }
 
+type PlanPointProps = {
+	point: ValuePoint;
+	pricing: Extract<Pricing, { kind: "plan" }>;
+};
+
 /**
  * How a plan point compares with paying per token. The notes say when the
  * model's weekly quota is smaller: held to part of the cap, or filling it
  * faster per API dollar than the plan's other models.
  */
-function PlanPricing({
-	pricing,
-	apiCostPerTaskUsd,
-}: {
-	pricing: Extract<Pricing, { kind: "plan" }>;
-	apiCostPerTaskUsd: number;
-}) {
+function PlanPricing({ point: { benchmark }, pricing }: PlanPointProps) {
 	const { allowance, plan } = pricing;
 	const { share, fillsFaster } = allowance;
 	const cap = formatCapShare(share);
@@ -92,7 +92,7 @@ function PlanPricing({
 					{formatApiComparison(pricing.valueMultiple)}
 				</b>{" "}
 				<span className="text-muted tabular-nums">
-					({formatUsd(apiCostPerTaskUsd)})
+					({formatUsd(benchmark.costPerTaskUsd)})
 				</span>
 			</p>
 			{creditSource && (
@@ -151,37 +151,56 @@ function PointSummary({
 	pinned: boolean;
 }) {
 	const { benchmark, pricing } = point;
-	const promotion = planPromotion(point);
+	const planPricing = pricing.kind === "plan" ? pricing : null;
 	const source = view.pointSource(benchmark);
 	return (
 		<>
 			<PointMetrics point={point} view={view} />
-			{pricing.kind === "plan" && (
-				<PlanPricing
-					pricing={pricing}
-					apiCostPerTaskUsd={benchmark.costPerTaskUsd}
-				/>
-			)}
-			{promotion && <PromotionNote promotion={promotion} />}
-			<a
-				href={source.url}
-				target="_blank"
-				rel="noreferrer"
-				className={cn(
-					"action mt-2 inline-block",
-					pinned && "pointer-events-auto",
-				)}
+			{planPricing && <PlanNotes point={point} pricing={planPricing} />}
+			<SourceRow
+				className={cn("mt-1.5", pinned && "[&_a]:pointer-events-auto")}
 			>
-				{source.name}
-			</a>
+				{planPricing && <PlanLinks point={point} pricing={planPricing} />}
+				<a
+					href={source.url}
+					target="_blank"
+					rel="noreferrer"
+					className="action"
+				>
+					{source.name}
+				</a>
+			</SourceRow>
 		</>
 	);
 }
 
-/** The promo behind a plan point's figures; API points have none. */
-function planPromotion({ benchmark, pricing }: ValuePoint) {
-	if (pricing.kind !== "plan") return undefined;
-	return pricing.plan.promotionByFamily[benchmark.family];
+/** What stands behind a plan point's figures. */
+function PlanNotes({ point, pricing }: PlanPointProps) {
+	const promotion = pricing.plan.promotionByFamily[point.benchmark.family];
+	return (
+		<>
+			<PlanPricing point={point} pricing={pricing} />
+			{promotion && <PromotionNote promotion={promotion} />}
+		</>
+	);
+}
+
+/** Where a plan point's price, cap and promotion can be checked. */
+function PlanLinks({
+	point: { benchmark },
+	pricing: { plan, allowance },
+}: PlanPointProps) {
+	const promotion = plan.promotionByFamily[benchmark.family];
+	return (
+		<>
+			<PlanSources plan={plan} basis={allowance.basis} />
+			{promotion && (
+				<PlanSource plan={plan} href={promotion.url}>
+					Promo source
+				</PlanSource>
+			)}
+		</>
+	);
 }
 
 /** The plan's figures count a promotion that will end. */
@@ -262,19 +281,9 @@ function CloseButton({ onClose }: { onClose: () => void }) {
 			type="button"
 			aria-label="Close details"
 			onClick={onClose}
-			className="pointer-events-auto -mr-2 grid size-8 shrink-0 cursor-pointer place-items-center hover:bg-fg hover:text-bg pointer-coarse:size-11"
+			className="action pointer-events-auto min-h-8 shrink-0 cursor-pointer pointer-coarse:min-h-11"
 		>
-			<svg
-				width={14}
-				height={14}
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				strokeWidth={4}
-				aria-hidden="true"
-			>
-				<path d="M18 6 6 18M6 6l12 12" />
-			</svg>
+			Close
 		</button>
 	);
 }
