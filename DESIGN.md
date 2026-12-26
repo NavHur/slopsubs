@@ -104,7 +104,7 @@ The tokens live in `src/styles.css`. Each color has one job.
 
 `.band` and `.paper` set `--bg`, `--fg`, `--ink` and `--muted` for what is inside them, so a component never asks which region it is in.
 
-The chart's line colors are in `src/lib/families.ts`, one per model. Color is the model and marker shape is the plan.
+The chart's line colors are in `src/lib/families.ts`, one per model. Color is the model and marker shape is the plan. A model keeps its own color unless a shown model before it in dataset order has that color; then it takes the first color no shown model uses. Past twelve shown models colors repeat, and the names at the line ends tell them apart.
 
 `src/styles.test.ts` holds text to 4.5:1 in both themes. Lime against the light ground and the segments against the ground are too close to tell apart by color, so the strip's blocks have 2 px edges.
 
