@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vite-plus/test";
-import { SUPERSEDED_AA_EVAL } from "../src/domain/enums.ts";
 import { formatIntelligence } from "../src/lib/format.ts";
 import { requireValue } from "../src/lib/requireValue.ts";
 import { renderDataChanges } from "./data-changes-markdown.ts";
@@ -90,81 +89,5 @@ describe("comparing data snapshots", () => {
 		await expect(
 			compare(texts, { ...texts, plans: "[{}]" }),
 		).rejects.toHaveProperty("path", "src/data/plans.json");
-	});
-	it("reports FrontierPhysics as new even for models with a CritPt score", async () => {
-		const changes = await compare(
-			{
-				...texts,
-				aaEvals: withCritPtId(texts.aaEvals),
-				chart: withCritPtId(texts.chart),
-			},
-			texts,
-		);
-		expect(changes.scores.length).toBeGreaterThan(0);
-		for (const change of changes.scores)
-			expect(change).toMatchObject({
-				benchmark: "frontierphysics",
-				kind: "new",
-			});
-	});
-});
-
-function withCritPtId(text: string) {
-	return text.replaceAll('"frontierphysics"', '"critpt-v2-hard"');
-}
-
-/** `text`'s chart with the successor board's first score raised by `gain`. */
-function rescoredSuccessor(text: string, gain: number) {
-	const chart = readChart(text);
-	const { successor } = SUPERSEDED_AA_EVAL;
-	const board = chart.leaderboards[successor];
-	const [first, ...rest] = board.models;
-	const top = requireValue(first, "first successor model");
-	const score = requireValue(top.score, "first successor score") + gain;
-	const models = [{ ...top, score }, ...rest];
-	const leaderboards = {
-		...chart.leaderboards,
-		[successor]: { ...board, models },
-	};
-	return { ...chart, leaderboards };
-}
-
-describe("comparing data snapshots", () => {
-	describe("when the base predates the Terminal-Bench 4.1 rename", () => {
-		const { id, successor } = SUPERSEDED_AA_EVAL;
-		function asBefore(text: string) {
-			return text.replaceAll(`"${successor}"`, `"${id}"`);
-		}
-		const base = {
-			...texts,
-			aaEvals: asBefore(texts.aaEvals),
-			chart: asBefore(texts.chart),
-		};
-
-		it("decodes the base and counts the renamed files as changed", async () => {
-			await expect(compare(base, texts)).resolves.toEqual({
-				...NO_CHANGES,
-				changedFiles: ["aa-evals.json", "chart-benchmarks.json"],
-			});
-		});
-		it("still reports a score that changed since the base", async () => {
-			const rescored = rescoredSuccessor(texts.chart, 10);
-			const changes = await compare(base, {
-				...texts,
-				chart: JSON.stringify(rescored),
-			});
-			expect(changes.scores).toHaveLength(1);
-			expect(changes.scores[0]).toMatchObject({ benchmark: successor });
-			expect(changes.changedFiles).toEqual([
-				"aa-evals.json",
-				"chart-benchmarks.json",
-			]);
-		});
-		it("keeps the current copy strict about the superseded id", async () => {
-			await expect(compare(texts, base)).rejects.toHaveProperty(
-				"path",
-				"src/data/aa-evals.json",
-			);
-		});
 	});
 });

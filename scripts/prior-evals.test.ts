@@ -45,9 +45,3 @@ it("refuses a prior file that stamps no task counts", async () => {
 		"taskCounts",
 	);
 });
-
-it("imports prior rows without carrying CritPt into FrontierPhysics", async () => {
-	const rows = [shipped, { ...shipped, eval: "critpt-v2-hard" }];
-	const evals = [shipped.eval, "critpt-v2-hard"];
-	expect(await priorRows({ evals, rows })).toEqual([shipped]);
-});

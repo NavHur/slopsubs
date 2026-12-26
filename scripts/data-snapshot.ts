@@ -1,13 +1,12 @@
 // Reads the generated data files from the working tree or a git ref, and
 // compares them, for the refresh scripts.
 
-import { Data, Effect, Predicate, Schema, Struct } from "effect";
+import { Data, Effect, Schema, Struct } from "effect";
 import { byPoint } from "../src/domain/data-changes-details.ts";
 import {
 	type DataSnapshot,
 	summarizeDataChanges,
 } from "../src/domain/data-changes.ts";
-import { RETIRED_AA_EVAL, SUPERSEDED_AA_EVAL } from "../src/domain/enums.ts";
 import { GENERATED_FILES } from "../src/domain/generated-files.ts";
 import {
 	AaEvalsDatasetSchema,
@@ -24,7 +23,6 @@ import {
 	type InvalidJsonFile,
 	TextFiles,
 } from "./effects/files.ts";
-import { keepBaseEntry } from "./prior-evals.ts";
 
 const ROOT = new URL("..", import.meta.url);
 const DATA_DIR = "src/data/";
@@ -72,73 +70,28 @@ function readTexts<E, R>(
 	);
 }
 
-function successorId(id: string) {
-	return (
-		[SUPERSEDED_AA_EVAL, RETIRED_AA_EVAL].find((entry) => entry.id === id)
-			?.successor ?? id
-	);
-}
-
-function isJsonArray(value: Schema.Json): value is Schema.JsonArray {
-	return Array.isArray(value);
-}
-
-function isJsonObject(value: Schema.Json): value is Schema.JsonObject {
-	return Predicate.isObject(value);
-}
-
-function isRetiredChart(
-	key: string,
-	item: Schema.Json,
-): item is Schema.JsonObject {
-	return key === RETIRED_AA_EVAL.id && isJsonObject(item);
-}
-
-/** Decode older snapshots with today's eval IDs. Terminal-Bench was
- * rescored, but FrontierPhysics has no comparable CritPt scores. */
-function upgradeBaseEvals(value: Schema.Json): Schema.Json {
-	if (Predicate.isString(value)) return successorId(value);
-	if (isJsonArray(value))
-		return value.filter(keepBaseEntry).map(upgradeBaseEvals);
-	if (!isJsonObject(value)) return value;
-	return Object.fromEntries(
-		Object.entries(value).map(([key, item]) =>
-			isRetiredChart(key, item)
-				? [RETIRED_AA_EVAL.successor, Struct.assign(item, { models: [] })]
-				: [successorId(key), upgradeBaseEvals(item)],
-		),
-	);
-}
-
-function keepAsWritten(raw: Schema.Json) {
-	return raw;
-}
-
-type Upgrade = (raw: Schema.Json) => Schema.Json;
 type FileLabel = (file: FileName) => string;
 
 function decodeDataset<S extends Schema.Constraint>(
 	schema: S,
 	path: string,
 	text: string,
-	upgrade: Upgrade,
 ) {
 	return Effect.gen(function* () {
-		// The raw JSON also matters when comparing metadata the schema drops, so
-		// it stays as written; only what the schema decodes is upgraded.
+		// The raw JSON also matters when comparing metadata the schema drops.
 		const raw = yield* decodeJsonFile(Schema.Json, path, text);
-		const data = yield* decodeFileValue(schema, path, upgrade(raw));
+		const data = yield* decodeFileValue(schema, path, raw);
 		return { data, raw };
 	});
 }
 
-function decodeGenerated(texts: Texts, label: FileLabel, upgrade: Upgrade) {
+function decodeGenerated(texts: Texts, label: FileLabel) {
 	function dataset<S extends Schema.Constraint>(
 		field: keyof typeof GENERATED_FILES,
 		schema: S,
 	) {
 		const path = label(GENERATED_FILES[field]);
-		return decodeDataset(schema, path, texts[field], upgrade);
+		return decodeDataset(schema, path, texts[field]);
 	}
 	return Effect.all({
 		benchmarks: dataset("benchmarks", BenchmarkDatasetSchema),
@@ -152,11 +105,10 @@ function decodeGenerated(texts: Texts, label: FileLabel, upgrade: Upgrade) {
 function decodeSnapshot(
 	texts: Texts,
 	label: FileLabel,
-	upgrade: Upgrade,
 ): Effect.Effect<DataSnapshot, InvalidJsonFile> {
 	return Effect.gen(function* () {
 		const { benchmarks, aaEvals, frontierCode, chart, plans } =
-			yield* decodeGenerated(texts, label, upgrade);
+			yield* decodeGenerated(texts, label);
 		return {
 			benchmarks: benchmarks.data,
 			aaEvals: aaEvals.data,
@@ -240,23 +192,14 @@ function withImportedBriefcaseRatings(
 	return { ...snapshot, chart: { ...chart, leaderboards } };
 }
 
-/**
- * Decode errors name `ref:path` for the base copy and the path for current.
- * The base may predate the Terminal-Bench 4.1 rename, so its copy decodes
- * under the successor id; the current copy stays strict.
- */
+/** Decode errors name `ref:path` for the base copy and the path for current. */
 export function compareTexts(ref: string, base: Texts, current: Texts) {
 	return Effect.gen(function* () {
 		const before = yield* decodeSnapshot(
 			base,
 			(file) => `${ref}:${DATA_DIR}${file}`,
-			upgradeBaseEvals,
 		);
-		const after = yield* decodeSnapshot(
-			current,
-			(file) => DATA_DIR + file,
-			keepAsWritten,
-		);
+		const after = yield* decodeSnapshot(current, (file) => DATA_DIR + file);
 		return summarizeDataChanges(
 			withImportedBriefcaseRatings(before, after),
 			withImportedBriefcaseRatings(after, before),

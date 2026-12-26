@@ -1,6 +1,5 @@
-import { Effect, Predicate, Schema } from "effect";
+import { Effect } from "effect";
 import { AA_EVAL_INDEX } from "../src/domain/aa-eval-index.ts";
-import { RETIRED_AA_EVAL } from "../src/domain/enums.ts";
 import {
 	type AaEvalRow,
 	AaEvalsDatasetSchema,
@@ -12,12 +11,7 @@ import {
 	placeKey,
 	pointRelease,
 } from "../src/domain/release-identity.ts";
-import { decodeFileValue, readJsonFile } from "./effects/files.ts";
-
-export function keepBaseEntry(item: Schema.Json) {
-	if (!Predicate.isObjectOrArray(item)) return item !== RETIRED_AA_EVAL.id;
-	return !("eval" in item) || item.eval !== RETIRED_AA_EVAL.id;
-}
+import { readJsonFile } from "./effects/files.ts";
 
 /** Why the row is not of the release the catalog lists at its place, if it isn't.
  * A row at an unlisted place has nothing to differ from. */
@@ -51,21 +45,7 @@ export function dropStaleRows(
 /** The dataset's rows a run may carry figures from: those of an unchanged
  * workload. */
 export function readPriorEvals(path: string | URL) {
-	return readJsonFile(
-		Schema.Struct({
-			...AaEvalsDatasetSchema.fields,
-			evals: Schema.Array(Schema.Json),
-			rows: Schema.Array(Schema.Json),
-		}),
-		path,
-	).pipe(
-		Effect.flatMap((data) =>
-			decodeFileValue(AaEvalsDatasetSchema, path, {
-				...data,
-				evals: data.evals.filter(keepBaseEntry),
-				rows: data.rows.filter(keepBaseEntry),
-			}),
-		),
+	return readJsonFile(AaEvalsDatasetSchema, path).pipe(
 		Effect.map(({ rows, taskCounts }) => ({
 			rows: rows.filter(
 				(row) => taskCounts[row.eval] === AA_EVAL_INDEX[row.eval].tasks,
