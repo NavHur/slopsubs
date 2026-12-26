@@ -9,16 +9,20 @@ import {
 } from "./families";
 
 describe("the covered model lists", () => {
+	const covered = new Set(plans.flatMap((p) => p.families));
+
 	it("lists every family a plan covers once", () => {
-		const covered = new Set(plans.flatMap((p) => p.families));
 		expect(COVERED_FAMILIES).toHaveLength(covered.size);
 		expect(new Set(COVERED_FAMILIES)).toEqual(covered);
 	});
 
 	it("puts frontier families first, in dataset order, then the notable ones", () => {
-		const covered = new Set<string>(COVERED_FAMILIES);
+		const coveredKeys = new Set<string>(covered);
 		expect(FRONTIER_FAMILIES).toEqual(
-			Object.keys(frontier).filter((key) => covered.has(key)),
+			Object.keys(frontier).filter((key) => coveredKeys.has(key)),
+		);
+		expect(NOTABLE_FAMILIES).toEqual(
+			[...covered].filter((family) => !Object.hasOwn(frontier, family)),
 		);
 		expect(COVERED_FAMILIES).toEqual([
 			...FRONTIER_FAMILIES,

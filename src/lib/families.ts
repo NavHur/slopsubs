@@ -80,10 +80,10 @@ export function frontierTier(family: FamilyId): FrontierTier | null {
 }
 
 /** The covered families on the frontier, in dataset order. */
-export const FRONTIER_FAMILIES = COVERED_FAMILIES.filter(
+export const FRONTIER_FAMILIES: readonly FamilyId[] = COVERED_FAMILIES.filter(
 	(f) => frontierTier(f) !== null,
 );
 /** Every other covered family. */
-export const NOTABLE_FAMILIES = COVERED_FAMILIES.filter(
+export const NOTABLE_FAMILIES: readonly FamilyId[] = COVERED_FAMILIES.filter(
 	(f) => frontierTier(f) === null,
 );
