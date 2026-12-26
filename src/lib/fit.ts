@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 import { samples } from "#/data";
-import { REASONING_LEVELS } from "#/domain/enums";
+import { REASONING_LEVELS, type ReasoningLevel } from "#/domain/enums";
 import type { Effort, FamilyId } from "#/domain/model";
 import type { Workload } from "#/domain/recommend";
 import { type PlanValue, planValue } from "#/domain/value";
@@ -42,16 +42,17 @@ export const DEFAULT_AMOUNT = {
 	apiUsd: 250,
 	tasks: 50,
 } satisfies Record<FitUnit, number>;
-const DEFAULT_FAMILY = Schema.decodeUnknownSync(
-	Schema.Literals(COVERED_FAMILIES),
-)("claude-opus-5-6");
 
-/** The efforts the quiz offers: Minimal has no point on any quiz model. */
-export const QUIZ_EFFORTS = REASONING_LEVELS.filter(
-	(effort) => effort !== "minimal",
-);
-
-export type QuizEffort = (typeof QUIZ_EFFORTS)[number];
+/** The model a link that names none means: Opus 5.6, or the first flagship once
+ * the data drops it. */
+export function defaultFamily(covered: readonly FamilyId[]): FamilyId {
+	return (
+		covered.find((family) => family === "claude-opus-5-6") ??
+		ANY_FAMILIES.find((family) => covered.includes(family)) ??
+		covered[0]
+	);
+}
+const DEFAULT_FAMILY = defaultFamily(COVERED_FAMILIES);
 
 const Positive = Schema.Finite.check(Schema.isGreaterThan(0));
 
@@ -71,7 +72,7 @@ export const FitSearchSchema = Schema.Struct({
 	weights: optionalValid(Schema.Record(Schema.String, Positive)),
 	unit: optionalValid(Schema.Literals(FIT_UNITS)),
 	amount: optionalValid(Positive),
-	effort: optionalValid(Schema.Literals(QUIZ_EFFORTS)),
+	effort: optionalValid(Schema.Literals(REASONING_LEVELS)),
 	budget: optionalValid(Positive),
 });
 export type FitSearch = typeof FitSearchSchema.Type;
@@ -83,7 +84,7 @@ export type FitInputs = {
 	weights: Record<string, number>;
 	unit: FitUnit;
 	amount: number;
-	effort: QuizEffort;
+	effort: ReasoningLevel;
 	budget: number | null;
 };
 

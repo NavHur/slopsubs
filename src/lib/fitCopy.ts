@@ -6,7 +6,7 @@ import type {
 	Recommendation,
 } from "#/domain/recommend";
 import { familyName } from "./families";
-import { type FitInputs, QUIZ_EFFORTS } from "./fit";
+import type { FitInputs } from "./fit";
 import type { ChartPick } from "./fitCharts";
 import { formatCount, formatPrice, formatUsd, formatUsdTo } from "./format";
 
@@ -230,7 +230,7 @@ export function shortDetail(short: PlanShort, any: boolean): string {
 }
 
 /** Why the week can't be priced, naming the models with no cost at the effort
- * asked for. It suggests another effort only if a quiz effort would work. */
+ * asked for. It suggests another effort only if one would work. */
 export function unpricedLine(
 	result: Extract<Recommendation, { kind: "unpriced" }>,
 	inputs: FitInputs,
@@ -240,9 +240,8 @@ export function unpricedLine(
 	const cost = result.families.some((f) => f.lacks === "effort")
 		? `${effortAdjective(inputs.effort)} cost`
 		: "cost";
-	const change = QUIZ_EFFORTS.some((e) => result.workingEfforts.includes(e))
-		? "effort or benchmark"
-		: "benchmark";
+	const change =
+		result.workingEfforts.length > 0 ? "effort or benchmark" : "benchmark";
 	return `${benchmarkName} has no ${cost} for ${names}, so a week of its tasks can't be priced. Try another ${change}, or enter API dollars.`;
 }
 

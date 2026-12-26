@@ -1,10 +1,12 @@
 import type * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 import { frontier } from "#/data";
+import { REASONING_LEVELS } from "#/domain/enums";
 import type { FamilyId } from "#/domain/model";
 import { familyId } from "#/domain/test-ids";
 import { COVERED_FAMILIES, familyName, NOTABLE_FAMILIES } from "./families";
 import {
+	defaultFamily,
 	effortLabel,
 	fitInputs,
 	fitWorkload,
@@ -74,6 +76,17 @@ describe("the fit param", () => {
 	});
 });
 
+describe("the model a fit param that names none means", () => {
+	it("is Opus 5.6 while a plan covers it", () => {
+		expect(defaultFamily(COVERED_FAMILIES)).toBe(opus);
+	});
+
+	it("is another flagship once the data drops Opus 5.6", () => {
+		const covered = COVERED_FAMILIES.filter((family) => family !== opus);
+		expect(frontier[defaultFamily(covered)]?.tier).toBe("Large");
+	});
+});
+
 describe("the models a fit param can name", () => {
 	it("opens a link to every model a plan covers, frontier or not", () => {
 		expect(parseFit({ models: COVERED_FAMILIES }).models).toEqual(
@@ -131,8 +144,9 @@ describe("the fit param's effort and weights", () => {
 });
 
 describe("the fit param's effort labels and shares", () => {
-	it("drops minimal effort, which the quiz can't price", () => {
-		expect(parseFit({ unit: "tasks", effort: "minimal" }).effort).toBe("high");
+	it.each(REASONING_LEVELS)("prices a week of tasks at %s effort", (effort) => {
+		const inputs = parseFit({ unit: "tasks", effort });
+		expect(fitWorkload(inputs).usage).toMatchObject({ effort });
 	});
 
 	it("labels reasoning off as the benchmarks do", () => {
