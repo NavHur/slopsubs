@@ -51,7 +51,7 @@ type InteractivePlotProps = {
  * each a named group the keyboard enters once.
  */
 export function InteractivePlot({
-	frame: { element, measured, modelNaming, models, points },
+	frame: { measured, modelNaming, models, points },
 	resting,
 	geometry,
 	view,
@@ -59,7 +59,7 @@ export function InteractivePlot({
 	children,
 }: InteractivePlotProps) {
 	const card = useRef<HTMLDivElement>(null);
-	const focus = useChartFocus(element, points, resting, () => revealSoon(card));
+	const focus = useChartFocus(points, resting, () => revealSoon(card));
 	const pointsHintId = useId();
 	const modelsHintId = useId();
 	return (

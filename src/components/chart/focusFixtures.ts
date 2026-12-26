@@ -32,17 +32,13 @@ export const all = [opus, haiku, gpt];
 export const points = all.map((family) => point(family));
 export const [atOpus, atHaiku, atGpt] = points;
 
-/** A chart with no element to be inert. */
-export const noChart = { current: null };
-
 export function mount(
 	initial: readonly ValuePoint[],
 	resting?: RestingEmphasis,
 ) {
-	const hook = renderHook(
-		(props) => useChartFocus(noChart, props.shown, resting),
-		{ initialProps: { shown: initial } },
-	);
+	const hook = renderHook((props) => useChartFocus(props.shown, resting), {
+		initialProps: { shown: initial },
+	});
 	function focus() {
 		return hook.result.current;
 	}
