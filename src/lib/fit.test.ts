@@ -1,14 +1,13 @@
 import type * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
-import { frontier, plans } from "#/data";
+import { frontier } from "#/data";
 import type { FamilyId } from "#/domain/model";
 import { familyId } from "#/domain/test-ids";
-import { familyName } from "./families";
+import { COVERED_FAMILIES, familyName, NOTABLE_FAMILIES } from "./families";
 import {
 	effortLabel,
 	fitInputs,
 	fitWorkload,
-	FRONTIER_FIT_FAMILIES,
 	modelToggle,
 	MORE_FIT_FAMILIES,
 	unitChange,
@@ -77,19 +76,16 @@ describe("the fit param", () => {
 
 describe("the models a fit param can name", () => {
 	it("opens a link to every model a plan covers, frontier or not", () => {
-		const covered = [...new Set(plans.flatMap((p) => p.families))];
-		expect(parseFit({ models: covered }).models).toEqual(covered);
+		expect(parseFit({ models: COVERED_FAMILIES }).models).toEqual(
+			COVERED_FAMILIES,
+		);
 	});
 
-	it("lists frontier models in dataset order, then the rest by name", () => {
-		const covered = new Set<string>(plans.flatMap((p) => p.families));
-		const first = Object.keys(frontier).filter((key) => covered.has(key));
-		const rest = [...covered]
-			.filter((family) => !first.includes(family))
-			.map((family) => familyName(familyId(family)))
-			.toSorted((a, b) => a.localeCompare(b, "en", { numeric: true }));
-		expect(FRONTIER_FIT_FAMILIES).toEqual(first);
-		expect(MORE_FIT_FAMILIES.map(familyName)).toEqual(rest);
+	it("lists the notable models by name behind More models", () => {
+		const names = NOTABLE_FAMILIES.map(familyName).toSorted((a, b) =>
+			a.localeCompare(b, "en", { numeric: true }),
+		);
+		expect(MORE_FIT_FAMILIES.map(familyName)).toEqual(names);
 	});
 
 	it("keeps Any flagship to the largest frontier models", () => {

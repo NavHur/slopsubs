@@ -1,5 +1,5 @@
-import { frontier, leaderboards } from "#/data";
-import type { FamilyId } from "#/domain/model";
+import { frontier, leaderboards, plans } from "#/data";
+import type { FamilyId, Frontier } from "#/domain/model";
 
 const LAB_COLORS = new Map(
 	Object.entries({
@@ -55,3 +55,35 @@ export function familyMatches(family: FamilyId, query: string): boolean {
 export function familyLabId(family: FamilyId): string {
 	return firstOfFamily.get(family)?.lab ?? "";
 }
+
+const FRONTIER: readonly string[] = Object.keys(frontier);
+
+/** Families a plan covers, frontier first, in dataset order. */
+export const COVERED_FAMILIES: FamilyId[] = [
+	...new Set(plans.flatMap((p) => p.families)),
+].sort((a, b) => rank(a) - rank(b));
+
+function rank(family: FamilyId): number {
+	const index = FRONTIER.indexOf(family);
+	return index === -1 ? FRONTIER.length : index;
+}
+
+type FrontierTier = Frontier[string]["tier"];
+export const FRONTIER_TIERS: readonly FrontierTier[] = [
+	"Small",
+	"Medium",
+	"Large",
+];
+
+export function frontierTier(family: FamilyId): FrontierTier | null {
+	return frontier[family]?.tier ?? null;
+}
+
+/** The covered families on the frontier, in dataset order. */
+export const FRONTIER_FAMILIES = COVERED_FAMILIES.filter(
+	(f) => frontierTier(f) !== null,
+);
+/** Every other covered family. */
+export const NOTABLE_FAMILIES = COVERED_FAMILIES.filter(
+	(f) => frontierTier(f) === null,
+);

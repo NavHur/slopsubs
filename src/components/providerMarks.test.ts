@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { familyLabId } from "#/lib/families";
-import { COVERED_FAMILIES } from "#/lib/view";
+import { COVERED_FAMILIES, familyLabId } from "#/lib/families";
 import { PROVIDER_MARKS } from "./providerMarks";
 
 describe("PROVIDER_MARKS", () => {

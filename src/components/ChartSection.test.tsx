@@ -16,11 +16,10 @@ import {
 import { leaderboards, plans } from "#/data";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import type { exportChartPng } from "#/lib/chart-export";
-import { familyName } from "#/lib/families";
+import { COVERED_FAMILIES, familyName } from "#/lib/families";
 import { type ChartPlot, type PagePlot, pagePlot } from "#/lib/pagePlot";
 import {
 	type ChartView,
-	COVERED_FAMILIES,
 	type LinkedPins,
 	NO_LINKED_PINS,
 	type PinnableChart,
