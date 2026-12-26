@@ -17,9 +17,9 @@ export type { ReasoningLevel };
 
 export type PinnableChart = (typeof PINNABLE_CHARTS)[number];
 
-/** The page's sections, top to bottom. */
-export const CHART_SECTIONS = ["plan-fit", ...PINNABLE_CHARTS] as const;
-export type ChartSectionId = (typeof CHART_SECTIONS)[number];
+/** What a link's `chart` can open the page on: the week at its top, or one of
+ * the charts under it. */
+const LINKED_SECTIONS = ["plan-fit", ...PINNABLE_CHARTS] as const;
 
 /** Each chart's name, on its tab and its heading. */
 export const CHART_NAMES = {
@@ -28,12 +28,6 @@ export const CHART_NAMES = {
 	"tasks-per-week": "Tasks per week",
 	"ranked-cost": "Cost per task",
 } satisfies Record<PinnableChart, string>;
-
-/** Each section's name, in its nav link and its heading. */
-export const SECTION_NAMES = {
-	"plan-fit": "Which plan fits",
-	...CHART_NAMES,
-} satisfies Record<ChartSectionId, string>;
 
 /**
  * A selection of IDs this version knows. A list that names only unknown IDs
@@ -129,10 +123,11 @@ const ViewSearchSchema = Schema.Struct({
 	plans: knownSelection<string>(plans.map((p) => p.id)),
 	families: knownSelection<string>(COVERED_FAMILIES),
 	hideReasoning: knownSelection(REASONING_LEVELS),
-	/** The "Which plan fits" inputs; see fit.ts. */
+	/** The visitor's week; see fit.ts. */
 	fit: optionalValid(FitSearchSchema),
-	/** The section in view; unset is the pin's section when there is a pin, else the top of the page. */
-	chart: optionalValid(Schema.Literals(CHART_SECTIONS)),
+	/** The open chart, which the page opens at. Unset is the pin's chart when
+	 * there is a pin, else the first one, below the top of the page. */
+	chart: optionalValid(Schema.Literals(LINKED_SECTIONS)),
 	/** The pinned point: its chart, then its point ref, as in
 	 * `cost-vs-score.claude-max-20x.claude-fable-5-2-high`. */
 	pin: optionalValid(PinRef),
@@ -160,24 +155,8 @@ export const parseViewSearch = Schema.decodeUnknownSync(
 	),
 );
 
-/** Params that only pick the section to scroll to, so they draw nothing. */
-export const SCROLL_ONLY_PARAMS = [
-	"chart",
-] as const satisfies readonly (keyof ViewSearch)[];
-
 /** Every search key: any of them can change what the prerendered page draws. */
 export const DRAWN_PARAMS = Object.keys(ViewSearchSchema.fields);
-
-/** Params only the "Which plan fits" section draws from. */
-export const FIT_ONLY_PARAMS = [
-	"fit",
-] as const satisfies readonly (keyof ViewSearch)[];
-
-/** Params only the chart a pin is on draws from. */
-export const PIN_PARAMS = [
-	"pin",
-	"vs",
-] as const satisfies readonly (keyof ViewSearch)[];
 
 /** Params the charts' data doesn't depend on: the week's, which chart is
  * open, and its pins. */
@@ -250,46 +229,6 @@ export function chartLink(href: string, chart: PinnableChart): string {
 	url.searchParams.set("chart", chart);
 	if (pin === undefined) url.searchParams.delete("pin");
 	if (vs === undefined) url.searchParams.delete("vs");
-	return url.href;
-}
-
-/** The `chart` param for a section: `plan-fit` stays explicit while a pin is set, so the pin's section does not take over on reload. */
-export function sectionParam(id: ChartSectionId, pin: ViewSearch["pin"]) {
-	return id === CHART_SECTIONS[0] && !pin ? undefined : id;
-}
-
-/** The section a link opens on: its `chart`, else the pin's chart, else none. */
-export function initialSection({ chart, pin }: ViewSearch) {
-	if (chart || !pin) return chart;
-	const target = splitPin(pin).chart;
-	return isPinnableChart(target) ? target : undefined;
-}
-
-/**
- * The view opened on `section`: the same view, pins and all, with `chart` set
- * by sectionParam. A nav link's href, its plain click and Copy link all open
- * a section by this rule.
- */
-export function sectionView(view: ViewSearch, section: ChartSectionId) {
-	return { ...view, chart: sectionParam(section, view.pin) };
-}
-
-/** `href` opened on `section` by sectionView's rule, dropping an invalid `pin` or `vs`. */
-export function sectionLink(href: string, section: ChartSectionId): string {
-	const url = new URL(href);
-	const { pin, vs } = parseViewSearch({
-		pin: url.searchParams.get("pin"),
-		vs: url.searchParams.get("vs"),
-	});
-	const chart = sectionParam(section, pin);
-	if (chart === undefined) url.searchParams.delete("chart");
-	else url.searchParams.set("chart", chart);
-	if (pin === undefined) {
-		url.searchParams.delete("pin");
-		url.searchParams.delete("vs");
-	} else if (vs === undefined) {
-		url.searchParams.delete("vs");
-	}
 	return url.href;
 }
 

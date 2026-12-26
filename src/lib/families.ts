@@ -46,11 +46,6 @@ export function familyMatches(family: FamilyId, query: string): boolean {
 	return haystack.toLowerCase().includes(needle);
 }
 
-/** The lab's id in the benchmark data, such as "anthropic". */
-export function familyLabId(family: FamilyId): string {
-	return firstOfFamily.get(family)?.lab ?? "";
-}
-
 const FRONTIER: readonly string[] = Object.keys(frontier);
 
 /** Families a plan covers, frontier first, in dataset order. */

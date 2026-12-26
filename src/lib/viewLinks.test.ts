@@ -1,16 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
 	chartLink,
-	initialSection,
 	landingChart,
 	linkedPinsOn,
 	openChart,
 	parseViewSearch,
 	pinsPatch,
 	pointRef,
-	sectionLink,
-	sectionParam,
-	sectionView,
 } from "./view";
 
 const view = parseViewSearch;
@@ -76,87 +72,6 @@ describe("writing pins to a link", () => {
 			pin: undefined,
 			vs: undefined,
 		});
-	});
-});
-
-describe("sectionLink", () => {
-	const page = "https://slopsubs.com/?benchmark=omniscience";
-
-	it("lands on the section, keeping the rest of the view", () => {
-		expect(sectionLink(`${page}&chart=tradeoffs`, "ranked-cost")).toBe(
-			`${page}&chart=ranked-cost`,
-		);
-	});
-
-	it("removes retired points and orphan comparisons from copies", () => {
-		const pin = "tradeoffs.api.gpt-6-1-sol-xhigh";
-		const vs = "api.claude-fable-5-2";
-		for (const query of [`vs=${vs}`, `pin=tradeoffs.api.retired&vs=${vs}`]) {
-			expect(sectionLink(`${page}&${query}`, "tradeoffs")).toBe(
-				`${page}&chart=tradeoffs`,
-			);
-		}
-		expect(sectionLink(`${page}&pin=${pin}&vs=api.retired`, "tradeoffs")).toBe(
-			`${page}&pin=${pin}&chart=tradeoffs`,
-		);
-	});
-
-	it("keeps the page pin and comparison across sections", () => {
-		const pinned = `${page}&pin=tradeoffs.api.gpt-6-1-sol-xhigh&vs=api.claude-fable-5-2`;
-		expect(sectionLink(pinned, "tradeoffs")).toBe(`${pinned}&chart=tradeoffs`);
-		expect(sectionLink(pinned, "ranked-cost")).toBe(
-			`${pinned}&chart=ranked-cost`,
-		);
-	});
-});
-
-describe("sectionView", () => {
-	const pin = "tradeoffs.api.gpt-6-1-sol-xhigh";
-	const vs = "api.claude-fable-5-2";
-	const compared = view({ benchmark: "omniscience", pin, vs });
-
-	it("opens a section with the pin and its comparison", () => {
-		expect(sectionView(compared, "plan-fit")).toEqual({
-			...compared,
-			chart: "plan-fit",
-		});
-		expect(sectionView(compared, "ranked-cost")).toEqual({
-			...compared,
-			chart: "ranked-cost",
-		});
-	});
-
-	it("leaves the first section implicit without a pin", () => {
-		const plain = view({ benchmark: "omniscience", chart: "tradeoffs" });
-		expect(sectionView(plain, "plan-fit").chart).toBeUndefined();
-		const page = "https://slopsubs.com/?benchmark=omniscience&chart=tradeoffs";
-		const copied = new URL(sectionLink(page, "plan-fit"));
-		expect(copied.searchParams.has("chart")).toBe(false);
-	});
-
-	it("opens the same view as the section's copied link", () => {
-		const page = `https://slopsubs.com/?benchmark=omniscience&pin=${pin}&vs=${vs}&chart=tradeoffs`;
-		const copied = new URL(sectionLink(page, "plan-fit")).searchParams;
-		expect(view(Object.fromEntries(copied))).toEqual(
-			sectionView(compared, "plan-fit"),
-		);
-	});
-});
-
-describe("the section a link opens on", () => {
-	it("keeps plan-fit in the link while a pin is set", () => {
-		const pin = "tradeoffs.api.gpt-6-1-sol-xhigh";
-		const chart = sectionParam("plan-fit", pin);
-		expect(initialSection(view({ pin, chart }))).toBe("plan-fit");
-		expect(sectionParam("plan-fit", undefined)).toBeUndefined();
-	});
-
-	it("targets the pin unless a section is explicit", () => {
-		const pin = "tradeoffs.api.gpt-6-1-sol-xhigh";
-		expect(initialSection(view({ pin }))).toBe("tradeoffs");
-		expect(initialSection(view({ pin, chart: "ranked-cost" }))).toBe(
-			"ranked-cost",
-		);
 	});
 });
 
