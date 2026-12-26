@@ -189,9 +189,12 @@ Run these before committing, patched or not:
   pricing page is fine; link the page in the PR body when a price rises or falls
   by more than half. `import-benchmarks` warns about every price where
   slopalytics and AA disagree; that is routine while slopalytics lags.
-- **Frontier.** Compare family keys, tiers and colours with `main`'s frontier
-  (`git show origin/main:src/data/benchmarks.json`). Verify each change against
-  the Slopalytics bundle and list it in the refresh PR body.
+- **Frontier.** The summary's **Frontier** section lists each family key, tier
+  and colour that changed. Verify each against the Slopalytics bundle.
+- **Task figures.** The summary lists cost, tokens or time per task that moved
+  over 1.5×, largest first. A whole lab's costs moving together, or one
+  model's moving 10×, usually means a unit or parse slip: check the AA page
+  before you ship it.
 - **Point counts.** `build-plans` prints its chart point counts. Compare them
   with `main`'s (`git show origin/main:src/data/chart-benchmarks.json`); a
   covered leaderboard losing points means a patch dropped rows.
