@@ -1,10 +1,9 @@
-// Measures paint, layout shift, font arrival, and the section nav's reveal
-// on the built site. Build first; see README.md, "Paint Metrics".
+// Measures paint, layout shift and font arrival on the built site. Build
+// first; see docs/browser-checks.md, "Paint Metrics".
 
 import { parseArgs } from "node:util";
 import { Console, Effect, Schema, Struct } from "effect";
 import type { Browser, Page, Request } from "playwright-core";
-import { PINNABLE_CHARTS } from "../src/lib/pinnable-charts.ts";
 import { requireValue } from "../src/lib/requireValue.ts";
 import { commandOptions } from "./effects/arguments.ts";
 import {
@@ -14,10 +13,11 @@ import {
 	launchBrowser,
 	siteOrigin,
 } from "./effects/browser.ts";
-import { linkClearance, SETTLE_MS } from "./font-clearance.ts";
-import { CLEARANCE_TOLERANCE_PX } from "./link-clearance.ts";
 import { type Throttle, throttledPage } from "./paint-page.ts";
 import { median, requirePainted } from "./paint-stats.ts";
+
+/** Long enough after the fonts land for the page to settle. */
+const SETTLE_MS = 1000;
 
 const KBPS = 1024 / 8;
 /** Lighthouse's simulated networks and CPUs.
@@ -37,6 +37,9 @@ const THROTTLES = {
 		cpuSlowdown: 1,
 	},
 } satisfies Record<string, Throttle>;
+/** Letters as wide as phones draw them. Headless Chromium rounds each to a whole
+ * pixel, which breaks lines elsewhere when the font replaces its fallback. */
+const TRUE_WIDTHS = ["--font-render-hinting=none"];
 const Options = Schema.Struct({
 	runs: Schema.NumberFromString.check(
 		Schema.isInt(),
@@ -189,38 +192,10 @@ const reportPaint = Effect.fnUntraced(function* (
 	yield* Console.table(summarize(samples));
 });
 
-const readClearances = Effect.fnUntraced(function* (
-	browser: Browser,
-	origin: string,
-	throttle: Throttle,
-) {
-	const clearance: Record<string, number> = {};
-	for (const id of PINNABLE_CHARTS) {
-		const px = yield* linkClearance(browser, origin, id, throttle);
-		clearance[id] = Math.round(px * 10) / 10;
-	}
-	return clearance;
-});
-
 const main = Effect.gen(function* () {
 	const args = yield* readOptions;
 	const origin = yield* siteOrigin();
-	const browser = yield* launchBrowser();
+	const browser = yield* launchBrowser({ args: TRUE_WIDTHS });
 	yield* reportPaint(browser, origin, args);
-	const clearance = yield* readClearances(
-		browser,
-		origin,
-		THROTTLES[args.throttle],
-	);
-	yield* Console.log("Current section link's clearance from a fade, px:");
-	yield* Console.table(clearance);
-	const hidden = Object.entries(clearance).filter(
-		([, px]) => px < -CLEARANCE_TOLERANCE_PX,
-	);
-	if (hidden.length > 0) {
-		yield* new BrowserCheckError({
-			message: `Faded or hidden: ${hidden.map(([id]) => id).join(", ")}`,
-		});
-	}
 });
 await Effect.runPromise(Effect.scoped(main));

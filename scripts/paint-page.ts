@@ -30,7 +30,7 @@ function observePaint() {
 	}).observe({ type: "largest-contentful-paint", buffered: true });
 }
 
-export function continueRoute(route: Route) {
+function continueRoute(route: Route) {
 	return browserOperation("Continue request", () => route.continue());
 }
 
