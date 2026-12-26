@@ -1,9 +1,9 @@
 // Renders a refresh's change set as the body of the standing refresh PR.
 
+import type { PriceChange } from "../src/domain/data-changes-prices.ts";
 import type {
 	DataChanges,
 	FamilyChange,
-	PriceChange,
 	ScoreChange,
 	ValueChange,
 } from "../src/domain/data-changes.ts";
@@ -114,7 +114,8 @@ function priceLine(p: PriceChange): string {
 		USD_FORMATS,
 		"none",
 	);
-	return `- ${p.name}: ${input[0]} / ${output[0]} → ${input[1]} / ${output[1]} per MTok (input / output)`;
+	const name = p.effortLabel ? `${p.name} (${p.effortLabel})` : p.name;
+	return `- ${name}: ${input[0]} / ${output[0]} → ${input[1]} / ${output[1]} per MTok (input / output)`;
 }
 
 function valueLine(v: ValueChange): string {

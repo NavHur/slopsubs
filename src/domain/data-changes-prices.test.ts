@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import { requireValue } from "#/lib/requireValue";
 import { hasDataChanges, summarizeDataChanges } from "./data-changes";
-import { astra, point, snapshot } from "./data-changes-test-fixtures";
+import { argon, astra, point, snapshot } from "./data-changes-test-fixtures";
+import { familyId } from "./test-ids";
 
 function complete(output: number) {
 	return point(astra, {
@@ -135,6 +136,7 @@ describe("summarizeDataChanges list prices", () => {
 			{
 				family: astra,
 				name: "GPT-6 Astra",
+				effortLabel: null,
 				before: { input: 2, output: 10 },
 				after: { input: 1.5, output: 10 },
 			},
@@ -177,5 +179,66 @@ describe("summarizeDataChanges plan values", () => {
 			requireValue(value.after, "after") / requireValue(value.before, "before"),
 		).toBeCloseTo(1.2);
 		expect(changes.changedFiles).toEqual(["plans.json"]);
+	});
+});
+
+describe("summarizeDataChanges per-effort prices", () => {
+	it("lists the one effort whose price changed", () => {
+		const low = {
+			id: "gpt-6-astra-low",
+			effort: "low",
+			effortLabel: "Low",
+		} as const;
+		const changes = summarizeDataChanges(
+			snapshot({ shipped: [point(astra), point(astra, low)] }),
+			snapshot({
+				shipped: [
+					point(astra),
+					point(astra, { ...low, inputPricePerMTokUsd: 20 }),
+				],
+			}),
+		);
+		expect(changes.prices).toEqual([
+			{
+				family: astra,
+				name: "GPT-6 Astra",
+				effortLabel: "Low",
+				before: { input: 2, output: 10 },
+				after: { input: 20, output: 10 },
+			},
+		]);
+	});
+});
+
+describe("summarizeDataChanges added families", () => {
+	it("lists a newly shipped family's scores and price", () => {
+		const nova = familyId("nova-1");
+		const fresh = point(nova, {
+			name: "Nova 1",
+			score: 99,
+			inputPricePerMTokUsd: 500,
+		});
+		const changes = summarizeDataChanges(
+			snapshot(),
+			snapshot({
+				catalog: [point(astra), point(argon), fresh],
+				shipped: [point(astra), fresh],
+			}),
+		);
+		expect(changes.familiesAdded.map((f) => f.family)).toEqual([nova]);
+		expect(changes.scores).toContainEqual(
+			expect.objectContaining({
+				benchmark: "intelligence",
+				family: nova,
+				kind: "new",
+			}),
+		);
+		expect(changes.prices).toContainEqual(
+			expect.objectContaining({
+				family: nova,
+				before: { input: null, output: null },
+				after: { input: 500, output: 10 },
+			}),
+		);
 	});
 });

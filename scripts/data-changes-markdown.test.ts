@@ -37,6 +37,7 @@ describe("renderDataChanges", () => {
 					{
 						family: astra,
 						name: "GPT-6 Astra",
+						effortLabel: null,
 						before: { input: 2, output: 10 },
 						after: { input: 1.5, output: 10 },
 					},
@@ -94,6 +95,7 @@ describe("list prices that round the same", () => {
 						{
 							family: astra,
 							name: "GPT-6 Astra",
+							effortLabel: null,
 							before: { input: 5, output: 5, [side]: was },
 							after: { input: 5, output: 5, [side]: now },
 						},
