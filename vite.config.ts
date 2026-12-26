@@ -48,7 +48,6 @@ const config = defineConfig({
 					"src/domain/{aa-test-pages,test-ids,test-points}.ts",
 					"src/components/{pinSteps,testPlan}.ts",
 					"src/components/chart/{markupOpacity,stubChartSize}.ts",
-					"src/lib/{fakeIntersectionObserver,fakeSectionsPage}.ts",
 				],
 			}),
 		],
