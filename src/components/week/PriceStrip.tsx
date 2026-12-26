@@ -131,11 +131,11 @@ function StripTrack({
 	);
 }
 
-/** A run of the strip, solid where a plan or paying per token covers it and
- * lime where that covers this week. Like a plan's name, it ends in a slant
- * where that is an estimated cap. */
+/** A run of the strip, solid where the budget pays for what covers it and lime
+ * where that covers this week. Over the budget it is hollow. Like a plan's
+ * name, it ends in a slant where that is an estimated cap. */
 function Run({
-	segment: { covers, to, estimated, current },
+	segment: { covers, to, estimated, current, overBudget },
 }: {
 	segment: StripSegment;
 }) {
@@ -143,7 +143,8 @@ function Run({
 	const style: CSSProperties & Record<"--to", string> = { "--to": `${to}%` };
 	return (
 		<span
-			data-current={current || undefined}
+			data-current={(current && !overBudget) || undefined}
+			data-over={overBudget || undefined}
 			data-estimated={estimated || undefined}
 			className="strip-run"
 			style={style}
@@ -152,7 +153,7 @@ function Run({
 }
 
 /** What covers a run, over it. The answer names this week's in full, unless
- * nothing covers it. */
+ * nothing covers it or the run is hollow. */
 function RunLabel({
 	segment,
 	handle,
@@ -160,15 +161,15 @@ function RunLabel({
 	segment: StripSegment;
 	handle: number;
 }) {
-	const { covers, current } = segment;
-	if (current && covers !== "none") return null;
+	const { covers, current, overBudget } = segment;
+	if (current && covers !== "none" && !overBudget) return null;
 	const { from, to, side } = labelRoom(segment, handle);
 	return (
 		<span
 			className="@container absolute inset-y-0"
 			style={{ left: `${from}%`, width: `${to - from}%` }}
 		>
-			<RunWords>
+			<RunWords beside={current}>
 				{covers === "none" ? (
 					<NoPlan side={side} beside={current} />
 				) : (
@@ -192,9 +193,21 @@ function NoPlan({ side, beside }: { side: "start" | "end"; beside: boolean }) {
 
 /** Words laid from the last one back, on lines as tall as the strip, so one
  * that doesn't fit whole wraps out of sight. */
-function RunWords({ children }: { children: ReactNode }) {
+function RunWords({
+	beside,
+	children,
+}: {
+	/** Whether the handle is in the run. */
+	beside: boolean;
+	children: ReactNode;
+}) {
 	return (
-		<span className="flex h-full flex-row-reverse flex-wrap justify-end gap-x-2 overflow-hidden px-1.5 text-15md leading-[calc(var(--strip-h)-4px)] font-black whitespace-nowrap *:h-full before:-ml-2 before:h-full @min-[9rem]:px-3">
+		<span
+			className={cn(
+				"flex h-full flex-row-reverse flex-wrap justify-end gap-x-2 overflow-hidden px-1.5 text-15md leading-[calc(var(--strip-h)-4px)] font-black whitespace-nowrap *:h-full before:-ml-2 before:h-full @min-[9rem]:px-3",
+				beside && "px-2.5",
+			)}
+		>
 			{children}
 		</span>
 	);

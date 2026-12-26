@@ -51,6 +51,14 @@ describe("the strip's handle", () => {
 	});
 });
 
+describe("a week over the budget", () => {
+	it("leaves its run hollow, with no lime", () => {
+		mount({ amount: 800, budget: 30 });
+		expect(document.querySelector(".strip-run[data-over]")).not.toBeNull();
+		expect(document.querySelector(".strip-run[data-current]")).toBeNull();
+	});
+});
+
 describe("the strip's scale", () => {
 	it("holds still under a drag, then settles around the new week", () => {
 		mount({ amount: 50_000 });
