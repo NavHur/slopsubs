@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { ModelColorContext } from "#/components/chart/chartColors";
 import { undrawnLines } from "#/lib/coverage";
 import { familyName } from "#/lib/families";
 import type { ChartFrame } from "../ChartSection";
@@ -39,15 +40,17 @@ export function ChartsBlock({ page }: { page: ValuePageState }) {
 function ChartAndLists({ page }: { page: ValuePageState }) {
 	const list = page.picker.open;
 	return (
-		<div
-			className={cn(
-				"mt-3",
-				list && "lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-x-8",
-			)}
-		>
-			<OpenChart page={page} />
-			{list && <Picker page={page} tab={list} />}
-		</div>
+		<ModelColorContext value={page.plot.colorOf}>
+			<div
+				className={cn(
+					"mt-3",
+					list && "lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-x-8",
+				)}
+			>
+				<OpenChart page={page} />
+				{list && <Picker page={page} tab={list} />}
+			</div>
+		</ModelColorContext>
 	);
 }
 

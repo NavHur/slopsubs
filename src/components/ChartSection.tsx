@@ -1,6 +1,8 @@
 import type { NonEmptyReadonlyArray } from "effect/Array";
 import { type ReactNode, use, useEffect, useEffectEvent } from "react";
+import { ModelColorContext } from "#/components/chart/chartColors";
 import type { ChartExport, ChartPng } from "#/lib/chart-export";
+import type { ModelColor } from "#/lib/families";
 import type { ChartPlot, DrawnItem } from "#/lib/pagePlot";
 import type { PricingStyle } from "#/lib/series";
 import {
@@ -38,10 +40,16 @@ function downloadHandler<T>(
 	plot: ChartPlot<T>,
 	png: (items: NonEmptyReadonlyArray<T>) => ChartPng,
 	exportPng: (image: ChartPng) => ChartExport,
+	colorOf: ModelColor,
 ) {
 	if (plot.kind === "empty") return null;
 	return () => {
-		const image = png(plot.drawn);
+		const drawn = png(plot.drawn);
+		// The export draws its chart on its own, so it takes the colors along.
+		const chart = (
+			<ModelColorContext value={colorOf}>{drawn.chart}</ModelColorContext>
+		);
+		const image = { ...drawn, chart };
 		return exportPng(plot.promoted ? promoTitled(image) : image);
 	};
 }
@@ -111,6 +119,7 @@ function PinnedSection<C extends PinnableChart>({
 	link,
 }: SectionProps<C> & { link: PinLink }) {
 	const { exportChartPng } = use(ChartServicesContext);
+	const colorOf = use(ModelColorContext);
 	useUnpinWhenEmpty(link, plot.kind === "empty");
 	const titleId = `${id}-title`;
 	return (
@@ -124,7 +133,7 @@ function PinnedSection<C extends PinnableChart>({
 				{options}
 				<ChartActions
 					link={() => chartLink(location.href, id)}
-					onDownload={downloadHandler(plot, png, exportChartPng)}
+					onDownload={downloadHandler(plot, png, exportChartPng, colorOf)}
 				/>
 			</div>
 			{plot.kind === "draws" ? (
