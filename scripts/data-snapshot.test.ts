@@ -102,6 +102,10 @@ const NO_CHANGES = {
 	scores: [],
 	prices: [],
 	planValues: [],
+	planFields: [],
+	taskFigures: [],
+	frontier: [],
+	identities: [],
 	changedFiles: [],
 	refetchedFiles: [],
 };

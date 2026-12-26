@@ -1,7 +1,17 @@
-// What a data refresh changed, in the terms a reviewer checks: models added or
-// removed, scores that moved, list prices, and plan value multiples.
+// What a data refresh changed, in the terms a reviewer checks: models, scores,
+// list prices, plan values, and the details in data-changes-details.ts.
 
 import { Record, type Schema } from "effect";
+import {
+	type FrontierChange,
+	frontierChanges,
+	type IdentityChange,
+	identityChanges,
+	type PlanFieldChange,
+	planFieldChanges,
+	type TaskFigureChange,
+	taskFigureChanges,
+} from "./data-changes-details";
 import { type PriceChange, priceChanges } from "./data-changes-prices";
 import { BENCHMARK_IDS, type BenchmarkId } from "./enums";
 import {
@@ -82,6 +92,10 @@ export type DataChanges = {
 	/** List prices of the families the site ships, per effort when efforts differ. */
 	prices: PriceChange[];
 	planValues: ValueChange[];
+	planFields: PlanFieldChange[];
+	taskFigures: TaskFigureChange[];
+	frontier: FrontierChange[];
+	identities: IdentityChange[];
 	/** Files whose content changed beyond their fetch timestamps. */
 	changedFiles: GeneratedFile[];
 	/** Files whose only change is their fetch timestamps. */
@@ -99,6 +113,10 @@ export function summarizeDataChanges(
 ): DataChanges {
 	const families = familyChanges(before.benchmarks, after.benchmarks);
 	const dropped = new Set(families.familiesRemoved.map((f) => f.family));
+	const names = new Map([
+		...familyNames(before.benchmarks),
+		...familyNames(after.benchmarks),
+	]);
 	return {
 		...families,
 		scores: BENCHMARK_IDS.flatMap((id) =>
@@ -106,6 +124,14 @@ export function summarizeDataChanges(
 		),
 		prices: priceChanges(before.chart, after.chart),
 		planValues: valueChanges(before, after),
+		planFields: planFieldChanges(before.plans, after.plans),
+		taskFigures: taskFigureChanges(before.chart, after.chart, dropped),
+		frontier: frontierChanges(
+			before.chart.frontier,
+			after.chart.frontier,
+			names,
+		),
+		identities: identityChanges(before.benchmarks, after.benchmarks),
 		...fileChanges(before, after),
 	};
 }

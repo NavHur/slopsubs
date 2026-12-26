@@ -20,6 +20,7 @@ describe("renderDataChanges", () => {
 	it("shows every kind of change", () => {
 		const body = renderDataChanges(
 			{
+				...none,
 				familiesAdded: [
 					{
 						family: Schema.decodeSync(FamilyIdSchema)("muse-spark-1-4"),
