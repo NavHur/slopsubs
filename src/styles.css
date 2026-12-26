@@ -316,6 +316,11 @@ body {
     background: var(--color-lime);
   }
 
+  /* Over the budget: hollow. */
+  .strip-run[data-over]::before {
+    background: var(--bg);
+  }
+
   .week-days {
     background: repeating-linear-gradient(
       90deg,
@@ -479,6 +484,15 @@ html:has(dialog:modal) {
 
   .strip-run[data-current]::before {
     background: Highlight;
+  }
+
+  /* With every block the canvas's color, a bar tells paid from hollow. */
+  .strip-run[data-over]::before {
+    background: Canvas;
+  }
+
+  .strip-run:not([data-over])::before {
+    border-bottom: 6px solid CanvasText;
   }
 
   .check {
