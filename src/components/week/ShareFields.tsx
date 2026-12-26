@@ -7,6 +7,7 @@ import {
 	modelWeight,
 	shareSet,
 } from "#/lib/fit";
+import { ENTRY_RANGE, ENTRY_RANGE_WORDS } from "#/lib/numberEntry";
 import { formatShare } from "#/lib/weekCopy";
 import { useNumberText } from "./useNumberText";
 
@@ -76,7 +77,8 @@ function ShareField({
 				<input
 					type="number"
 					inputMode="decimal"
-					min={0}
+					min={ENTRY_RANGE.minimum}
+					max={ENTRY_RANGE.maximum}
 					step="any"
 					placeholder={placeholder}
 					aria-invalid={invalid || undefined}
@@ -89,7 +91,7 @@ function ShareField({
 			</label>
 			{invalid && (
 				<p id={errorId} role="alert" className="mt-1 font-bold">
-					Enter a share above 0%.
+					Enter a share {ENTRY_RANGE_WORDS} percent.
 				</p>
 			)}
 		</div>

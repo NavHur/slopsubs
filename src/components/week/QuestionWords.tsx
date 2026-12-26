@@ -1,5 +1,6 @@
 import { REASONING_LEVELS, type ReasoningLevel } from "#/domain/enums";
 import { BENCHMARK_GROUPS } from "#/lib/benchmarks";
+import { ENTRY_RANGE } from "#/lib/numberEntry";
 import { budgetPhrase, effortPhrase, unitPhrase } from "#/lib/questionCopy";
 import type { WeekUnit } from "#/lib/weekUnit";
 import { InlineSelect } from "../InlineSelect";
@@ -57,7 +58,8 @@ export function AmountField({
 				<input
 					type="number"
 					inputMode="decimal"
-					min={0}
+					min={ENTRY_RANGE.minimum}
+					max={ENTRY_RANGE.maximum}
 					step="any"
 					aria-label={dollars ? "Dollars a week" : "Tasks a week"}
 					aria-invalid={invalid || undefined}

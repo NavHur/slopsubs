@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { type ReactNode, useId, useState } from "react";
 import type { FitInputs, FitSearch } from "#/lib/fit";
+import { ENTRY_RANGE_WORDS } from "#/lib/numberEntry";
 import {
 	budgetPhrase,
 	effortPhrase,
@@ -61,7 +62,7 @@ export function Question({
 			</div>
 			{amount.invalid && (
 				<p id={errorId} role="alert" className="mt-2 text-16md font-bold">
-					Enter an amount above 0 and up to 1 billion.
+					Enter an amount {ENTRY_RANGE_WORDS}.
 				</p>
 			)}
 			{picking && (

@@ -63,7 +63,7 @@ it("says nothing of a promotion on a model the week doesn't use", () => {
 it("says it of the plan the answer names over the budget", () => {
 	mount([promoted(medium)], { amount: 800, budget: 10 });
 	expect(answer()).toBe(
-		"Medium covers it for $50 a month. No plan within your $10 budget does.",
+		"Medium covers it for $50 a month, with about 60% to spare. No plan within your $10 budget does.",
 	);
 	expect(band()).toContain("Promo until Jan 3, 2027.");
 });

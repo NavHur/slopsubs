@@ -60,7 +60,7 @@ describe("the answer to a week", () => {
 
 	it("is paying per token when that costs less", () => {
 		expect(answerTo({ amount: 3 })).toBe(
-			"Pay per token costs about $13 a month, less than any plan that covers it. The cheapest, Small, is $20.",
+			"Pay per token costs $13 a month, less than any plan that covers it. The cheapest, Small, is $20.",
 		);
 	});
 
@@ -72,7 +72,7 @@ describe("the answer to a week", () => {
 
 	it("goes over the budget rather than leave the week without one", () => {
 		expect(answerTo({ amount: 800, budget: 30 })).toBe(
-			"Medium covers it for $50 a month. No plan within your $30 budget does.",
+			"Medium covers it for $50 a month, with about 20% to spare. No plan within your $30 budget does.",
 		);
 	});
 
@@ -161,15 +161,22 @@ describe("the plans under the answer", () => {
 describe("the plans left out", () => {
 	it("are listed with the reason for each", () => {
 		const uncapped = testPlan({ label: "Uncapped", families: [fable] });
+		// Large is over the budget too, but the answer names it.
+		const dearer = testPlan({
+			label: "Dearer",
+			monthlyPriceUsd: 500,
+			families: [fable],
+		});
 		answerTo({ models: [fable], amount: 100, budget: 60 }, [
 			...PLANS,
 			uncapped,
+			dearer,
 		]);
 		const reasons = [...sectionUnder("Left out").querySelectorAll("li")];
 		expect(reasons.map(spoken)).toEqual([
 			"Without Fable 5.2: Test (2 plans).",
 			"With no known cap yet: Uncapped.",
-			"Over your budget: Large.",
+			"Over your budget: Dearer.",
 		]);
 	});
 

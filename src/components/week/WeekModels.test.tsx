@@ -136,7 +136,7 @@ describe("a model's share of the week", () => {
 		expect(field.value).toBe("0");
 		expect(field.getAttribute("aria-invalid")).toBe("true");
 		expect(screen.getByRole("alert").textContent).toBe(
-			"Enter a share above 0%.",
+			"Enter a share from 0.000001 to 1 billion percent.",
 		);
 		expect(onWrite).not.toHaveBeenCalled();
 	});

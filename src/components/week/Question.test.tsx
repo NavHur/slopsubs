@@ -50,7 +50,7 @@ describe("the amount in the question", () => {
 		expect(amountField().getAttribute("aria-invalid")).toBe("true");
 		const alert = screen.getByRole("alert");
 		expect(alert.textContent).toBe(
-			"Enter an amount above 0 and up to 1 billion.",
+			"Enter an amount from 0.000001 to 1 billion.",
 		);
 		expect(amountField().getAttribute("aria-describedby")).toBe(alert.id);
 	});
