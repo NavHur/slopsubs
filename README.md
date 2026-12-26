@@ -140,7 +140,8 @@ from the model page. Its tokens per task come from the eval pages
 (`/evaluations/<eval>`), which embed exact token counts for the models each
 chart shows by default, and its time is those tokens over the model's output
 speed. A cost or token count no page carries this run keeps the value
-`aa-evals.json` already holds, and the log counts the rows that carried one.
+`aa-evals.json` already holds for the same release, and the log counts the rows
+that carried one.
 Time is recomputed from those tokens at this run's output speed; it keeps its
 last value, with the tokens, only when AA gives no speed. The import stops
 when its weights or task counts stop matching AA's index totals, when an eval
