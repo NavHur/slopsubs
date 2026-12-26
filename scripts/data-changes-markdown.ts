@@ -213,12 +213,12 @@ function listedSections(changes: DataChanges): string[] {
 		...cappedSection("List prices", changes.prices.map(priceLine)),
 		...section("Scores", changes.scores.map(scoreLine)),
 		...cappedSection(
-			`Cost, tokens or time per task moved over ${LISTED_TASK_FIGURE_RATIO}×, largest first`,
+			`Cost, tokens or time per task moved over ${LISTED_TASK_FIGURE_RATIO}×, largest first, then figures that appeared or went away`,
 			changes.taskFigures.map(taskFigureLine),
 		),
 		...section("Frontier", changes.frontier.map(frontierLine)),
 		...cappedSection(
-			"Model names, labs and effort labels",
+			"Model names, labs, effort labels, order and deprecation",
 			changes.identities.map(identityLine),
 		),
 		...cappedSection(
