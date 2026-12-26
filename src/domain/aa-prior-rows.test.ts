@@ -3,6 +3,7 @@ import { rowKey } from "./aa-evals";
 import {
 	catalogOf,
 	catalogPoint,
+	priorRow,
 	type PriorRow,
 	rowOf,
 	run,
@@ -14,11 +15,17 @@ import {
 	modelRecord,
 	SONNET,
 } from "./aa-test-pages";
+import { AA_EVAL_IDS } from "./enums";
 
 const OLD = { name: SONNET.slug, released: LISTING.releaseDate };
 const NEW = { name: "Sonnet 1214", released: "2026-12-14" };
 
 type Listed = typeof OLD;
+
+/** Every eval score left out, as AA lists a release it has not scored. */
+const UNSCORED = Object.fromEntries(
+	Object.keys(SONNET.scores).map((key) => [key, null]),
+);
 
 /** Sonnet's key as AA lists it for a release, with no weighted costs. */
 function sonnetAs({ name, released }: Listed) {
@@ -44,20 +51,6 @@ function runWith(onAa: Listed, inCatalog: Listed, prior: PriorRow[]) {
 		byFamily,
 		prior,
 	});
-}
-
-function priorRow(over: Partial<PriorRow> = {}): PriorRow {
-	return {
-		family: SONNET.slug,
-		effort: "max",
-		eval: "omniscience",
-		release: OLD,
-		score: 12,
-		costPerTaskUsd: 1.5,
-		tokensPerTask: 1000,
-		secondsPerTask: 7.5,
-		...over,
-	};
 }
 
 describe("importAaEvals on a key AA and the catalog moved to a new release", () => {
@@ -106,8 +99,10 @@ describe("importAaEvals on a key only AA moved to a new release", () => {
 		expect(rows.map(rowKey)).not.toContain(rowKey(priorRow()));
 		expect(rows.some((r) => r.family === SONNET.slug)).toBe(false);
 	});
+});
 
-	it("keeps the rows when AA has not scored the new release yet", () => {
+describe("importAaEvals on a new release AA has not scored", () => {
+	it("keeps the rows of the listed release", () => {
 		const { rows } = run({
 			models: [
 				{
@@ -128,5 +123,110 @@ describe("importAaEvals on a key only AA moved to a new release", () => {
 			prior: [priorRow()],
 		});
 		expect(rowOf(rows, "omniscience")).toEqual(priorRow());
+	});
+
+	it("keeps them too when that is the only family", () => {
+		const byFamily = catalogOf(SONNET.slug);
+		const { rows } = run({
+			models: [{ ...sonnetAs(NEW), intelligenceIndex: null, ...UNSCORED }],
+			evalPages: new Map(),
+			byFamily,
+			prior: [priorRow()],
+		});
+		expect(rows).toEqual([priorRow()]);
+	});
+});
+
+/** Sonnet's key at `effort`, listed by AA as `onAa`. */
+function sonnetAt(effort: string, onAa: Listed) {
+	return {
+		...sonnetAs(onAa),
+		id: effort === "max" ? SONNET.id : "10000000-0000-0000-0000-000000000000",
+		slug: `${SONNET.slug}-${effort}`,
+		name: `${onAa.name} (${effort})`,
+		effort: { slug: effort },
+	};
+}
+
+/** Runs with the catalog listing Sonnet's efforts as given, beside Alpha
+ * unless `alone`. */
+function runEfforts(
+	onAa: Record<string, Listed>,
+	inCatalog: Partial<Record<"default" | "low" | "max", Listed>>,
+	prior: PriorRow[],
+	alone = false,
+) {
+	const byFamily = catalogOf(...(alone ? [] : [ALPHA.slug]));
+	byFamily.set(
+		SONNET.slug,
+		(["default", "low", "max"] as const).flatMap((effort) => {
+			const listed = inCatalog[effort];
+			return listed
+				? [{ ...catalogPoint(SONNET.slug, effort), ...listed }]
+				: [];
+		}),
+	);
+	const sonnets = Object.entries(onAa).map(([effort, listed]) =>
+		sonnetAt(effort, listed),
+	);
+	return run({
+		models: alone ? sonnets : [...sonnets, modelRecord({ who: ALPHA })],
+		evalPages: alone ? new Map() : evalPagesOf({ who: ALPHA }),
+		byFamily,
+		prior,
+	});
+}
+
+function sonnetRows(rows: ReturnType<typeof run>["rows"], effort: string) {
+	return rows.filter((r) => r.family === SONNET.slug && r.effort === effort);
+}
+
+describe("importAaEvals on a family AA lists under two releases", () => {
+	it("keeps AA's rows when only an unlisted effort is another release", () => {
+		const { rows, warnings } = runEfforts(
+			{ max: OLD, low: NEW },
+			{ max: OLD },
+			[priorRow({ score: 12 })],
+		);
+		expect(sonnetRows(rows, "max")).toHaveLength(AA_EVAL_IDS.length);
+		expect(warnings).toEqual([]);
+	});
+
+	it("keeps AA's rows at an effort that agrees with the catalog", () => {
+		const { rows } = runEfforts(
+			{ low: NEW, max: NEW },
+			{ low: NEW, max: OLD },
+			[priorRow({ effort: "low", release: NEW }), priorRow()],
+		);
+		expect(sonnetRows(rows, "low")).toHaveLength(AA_EVAL_IDS.length);
+		expect(sonnetRows(rows, "max")).toEqual([priorRow()]);
+	});
+
+	it("files a matching effort under a sole default once", () => {
+		const prior = [priorRow({ effort: "default" })];
+		const { rows } = runEfforts(
+			{ max: OLD, low: NEW },
+			{ default: OLD },
+			prior,
+		);
+		expect(sonnetRows(rows, "default")).toHaveLength(AA_EVAL_IDS.length);
+	});
+
+	it("names the catalog's place, and counts the kept rows as carried", () => {
+		const prior = [priorRow({ effort: "default" })];
+		const { carry, warnings } = runEfforts(
+			{ max: NEW },
+			{ default: OLD },
+			prior,
+		);
+		expect(warnings).toEqual([
+			`${SONNET.slug}@default is Sonnet 1214 (2026-12-14) on AA, ${SONNET.slug} (2026-10-23) in benchmarks.json; left AA's out and kept the 1 eval row of the listed release`,
+		]);
+		expect([carry.costCarried, carry.figuresCarried]).toEqual([1, 1]);
+	});
+
+	it("keeps the rows when every catalog family's key was reused", () => {
+		const { rows } = runEfforts({ max: NEW }, { max: OLD }, [priorRow()], true);
+		expect(rows).toEqual([priorRow()]);
 	});
 });

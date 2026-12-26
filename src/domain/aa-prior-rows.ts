@@ -1,12 +1,7 @@
 // Decides which rows of the shipped eval dataset a run may still use: a figure
 // outlives a run only under the release it was read for.
 
-import {
-	rowKey,
-	type EvalRow,
-	type ModelReading,
-	type ResolvedRow,
-} from "./aa-evals";
+import { rowKey, type ModelReading, type ResolvedRow } from "./aa-evals";
 import type { CatalogPoint } from "./model";
 import {
 	describeRelease,
@@ -23,31 +18,44 @@ export type DatasetRow = Omit<ResolvedRow, "outputSpeed"> & {
 type Catalog = ReadonlyMap<string, readonly CatalogPoint[]>;
 
 /** The catalog point whose key AA gave to another release, if any: the one at
- * the model's effort, or any of the family's when the catalog has none there. */
+ * the model's effort. A model at an effort the catalog lacks speaks for its
+ * family only when AA has none of the family at a listed effort. */
 function reusedPoint(
-	{ effort, release }: ModelReading,
+	model: ModelReading,
+	models: readonly ModelReading[],
 	points: readonly CatalogPoint[],
 ) {
-	const atEffort = points.filter((point) => point.effort === effort);
+	const atEffort = points.filter((point) => point.effort === model.effort);
+	const speaksElsewhere = models.some(
+		(other) =>
+			other.family === model.family &&
+			points.some((point) => point.effort === other.effort),
+	);
+	if (!atEffort.length && speaksElsewhere) return undefined;
 	const listed = atEffort.length ? atEffort : points;
-	return listed.every((point) => isOtherRelease(pointRelease(point), release))
+	return listed.every((point) =>
+		isOtherRelease(pointRelease(point), model.release),
+	)
 		? listed.at(0)
 		: undefined;
 }
 
-/** The catalog families whose key AA gave to another release, each with what
- * the two list. */
-function reusedFamilies(models: readonly ModelReading[], catalog: Catalog) {
-	const reused = new Map<string, string>();
+/** The places AA filled with another release than the catalog lists, and their
+ * families, each with what the two list. */
+export function reusedKeys(models: readonly ModelReading[], catalog: Catalog) {
+	const places = new Set<string>();
+	const families = new Map<string, string>();
 	for (const model of models) {
-		const point = reusedPoint(model, catalog.get(model.family) ?? []);
-		if (!point || reused.has(model.family)) continue;
-		reused.set(
+		const point = reusedPoint(model, models, catalog.get(model.family) ?? []);
+		if (!point) continue;
+		places.add(placeKey(model.family, model.effort));
+		if (families.has(model.family)) continue;
+		families.set(
 			model.family,
-			`${placeKey(model.family, model.effort)} is ${describeRelease(model.release)} on AA, ${describeRelease(pointRelease(point))} in benchmarks.json`,
+			`${placeKey(point.family, point.effort)} is ${describeRelease(model.release)} on AA, ${describeRelease(pointRelease(point))} in benchmarks.json`,
 		);
 	}
-	return reused;
+	return { places, families };
 }
 
 /** Whether the row belongs to the release the catalog lists at its place. */
@@ -59,24 +67,26 @@ function isListed(row: DatasetRow, catalog: Catalog) {
 	);
 }
 
-/** Sets aside the families whose key AA gave to another release. AA's rows for
- * them would file the new release under the old one's name, so the dataset's
- * rows stand until the catalog catches up. */
-export function keepReusedFamilies(
-	raw: readonly EvalRow[],
-	models: readonly ModelReading[],
+/** The dataset's rows that stand in for a reused key: those of the listed
+ * release, at the places this run has no fresh row for. */
+export function keepListedRows(
+	families: ReadonlyMap<string, string>,
+	fresh: readonly ResolvedRow[],
 	prior: readonly DatasetRow[],
 	catalog: Catalog,
 ) {
-	const reused = reusedFamilies(models, catalog);
+	const filled = new Set(fresh.map((r) => placeKey(r.family, r.effort)));
 	const kept = prior.filter(
-		(row) => reused.has(row.family) && isListed(row, catalog),
+		(row) =>
+			families.has(row.family) &&
+			!filled.has(placeKey(row.family, row.effort)) &&
+			isListed(row, catalog),
 	);
-	const warnings = [...reused].map(([family, listings]) => {
+	const warnings = [...families].map(([family, listings]) => {
 		const count = kept.filter((row) => row.family === family).length;
-		return `${listings}; left AA's out and kept the ${count} eval rows of the listed release`;
+		return `${listings}; left AA's out and kept the ${count} eval row${count === 1 ? "" : "s"} of the listed release`;
 	});
-	return { raw: raw.filter((row) => !reused.has(row.family)), kept, warnings };
+	return { kept, warnings };
 }
 
 /** Finds each fresh row's prior row, skipping one read for another release. */
