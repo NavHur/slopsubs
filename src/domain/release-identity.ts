@@ -12,7 +12,8 @@ export function displayName(name: string): string {
 	return name.replace(/\s*\([^)\d]*\)\s*$/, "");
 }
 
-/** Where a model sits in the catalog: its release (our family) and effort. */
+/** Where a model sits in the catalog: its family (AA's `release.slug`) and
+ * effort. */
 export function placeKey(family: string, effort: string) {
 	return `${family}@${effort}`;
 }

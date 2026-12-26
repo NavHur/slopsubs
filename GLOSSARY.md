@@ -49,7 +49,10 @@ _Avoid_: Per-eval stats, chart values
 **Carried-forward figure**: A task figure that Artificial Analysis did not publish on this refresh, so the last value read for the same release is kept. Carried tokens are timed at the current output speed when AA gives one; without it, tokens and time keep their last values together. It is normal, not stale: stale data comes only from a refresh step that failed.
 _Avoid_: Stale figure
 
-**Catalog place**: A model family at one reasoning effort, such as `glm-5-3@max`: the slot one row of the benchmark data fills. Each Artificial Analysis record fills one place, by its release and its named effort. A reasoning record with no named effort fills the family's only reasoning place when the family has exactly one such record and the catalog has exactly one such place, and `default` otherwise.
+**Release**: The model a family key currently stands for, identified by its name without the effort and its release date. A key has gone to another release only when both differ; a corrected date or a respelled name alone has not.
+_Avoid_: Using it for the family (Artificial Analysis calls the family `release.slug`)
+
+**Catalog place**: A model family at one reasoning effort, such as `glm-5-3@max`: the slot one row of the benchmark data fills. Each Artificial Analysis record fills one place, by its family (`release.slug` there) and its named effort. A reasoning record with no named effort fills the family's only reasoning place when the family has exactly one such record and the catalog has exactly one such place, and `default` otherwise.
 _Avoid_: Slug (Artificial Analysis moves slugs between releases)
 
 **Pinned model**: A model the visitor has clicked to keep lit on a chart. Several can be pinned at once.
