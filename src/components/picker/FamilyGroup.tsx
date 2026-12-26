@@ -1,7 +1,9 @@
+import { use } from "react";
 import type { ReactNode } from "react";
+import { ModelColorContext } from "#/components/chart/chartColors";
 import type { FamilyId } from "#/domain/model";
 import { type Coverage, undrawnReason } from "#/lib/coverage";
-import { familyColor, familyName } from "#/lib/families";
+import { familyName } from "#/lib/families";
 import { allSelected, toggled, toggledGroup } from "#/lib/view";
 import { OptionButton } from "../OptionButton";
 
@@ -79,7 +81,9 @@ function FamilyName({
 }) {
 	return (
 		<span className="py-1 leading-tight">
-			<b style={{ color: familyColor(family) }}>{familyName(family)}</b>
+			<b style={{ color: use(ModelColorContext)(family) }}>
+				{familyName(family)}
+			</b>
 			{note && ` ${note}`}
 		</span>
 	);
