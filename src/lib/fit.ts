@@ -11,6 +11,7 @@ import {
 	frontierTier,
 	NOTABLE_FAMILIES,
 } from "./families";
+import { ENTRY_RANGE } from "./numberEntry";
 import { plansPriced } from "./promos";
 import { knownItems, optionalValid } from "./search-schema";
 
@@ -46,7 +47,7 @@ export function defaultFamily(covered: readonly FamilyId[]): FamilyId {
 }
 const DEFAULT_FAMILY = defaultFamily(COVERED_FAMILIES);
 
-const Positive = Schema.Finite.check(Schema.isGreaterThan(0));
+const EntryNumber = Schema.Finite.check(Schema.isBetween(ENTRY_RANGE));
 
 function fitSelection(kept: string[]) {
 	return kept.length ? [...new Set(kept)] : undefined;
@@ -61,11 +62,11 @@ export const FitSearchSchema = Schema.Struct({
 	/** Plain strings: structural sharing reads a brand as String's methods. */
 	models: knownItems<string>(COVERED_FAMILIES, fitSelection),
 	/** Each model's percent of the week; unset models get an equal part. */
-	weights: optionalValid(Schema.Record(Schema.String, Positive)),
+	weights: optionalValid(Schema.Record(Schema.String, EntryNumber)),
 	unit: optionalValid(Schema.Literals(FIT_UNITS)),
-	amount: optionalValid(Positive),
+	amount: optionalValid(EntryNumber),
 	effort: optionalValid(Schema.Literals(REASONING_LEVELS)),
-	budget: optionalValid(Positive),
+	budget: optionalValid(EntryNumber),
 });
 export type FitSearch = typeof FitSearchSchema.Type;
 

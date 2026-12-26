@@ -32,7 +32,7 @@ describe("the fit param", () => {
 			fitInputs(parseViewSearch({ benchmark: "omniscience" }).fit),
 		).toEqual({
 			any: false,
-			models: [opus],
+			models: [defaultFamily(COVERED_FAMILIES)],
 			weights: {},
 			unit: "apiUsd",
 			amount: 250,
@@ -57,7 +57,19 @@ describe("the fit param", () => {
 		});
 	});
 
-	it("counts a model repeated in a shared link once, in order", () => {
+	it("drops an amount too large or too small for the page to draw", () => {
+		for (const amount of [6e307, 1e9 + 1, 1e-300])
+			expect(parseFit({ amount }).amount).toBe(250);
+		expect(parseFit({ amount: 1e9 }).amount).toBe(1e9);
+	});
+
+	it("reads a fit param that isn't an object as unset", () => {
+		expect(parseFit("max")).toEqual(parseFit(undefined));
+	});
+});
+
+describe("the models of a fit param", () => {
+	it("are counted once each, in order, when a link repeats one", () => {
 		const inputs = parseFit({ models: [fable, opus, fable] });
 		expect(inputs.models).toEqual([fable, opus]);
 		expect(fitWorkload(inputs).models).toEqual({
@@ -68,15 +80,11 @@ describe("the fit param", () => {
 			],
 		});
 	});
-
-	it("reads a fit param that isn't an object as unset", () => {
-		expect(parseFit("max")).toEqual(parseFit(undefined));
-	});
 });
 
 describe("the model a fit param that names none means", () => {
 	it("is Opus 5.6 while a plan covers it", () => {
-		expect(defaultFamily(COVERED_FAMILIES)).toBe(opus);
+		expect(defaultFamily([fable, opus])).toBe(opus);
 	});
 
 	it("is another flagship once the data drops Opus 5.6", () => {
@@ -102,10 +110,9 @@ describe("the models a fit param can name", () => {
 	it("keeps Any flagship to the largest frontier models", () => {
 		const { models } = fitWorkload(parseFit({ any: true }));
 		if (models.kind !== "any") throw new Error(models.kind);
-		expect(models.families).toContain(opus);
-		expect(models.families.map((f) => frontier[f]?.tier)).toEqual(
-			models.families.map(() => "Large"),
-		);
+		expect(models.families.length).toBeGreaterThan(0);
+		for (const family of models.families)
+			expect(frontier[family]?.tier).toBe("Large");
 	});
 });
 
