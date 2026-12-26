@@ -38,11 +38,22 @@ export function describeRelease({ name, released }: Release) {
 	return `${name} (${released})`;
 }
 
+/** The sentence for a place AA and another source list different releases at. */
+export function describeReuse(
+	place: string,
+	onAa: Release,
+	other: Release,
+	source: string,
+) {
+	return `${place} is ${describeRelease(onAa)} on AA, ${describeRelease(other)} ${source}`;
+}
+
 function reusedKey(point: SlopaPoint, aa: AaModel) {
-	return (
-		`${placeKey(point.family, point.effort)} is ` +
-		`${describeRelease(aaRelease(aa))} on AA, ` +
-		`${describeRelease(pointRelease(point))} on slopalytics`
+	return describeReuse(
+		placeKey(point.family, point.effort),
+		aaRelease(aa),
+		pointRelease(point),
+		"on slopalytics",
 	);
 }
 

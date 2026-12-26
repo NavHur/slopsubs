@@ -158,31 +158,49 @@ function sonnetAt(effort: string, onAa: Listed) {
 	};
 }
 
-/** Runs with the catalog listing Sonnet's efforts as given, beside Alpha
- * unless `alone`. */
-function runEfforts(
-	onAa: Record<string, Listed>,
-	inCatalog: Partial<Record<"default" | "low" | "max", Listed>>,
-	prior: PriorRow[],
-	alone = false,
-) {
-	const byFamily = catalogOf(...(alone ? [] : [ALPHA.slug]));
-	byFamily.set(
-		SONNET.slug,
-		(["default", "low", "max"] as const).flatMap((effort) => {
+type Efforts = Partial<Record<"default" | "low" | "max", Listed>>;
+
+/** AA's Sonnet models by effort, and the catalog's points for them. */
+function sonnetEfforts(onAa: Record<string, Listed>, inCatalog: Efforts) {
+	return {
+		sonnets: Object.entries(onAa).map(([effort, listed]) =>
+			sonnetAt(effort, listed),
+		),
+		points: (["default", "low", "max"] as const).flatMap((effort) => {
 			const listed = inCatalog[effort];
 			return listed
 				? [{ ...catalogPoint(SONNET.slug, effort), ...listed }]
 				: [];
 		}),
-	);
-	const sonnets = Object.entries(onAa).map(([effort, listed]) =>
-		sonnetAt(effort, listed),
-	);
+	};
+}
+
+/** Runs with the catalog listing Sonnet's efforts as given, beside Alpha. */
+function runEfforts(
+	onAa: Record<string, Listed>,
+	inCatalog: Efforts,
+	prior: PriorRow[],
+) {
+	const { sonnets, points } = sonnetEfforts(onAa, inCatalog);
 	return run({
-		models: alone ? sonnets : [...sonnets, modelRecord({ who: ALPHA })],
-		evalPages: alone ? new Map() : evalPagesOf({ who: ALPHA }),
-		byFamily,
+		models: [...sonnets, modelRecord({ who: ALPHA })],
+		evalPages: evalPagesOf({ who: ALPHA }),
+		byFamily: catalogOf(ALPHA.slug).set(SONNET.slug, points),
+		prior,
+	});
+}
+
+/** As `runEfforts`, with Sonnet the only family and no eval page. */
+function runSonnetOnly(
+	onAa: Record<string, Listed>,
+	inCatalog: Efforts,
+	prior: PriorRow[],
+) {
+	const { sonnets, points } = sonnetEfforts(onAa, inCatalog);
+	return run({
+		models: sonnets,
+		evalPages: new Map(),
+		byFamily: catalogOf().set(SONNET.slug, points),
 		prior,
 	});
 }
@@ -231,13 +249,48 @@ describe("importAaEvals on a family AA lists under two releases", () => {
 			prior,
 		);
 		expect(warnings).toEqual([
-			`${SONNET.slug}@default is Sonnet 1214 (2026-12-14) on AA, ${SONNET.slug} (2026-10-23) in benchmarks.json; left AA's out and kept the 1 eval row of the listed release`,
+			`${SONNET.slug}@max is Sonnet 1214 (2026-12-14) on AA, ${SONNET.slug} (2026-10-23) at ${SONNET.slug}@default in benchmarks.json; left AA's out and kept the 1 eval row of the listed release`,
 		]);
 		expect([carry.costCarried, carry.figuresCarried]).toEqual([1, 1]);
 	});
 
 	it("keeps the rows when every catalog family's key was reused", () => {
-		const { rows } = runEfforts({ max: NEW }, { max: OLD }, [priorRow()], true);
+		const { rows } = runSonnetOnly({ max: NEW }, { max: OLD }, [priorRow()]);
 		expect(rows).toEqual([priorRow()]);
+	});
+});
+
+/** The warning's listing for an effort both AA and the catalog list. */
+function movedListing(effort: string) {
+	return `${SONNET.slug}@${effort} is Sonnet 1214 (2026-12-14) on AA, ${SONNET.slug} (2026-10-23) in benchmarks.json`;
+}
+
+describe("importAaEvals on a key that moved at several efforts", () => {
+	it.each(["max", "low", "none"])(
+		"leaves a new release at default and %s out of a sole default",
+		(effort) => {
+			const prior = [priorRow({ effort: "default" })];
+			const { rows, warnings } = runEfforts(
+				{ default: NEW, [effort]: NEW },
+				{ default: OLD },
+				prior,
+			);
+			expect(rows.filter((r) => r.family === SONNET.slug)).toEqual(prior);
+			expect(warnings).toEqual([
+				`${SONNET.slug}@default is Sonnet 1214 (2026-12-14) on AA, ${SONNET.slug} (2026-10-23) in benchmarks.json; left AA's out and kept the 1 eval row of the listed release`,
+			]);
+		},
+	);
+
+	it("names every effort that moved", () => {
+		const prior = [priorRow({ effort: "low" }), priorRow()];
+		const { warnings } = runEfforts(
+			{ max: NEW, low: NEW },
+			{ max: OLD, low: OLD },
+			prior,
+		);
+		expect(warnings).toEqual([
+			`${movedListing("max")}; ${movedListing("low")}; left AA's out and kept the 2 eval rows of the listed release`,
+		]);
 	});
 });

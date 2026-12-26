@@ -52,7 +52,7 @@ it("imports prior rows without carrying CritPt into FrontierPhysics", async () =
 	expect(await priorRows({ evals, rows })).toEqual([recorded]);
 });
 
-it("gives an unrecorded row its family's release of 2026-12-25, and drops an unknown family's", async () => {
+it("gives an unrecorded row its family's frozen release, and drops an unknown family's", async () => {
 	const known = { ...unrecorded, family: "deepseek-v4-1-flash" };
 	const unknown = { ...unrecorded, family: "listed-later" };
 	expect(await priorRows({ rows: [known, unknown] })).toEqual([
