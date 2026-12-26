@@ -7,7 +7,7 @@ import type { Plan } from "#/domain/model";
 import { pagePlot } from "#/lib/pagePlot";
 import { parseViewSearch } from "#/lib/view";
 import { fixturePlans, promotedPlans, TEST_PROMO } from "./promoFixture";
-import { PromoRow } from "./PromoRow";
+import { PromoToggle } from "./PromoToggle";
 
 afterEach(cleanup);
 
@@ -30,18 +30,12 @@ describe("the promo pricing toggle", () => {
 		for (const plan of promotedPlans) expect(plans).not.toContain(plan);
 	});
 	it("turns promo pricing off", async () => {
-		const onViewChange = vi.fn<(patch: { promos: boolean }) => void>();
-		render(
-			<PromoRow
-				plans={promotedPlans}
-				view={{ promos: true }}
-				onViewChange={onViewChange}
-			/>,
-		);
+		const onChange = vi.fn<(promos: boolean) => void>();
+		render(<PromoToggle plans={promotedPlans} promos onChange={onChange} />);
 		await userEvent.click(
-			screen.getByRole("checkbox", { name: "Promo pricing" }),
+			screen.getByRole("checkbox", { name: "Count promo pricing" }),
 		);
-		expect(onViewChange).toHaveBeenCalledWith({ promos: false });
+		expect(onChange).toHaveBeenCalledWith(false);
 	});
 
 	it("doubles the tasks a week of every Claude plan, and of no Codex plan", () => {
