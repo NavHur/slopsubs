@@ -214,7 +214,8 @@ function bestVerdict(value: PlanValue, options: readonly Demand[]): Verdict {
 	return best;
 }
 
-/** The weeks covered, then an unknown cap, then a gap. */
+/** The weeks covered, then an unknown cap, then a gap: an effort the plan
+ * doesn't serve is nearer to covering the week than a model it lacks. */
 function verdictRank(verdict: Verdict): number {
 	switch (verdict.kind) {
 		case "fits":
@@ -223,7 +224,7 @@ function verdictRank(verdict: Verdict): number {
 		case "unsized":
 			return -1;
 		case "gap":
-			return -2;
+			return verdict.gap === "effort" ? -2 : -3;
 		default:
 			return verdict satisfies never;
 	}
@@ -237,7 +238,7 @@ const BASIS_CERTAINTY: readonly CapBasis[] = [
 
 function verdictFor(value: PlanValue, demand: Demand): Verdict {
 	const { plan } = value;
-	const gap = demand.map((d) => gapIn(value, d)).find(Boolean);
+	const gap = gapFor(value, demand);
 	if (gap) return { kind: "gap", ...gap };
 	const needs = demand.flatMap(({ family, apiUsdPerWeek }) => {
 		const allowance = value.families.get(family)?.allowance;
@@ -265,6 +266,13 @@ function leastCertainBasis([first, ...rest]: [
 		)
 			least = allowance.basis;
 	return least;
+}
+
+/** Why the plan can't run the week, if it can't: a model it lacks, before one
+ * it only serves at other efforts. */
+function gapFor(value: PlanValue, demand: Demand): PlanGap | undefined {
+	const gaps = demand.flatMap((need) => gapIn(value, need) ?? []);
+	return gaps.find(({ gap }) => gap === "model") ?? gaps.at(0);
 }
 
 function gapIn(

@@ -132,15 +132,6 @@ describe("recommendPlans plan gaps", () => {
 		]);
 	});
 
-	it("says when a plan doesn't serve a model at the effort", () => {
-		const capped = plan("capped", {
-			reportedCap: reported({ [opus]: 300 }),
-			maxEffortByFamily: { [opus]: "medium" },
-		});
-		const result = ranked(recommend([capped], tasks(10, [opus])));
-		expect(result.gaps).toMatchObject([{ family: opus, gap: "effort" }]);
-	});
-
 	it("gives the same answer for tasks and their API-priced dollars", () => {
 		// 100 Opus tasks at $2 and 100 Sonnet tasks at $1.
 		const byTasks = ranked(recommend([pro, max], tasks(200, [opus, sonnet])));
@@ -151,6 +142,26 @@ describe("recommendPlans plan gaps", () => {
 		]);
 		expect(byUsd.priced).toEqual([]);
 		expect({ ...byTasks, priced: [] }).toEqual(byUsd);
+	});
+});
+
+describe("recommendPlans efforts a plan or benchmark lacks", () => {
+	it("says when a plan doesn't serve a model at the effort", () => {
+		const capped = plan("capped", {
+			reportedCap: reported({ [opus]: 300 }),
+			maxEffortByFamily: { [opus]: "medium" },
+		});
+		const result = ranked(recommend([capped], tasks(10, [opus])));
+		expect(result.gaps).toMatchObject([{ family: opus, gap: "effort" }]);
+	});
+
+	it("names a model a plan lacks before one it only serves at other efforts", () => {
+		const capped = plan("capped", {
+			reportedCap: reported({ [opus]: 300 }),
+			maxEffortByFamily: { [opus]: "medium" },
+		});
+		const result = ranked(recommend([capped], tasks(10, [opus, sonnet])));
+		expect(result.gaps).toMatchObject([{ family: sonnet, gap: "model" }]);
 	});
 
 	it("won't guess a cost for a model the benchmark didn't run at the effort", () => {
