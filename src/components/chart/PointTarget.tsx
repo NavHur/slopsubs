@@ -7,13 +7,21 @@ import { nearestArea, PlottedPoints } from "./nearestArea";
  * nearer to it than to any other point. A ring shows round the marker while the
  * point is pinned or has the keyboard's focus.
  */
-export function PointTarget({ x, y }: { x: number; y: number }) {
+export function PointTarget({
+	id,
+	x,
+	y,
+}: {
+	id: string;
+	x: number;
+	y: number;
+}) {
 	const points = use(PlottedPoints);
 	return (
 		<>
 			{points && (
 				<polygon
-					points={nearestArea({ x, y }, points)
+					points={nearestArea({ id, x, y }, points)
 						.map((corner) => `${px(corner.x)},${px(corner.y)}`)
 						.join(" ")}
 					fill="transparent"

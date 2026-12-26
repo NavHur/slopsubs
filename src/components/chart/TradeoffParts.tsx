@@ -3,6 +3,7 @@ import { familyColor, familyName } from "#/lib/families";
 import { formatDuration, formatUsd } from "#/lib/format";
 import type { ChartFocus } from "./chartFocus";
 import { FocusablePoint } from "./FocusablePoint";
+import { pointKey } from "./focusState";
 import { markerPath } from "./geometry";
 import { LINE_STYLE } from "./lineStyle";
 import { AXIS_IDS, type AxisId } from "./plotSpace";
@@ -205,7 +206,7 @@ export function TradeoffPoint({
 				// A press on a point picks it rather than starting a turn.
 				onPointerDown={(event) => event.stopPropagation()}
 			>
-				<PointTarget x={at.x} y={at.y} />
+				<PointTarget id={pointKey(point)} x={at.x} y={at.y} />
 				<PricingMarker
 					d={markerPath(pricing.marker, at.x, at.y, radius)}
 					footing={pricing.footing}

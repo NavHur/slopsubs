@@ -69,7 +69,7 @@ export function Row(props: RowProps) {
 	return (
 		<div
 			className={cn(
-				"grid items-center border-b border-grid text-15md",
+				"grid items-center border-b-2 border-grid text-15md",
 				layout.compact && "pt-2.5",
 			)}
 			style={{ gridTemplateColumns: layout.columns, columnGap: COLUMN_GAP_PX }}
@@ -139,7 +139,7 @@ function RowLabel({ row }: { row: RangeRow }) {
 
 const ROW_TRACK_PX = 38;
 /** The rule under a row, which a downloaded image doesn't draw. */
-const ROW_RULE_PX = 1;
+const ROW_RULE_PX = 2;
 const TRACK_MIDDLE_PX = ROW_TRACK_PX / 2;
 const DOT_RADIUS = 6;
 
@@ -159,7 +159,11 @@ function RangeTrack(props: RowProps) {
 			<Gridlines x={x} ticks={ticks} />
 			<Span row={row} x={x} />
 			<PlottedPoints
-				value={row.dots.map((dot) => ({ x: x(dot.value), y: TRACK_MIDDLE_PX }))}
+				value={row.dots.map((dot) => ({
+					id: dot.id,
+					x: x(dot.value),
+					y: TRACK_MIDDLE_PX,
+				}))}
 			>
 				{row.dots.map((dot) => (
 					<Dot key={dot.id} dot={dot} {...props} />
@@ -240,7 +244,7 @@ function Dot({
 			aria-pressed={active.pinned === key}
 			roving={roving(key)}
 		>
-			<PointTarget x={x(dot.value)} y={TRACK_MIDDLE_PX} />
+			<PointTarget id={dot.id} x={x(dot.value)} y={TRACK_MIDDLE_PX} />
 			<FootingDot
 				footing={row.footing}
 				cx={x(dot.value)}

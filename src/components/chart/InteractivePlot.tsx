@@ -12,7 +12,7 @@ import { ModelLegend, ModelTag } from "./ChartNames";
 import { pointKey } from "./focusState";
 import { isCompact, LABEL_GAP, TAG_COLUMN_GAP_PX } from "./geometry";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
-import { PlottedPoints } from "./nearestArea";
+import { PlottedPoints, type Spot } from "./nearestArea";
 import type { PlotFrame } from "./plotFrame";
 import { PointDetails } from "./PointDetails";
 import { PointTooltip } from "./PointTooltip";
@@ -67,11 +67,7 @@ export function InteractivePlot({
 			{renderSvg(
 				<>
 					<PlotMarks
-						placed={
-							measured
-								? points.map((point) => placeOf(point, geometry.place))
-								: null
-						}
+						placed={measured ? spotsOf(points, geometry.place) : null}
 						hintId={pointsHintId}
 					>
 						{children(focus)}
@@ -101,6 +97,16 @@ export function InteractivePlot({
 	);
 }
 
+function spotsOf(
+	points: readonly ValuePoint[],
+	place: PlotGeometry["place"],
+): Spot[] {
+	return points.map((point) => ({
+		id: pointKey(point),
+		...placeOf(point, place),
+	}));
+}
+
 /** The chart's marks. Only the areas round its points take presses, so a line
  * or marker drawn over a point never keeps one from it. */
 function PlotMarks({
@@ -109,7 +115,7 @@ function PlotMarks({
 	children,
 }: {
 	/** Where the points are, once the plot is measured. */
-	placed: readonly Point[] | null;
+	placed: readonly Spot[] | null;
 	/** Tells how to move through the points. */
 	hintId: string;
 	children: ReactNode;

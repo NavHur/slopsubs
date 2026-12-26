@@ -5,6 +5,7 @@ import { formatUsd } from "#/lib/format";
 import type { Series } from "#/lib/series";
 import type { ChartFocus } from "./chartFocus";
 import { FocusablePoint } from "./FocusablePoint";
+import { pointKey } from "./focusState";
 import { type CostScore, markerPath, pathOf, type XScale } from "./geometry";
 import { LINE_STYLE } from "./lineStyle";
 import { capNotes } from "./pointPricing";
@@ -151,7 +152,7 @@ function SeriesPoint({
 			aria-label={pointLabel(series, point, benchmark)}
 			{...focus.pointTarget(point)}
 		>
-			<PointTarget {...at} />
+			<PointTarget id={pointKey(point)} {...at} />
 			<PricingMarker
 				d={markerPath(marker, at.x, at.y, radius)}
 				footing={footing}
