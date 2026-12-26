@@ -7,7 +7,6 @@ import {
 	canAdvance,
 	effortLabel,
 	entered,
-	parseEntry,
 	type QuestionScreen,
 	type QuizScreen,
 	quizScreen,
@@ -16,6 +15,7 @@ import {
 	unitChange,
 	wentBack,
 } from "./fitQuiz";
+import { parseEntry } from "./numberEntry";
 
 type Question = QuestionScreen;
 
@@ -130,15 +130,6 @@ function usage(draft: FitSearch): Question {
 }
 
 describe("number fields in the quiz", () => {
-	it("tells a blank, a non-positive or unreadable entry from a number", () => {
-		expect(parseEntry("")).toEqual({ kind: "blank" });
-		expect(parseEntry("  ")).toEqual({ kind: "blank" });
-		expect(parseEntry("0")).toEqual({ kind: "invalid" });
-		expect(parseEntry("-5")).toEqual({ kind: "invalid" });
-		expect(parseEntry("", true)).toEqual({ kind: "invalid" });
-		expect(parseEntry("1.5")).toEqual({ kind: "number", value: 1.5 });
-	});
-
 	it("takes a typed amount as the answer", () => {
 		const progress = entered(usage({}), "amount", parseEntry("80"));
 		expect(progress.draft).toEqual({ amount: 80 });

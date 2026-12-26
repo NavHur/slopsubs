@@ -1,7 +1,6 @@
-import * as Option from "effect/Option";
-import * as Schema from "effect/Schema";
 import type { Effort } from "#/domain/model";
 import { DEFAULT_AMOUNT, type FitSearch, type FitUnit, fitInputs } from "./fit";
+import type { FieldEntry } from "./numberEntry";
 
 /** The quiz's questions, in order. */
 export const QUIZ_STEPS = ["models", "usage", "budget"] as const;
@@ -18,26 +17,6 @@ export function effortLabel(effort: Effort): string {
 /** The URL patch for a new unit: its own default amount comes with it. */
 export function unitChange(unit: FitUnit): Partial<FitSearch> {
 	return { unit, amount: DEFAULT_AMOUNT[unit] };
-}
-
-/** What a number field holds: nothing, text that isn't a positive number, or one. */
-export type FieldEntry =
-	| { kind: "blank" }
-	| { kind: "invalid" }
-	| { kind: "number"; value: number };
-
-const decodeAmount = Schema.decodeUnknownOption(
-	Schema.NumberFromString.check(Schema.isFinite(), Schema.isGreaterThan(0)),
-);
-
-/** `badInput` is the browser's word for number-field text with no number in it. */
-export function parseEntry(text: string, badInput = false): FieldEntry {
-	if (badInput) return { kind: "invalid" };
-	if (text.trim() === "") return { kind: "blank" };
-	const value = decodeAmount(text);
-	return Option.isSome(value)
-		? { kind: "number", value: value.value }
-		: { kind: "invalid" };
 }
 
 const SHARE_PREFIX = "share:";

@@ -3,12 +3,12 @@ import type { KeyboardEvent, RefObject } from "react";
 import { type FitSearch, fitInputs } from "#/lib/fit";
 import {
 	canAdvance,
-	type FieldEntry,
 	QUIZ_STEPS,
 	type QuestionScreen,
 	type QuizField,
 	type QuizStep,
 } from "#/lib/fitQuiz";
+import type { FieldEntry } from "#/lib/numberEntry";
 import { BudgetField, ModelPicker, UsageField } from "./QuizFields";
 import { useQuestionFocus } from "./useQuestionFocus";
 

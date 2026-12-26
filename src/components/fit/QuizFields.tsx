@@ -11,11 +11,11 @@ import {
 import { formatShare } from "#/lib/fitCopy";
 import {
 	effortLabel,
-	type FieldEntry,
 	type QuizField,
 	shareField,
 	unitChange,
 } from "#/lib/fitQuiz";
+import type { FieldEntry } from "#/lib/numberEntry";
 import { Segmented } from "../Segmented";
 import { FamilyPicker } from "./FamilyPicker";
 import { FieldError, NumberField } from "./NumberField";
