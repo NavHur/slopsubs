@@ -140,14 +140,18 @@ from the model page. Its tokens per task come from the eval pages
 (`/evaluations/<eval>`), which embed exact token counts for the models each
 chart shows by default, and its time is those tokens over the model's output
 speed. A cost or token count no page carries this run keeps the value
-`aa-evals.json` already holds, and the log counts the rows that carried one.
+`aa-evals.json` already holds for the same release, and the log counts the rows
+that carried one.
 Time is recomputed from those tokens at this run's output speed; it keeps its
 last value, with the tokens, only when AA gives no speed. The import stops
 when its weights or task counts stop matching AA's index totals, when an eval
 page fails to load, or when no row has a fresh cost or fresh tokens. A run
 with all nine eval pages also stops unless at least one model variant has
 counts from every eval and a usable index output token total to check the
-weights.
+weights. When AA gives a key to another release than `benchmarks.json`
+lists, the import keeps the listed release's rows and warns. If that happens
+to every catalog family, leaving no fresh row but at least one kept row, it
+writes the kept rows without the fresh-figure and eval-page coverage checks.
 
 Each script takes cached input for offline runs: `import-benchmarks` accepts
 `--bundle <bundle.js>`, and both AA importers accept `--html <page.html>`,

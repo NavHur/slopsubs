@@ -10,15 +10,18 @@ import {
 	AaEvalsDatasetSchema,
 	type BenchmarkDataset,
 	BenchmarkDatasetSchema,
+	type CatalogPoint,
 	ChartDataSchema,
 	type FrontierCodeDataset,
 	FrontierCodeDatasetSchema,
 	Plans,
 } from "../src/domain/model.ts";
+import { loadCatalogByFamily } from "./catalog-by-family.ts";
 import { readJsonFile, TextFiles } from "./effects/files.ts";
 import { describeEndingSoon, endingSoon } from "./offer-expiry.ts";
 import { buildPlans, ResearchPlanSchema } from "./plan-builder.ts";
 import { PLAN_FAMILIES } from "./plan-families.ts";
+import { dropStaleRows } from "./prior-evals.ts";
 
 const ROOT = new URL("..", import.meta.url);
 
@@ -56,26 +59,31 @@ export const readEndingSoon = Effect.gen(function* () {
 });
 
 // Filter out uncovered rows before resolving them against the catalog.
-const chartData = Effect.fnUntraced(function* ({
+export const chartData = Effect.fnUntraced(function* ({
 	plans,
 	dataset,
 	frontierCode,
 	aaEvals,
+	catalog,
 }: {
-	plans: typeof Plans.Type;
+	plans: readonly Pick<(typeof Plans.Type)[number], "families">[];
 	dataset: BenchmarkDataset;
 	frontierCode: FrontierCodeDataset;
 	aaEvals: AaEvalsDataset;
+	catalog: ReadonlyMap<string, readonly CatalogPoint[]>;
 }) {
 	const { models } = dataset;
 	const covered = new Set<string>(plans.flatMap((p) => p.families));
 	function onPlans<T extends { family: string }>(points: readonly T[]) {
 		return points.filter((m) => covered.has(m.family));
 	}
+	// A failed eval import leaves the old file beside a newer catalog.
+	const current = dropStaleRows(onPlans(aaEvals.rows), catalog);
+	for (const warning of current.warnings) yield* Console.warn(warning);
 	const evalBoard = Effect.fnUntraced(function* (evalSlug: AaEvalId) {
 		return {
 			fetchedAt: aaEvals.fetchedAt,
-			models: yield* evalPoints(onPlans(aaEvals.rows), models, evalSlug),
+			models: yield* evalPoints(current.rows, models, evalSlug),
 		};
 	});
 	const evalBoards = Object.fromEntries(
@@ -113,8 +121,9 @@ const readInputs = Effect.gen(function* () {
 				AaEvalsDatasetSchema,
 				new URL("aa-evals.json", data),
 			),
+			catalog: loadCatalogByFamily(ROOT),
 		},
-		{ concurrency: 4 },
+		{ concurrency: 5 },
 	);
 });
 
@@ -137,7 +146,8 @@ const writeOutputs = Effect.fnUntraced(function* (
 /** Reads research/plans/ and the imported datasets, then writes plans.json
  * and chart-benchmarks.json to src/data/. */
 export const main = Effect.gen(function* () {
-	const { research, dataset, frontierCode, aaEvals } = yield* readInputs;
+	const { research, dataset, frontierCode, aaEvals, catalog } =
+		yield* readInputs;
 	const today = yield* readToday;
 	const plans = yield* buildPlans({
 		research,
@@ -146,7 +156,7 @@ export const main = Effect.gen(function* () {
 		today,
 	});
 	const chart = yield* Schema.decodeUnknownEffect(ChartDataSchema)(
-		yield* chartData({ plans, dataset, frontierCode, aaEvals }),
+		yield* chartData({ plans, dataset, frontierCode, aaEvals, catalog }),
 	);
 	yield* writeOutputs(plans, chart);
 	const counts = Object.entries(chart.leaderboards).map(
