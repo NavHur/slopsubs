@@ -15,7 +15,7 @@ import { ENTRY_RANGE } from "./numberEntry";
 import { plansPriced } from "./promos";
 import { knownItems, optionalValid } from "./search-schema";
 
-/** The notable models by name, behind the quiz's "More models". */
+/** The notable models by name, behind "More models". */
 export const MORE_FIT_FAMILIES: readonly FamilyId[] = [
 	...NOTABLE_FAMILIES,
 ].sort((a, b) =>
@@ -30,7 +30,7 @@ export const ANY_FAMILIES: readonly FamilyId[] = FRONTIER_FAMILIES.filter(
 export const FIT_UNITS = ["apiUsd", "tasks"] as const;
 export type FitUnit = (typeof FIT_UNITS)[number];
 
-/** The quiz's starting amount for a week, in each unit. */
+/** The amount a link that names none means, in each unit. */
 export const DEFAULT_AMOUNT = {
 	apiUsd: 250,
 	tasks: 50,
@@ -70,7 +70,15 @@ export const FitSearchSchema = Schema.Struct({
 });
 export type FitSearch = typeof FitSearchSchema.Type;
 
-/** The inputs with every default filled in, as the section shows them. */
+/** The example week the page opens on. A link that carries a `fit` param gets
+ * fitInputs' defaults for what it leaves out, not these. */
+export const OPENING_FIT: FitSearch = {
+	any: true,
+	unit: "apiUsd",
+	amount: 250,
+};
+
+/** The inputs with every default filled in, as the question shows them. */
 export type FitInputs = {
 	any: boolean;
 	models: FamilyId[];
@@ -81,7 +89,7 @@ export type FitInputs = {
 	budget: number | null;
 };
 
-/** Quiz drafts bypass URL decoding but still need nonempty family IDs. */
+/** The page's own edits bypass URL decoding but still need nonempty family IDs. */
 const isFamilyIds = Schema.is(
 	Schema.mutable(
 		Schema.Array(Schema.NonEmptyString.pipe(Schema.brand("FamilyId"))),
@@ -149,6 +157,16 @@ export function modelWeight(
 	family: FamilyId,
 ): number {
 	return inputs.weights[family] ?? 100 / inputs.models.length;
+}
+
+/** The weights with one model's share set, or cleared back to its equal part. */
+export function shareSet(
+	weights: Record<string, number>,
+	family: FamilyId,
+	share: number | null,
+): Record<string, number> {
+	const { [family]: _cleared, ...others } = weights;
+	return share === null ? others : { ...others, [family]: share };
 }
 
 /** Every plan's value, worked out once with promo pricing and once without. */

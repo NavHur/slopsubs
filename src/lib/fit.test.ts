@@ -11,6 +11,7 @@ import {
 	fitWorkload,
 	modelToggle,
 	MORE_FIT_FAMILIES,
+	shareSet,
 } from "./fit";
 import { parseViewSearch } from "./view";
 
@@ -202,4 +203,10 @@ describe("modelToggle", () => {
 			weights: undefined,
 		});
 	});
+});
+
+it("sets one model's share, and clears it back to an equal part", () => {
+	const weights = shareSet({ [opus]: 80 }, fable, 20);
+	expect(weights).toEqual({ [opus]: 80, [fable]: 20 });
+	expect(shareSet(weights, fable, null)).toEqual({ [opus]: 80 });
 });
