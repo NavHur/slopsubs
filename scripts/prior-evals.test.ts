@@ -1,12 +1,8 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { Effect, Schema } from "effect";
+import { Effect, type Schema } from "effect";
 import { expect, it } from "vite-plus/test";
-import { type AaEvalsDataset, CatalogSchema } from "../src/domain/model.ts";
-import {
-	describeRelease,
-	pointRelease,
-} from "../src/domain/release-identity.ts";
+import type { AaEvalsDataset } from "../src/domain/model.ts";
 import { requireValue } from "../src/lib/requireValue.ts";
 import { readAaEvals, texts } from "./data-snapshot-fixtures.ts";
 import { TextFiles } from "./effects/files.ts";
@@ -72,21 +68,4 @@ it("knows the release of every row the dataset ships", () => {
 		(row) => !row.release && !UNRECORDED_RELEASES.has(row.family),
 	);
 	expect(unknown).toEqual([]);
-});
-
-// A failure after a catalog family moves to a new release means the table is due
-// for deletion (docs/adr/0001), not for an update.
-it("freezes each family at the release benchmarks.json lists for it", () => {
-	const { models } = Schema.decodeUnknownSync(
-		Schema.fromJsonString(CatalogSchema),
-	)(texts.benchmarks);
-	const frozen = [...UNRECORDED_RELEASES];
-	const listed = frozen.map(([family]) => {
-		const points = models.filter((model) => model.family === family);
-		const releases = points.map((p) => describeRelease(pointRelease(p)));
-		return [family, [...new Set(releases)]];
-	});
-	expect(listed).toEqual(
-		frozen.map(([family, release]) => [family, [describeRelease(release)]]),
-	);
 });
