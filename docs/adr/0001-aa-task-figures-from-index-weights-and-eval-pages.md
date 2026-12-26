@@ -14,7 +14,7 @@ AA publishes neither the eval weights nor the task counts as data, so both are h
 - The weighted costs must sum to `cost.total`.
 - The weighted per-eval output tokens must sum to the index output tokens per task.
 
-The step fails loudly if a check fails, if an eval page doesn't load, or if a run reads no fresh cost or no fresh tokens at all.
+The step fails loudly if a check fails, if an eval page doesn't load, or if a run reads no fresh cost or no fresh tokens at all. The one exception is a run with no fresh row because AA reused every catalog family's key and at least one row of the listed releases is kept: it writes the kept rows without the fresh-figure and eval-page coverage checks.
 
 ## Considered options
 
