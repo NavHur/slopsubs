@@ -21,13 +21,18 @@ export type PinnableChart = (typeof PINNABLE_CHARTS)[number];
 export const CHART_SECTIONS = ["plan-fit", ...PINNABLE_CHARTS] as const;
 export type ChartSectionId = (typeof CHART_SECTIONS)[number];
 
-/** Each section's name, in its nav link and its heading. */
-export const SECTION_NAMES = {
-	"plan-fit": "Which plan fits",
+/** Each chart's name, on its tab and its heading. */
+export const CHART_NAMES = {
 	"cost-vs-score": "Cost vs score",
 	tradeoffs: "Cost, time, score",
 	"tasks-per-week": "Tasks per week",
 	"ranked-cost": "Cost per task",
+} satisfies Record<PinnableChart, string>;
+
+/** Each section's name, in its nav link and its heading. */
+export const SECTION_NAMES = {
+	"plan-fit": "Which plan fits",
+	...CHART_NAMES,
 } satisfies Record<ChartSectionId, string>;
 
 /**
@@ -165,9 +170,6 @@ export const DRAWN_PARAMS = Object.keys(ViewSearchSchema.fields).filter(
 	(key) => !SCROLL_ONLY_PARAMS.some((scrollKey) => scrollKey === key),
 );
 
-/** The view without the scroll-only params. */
-export type DrawnView = Omit<ViewSearch, (typeof SCROLL_ONLY_PARAMS)[number]>;
-
 /** Params only the "Which plan fits" section draws from. */
 export const FIT_ONLY_PARAMS = [
 	"fit",
@@ -179,12 +181,17 @@ export const PIN_PARAMS = [
 	"vs",
 ] as const satisfies readonly (keyof ViewSearch)[];
 
-/** What the charts draw from: the view without the section's inputs or the
- * pins, which each chart reads for itself. */
-export type ChartView = Omit<
-	DrawnView,
-	(typeof FIT_ONLY_PARAMS)[number] | (typeof PIN_PARAMS)[number]
->;
+/** Params the charts' data doesn't depend on: the week's, which chart is
+ * open, and its pins. */
+export const NOT_CHARTED_PARAMS = [
+	"fit",
+	"chart",
+	"pin",
+	"vs",
+] as const satisfies readonly (keyof ViewSearch)[];
+
+/** What every chart draws from. */
+export type ChartView = Omit<ViewSearch, (typeof NOT_CHARTED_PARAMS)[number]>;
 
 /** A chart's pinned point and the one held against it, as point refs. */
 export type LinkedPins = { pinned: string | null; held: string | null };
@@ -212,6 +219,40 @@ export function pinsPatch(
 		pin: `${chart}${REF_SEPARATOR}${pinned}`,
 		vs: held ?? undefined,
 	};
+}
+
+function pinnedChart(pin: ViewSearch["pin"]): PinnableChart | undefined {
+	const chart = pin && splitPin(pin).chart;
+	return chart && isPinnableChart(chart) ? chart : undefined;
+}
+
+/** The chart a link opens the page at; none for the top of the page. */
+export function landingChart({
+	chart,
+	pin,
+}: ViewSearch): PinnableChart | undefined {
+	if (chart === "plan-fit") return undefined;
+	return chart ?? pinnedChart(pin);
+}
+
+/** The one chart the page draws: the linked one, else the pin's, else the first. */
+export function openChart({ chart, pin }: ViewSearch): PinnableChart {
+	const linked = chart === "plan-fit" ? undefined : chart;
+	return linked ?? pinnedChart(pin) ?? PINNABLE_CHARTS[0];
+}
+
+/** `href` opened at `chart`, dropping an invalid `pin` or `vs`. */
+export function chartLink(href: string, chart: PinnableChart): string {
+	const url = new URL(href);
+	const { pin, vs } = parseViewSearch({
+		pin: url.searchParams.get("pin"),
+		vs: url.searchParams.get("vs"),
+	});
+	url.hash = "";
+	url.searchParams.set("chart", chart);
+	if (pin === undefined) url.searchParams.delete("pin");
+	if (vs === undefined) url.searchParams.delete("vs");
+	return url.href;
 }
 
 /** The `chart` param for a section: `plan-fit` stays explicit while a pin is set, so the pin's section does not take over on reload. */

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+	chartLink,
 	initialSection,
+	landingChart,
 	linkedPinsOn,
+	openChart,
 	parseViewSearch,
 	pinsPatch,
 	pointRef,
@@ -154,5 +157,70 @@ describe("the section a link opens on", () => {
 		expect(initialSection(view({ pin, chart: "ranked-cost" }))).toBe(
 			"ranked-cost",
 		);
+	});
+});
+
+describe("chartLink", () => {
+	const page = "https://slopsubs.com/?benchmark=omniscience";
+
+	it("opens at the chart, keeping the rest of the view", () => {
+		expect(chartLink(`${page}&chart=tradeoffs`, "ranked-cost")).toBe(
+			`${page}&chart=ranked-cost`,
+		);
+	});
+
+	it("names the first chart too, so its link doesn't open at the top", () => {
+		expect(chartLink(`${page}#charts`, "cost-vs-score")).toBe(
+			`${page}&chart=cost-vs-score`,
+		);
+	});
+
+	it("removes retired points and orphan comparisons from copies", () => {
+		const pin = "tradeoffs.api.gpt-6-1-sol-xhigh";
+		const vs = "api.claude-fable-5-2";
+		for (const query of [`vs=${vs}`, `pin=tradeoffs.api.retired&vs=${vs}`]) {
+			expect(chartLink(`${page}&${query}`, "tradeoffs")).toBe(
+				`${page}&chart=tradeoffs`,
+			);
+		}
+		expect(chartLink(`${page}&pin=${pin}&vs=api.retired`, "tradeoffs")).toBe(
+			`${page}&pin=${pin}&chart=tradeoffs`,
+		);
+	});
+
+	it("keeps the pin and its comparison on every chart's link", () => {
+		const pinned = `${page}&pin=tradeoffs.api.gpt-6-1-sol-xhigh&vs=api.claude-fable-5-2`;
+		expect(chartLink(pinned, "tradeoffs")).toBe(`${pinned}&chart=tradeoffs`);
+		expect(chartLink(pinned, "ranked-cost")).toBe(
+			`${pinned}&chart=ranked-cost`,
+		);
+	});
+});
+
+describe("where a link opens the page", () => {
+	const pin = "tradeoffs.api.gpt-6-1-sol-xhigh";
+
+	it("is the top, over the first chart, for one that names no chart", () => {
+		const plain = view({ benchmark: "omniscience" });
+		expect(landingChart(plain)).toBeUndefined();
+		expect(openChart(plain)).toBe("cost-vs-score");
+	});
+
+	it("is the chart it names, even with a pin on another", () => {
+		const linked = view({ pin, chart: "ranked-cost" });
+		expect(landingChart(linked)).toBe("ranked-cost");
+		expect(openChart(linked)).toBe("ranked-cost");
+	});
+
+	it("is the pin's chart when it names none", () => {
+		expect(landingChart(view({ pin }))).toBe("tradeoffs");
+		expect(openChart(view({ pin }))).toBe("tradeoffs");
+	});
+
+	it("is the top for an old link to the week, with the pin's chart open", () => {
+		const week = view({ pin, chart: "plan-fit" });
+		expect(landingChart(week)).toBeUndefined();
+		expect(openChart(week)).toBe("tradeoffs");
+		expect(openChart(view({ chart: "plan-fit" }))).toBe("cost-vs-score");
 	});
 });
