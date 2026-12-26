@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <style>
-    .tile { fill: #fbfaf8; } .slop { fill: #20201e; } .subs { fill: #7a6a00; }
-    @media (prefers-color-scheme: dark) {
-      .tile { fill: #000; } .slop { fill: #f4f1ee; } .subs { fill: #e2d45c; }
-    }
-  </style>
-  <defs><path id="s" d="M272 -12Q203 -12 152 10Q101 32 72 71Q43 110 39 159H173Q178 140 190 125Q202 109 222 100Q242 91 270 91Q297 91 314 99Q331 106 340 119Q348 132 348 146Q348 167 336 178Q324 190 301 197Q278 204 245 211Q209 218 175 228Q140 239 113 255Q86 271 70 296Q54 321 54 358Q54 403 78 438Q102 474 148 495Q194 516 259 516Q350 516 403 475Q456 434 466 362H339Q333 385 312 399Q292 412 258 412Q222 412 203 399Q184 386 184 365Q184 351 197 340Q209 329 232 321Q255 314 288 307Q346 295 390 280Q434 264 459 236Q484 207 484 153Q484 105 458 67Q432 30 385 9Q337 -12 272 -12Z"/></defs>
-  <rect class="tile" width="32" height="32" rx="7"/>
-  <use class="slop" href="#s" transform="translate(1.47 23.43) scale(0.0295 -0.0295)"/>
-  <use class="subs" href="#s" transform="translate(15.12 23.43) scale(0.0295 -0.0295)"/>
+  <!-- Anybody's "s", solid as far as a plan lasts and hollow after it. -->
+  <defs>
+    <path id="s" transform="translate(1.12 29.57) scale(1.14)" d="M13.5 0.2Q19 0.2 22 -1.6Q25 -3.3 25 -7.9Q25 -11.4 22.4 -13Q19.9 -14.5 16.1 -14.9Q13.2 -15.3 11.4 -15.4Q9.7 -15.6 9.7 -16.7Q9.7 -17.5 10.4 -17.9Q11 -18.3 12.5 -18.3Q14 -18.3 15.2 -17.5Q16.4 -16.7 16.9 -15.5L24.6 -17.8Q23.7 -21.3 20.6 -22.6Q17.5 -24 12.6 -24Q7.4 -24 4.3 -22.3Q1.2 -20.6 1.2 -16.7Q1.2 -13 3.5 -11.2Q5.8 -9.4 9.8 -9Q12.8 -8.6 14.6 -8.4Q16.4 -8.2 16.4 -7.2Q16.4 -6.3 15.6 -5.9Q14.9 -5.5 13.6 -5.5Q11.7 -5.5 10.5 -6.3Q9.2 -7 8.8 -8.4L1.1 -6Q2.1 -2.5 5.3 -1.2Q8.6 0.2 13.5 0.2Z"/>
+    <clipPath id="letter"><use href="#s"/></clipPath>
+    <clipPath id="after"><path d="M24 0h8v32H16z"/></clipPath>
+  </defs>
+  <path fill="#17113b" d="M0 0h32v32H0z"/>
+  <use href="#s" fill="#d8f53d"/>
+  <use href="#s" fill="#17113b" clip-path="url(#after)"/>
+  <use href="#s" fill="none" stroke="#d8f53d" stroke-width="3.5" clip-path="url(#letter)"/>
 </svg>
