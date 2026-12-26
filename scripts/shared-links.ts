@@ -1,48 +1,67 @@
 // The shared links check-shared-links opens, and what each must show.
 
 const PIN = "cost-vs-score.claude-max-20x.claude-fable-5-2-high";
-const QUIZ_RESULT =
-	'{"models":["claude-fable-5-2"],"unit":"tasks","amount":40}';
+const WEEK = '{"models":["claude-fable-5-2"],"unit":"tasks","amount":40}';
 
 /** Long plan and model names beside a cost range, too wide for one line. */
 export const LONG_NAMES_SEARCH =
 	'?plans=["google-ai-pro-deal-4-99","ollama-max"]&benchmark=terminalbench-4-1&chart=ranked-cost';
 
-/**
- * Each link, the benchmark it must end on, what it must show, and
- * the section whose top must end up against the bottom of the sticky nav.
- */
+/** Each link, the benchmark it must end on, what it must show, and whether it
+ * opens on its chart rather than on the week above the charts. */
 export const LINKS: {
 	search: string;
 	benchmark: string;
-	shows?: string;
-	lands?: string;
+	shows: string;
+	onChart?: boolean;
 }[] = [
-	{ search: "", benchmark: "Intelligence Index" },
-	{ search: "?benchmark=omniscience", benchmark: "Omniscience" },
-	{ search: "?scale=linear&pareto=true", benchmark: "Intelligence Index" },
-	{ search: "?api=false&labels=false", benchmark: "Intelligence Index" },
-	{ search: "?chart=ranked-cost", benchmark: "Intelligence Index" },
+	{ search: "", benchmark: "Intelligence Index", shows: "#cost-vs-score" },
+	{
+		search: "?benchmark=omniscience",
+		benchmark: "Omniscience",
+		shows: "#cost-vs-score",
+	},
+	{
+		search: "?scale=linear&pareto=true",
+		benchmark: "Intelligence Index",
+		shows: "#cost-vs-score",
+	},
+	{
+		search: "?api=false&labels=false",
+		benchmark: "Intelligence Index",
+		// With no names beside the points, the models are listed under them.
+		shows: "#cost-vs-score [data-model-legend]",
+	},
+	{
+		search: "?chart=ranked-cost",
+		benchmark: "Intelligence Index",
+		shows: "#ranked-cost",
+		onChart: true,
+	},
 	{
 		search: "?benchmark=omniscience&chart=tradeoffs",
 		benchmark: "Omniscience",
-		lands: "tradeoffs",
+		shows: "#tradeoffs",
+		onChart: true,
 	},
 	{
 		search: "?chart=tradeoffs",
 		benchmark: "Intelligence Index",
-		lands: "tradeoffs",
+		shows: "#tradeoffs",
+		onChart: true,
 	},
 	{
-		// The quiz result renders after hydration and is taller than the quiz.
-		search: `?fit=${QUIZ_RESULT}&chart=tradeoffs`,
-		shows: '#plan-fit [aria-live="polite"]',
+		// The link's week, above the charts, is not as tall as the example.
+		search: `?fit=${WEEK}&chart=tradeoffs`,
 		benchmark: "Intelligence Index",
-		lands: "tradeoffs",
+		shows: "#tradeoffs",
+		onChart: true,
 	},
 	{
 		search: '?plans=["claude-pro"]&families=["gpt-5-5"]&chart=tasks-per-week',
 		benchmark: "Intelligence Index",
+		shows: "#tasks-per-week",
+		onChart: true,
 	},
 	{
 		search: LONG_NAMES_SEARCH,
@@ -50,27 +69,47 @@ export const LINKS: {
 		// Without this plan the link no longer draws a name long enough to wrap.
 		shows:
 			'#ranked-cost [role="group"][aria-label*="Google AI Pro ($4.99 deal)"]',
+		onChart: true,
 	},
-	{ search: "?benchmark=retired&scale=nope", benchmark: "Intelligence Index" },
-	{ search: `?fit=${QUIZ_RESULT}`, benchmark: "Intelligence Index" },
+	{
+		search: "?benchmark=retired&scale=nope",
+		benchmark: "Intelligence Index",
+		shows: "#cost-vs-score",
+	},
+	{
+		search: `?fit=${WEEK}`,
+		benchmark: "Intelligence Index",
+		shows: 'input[aria-label="Tasks a week"][value="40"]',
+	},
 	{
 		search: '?fit={"amount":"lots"}&chart=plan-fit',
 		benchmark: "Intelligence Index",
+		shows: 'input[aria-label="Dollars a week"][value="250"]',
 	},
 	{
 		search: `?pin=${PIN}&chart=cost-vs-score`,
 		benchmark: "Intelligence Index",
 		shows: '#cost-vs-score [aria-label="Close details"]',
+		onChart: true,
 	},
 	{
 		search: `?pin=${PIN}&vs=chatgpt-pro-200.gpt-6-2-sol-xhigh&chart=cost-vs-score`,
 		benchmark: "Intelligence Index",
 		// A comparison's table has a column per point beside the labels.
 		shows: "#cost-vs-score table thead th:nth-child(3)",
+		onChart: true,
+	},
+	{
+		// A pin alone opens its own chart.
+		search: "?pin=ranked-cost.api.claude-fable-5-2-high",
+		benchmark: "Intelligence Index",
+		shows: '#ranked-cost [role="button"][aria-pressed="true"]',
+		onChart: true,
 	},
 	{
 		search: "?pin=ranked-cost.api.claude-fable-5-2-high&chart=ranked-cost",
 		benchmark: "Intelligence Index",
 		shows: '#ranked-cost [role="button"][aria-pressed="true"]',
+		onChart: true,
 	},
 ];

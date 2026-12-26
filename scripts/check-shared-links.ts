@@ -1,5 +1,5 @@
 // Opens shared links against the prerendered build; fails on a hydration error,
-// a view left hidden, or one shown before slow scripts run. See README.md.
+// a view left hidden, or one shown early. See docs/browser-checks.md.
 
 import { Console, Effect, Schema } from "effect";
 import type { Browser, Locator, Page } from "playwright-core";
@@ -25,16 +25,16 @@ const VIEWPORTS = [
 /** Phone views whose ranked-cost rows wrap, so a wider reading could move them. */
 const WRAPPED_ROWS = [
 	{ width: 390, search: LONG_NAMES_SEARCH },
-	{ width: 360, search: "?benchmark=omniscience" },
+	{ width: 360, search: "?benchmark=omniscience&chart=ranked-cost" },
 ];
 
-/** Long enough for the view to show and a linked section's jump to settle. */
+/** Long enough for the view to show and the jump to a linked chart to settle. */
 const SETTLE_MS = 1500;
 
-/** How far below the nav's bottom a landed section's top may sit: rounding. */
+const PAGES_AT_ONCE = 6;
+
+/** How far from its place the page may land: rounding. */
 const LANDING_SLACK_PX = 1;
-/** How far a landed section's top may tuck under the nav: rounding. */
-const ROUNDING_PX = 1;
 
 /** Collects the layout shift a page records, as Cumulative Layout Shift does. */
 function recordLayoutShift() {
@@ -53,59 +53,53 @@ const LinkState = Schema.Struct({
 	shown: Schema.Boolean,
 	/** How far the page scrolls sideways (px). */
 	sidewaysPx: Schema.Finite,
+	/** How far the page has scrolled, and the charts' top from the window's. */
+	scrolledPx: Schema.Finite,
+	chartsPx: Schema.Finite,
 	layoutShift: Schema.Finite,
 });
 
-/** The top of section `id` less the bottom of the sticky nav; null if either is missing. */
-function landingGap(id: string): number | null {
-	const section = document.getElementById(id);
-	const nav = document
-		.querySelector('nav[aria-label="Charts"]')
-		?.closest(".sticky");
-	if (!section || !nav) return null;
-	return (
-		section.getBoundingClientRect().top - nav.getBoundingClientRect().bottom
-	);
+type Expected = Omit<(typeof LINKS)[number], "search">;
+
+/** What is wrong with where the page landed: a chart's link puts the charts at
+ * the top of the window, and any other stays at the top of the page. */
+function landingProblems(
+	{ scrolledPx, chartsPx }: typeof LinkState.Type,
+	{ onChart = false }: Expected,
+): string[] {
+	const off = Math.round(onChart ? chartsPx : scrolledPx);
+	if (Math.abs(off) <= LANDING_SLACK_PX) return [];
+	return [
+		`the page lands ${off} px from ${onChart ? "the charts" : "its top"}`,
+	];
 }
 
-/** What is wrong with where section `id` landed; nothing when no section is due. */
-const landingProblems = Effect.fnUntraced(function* (
-	page: Page,
-	id: string | undefined,
-) {
-	if (id === undefined) return [];
-	if (new URL(page.url()).searchParams.get("chart") !== id)
-		return [`URL lost chart=${id}`];
-	const gap = yield* browserRead(
-		Schema.NullOr(Schema.Finite),
-		"Read landing gap",
-		() => page.evaluate(landingGap, id),
-	);
-	return gapProblems(id, gap);
-});
-
-function gapProblems(id: string, gap: number | null): string[] {
-	if (gap === null) return [`#${id} or the sticky nav is missing`];
-	if (gap < -ROUNDING_PX)
-		return [`#${id} lands ${Math.round(-gap)} px under the nav`];
-	if (gap > LANDING_SLACK_PX)
-		return [`#${id} lands ${Math.round(gap)} px below the nav`];
-	return [];
+/** The URL keeps each param the link names and the page understands. */
+function urlProblems(page: Page, search: string): string[] {
+	const now = new URL(page.url()).searchParams;
+	return ["chart", "pin", "vs"]
+		.filter((key) => {
+			const wanted = new URLSearchParams(search).get(key);
+			return wanted !== null && now.get(key) !== wanted;
+		})
+		.map((key) => `the URL lost ${key}`);
 }
 
-function readLinkState(page: Page, shows: string | undefined) {
+function readLinkState(page: Page, shows: string) {
 	return browserRead(LinkState, "Read link state", () =>
 		page.evaluate(
 			(selector) => ({
 				pending: "viewPending" in document.documentElement.dataset,
-				shown:
-					selector === undefined || document.querySelector(selector) !== null,
+				shown: document.querySelector(selector) !== null,
 				picked: document.querySelector<HTMLSelectElement>(
 					'select[aria-label="Benchmark that defines a task"]',
 				)?.selectedOptions[0]?.textContent,
 				sidewaysPx:
 					document.documentElement.scrollWidth -
 					document.documentElement.clientWidth,
+				scrolledPx: scrollY,
+				chartsPx: document.getElementById("charts")?.getBoundingClientRect()
+					.top,
 				layoutShift: window.layoutShift,
 			}),
 			shows,
@@ -137,7 +131,7 @@ const openLink = Effect.fnUntraced(function* (page: Page, url: string) {
 
 function stateProblems(
 	state: typeof LinkState.Type,
-	{ benchmark, shows }: { benchmark: string; shows?: string },
+	{ benchmark, shows }: Expected,
 ) {
 	const problems: string[] = [];
 	if (state.pending) problems.push("the view is still hidden");
@@ -152,16 +146,19 @@ function stateProblems(
 /** Opens one link; returns what went wrong on it, if anything. */
 const checkLink = Effect.fnUntraced(function* (
 	browser: Browser,
-	url: string,
+	origin: string,
 	viewport: (typeof VIEWPORTS)[number],
-	expected: Omit<(typeof LINKS)[number], "search">,
+	{ search, ...expected }: (typeof LINKS)[number],
 ) {
 	const page = yield* openBrowserPage(browser, { viewport });
 	const problems = recordProblems(page);
-	yield* openLink(page, url);
+	yield* openLink(page, new URL(search, origin).href);
 	const state = yield* readLinkState(page, expected.shows);
-	problems.push(...(yield* landingProblems(page, expected.lands)));
-	problems.push(...stateProblems(state, expected));
+	problems.push(
+		...landingProblems(state, expected),
+		...urlProblems(page, search),
+		...stateProblems(state, expected),
+	);
 	return { problems, layoutShift: state.layoutShift };
 }, Effect.scoped);
 
@@ -219,22 +216,25 @@ const reportLink = Effect.fnUntraced(function* (
 	return ok;
 });
 
-const checkViewport = Effect.fnUntraced(function* (
+/** Each link at each width, several at a time: most of a visit is waiting. */
+const checkLinks = Effect.fnUntraced(function* (
 	browser: Browser,
 	origin: string,
-	viewport: (typeof VIEWPORTS)[number],
 ) {
-	let failures = 0;
-	for (const { search, ...expected } of LINKS) {
-		const result = yield* checkLink(
-			browser,
-			new URL(search, origin).href,
-			viewport,
-			expected,
-		);
-		if (!(yield* reportLink(viewport.width, search, result))) failures++;
-	}
-	return failures;
+	const visits = VIEWPORTS.flatMap((viewport) =>
+		LINKS.map((link) => ({ viewport, link })),
+	);
+	const passed = yield* Effect.forEach(
+		visits,
+		({ viewport, link }) =>
+			checkLink(browser, origin, viewport, link).pipe(
+				Effect.flatMap((result) =>
+					reportLink(viewport.width, link.search, result),
+				),
+			),
+		{ concurrency: PAGES_AT_ONCE },
+	);
+	return passed.filter((ok) => !ok).length;
 });
 
 const checkSlowScripts = Effect.fnUntraced(function* (
@@ -257,12 +257,11 @@ function rowHeight(dot: Locator) {
 	);
 }
 
-/** Whether the name in a dot's row runs past one line. */
+/** Whether the model and plan in a dot's row run past one line. */
 function rowWraps(dot: Locator) {
 	return browserRead(Schema.Boolean, "Read row wrapping", () =>
 		dot.evaluate((el) => {
-			const name =
-				el.closest("svg")?.parentElement?.firstElementChild?.lastElementChild;
+			const name = el.closest("svg")?.parentElement?.firstElementChild;
 			if (!name) throw new Error("No row name");
 			const lineHeight = Number.parseFloat(getComputedStyle(name).lineHeight);
 			return name.getBoundingClientRect().height >= 2 * lineHeight;
@@ -309,12 +308,7 @@ const checkWrappedRows = Effect.fnUntraced(function* (
 const main = Effect.gen(function* () {
 	const origin = yield* siteOrigin();
 	const browser = yield* launchBrowser();
-	const failed = yield* Effect.forEach(
-		VIEWPORTS,
-		(viewport) => checkViewport(browser, origin, viewport),
-		{ concurrency: 2 },
-	);
-	let failures = failed.reduce((total, count) => total + count, 0);
+	let failures = yield* checkLinks(browser, origin);
 	if (!(yield* checkSlowScripts(browser, origin))) failures++;
 	for (const view of WRAPPED_ROWS)
 		if (!(yield* checkWrappedRows(browser, origin, view))) failures++;
