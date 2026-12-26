@@ -14,7 +14,8 @@ import { LABEL_GAP, TAG_COLUMN_GAP_PX } from "./geometry";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
 import { PlottedPoints } from "./nearestArea";
 import type { PlotFrame } from "./plotFrame";
-import { type AnchoredPoint, PointTooltip } from "./PointTooltip";
+import { PointDetails } from "./PointDetails";
+import { PointTooltip } from "./PointTooltip";
 import { type Insets, insetRect, type Point } from "./rects";
 import { useRovingFocus } from "./rovingFocus";
 import { RovingHint } from "./RovingHint";
@@ -46,8 +47,8 @@ type InteractivePlotProps = {
  * A plot the visitor singles models and points out on. The chart hands over
  * its styled series, where it draws each point, its SVG root and its marks;
  * this adds the model tags or legend, and the details of the shown point,
- * weighed against the pinned one, docked beside them. The points, and the
- * tags or legend, are each a named group the keyboard enters once.
+ * weighed against the pinned one. The points, and the tags or legend, are
+ * each a named group the keyboard enters once.
  */
 export function InteractivePlot({
 	frame: { element, measured, modelNaming, models, points },
@@ -67,7 +68,7 @@ export function InteractivePlot({
 					<PlotMarks
 						placed={
 							measured
-								? points.map((point) => anchorOf(point, geometry.place).at)
+								? points.map((point) => placeOf(point, geometry.place))
 								: null
 						}
 						hintId={pointsHintId}
@@ -130,19 +131,14 @@ function ShownPointDetails({
 	geometry: PlotGeometry;
 	view: BenchmarkView;
 }) {
-	const { details } = focus;
-	if (!details) return null;
-	const bounds = { width: geometry.width, height: geometry.height };
-	function anchored(point: ValuePoint) {
-		return anchorOf(point, geometry.place);
-	}
-	return (
-		<PointTooltip
-			shown={anchored(details.point)}
-			selected={details.selected && anchored(details.selected)}
-			plot={insetRect(bounds, geometry.insets)}
-			bounds={bounds}
-			pinned={details.pinned}
+	if (!focus.details) return null;
+	const { point, selected, pinned } = focus.details;
+	const { width, height, insets, place } = geometry;
+	const contents = (
+		<PointDetails
+			point={point}
+			selected={selected}
+			pinned={pinned}
 			onClose={focus.closeDetails}
 			compare={{
 				armed: focus.comparingNext,
@@ -151,26 +147,31 @@ function ShownPointDetails({
 			view={view}
 		/>
 	);
+	return (
+		<PointTooltip
+			at={placeOf(point, place)}
+			avoid={selected && placeOf(selected, place)}
+			plot={insetRect(geometry, insets)}
+			bounds={{ width, height }}
+		>
+			{contents}
+		</PointTooltip>
+	);
 }
 
 /**
- * The point where the chart draws it. Focus shows only points of the series,
- * and a chart places each one it draws, so a miss is a bug.
+ * Where the chart draws the point. Focus shows only points of the series, and
+ * a chart places each one it draws, so a miss is a bug.
  */
-function anchorOf(
-	point: ValuePoint,
-	place: PlotGeometry["place"],
-): AnchoredPoint {
+function placeOf(point: ValuePoint, place: PlotGeometry["place"]): Point {
 	const at = place(point);
 	if (!at) throw new Error(`The chart does not place ${pointKey(point)}`);
-	return { point, at };
+	return at;
 }
 
 /** Where a model's line ends for its tag: its point drawn furthest right. */
 function tagAnchor(model: ModelGroup, place: PlotGeometry["place"]): Point {
-	const placed = linePoints(model.series).map(
-		(point) => anchorOf(point, place).at,
-	);
+	const placed = linePoints(model.series).map((point) => placeOf(point, place));
 	let [furthest] = placed;
 	for (const at of placed) if (at.x > furthest.x) furthest = at;
 	return furthest;
