@@ -3,9 +3,9 @@ import { RankedSection } from "../RankedSection";
 import { TasksSection } from "../TasksSection";
 import { TradeoffSection } from "../TradeoffSection";
 import { ValueSection } from "../ValueSection";
-import type { ValuePageState } from "./useValuePage";
+import type { OldPageState } from "./useOldValuePage";
 
-export function ChartSections({ page }: { page: ValuePageState }) {
+export function ChartSections({ page }: { page: OldPageState }) {
 	const { view, update, plot } = page;
 	const { pricings, charts } = plot;
 	const frame = {

@@ -1,9 +1,9 @@
 import { ChartSettingsMenu, ThemeToggle } from "../HeaderActions";
 import { PlotFilters } from "../PlotFilters";
-import type { ValuePageState } from "./useValuePage";
+import type { OldPageState } from "./useOldValuePage";
 
 /** One sticky row from sm. On phones its two halves part: the logo scrolls away and the filters stick. */
-export function PageHeader({ page }: { page: ValuePageState }) {
+export function PageHeader({ page }: { page: OldPageState }) {
 	const { view, update, sheet, pickedCounts } = page;
 	return (
 		<header

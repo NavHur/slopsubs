@@ -7,10 +7,10 @@ import { ChartNav } from "./ChartNav";
 import { ChartSections } from "./ChartSections";
 import { LinkedPlanFit } from "./LinkedPlanFit";
 import { PageIntro } from "./PageIntro";
-import type { ValuePageState } from "./useValuePage";
+import type { OldPageState } from "./useOldValuePage";
 
 /** The scrolling column: the intro, the quiz, then the charts. */
-export function PageMain({ page }: { page: ValuePageState }) {
+export function PageMain({ page }: { page: OldPageState }) {
 	const { view, sectionNav, sheet } = page;
 	return (
 		<main
@@ -33,7 +33,7 @@ export function PageMain({ page }: { page: ValuePageState }) {
 	);
 }
 
-function PlanFitBlock({ page }: { page: ValuePageState }) {
+function PlanFitBlock({ page }: { page: OldPageState }) {
 	const { view, plot, sectionNav } = page;
 	return (
 		<LinkedPlanFit

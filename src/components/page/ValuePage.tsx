@@ -2,10 +2,10 @@ import { SkipToPlans } from "../SkipToPlans";
 import { PageHeader } from "./PageHeader";
 import { PageMain } from "./PageMain";
 import { PickerSheet } from "./PickerSheet";
-import { useValuePage } from "./useValuePage";
+import { useOldValuePage } from "./useOldValuePage";
 
 export function ValuePage() {
-	const page = useValuePage();
+	const page = useOldValuePage();
 	return (
 		<div className="flex min-h-dvh flex-col bg-bg text-fg lg:h-dvh">
 			<SkipToPlans onShowPlans={() => page.sheet.setTab("plans")} />

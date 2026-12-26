@@ -59,7 +59,7 @@ function usePageView() {
 	return { view, update };
 }
 
-export function useValuePage() {
+export function useOldValuePage() {
 	const { view, update } = usePageView();
 	const sectionNav = useRef<SectionNavHandle>(null);
 	useSettleLinkedView(() => {
@@ -74,4 +74,4 @@ export function useValuePage() {
 	return { view, update, sectionNav, sheet, plot, pickedCounts };
 }
 
-export type ValuePageState = ReturnType<typeof useValuePage>;
+export type OldPageState = ReturnType<typeof useOldValuePage>;

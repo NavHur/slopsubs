@@ -9,10 +9,10 @@ import { PickerPanel, PickerTabs } from "../PickerTabs";
 import { PlanList } from "../Sidebar";
 import { SidePanel } from "../SidePanel";
 import { benchmarkCoverage } from "./coverage";
-import type { ValuePageState } from "./useValuePage";
+import type { OldPageState } from "./useOldValuePage";
 
 /** The plans and models, beside the charts or in a sheet over them. */
-export function PickerSheet({ page }: { page: ValuePageState }) {
+export function PickerSheet({ page }: { page: OldPageState }) {
 	const { sheet, pickedCounts } = page;
 	return (
 		<SidePanel
@@ -35,7 +35,7 @@ export function PickerSheet({ page }: { page: ValuePageState }) {
 	);
 }
 
-function PlansPanel({ page }: { page: ValuePageState }) {
+function PlansPanel({ page }: { page: OldPageState }) {
 	const { view, update, plot, sheet } = page;
 	return (
 		<PickerPanel id="plans" tab={sheet.tab}>
@@ -50,7 +50,7 @@ function PlansPanel({ page }: { page: ValuePageState }) {
 	);
 }
 
-function ModelsPanel({ page }: { page: ValuePageState }) {
+function ModelsPanel({ page }: { page: OldPageState }) {
 	const { view, update, plot, sheet } = page;
 	return (
 		<PickerPanel id="models" tab={sheet.tab}>
