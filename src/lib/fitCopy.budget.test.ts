@@ -52,6 +52,7 @@ it.each([
 			families: [],
 			basis: "measured" as const,
 			kind: "fits" as const,
+			weeks: 2,
 			capUse: 0.5,
 			creditUsdPerMonth: 0,
 		};

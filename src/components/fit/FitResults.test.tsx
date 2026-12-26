@@ -27,6 +27,7 @@ const promoted = testPlan({
 function fit(families: FamilyId[]): PlanFit {
 	return {
 		kind: "fits",
+		weeks: 2,
 		plan: promoted,
 		families,
 		basis: "published",
@@ -38,6 +39,7 @@ function fit(families: FamilyId[]): PlanFit {
 function short(families: FamilyId[]): PlanShort {
 	return {
 		kind: "short",
+		weeks: 0.5,
 		plan: promoted,
 		families,
 		basis: "published",

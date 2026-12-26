@@ -267,6 +267,7 @@ describe("the quoted crossing for Terra weeks", () => {
 function short(families: FamilyId[], binding: FamilyId): PlanShort {
 	return {
 		plan: planValues(false)[0].plan,
+		weeks: 0.5,
 		families,
 		basis: "measured",
 		kind: "short",
