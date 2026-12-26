@@ -103,7 +103,7 @@ function EffortFilter({
 				{REASONING_LEVELS.map((level) => (
 					<OptionButton
 						key={level}
-						label={level}
+						label={level === "xhigh" ? "X-high" : level}
 						on={!hidden.includes(level)}
 						onClick={() => toggle(level)}
 						compact

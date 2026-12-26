@@ -155,6 +155,11 @@ describe("searching the models", () => {
 	});
 });
 
+it("names the x-high effort in words", () => {
+	render(<Picking />);
+	expect(screen.getByRole("button", { name: "X-high" })).toBeTruthy();
+});
+
 it("turns a reasoning effort off and on", async () => {
 	render(<Picking />);
 	const efforts = screen.getByRole("group", { name: "Reasoning effort" });

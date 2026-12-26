@@ -1,13 +1,23 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { samples } from "#/data";
 import type { Plan, PlanId } from "#/domain/model";
 import { type PlanValue, planValue } from "#/domain/value";
+import type { Footing } from "#/lib/footing";
 import type { PricingId, PricingStyle } from "#/lib/series";
 import { starNote } from "#/lib/verdictCopy";
-import { PlanRow, type PlanRowProps, PromotionLinks } from "./PlanRow";
+import { FootingKey } from "../chart/FootingDot";
+import {
+	PlanRow,
+	type PlanRowProps,
+	PriceLink,
+	PromotionLinks,
+} from "./PlanRow";
 import { UnmeasuredPlans } from "./UnmeasuredPlans";
 import { isValued, type ValuedPlan } from "./valuedPlan";
 import { vendorPromotions } from "./vendorPromotions";
+
+/** How the caps behind the multiples are known. */
+const CAP_FOOTINGS: readonly Footing[] = ["plan", "estimated"];
 
 type PlanPickerProps = {
 	plans: readonly Plan[];
@@ -29,7 +39,10 @@ export function PlanPicker({
 }: PlanPickerProps) {
 	const [opened] = useState(() => new Set(selected));
 	const checked = new Set(selected);
-	const values = plans.map((plan) => planValue(plan, samples));
+	const values = useMemo(
+		() => plans.map((plan) => planValue(plan, samples)),
+		[plans],
+	);
 	const first = values.filter(({ plan }) => opened.has(plan.id));
 	const rest = values.filter(({ plan }) => !opened.has(plan.id));
 	function stateOf({ plan }: PlanValue): PlanRowState {
@@ -42,6 +55,7 @@ export function PlanPicker({
 	return (
 		<>
 			<MultiplesNote plans={plans} />
+			<FootingKey footings={CAP_FOOTINGS} className="mb-5" />
 			<fieldset aria-label="Plans" className="min-w-0">
 				<OpenedWith values={first} stateOf={stateOf} />
 				<Vendors values={rest.filter(isValued)} stateOf={stateOf} />
@@ -55,7 +69,7 @@ export function PlanPicker({
 
 type PlanRowState = Pick<PlanRowProps, "checked" | "style" | "onToggle">;
 
-/** The plans on the charts when the list opened, under no vendor's heading. */
+/** The plans picked when the list opened, under no vendor's heading. */
 function OpenedWith({
 	values,
 	stateOf,
@@ -65,12 +79,13 @@ function OpenedWith({
 }) {
 	if (values.length === 0) return null;
 	return (
-		<PlanGroup heading="On the charts">
+		<PlanGroup heading="Picked when you opened this">
 			{values.map((value) => (
 				<PlanRow
 					key={value.plan.id}
 					value={value}
 					promotions={ownPromotions(value)}
+					linksPrice
 					{...stateOf(value)}
 				/>
 			))}
@@ -85,7 +100,7 @@ function ownPromotions(value: PlanValue) {
 
 function MultiplesNote({ plans }: { plans: readonly Plan[] }) {
 	return (
-		<p className="mb-5 text-14md leading-snug text-muted">
+		<p className="mb-3 text-14md leading-snug text-muted">
 			A multiple such as 12× is how many dollars of API usage each dollar of the
 			plan buys at full cap. It varies by model. Effective cost is a task&apos;s
 			API cost divided by it.
@@ -96,7 +111,13 @@ function MultiplesNote({ plans }: { plans: readonly Plan[] }) {
 	);
 }
 
-/** The sized plans by vendor, each vendor under the promotions they share. */
+/** The page that prices all of a vendor's plans; null when they are on several. */
+function sharedPriceUrl(group: readonly ValuedPlan[]): string | null {
+	const urls = new Set(group.map(({ plan }) => plan.sourceUrl));
+	return urls.size === 1 ? group[0].plan.sourceUrl : null;
+}
+
+/** The sized plans by vendor, each vendor's heading with the links they share. */
 function Vendors({
 	values,
 	stateOf,
@@ -107,17 +128,24 @@ function Vendors({
 	const byVendor = Map.groupBy(values, ({ plan }) => plan.vendor);
 	return [...byVendor].map(([vendor, group]) => {
 		const { shared, rows } = vendorPromotions(group);
+		const priceUrl = sharedPriceUrl(group);
 		return (
 			<PlanGroup
 				key={vendor}
 				heading={vendor}
-				aside={<PromotionLinks promotions={shared} />}
+				aside={
+					<>
+						<PromotionLinks promotions={shared} />
+						{priceUrl && <PriceLink of={vendor} href={priceUrl} />}
+					</>
+				}
 			>
 				{rows.map(({ value, promotions }) => (
 					<PlanRow
 						key={value.plan.id}
 						value={value}
 						promotions={promotions}
+						linksPrice={priceUrl === null}
 						{...stateOf(value)}
 					/>
 				))}
@@ -137,9 +165,9 @@ function PlanGroup({
 }) {
 	return (
 		<div className="mb-5">
-			<div className="flex items-baseline justify-between gap-3 text-15md">
+			<div className="flex flex-wrap items-baseline justify-between gap-x-3 text-15md">
 				<h3 className="text-16md font-black">{heading}</h3>
-				{aside && <div className="flex gap-3">{aside}</div>}
+				{aside && <div className="ml-auto flex gap-3">{aside}</div>}
 			</div>
 			<ul>{children}</ul>
 		</div>

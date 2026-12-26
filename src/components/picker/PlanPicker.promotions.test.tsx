@@ -86,11 +86,14 @@ describe("a promotion in the plan list", () => {
 	});
 });
 
-it("reaches a vendor's promotion by Tab before that vendor's plans", async () => {
-	render(<Picking plans={[planWith("Small", [doubled, regular])]} />);
+it("reaches a vendor's own links by Tab before that vendor's plans", async () => {
+	const small = planWith("Small", [doubled, regular]);
+	render(<Picking plans={[small]} />);
 	const user = userEvent.setup();
 	await user.tab();
 	expect(document.activeElement?.textContent).toBe(EVERY_MODEL);
+	await user.tab();
+	expect(document.activeElement?.textContent).toBe(`${small.vendor}: Pricing`);
 	await user.tab();
 	expect(document.activeElement).toBe(
 		within(row("Small")).getByRole("checkbox"),

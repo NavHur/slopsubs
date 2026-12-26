@@ -3,9 +3,11 @@ import type { ReactNode } from "react";
 import type { Plan } from "#/domain/model";
 import { type PlanValue, unsampledNote } from "#/domain/value";
 import { familyName } from "#/lib/families";
+import { capFooting } from "#/lib/footing";
 import { formatDay, formatMultiple } from "#/lib/format";
 import type { PricingStyle } from "#/lib/series";
-import { markedPrice } from "#/lib/verdictCopy";
+import { CAP_LABEL, markedPrice } from "#/lib/verdictCopy";
+import { FootingMark } from "../chart/FootingDot";
 import { PricingSwatch } from "../chart/PricingKey";
 import { isValued, type ListedPromotion, type ValuedPlan } from "./valuedPlan";
 
@@ -40,7 +42,7 @@ function SourceLink({
 			target="_blank"
 			rel="noreferrer"
 			title={title}
-			className="action inline-flex min-h-6 items-center text-right"
+			className="action inline-flex min-h-6 items-center gap-1.5 text-right"
 		>
 			{children}
 		</a>
@@ -58,16 +60,25 @@ function BoostLinks({ plan }: { plan: Plan }) {
 	));
 }
 
+/** The plan's multiple, marked as the charts mark its cap: half filled when it
+ * is an estimate. The key over the list names the marks. */
 function Multiple({ value }: { value: ValuedPlan }) {
 	const { capacity } = value;
-	const text = multipleText(value);
+	const basis = capacity.kind === "reported" ? "estimated" : capacity.kind;
+	const marked = (
+		<>
+			<FootingMark footing={capFooting[basis]} />
+			<span className="whitespace-nowrap">{multipleText(value)}</span>{" "}
+			<span className="sr-only">{CAP_LABEL[basis]}</span>
+		</>
+	);
 	if (capacity.kind === "measured") {
 		return (
 			<span
-				className="font-bold whitespace-nowrap"
+				className="inline-flex min-h-6 items-center gap-1.5 font-bold"
 				title={`${capacity.sampleCount} samples, ${capacity.gaugePercentObserved.toFixed(0)}% of the weekly gauge observed`}
 			>
-				{text}
+				{marked}
 			</span>
 		);
 	}
@@ -80,7 +91,17 @@ function Multiple({ value }: { value: ValuedPlan }) {
 			href={source.url}
 			title={`${source.basis}. ${unsampledNote(by)}`}
 		>
-			<span className="whitespace-nowrap">{text}</span>
+			{marked}
+		</SourceLink>
+	);
+}
+
+/** Where a plan's price is read, or all of a vendor's. */
+export function PriceLink({ of, href }: { of: string; href: string }) {
+	return (
+		<SourceLink href={href} title="Where the price comes from">
+			<span className="sr-only">{of}: </span>
+			Pricing
 		</SourceLink>
 	);
 }
@@ -108,20 +129,18 @@ export function PromotionLinks({
 	);
 }
 
-function PlanFigures({
-	value,
+/** What raises the plan's caps, and where its price is read. */
+function PlanLinks({
+	value: { plan, capacity },
 	promotions,
-}: {
-	value: PlanValue;
-	promotions: readonly ListedPromotion[];
-}) {
-	if (!isValued(value)) return "no known cap";
+	linksPrice,
+}: Pick<PlanRowProps, "value" | "promotions" | "linksPrice">) {
 	return (
-		<>
-			<Multiple value={value} />
-			{value.capacity.kind !== "published" && <BoostLinks plan={value.plan} />}
+		<span className="flex flex-wrap justify-end gap-x-3">
+			{capacity.kind !== "published" && <BoostLinks plan={plan} />}
 			<PromotionLinks promotions={promotions} />
-		</>
+			{linksPrice && <PriceLink of={plan.label} href={plan.sourceUrl} />}
+		</span>
 	);
 }
 
@@ -140,6 +159,8 @@ export type PlanRowProps = {
 	value: PlanValue;
 	/** The plan's promotions that its vendor's heading does not already name. */
 	promotions: readonly ListedPromotion[];
+	/** Whether to link the plan's price: its vendor's heading does not. */
+	linksPrice: boolean;
 	checked: boolean;
 	/** How the charts draw it while they have lines for it. */
 	style: PricingStyle | undefined;
@@ -147,12 +168,12 @@ export type PlanRowProps = {
 };
 
 export function PlanRow({
-	value,
-	promotions,
 	checked,
 	style,
 	onToggle,
+	...figures
 }: PlanRowProps) {
+	const { value } = figures;
 	return (
 		<li className="flex items-start gap-3 text-15md leading-snug">
 			<label className="flex min-h-9 min-w-0 flex-1 cursor-pointer items-start gap-2.5 py-1.5 pointer-coarse:min-h-11 pointer-coarse:py-2.5">
@@ -165,7 +186,8 @@ export function PlanRow({
 				<PlanTitle plan={value.plan} style={style} />
 			</label>
 			<span className="flex max-w-1/2 flex-col items-end py-1 [overflow-wrap:anywhere] pointer-coarse:py-2">
-				<PlanFigures value={value} promotions={promotions} />
+				{isValued(value) ? <Multiple value={value} /> : "no known cap"}
+				<PlanLinks {...figures} />
 			</span>
 		</li>
 	);

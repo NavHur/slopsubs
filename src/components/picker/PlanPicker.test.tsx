@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import type { Plan } from "#/domain/model";
 import { familyName, FRONTIER_FAMILIES } from "#/lib/families";
+import { requireValue } from "#/lib/requireValue";
 import { planId, testPlan } from "../testPlan";
 import { Picking } from "./PickingFixture";
 import { checkbox, row } from "./planRowFixtures";
@@ -29,6 +30,18 @@ const estimated = testPlan({
 		by: "Someone",
 		url: "https://example.com/cap",
 		basis: "13x its price in usage",
+	},
+});
+
+/** A plan whose vendor publishes an allowance for its model. */
+const published = testPlan({
+	id: planId("published"),
+	label: "Published",
+	families: [scored],
+	publishedAllowance: {
+		apiUsdPerMonthByFamily: { [scored]: 100 },
+		url: "https://example.com/allowance",
+		basis: "Per-model monthly usage",
 	},
 });
 
@@ -80,10 +93,32 @@ describe("the plans to pick from", () => {
 	});
 });
 
+/** The mark beside a label or a figure. Its clip has an id of its own. */
+function markIn(element: HTMLElement): string {
+	const mark = requireValue(element.querySelector("svg"), "a cap's mark");
+	return mark.innerHTML.replaceAll(/(?:id="|url\(#)[^")]+/g, "");
+}
+
+it("marks each multiple as the key marks the way its cap is known", () => {
+	render(<Picking plans={[estimated, published]} />);
+	const marks = [
+		["Estimated", "Estimated cap"],
+		["Published", "Published or measured cap"],
+	].map(([label, meaning]) => {
+		const [multiple] = within(row(label)).getAllByRole("link");
+		const key = screen.getByText(meaning, { selector: "div > span" });
+		expect(markIn(multiple)).toBe(markIn(key));
+		return markIn(key);
+	});
+	expect(new Set(marks).size).toBe(marks.length);
+});
+
 describe("a plan's figures", () => {
 	it("link a multiple to its cap's source, and a boost to its own", () => {
 		render(<Picking plans={[estimated]} />);
-		const cap = within(row("Estimated")).getByRole("link", { name: /^\d+×$/ });
+		const cap = within(row("Estimated")).getByRole("link", {
+			name: /^\d+× Estimated cap$/,
+		});
 		expect(cap.getAttribute("href")).toBe("https://example.com/cap");
 		expect(cap.title).toBe("13x its price in usage. Not measured by us yet.");
 		const boost = screen.getByRole("link", {
@@ -117,6 +152,46 @@ describe("a plan's figures", () => {
 		expect(screen.getByText(/from secondary sources/)).toBeTruthy();
 		rerender(<Picking plans={[estimated]} />);
 		expect(screen.queryByText(/secondary sources/)).toBeNull();
+	});
+});
+
+/** Where each link to a price leads, by the name it has. */
+function pricePages() {
+	const links = screen.queryAllByRole("link", { name: /: Pricing$/ });
+	return Object.fromEntries(
+		links.map((link) => [link.textContent, link.getAttribute("href")]),
+	);
+}
+
+describe("the page a price is read on", () => {
+	const page = "https://example.com/plans";
+	const small = plan("Small", { vendor: "One", sourceUrl: page });
+
+	it("is linked once, by the vendor's name, when it prices all its plans", () => {
+		const large = plan("Large", { vendor: "One", sourceUrl: page });
+		render(<Picking plans={[small, large]} />);
+		expect(pricePages()).toEqual({ "One: Pricing": page });
+	});
+
+	it("is linked by each plan when its vendor has several", () => {
+		const other = "https://example.com/large";
+		const large = plan("Large", { vendor: "One", sourceUrl: other });
+		render(<Picking plans={[small, large]} />);
+		expect(pricePages()).toEqual({
+			"Small: Pricing": page,
+			"Large: Pricing": other,
+		});
+	});
+
+	it("is linked by a picked plan, sized or not, which has no vendor over it", () => {
+		const unsized = testPlan({ id: planId("unsized"), label: "Unsized" });
+		render(
+			<Picking plans={[small, unsized]} picked={[small.id, unsized.id]} />,
+		);
+		expect(pricePages()).toEqual({
+			"Small: Pricing": page,
+			"Unsized: Pricing": unsized.sourceUrl,
+		});
 	});
 });
 

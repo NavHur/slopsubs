@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { nameFit } from "#/lib/nameFit";
+import { type NameFit, nameFit } from "#/lib/nameFit";
 
 /** Units of the drawing per em of the full type size. */
 const EM = 100;
@@ -19,8 +19,15 @@ function inkEnd(weeks: number): number {
 }
 
 /** One layer of the name: its letters, set to span the week exactly. */
-function Letters({ name, span }: { name: string; span: number }) {
-	const { stretch, size, spread } = nameFit(name, span);
+function Letters({
+	name,
+	span,
+	fit: { stretch, size, spread },
+}: {
+	name: string;
+	span: number;
+	fit: NameFit;
+}) {
 	return (
 		<svg viewBox={`0 0 ${span * EM} ${LINE * EM}`}>
 			<text
@@ -62,6 +69,8 @@ export function PlanName({
 	const style: CSSProperties & Record<"--to", string> = {
 		"--to": `${(inkEnd(weeks) * 100).toFixed(2)}%`,
 	};
+	// Once for both layers: it runs on every step of a drag.
+	const fit = nameFit(name, span);
 	return (
 		<span
 			aria-hidden="true"
@@ -69,8 +78,8 @@ export function PlanName({
 			className={`plan-name ${className}`.trimEnd()}
 			style={style}
 		>
-			<Letters name={name} span={span} />
-			<Letters name={name} span={span} />
+			<Letters name={name} span={span} fit={fit} />
+			<Letters name={name} span={span} fit={fit} />
 		</span>
 	);
 }
