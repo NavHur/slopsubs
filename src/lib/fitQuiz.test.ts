@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { FitSearch } from "./fit";
-import { fitInputs, modelWeight, unitChange } from "./fit";
+import { fitInputs, modelWeight } from "./fit";
 import {
 	advanced,
 	answered,
 	canAdvance,
+	effortLabel,
 	entered,
 	parseEntry,
 	type QuestionScreen,
@@ -12,6 +13,7 @@ import {
 	quizScreen,
 	restarted,
 	shareField,
+	unitChange,
 	wentBack,
 } from "./fitQuiz";
 
@@ -60,6 +62,18 @@ describe("the plan-fit quiz", () => {
 
 	it("opens a shared link's answers straight to the result", () => {
 		expect(quizScreen({ amount: 500 }, null)).toEqual({ kind: "result" });
+	});
+});
+
+describe("the quiz's own words", () => {
+	it("label reasoning off as the benchmarks do", () => {
+		expect(effortLabel("none")).toBe("Non-reasoning");
+		expect(effortLabel("xhigh")).toBe("X-high");
+		expect(effortLabel("low")).toBe("Low");
+	});
+
+	it("start a new unit at its own default amount", () => {
+		expect(unitChange("tasks")).toEqual({ unit: "tasks", amount: 50 });
 	});
 });
 

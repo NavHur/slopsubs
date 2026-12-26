@@ -1,10 +1,24 @@
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { type FitSearch, fitInputs } from "./fit";
+import type { Effort } from "#/domain/model";
+import { DEFAULT_AMOUNT, type FitSearch, type FitUnit, fitInputs } from "./fit";
 
 /** The quiz's questions, in order. */
 export const QUIZ_STEPS = ["models", "usage", "budget"] as const;
 export type QuizStep = (typeof QUIZ_STEPS)[number];
+
+/** The quiz's own effort labels: reasoning off reads "Non-reasoning". */
+export function effortLabel(effort: Effort): string {
+	if (effort === "none") return "Non-reasoning";
+	return effort === "xhigh"
+		? "X-high"
+		: effort[0].toUpperCase() + effort.slice(1);
+}
+
+/** The URL patch for a new unit: its own default amount comes with it. */
+export function unitChange(unit: FitUnit): Partial<FitSearch> {
+	return { unit, amount: DEFAULT_AMOUNT[unit] };
+}
 
 /** What a number field holds: nothing, text that isn't a positive number, or one. */
 export type FieldEntry =

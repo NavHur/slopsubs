@@ -1,7 +1,7 @@
 import * as Schema from "effect/Schema";
 import { samples } from "#/data";
 import { REASONING_LEVELS, type ReasoningLevel } from "#/domain/enums";
-import type { Effort, FamilyId } from "#/domain/model";
+import type { FamilyId } from "#/domain/model";
 import type { Workload } from "#/domain/recommend";
 import { type PlanValue, planValue } from "#/domain/value";
 import {
@@ -28,14 +28,6 @@ export const ANY_FAMILIES: readonly FamilyId[] = FRONTIER_FAMILIES.filter(
 
 export const FIT_UNITS = ["apiUsd", "tasks"] as const;
 export type FitUnit = (typeof FIT_UNITS)[number];
-
-/** The quiz's own effort labels: reasoning off reads "Non-reasoning". */
-export function effortLabel(effort: Effort): string {
-	if (effort === "none") return "Non-reasoning";
-	return effort === "xhigh"
-		? "X-high"
-		: effort[0].toUpperCase() + effort.slice(1);
-}
 
 /** The quiz's starting amount for a week, in each unit. */
 export const DEFAULT_AMOUNT = {
@@ -156,11 +148,6 @@ export function modelWeight(
 	family: FamilyId,
 ): number {
 	return inputs.weights[family] ?? 100 / inputs.models.length;
-}
-
-/** The URL patch for a new unit: its own default amount comes with it. */
-export function unitChange(unit: FitUnit): Partial<FitSearch> {
-	return { unit, amount: DEFAULT_AMOUNT[unit] };
 }
 
 /** Every plan's value, worked out once with promo pricing and once without. */

@@ -7,12 +7,10 @@ import { familyId } from "#/domain/test-ids";
 import { COVERED_FAMILIES, familyName, NOTABLE_FAMILIES } from "./families";
 import {
 	defaultFamily,
-	effortLabel,
 	fitInputs,
 	fitWorkload,
 	modelToggle,
 	MORE_FIT_FAMILIES,
-	unitChange,
 } from "./fit";
 import { parseViewSearch } from "./view";
 
@@ -143,16 +141,10 @@ describe("the fit param's effort and weights", () => {
 	});
 });
 
-describe("the fit param's effort labels and shares", () => {
+describe("the fit param's efforts and shares", () => {
 	it.each(REASONING_LEVELS)("prices a week of tasks at %s effort", (effort) => {
 		const inputs = parseFit({ unit: "tasks", effort });
 		expect(fitWorkload(inputs).usage).toMatchObject({ effort });
-	});
-
-	it("labels reasoning off as the benchmarks do", () => {
-		expect(effortLabel("none")).toBe("Non-reasoning");
-		expect(effortLabel("xhigh")).toBe("X-high");
-		expect(effortLabel("low")).toBe("Low");
 	});
 
 	it("gives each chosen model its percent, an equal part when unset", () => {
@@ -202,11 +194,5 @@ describe("modelToggle", () => {
 			models: [fable],
 			weights: undefined,
 		});
-	});
-});
-
-describe("unitChange", () => {
-	it("starts a new unit at its own default amount", () => {
-		expect(unitChange("tasks")).toEqual({ unit: "tasks", amount: 50 });
 	});
 });

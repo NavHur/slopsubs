@@ -3,15 +3,19 @@ import { REASONING_LEVELS } from "#/domain/enums";
 import type { FamilyId } from "#/domain/model";
 import { familyName } from "#/lib/families";
 import {
-	effortLabel,
 	type FitInputs,
 	type FitSearch,
 	type FitUnit,
 	modelWeight,
-	unitChange,
 } from "#/lib/fit";
 import { formatShare } from "#/lib/fitCopy";
-import { type FieldEntry, type QuizField, shareField } from "#/lib/fitQuiz";
+import {
+	effortLabel,
+	type FieldEntry,
+	type QuizField,
+	shareField,
+	unitChange,
+} from "#/lib/fitQuiz";
 import { Segmented } from "../Segmented";
 import { FamilyPicker } from "./FamilyPicker";
 import { FieldError, NumberField } from "./NumberField";
