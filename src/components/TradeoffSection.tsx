@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { PricingKey } from "#/components/chart/PricingKey";
 import {
 	type Angles,
@@ -7,6 +6,10 @@ import {
 	type ViewPreset,
 } from "#/components/chart/projection";
 import { TradeoffChart } from "#/components/chart/TradeoffChart";
+import {
+	type CameraLink,
+	useCameraLink,
+} from "#/components/chart/useCameraLink";
 import { linePoints } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import type { ChartPlots } from "#/lib/pagePlot";
@@ -60,12 +63,14 @@ function TurningNote() {
 export function TradeoffSection({
 	plot,
 	frame,
+	camera,
 }: {
 	plot: ChartPlots["tradeoffs"];
 	frame: ChartFrame;
+	camera: CameraLink;
 }) {
 	const { pricings, view } = frame;
-	const [angles, setAngles] = useState<Angles>(VIEW_PRESETS.perspective);
+	const { angles, turnTo } = useCameraLink(camera);
 	const benchmark = BENCHMARK_VIEWS[view.benchmark];
 	return (
 		<ChartSection
@@ -76,7 +81,7 @@ export function TradeoffSection({
 				<>
 					<ApiOption frame={frame} />
 					<PromoOption frame={frame} />
-					<CameraPresets angles={angles} onAnglesChange={setAngles} />
+					<CameraPresets angles={angles} onAnglesChange={turnTo} />
 				</>
 			}
 			renderChart={(shown) => (
@@ -88,7 +93,7 @@ export function TradeoffSection({
 					<TradeoffChart
 						series={shown}
 						angles={angles}
-						onAnglesChange={setAngles}
+						onAnglesChange={turnTo}
 						view={benchmark}
 					/>
 					<PricingKey pricings={pricings} className="mt-3" />

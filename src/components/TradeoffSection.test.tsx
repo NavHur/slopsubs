@@ -24,6 +24,8 @@ const services = {
 	exportChartPng: vi.fn<typeof exportChartPng>(),
 };
 
+const camera = { linked: undefined, write: vi.fn<() => void>() };
+
 /** What the page plots for a link's search, on its benchmark. */
 function plotOf(search: Partial<ViewSearch>) {
 	return pagePlot(parseViewSearch(search));
@@ -52,6 +54,7 @@ function markup(benchmark: BenchmarkId) {
 	return renderToStaticMarkup(
 		<ChartServicesContext value={services}>
 			<TradeoffSection
+				camera={camera}
 				plot={plot.charts.tradeoffs}
 				frame={testFrame(plot, view)}
 			/>

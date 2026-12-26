@@ -86,6 +86,10 @@ function timedFamilies({ chart, plot }: ValuePageState) {
 
 function OpenChart({ page }: { page: ValuePageState }) {
 	const { chart, view, update, plot, checkedPlans, coverage } = page;
+	const camera = {
+		linked: page.camera,
+		write: (next: string | undefined) => update({ camera: next }),
+	};
 	const frame = {
 		pricings: [...plot.pricings.values()],
 		view,
@@ -100,7 +104,13 @@ function OpenChart({ page }: { page: ValuePageState }) {
 		case "cost-vs-score":
 			return <ValueSection plot={plot.charts[chart]} frame={frame} />;
 		case "tradeoffs":
-			return <TradeoffSection plot={plot.charts[chart]} frame={frame} />;
+			return (
+				<TradeoffSection
+					plot={plot.charts[chart]}
+					frame={frame}
+					camera={camera}
+				/>
+			);
 		case "tasks-per-week":
 			return <TasksSection plot={plot.charts[chart]} frame={frame} />;
 		case "ranked-cost":

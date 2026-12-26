@@ -50,6 +50,23 @@ export function presetAt(angles: Angles): ViewPreset | null {
 	);
 }
 
+/** The angle a link's `yaw,pitch` asks for, held to the chart's own limits;
+ * the default with none. */
+export function cameraAngles(camera: string | undefined): Angles {
+	if (camera === undefined) return VIEW_PRESETS.perspective;
+	const [yaw, pitch] = camera.split(",").map(Number);
+	return { yaw: normalizedYaw(yaw), pitch: clampedPitch(pitch) };
+}
+
+/** How a link holds `angles`, in whole degrees; none for the default. */
+export function cameraParam(angles: Angles): string | undefined {
+	const yaw = normalizedYaw(Math.round(angles.yaw));
+	const pitch = Math.round(angles.pitch);
+	const { perspective } = VIEW_PRESETS;
+	if (yaw === perspective.yaw && pitch === perspective.pitch) return undefined;
+	return `${yaw},${pitch}`;
+}
+
 const FULL_TURN_DEG = 360;
 export const HALF_TURN_DEG = 180;
 

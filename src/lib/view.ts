@@ -104,6 +104,11 @@ const PinRef = Schema.String.check(
 	}),
 );
 
+/** The trade-off chart's camera, as `yaw,pitch` in whole degrees. */
+const CameraRef = Schema.String.check(
+	Schema.isPattern(/^-?\d{1,3},-?\d{1,3}$/),
+);
+
 /**
  * Chart state, kept in the URL so every view is shareable. A value this
  * version does not know (a retired benchmark, a hand-edited link) falls back
@@ -133,6 +138,7 @@ const ViewSearchSchema = Schema.Struct({
 	pin: optionalValid(PinRef),
 	/** The point held against the pin, on the pin's chart. */
 	vs: optionalValid(PointRef),
+	camera: optionalValid(CameraRef),
 });
 export type ViewSearch = typeof ViewSearchSchema.Type;
 
@@ -159,12 +165,13 @@ export const parseViewSearch = Schema.decodeUnknownSync(
 export const DRAWN_PARAMS = Object.keys(ViewSearchSchema.fields);
 
 /** Params the charts' data doesn't depend on: the week's, which chart is
- * open, and its pins. */
+ * open, its pins, and the camera. */
 export const NOT_CHARTED_PARAMS = [
 	"fit",
 	"chart",
 	"pin",
 	"vs",
+	"camera",
 ] as const satisfies readonly (keyof ViewSearch)[];
 
 /** What every chart draws from. */

@@ -51,15 +51,19 @@ function usePageView() {
 		Route.useSearch({ select: openChart }),
 		openChart(DEFAULT_VIEW),
 	);
+	const camera = useRenderedView(
+		Route.useSearch({ select: (search) => search.camera }),
+		undefined,
+	);
 	const navigate = useViewUpdate();
 	function update(patch: Partial<ViewSearch>) {
 		navigate(patch).catch((cause: unknown) => reportError(cause));
 	}
-	return { view, chart, update };
+	return { view, chart, camera, update };
 }
 
 export function useValuePage() {
-	const { view, chart, update } = usePageView();
+	const { view, chart, camera, update } = usePageView();
 	const lands = Route.useSearch({
 		select: (search) => landingChart(search) !== undefined,
 	});
@@ -76,7 +80,17 @@ export function useValuePage() {
 		checkedPlans,
 		plot.hiddenEfforts,
 	);
-	return { view, chart, update, week, picker, plot, checkedPlans, coverage };
+	return {
+		view,
+		chart,
+		camera,
+		update,
+		week,
+		picker,
+		plot,
+		checkedPlans,
+		coverage,
+	};
 }
 
 export type ValuePageState = ReturnType<typeof useValuePage>;

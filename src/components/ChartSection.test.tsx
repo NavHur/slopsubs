@@ -110,7 +110,11 @@ const SECTIONS: {
 		chart: "tradeoffs",
 		label: ({ charts }) => familyName(first(charts.tradeoffs).modelId),
 		section: ({ charts }, frame) => (
-			<TradeoffSection plot={charts.tradeoffs} frame={frame} />
+			<TradeoffSection
+				plot={charts.tradeoffs}
+				frame={frame}
+				camera={{ linked: undefined, write: vi.fn<() => void>() }}
+			/>
 		),
 		emptyOn: { benchmark: "frontiercode" },
 		title: `Cost, time and ${tabLabel} score`,
