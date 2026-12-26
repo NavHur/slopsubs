@@ -1,7 +1,7 @@
 import type { FamilyId, Plan, PlanId } from "#/domain/model";
 import { type TimedPoint, timedPoints } from "#/domain/tradeoffs";
 import type { ValueLine, ValuePoint, WeeklyAllowance } from "#/domain/value";
-import { familyColor, familyName } from "#/lib/families";
+import { familyColor, familyName, type ModelColor } from "#/lib/families";
 import { capFooting, type Footing } from "./footing";
 
 /**
@@ -83,7 +83,10 @@ function planStyles(): (
 	};
 }
 
-export function buildSeries(lines: readonly ValueLine[]): Series[] {
+export function buildSeries(
+	lines: readonly ValueLine[],
+	colorOf: ModelColor = familyColor,
+): Series[] {
 	const planStyle = planStyles();
 	return lines.map(({ key, family, pricing, points }) => {
 		const style =
@@ -95,7 +98,7 @@ export function buildSeries(lines: readonly ValueLine[]): Series[] {
 			points,
 			label: `${familyName(family)} · ${style.label}`,
 			modelId: family,
-			color: familyColor(family),
+			color: colorOf(family),
 			pricing: style,
 		};
 	});
