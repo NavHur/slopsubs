@@ -32,6 +32,14 @@ const draw = Effect.fnUntraced(function* (
 	yield* browserOperation("Wait for the fonts", () =>
 		page.evaluate(() => document.fonts.ready),
 	);
+	// A font that fails to load would draw the card in a fallback without a word.
+	if (source.pathname.endsWith(".html"))
+		yield* browserOperation("Load Anybody", () =>
+			page.evaluate(async () => {
+				const faces = await document.fonts.load("900 1em Anybody");
+				if (faces.length === 0) throw new Error("No Anybody face loaded");
+			}),
+		);
 	const path = fileURLToPath(image);
 	yield* browserOperation("Save the image", () => page.screenshot({ path }));
 	yield* Console.log(`Wrote ${path}`);

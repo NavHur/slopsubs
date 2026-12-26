@@ -1,9 +1,7 @@
 import { type TimedPoint, tradeoffFrontier } from "#/domain/tradeoffs";
 
-/**
- * The same key for the PNG header, which draws each text node as one line
- * without wrapping and trims its spaces: so one short line per node.
- */
+/** The same key for the PNG header, in two statements: what is worth
+ * weighing, and what a faded point means. */
 export function TradeoffExportKey({
 	points,
 }: {

@@ -18,6 +18,12 @@ afterEach(() => {
 });
 
 describe("DownloadPngButton", () => {
+	it("is offered at phone widths too", () => {
+		render(<DownloadPngButton onDownload={null} />);
+		const button = screen.getByRole("button", { name: "Download PNG" });
+		expect(button.className).not.toContain("hidden");
+	});
+
 	it("disables the button while the effect is running and restores it on success", async () => {
 		const pending = Promise.withResolvers<void>();
 		const exportChart = vi.fn<() => ChartExport>(() =>

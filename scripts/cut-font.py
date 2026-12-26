@@ -16,10 +16,8 @@ from fontTools.varLib.hvar import add_HVAR
 # unicode-range, so a character outside them comes from a system font.
 CHARACTERS = [*range(0x20, 0x7F), *map(ord, "\u00a0·×÷–—‘’“”•…−")]
 
-# Anybody draws these about half as large as its letters, so in a list "Pro+"
-# reads as "Pro" and a starred price as a plain one. Each grows from its first
-# height, in font units, and sits at its second: the signs in the middle of the
-# letters, and the star where it was.
+# Anybody draws these half-size, so "Pro+" reads as "Pro". Each grows from its
+# first height (font units) to sit at the second; the star stays where it was.
 SIGN_SCALE = 1.7
 SIGN_HEIGHTS = {
     "+": (480, 640),

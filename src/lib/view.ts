@@ -190,8 +190,12 @@ export function linkedPinsOn(
 export function pinsPatch(
 	chart: PinnableChart,
 	{ pinned, held }: LinkedPins,
-): Pick<ViewSearch, "pin" | "vs"> {
-	if (pinned === null) return { pin: undefined, vs: undefined };
+): Pick<ViewSearch, "pin" | "vs" | "chart"> {
+	if (pinned === null) {
+		// The pin may be all that names this chart, so the chart stays named.
+		const named = chart === PINNABLE_CHARTS[0] ? {} : { chart };
+		return { pin: undefined, vs: undefined, ...named };
+	}
 	return {
 		pin: `${chart}${REF_SEPARATOR}${pinned}`,
 		vs: held ?? undefined,

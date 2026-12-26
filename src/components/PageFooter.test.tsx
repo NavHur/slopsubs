@@ -23,6 +23,7 @@ describe("PageFooter", () => {
 		expect(linkTo("Z.ai's credit rates")).toBe(
 			"https://docs.z.ai/devpack/overview",
 		);
+		expect(linkTo("our own gauge readings")).toContain("research/plans.md");
 	});
 
 	it("links the benchmark's scores, and its costs when they come from elsewhere", () => {

@@ -38,7 +38,7 @@ export function DownloadPngButton({
 			type="button"
 			disabled={!onDownload || status === "busy"}
 			onClick={onDownload ? () => download(onDownload) : undefined}
-			className="action min-h-11 max-sm:hidden"
+			className="action min-h-11"
 		>
 			<span aria-live="polite">{STATUS_TEXT[status]}</span>
 		</button>

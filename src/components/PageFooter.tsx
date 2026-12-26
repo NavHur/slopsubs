@@ -79,11 +79,15 @@ function CapSources() {
 			<SourceLink href="https://mypriors.com/builder">
 				mypriors&apos; plan builder
 			</SourceLink>{" "}
-			for Google&apos;s plans, and{" "}
+			for Google&apos;s plans,{" "}
 			<SourceLink href="https://docs.z.ai/devpack/overview">
 				Z.ai&apos;s credit rates
 			</SourceLink>{" "}
-			valued at list price. Each plan links to its own source.
+			valued at list price, and{" "}
+			<SourceLink href="https://github.com/NavHur/slopsubs/blob/main/research/plans.md">
+				our own gauge readings
+			</SourceLink>{" "}
+			for Muse Code. Each plan links to its own source.
 		</p>
 	);
 }

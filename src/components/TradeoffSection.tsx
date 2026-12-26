@@ -44,6 +44,15 @@ function CameraPresets({
 	);
 }
 
+function TurningNote() {
+	return (
+		<p>
+			Drag, or focus the chart and use the arrow keys, to turn it. Click model
+			names to pick out several.
+		</p>
+	);
+}
+
 /**
  * The trade-off chart: each option's cost, time and score, under every
  * pricing the page draws, told apart by marker and line.
@@ -86,12 +95,7 @@ export function TradeoffSection({
 				</>
 			)}
 			png={(shown) => tradeoffPng({ pricings, shown }, angles, benchmark)}
-			note={
-				<p>
-					Drag, or focus the chart and use the arrow keys, to turn it. Click
-					model names to pick out several.
-				</p>
-			}
+			note={plot.kind === "draws" && <TurningNote />}
 		/>
 	);
 }

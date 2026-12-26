@@ -76,6 +76,14 @@ function sentenceWords(page: ValuePageState) {
 	} satisfies SentenceWords;
 }
 
+/** The models with a time to draw, on the chart that weighs it. When none has
+ * one, the chart says so itself. */
+function timedFamilies({ chart, plot }: ValuePageState) {
+	const { tradeoffs } = plot.charts;
+	if (chart !== "tradeoffs" || tradeoffs.kind === "empty") return null;
+	return new Set(tradeoffs.drawn.map(({ modelId }) => modelId));
+}
+
 function OpenChart({ page }: { page: ValuePageState }) {
 	const { chart, view, update, plot, checkedPlans, coverage } = page;
 	const frame = {
@@ -84,7 +92,9 @@ function OpenChart({ page }: { page: ValuePageState }) {
 		onViewChange: update,
 		sentence: <ChartSentence chart={chart} words={sentenceWords(page)} />,
 		undrawn:
-			checkedPlans.length > 0 ? undrawnLines(coverage, plot.shownFamilies) : [],
+			checkedPlans.length > 0
+				? undrawnLines(coverage, plot.shownFamilies, timedFamilies(page))
+				: [],
 	} satisfies ChartFrame;
 	switch (chart) {
 		case "cost-vs-score":

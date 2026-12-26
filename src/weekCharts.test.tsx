@@ -63,6 +63,13 @@ it("draws the plans it puts in the charts, whatever models those showed", async 
 	expect(await screen.findByRole("group", { name: "Points" })).toBeTruthy();
 });
 
+it("says once why the 3D chart draws nothing, and not how to turn it", async () => {
+	const untimed = "chart=tradeoffs&benchmark=frontiercode";
+	await open({ any: true, amount: 250 }, untimed);
+	expect(screen.getAllByText(/time per task/)).toHaveLength(1);
+	expect(screen.queryByText(/to turn it/)).toBeNull();
+});
+
 it("counts a week of tasks again when the charts change the benchmark", async () => {
 	const fit = { any: true, unit: "tasks", amount: 100 } as const;
 	const router = await open(fit, "chart=cost-vs-score");

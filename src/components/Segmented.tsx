@@ -1,6 +1,6 @@
 import { OptionButton } from "./OptionButton";
 
-/** Choices side by side, one of them on. */
+/** Choices side by side; the one matching `value`, if any, is on. */
 export function Segmented<T extends string>({
 	label,
 	options,

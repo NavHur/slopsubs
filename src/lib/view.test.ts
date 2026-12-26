@@ -10,6 +10,8 @@ import {
 	selectedPlans,
 	toggledGroup,
 	parseViewSearch,
+	openChart,
+	pinsPatch,
 } from "./view";
 
 const opus = familyId("claude-opus-5-6");
@@ -220,4 +222,10 @@ describe("selecting a Muse Code plan", () => {
 			families: [opus],
 		});
 	});
+});
+
+it("keeps a pin's chart open when the pin clears", () => {
+	const linked = view({ pin: "ranked-cost.api.claude-fable-5-2-high" });
+	const cleared = pinsPatch("ranked-cost", { pinned: null, held: null });
+	expect(openChart({ ...linked, ...cleared })).toBe("ranked-cost");
 });

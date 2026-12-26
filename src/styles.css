@@ -109,6 +109,8 @@
 
 .paper {
   --bg: light-dark(#f4f2ff, #150d38);
+  --fg: light-dark(#17113b, #efecff);
+  --ink: light-dark(#17113b, #b9b2ff);
   --muted: light-dark(#544b86, #b3abe0);
   background: var(--bg);
 }

@@ -72,9 +72,8 @@ type SectionProps<C extends PinnableChart> = {
 /**
  * One chart, read from its page plot entry: a sentence saying what it shows,
  * its options, then what the entry draws or why it is empty, and how its
- * figures are worked out. Its link opens it with its pin. Its PNG (hidden on
- * phones, which share the link instead) holds what the entry draws, and is
- * off when it is empty.
+ * figures are worked out. Its link opens it with its pin. Its PNG holds what
+ * the entry draws, and is off when it is empty.
  */
 export function ChartSection<C extends PinnableChart>(props: SectionProps<C>) {
 	const { LinkedPins } = use(ChartServicesContext);
@@ -94,7 +93,7 @@ function ChartActions({
 	onDownload: (() => ChartExport) | null;
 }) {
 	return (
-		<div className="flex gap-x-7 sm:ml-auto">
+		<div className="flex flex-wrap gap-x-7 sm:ml-auto">
 			<CopyLinkButton link={link} />
 			<DownloadPngButton onDownload={onDownload} />
 		</div>
