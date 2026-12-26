@@ -8,11 +8,7 @@ function totalRenders(probe: ProbeStats) {
 }
 
 /** Figures a pass adds to the probe's counts. */
-type PassFigures = {
-	steps?: number;
-	sectionChanges?: number;
-	hovered?: number;
-};
+type PassFigures = { steps?: number; hovered?: number };
 
 export const summarize = Effect.fnUntraced(function* (
 	name: string,
@@ -28,7 +24,6 @@ export const summarize = Effect.fnUntraced(function* (
 		...extra,
 		commits: probe.commits,
 		renders: totalRenders(probe),
-		scrollEvents: probe.scrollEvents,
 		rectReads: probe.rectReads,
 		styleReads: probe.styleReads,
 	});

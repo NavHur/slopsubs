@@ -1,4 +1,4 @@
-// Opens the built home page for the profiler and waits for it to settle.
+// Opens the built page for the browser scripts and waits for it to settle.
 
 import { Effect } from "effect";
 import type { Browser, Page } from "playwright-core";
@@ -50,33 +50,21 @@ export const loadDrawn = Effect.fnUntraced(function* (page: Page, url: string) {
 	);
 });
 
-/** The page at `viewport`, hydrated, with `probe` installed before it loads. */
+/** The page at `url`, ready to use, with `probe` installed before it loads. */
 export const openPage = Effect.fnUntraced(function* (
 	browser: Browser,
-	origin: string,
-	viewport: ViewportName,
-	probe: ProbeScript,
+	{
+		url,
+		viewport,
+		probe,
+	}: { url: string; viewport: ViewportName; probe?: ProbeScript },
 ) {
 	const page = yield* openBrowserPage(browser, {
 		viewport: VIEWPORTS[viewport],
 	});
-	yield* browserOperation("addInitScript", () => page.addInitScript(probe));
-	yield* browserOperation("goto", () =>
-		page.goto(origin, { waitUntil: "networkidle" }),
-	);
-	yield* browserOperation("waitFor", () =>
-		page.locator('[aria-current="location"]').waitFor(),
-	);
+	if (probe)
+		yield* browserOperation("addInitScript", () => page.addInitScript(probe));
+	yield* loadDrawn(page, url);
 	yield* settle(page, 500);
 	return page;
-});
-
-/** The left gutter: over the page, never over a chart point. */
-export const pointAtGutter = Effect.fnUntraced(function* (
-	page: Page,
-	viewport: ViewportName,
-) {
-	return yield* browserOperation("pointAtGutter", () =>
-		page.mouse.move(6, VIEWPORTS[viewport].height * 0.6),
-	);
 });
