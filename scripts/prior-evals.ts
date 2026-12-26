@@ -5,7 +5,14 @@ import {
 	type AaEvalRow,
 	type AaEvalsDataset,
 	AaEvalsDatasetSchema,
+	type CatalogPoint,
 } from "../src/domain/model.ts";
+import {
+	describeRelease,
+	isOtherRelease,
+	placeKey,
+	pointRelease,
+} from "../src/domain/release-identity.ts";
 import { decodeFileValue, readJsonFile } from "./effects/files.ts";
 import { UNRECORDED_RELEASES } from "./unrecorded-releases.ts";
 
@@ -29,6 +36,37 @@ const legacyCounts: NonNullable<AaEvalsDataset["taskCounts"]> = {
 function withRelease(row: AaEvalRow) {
 	const release = row.release ?? UNRECORDED_RELEASES.get(row.family);
 	return release ? [{ ...row, release }] : [];
+}
+
+/** Why the row is not of the release the catalog lists at its place, if it isn't.
+ * A row at an unlisted place has nothing to differ from. */
+function staleness(
+	row: AaEvalRow,
+	catalog: ReadonlyMap<string, readonly CatalogPoint[]>,
+) {
+	const point = catalog
+		.get(row.family)
+		?.find(({ effort }) => effort === row.effort);
+	if (!point) return undefined;
+	const release = withRelease(row).at(0)?.release;
+	const listed = pointRelease(point);
+	if (release && !isOtherRelease(listed, release)) return undefined;
+	const was = release ? describeRelease(release) : "an unknown release";
+	return `Left the ${placeKey(row.family, row.effort)} eval rows out of the charts: they are of ${was}, benchmarks.json lists ${describeRelease(listed)}`;
+}
+
+/** Leaves out the rows of a release the catalog no longer lists. */
+export function dropStaleRows(
+	rows: readonly AaEvalRow[],
+	catalog: Parameters<typeof staleness>[1],
+) {
+	const warnings = new Set<string>();
+	const current = rows.filter((row) => {
+		const warning = staleness(row, catalog);
+		if (warning) warnings.add(warning);
+		return !warning;
+	});
+	return { rows: current, warnings: [...warnings] };
 }
 
 /** The dataset's rows a run may carry figures from: those of an unchanged

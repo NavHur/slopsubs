@@ -74,6 +74,10 @@ Field by field:
   `scripts/unrecorded-releases.ts`; a family missing there loses its
   unrecorded figures
   ([ADR 0001](../adr/0001-aa-task-figures-from-index-weights-and-eval-pages.md)).
+  `build-plans` applies the same releases to the file it reads: after a failed
+  eval import it leaves out of the charts each row of another release than
+  `benchmarks.json` lists at its place, or of no known one, and warns. List
+  those rows as stale; a later successful import replaces them.
 - **`frontiercode.json`**: Cognition's `data[<model name>][<effort>].main`.
   `score` is `new_score × 100` (2 decimals), `costPerTaskUsd` is `cost`, and
   `tokensPerTask` is `tokens`. The family is the slugified model name, with the
