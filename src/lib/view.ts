@@ -1,13 +1,14 @@
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
-import { frontier, leaderboards, plans } from "#/data";
+import { leaderboards, plans } from "#/data";
 import {
 	BENCHMARK_IDS,
 	REASONING_LEVELS,
 	type ReasoningLevel,
 	SUPERSEDED_AA_EVAL,
 } from "#/domain/enums";
-import type { FamilyId, Frontier, PlanId } from "#/domain/model";
+import type { FamilyId, PlanId } from "#/domain/model";
+import { COVERED_FAMILIES, frontierTier } from "./families";
 import { FitSearchSchema } from "./fit";
 import { PINNABLE_CHARTS } from "./pinnable-charts";
 import { knownItems, optionalValid, withFallback } from "./search-schema";
@@ -28,18 +29,6 @@ export const SECTION_NAMES = {
 	"tasks-per-week": "Tasks per week",
 	"ranked-cost": "Cost per task",
 } satisfies Record<ChartSectionId, string>;
-
-const FRONTIER: readonly string[] = Object.keys(frontier);
-
-/** Families a plan covers, frontier first, in dataset order. */
-export const COVERED_FAMILIES: FamilyId[] = [
-	...new Set(plans.flatMap((p) => p.families)),
-].sort((a, b) => rank(a) - rank(b));
-
-function rank(family: FamilyId): number {
-	const index = FRONTIER.indexOf(family);
-	return index === -1 ? FRONTIER.length : index;
-}
 
 /**
  * A selection of IDs this version knows. A list that names only unknown IDs
@@ -296,7 +285,7 @@ function familiesShownWith(planIds: readonly string[]): FamilyId[] {
 function defaultFamilies(view: ViewSearch): FamilyId[] {
 	const shown = familiesShownWith(selectedPlans(view));
 	return COVERED_FAMILIES.filter(
-		(f) => FRONTIER.includes(f) || shown.includes(f),
+		(f) => frontierTier(f) !== null || shown.includes(f),
 	);
 }
 
@@ -346,24 +335,6 @@ export function sameMembers<T>(a: readonly T[], b: readonly T[]): boolean {
 	const members = new Set(b);
 	return a.length === b.length && a.every((x) => members.has(x));
 }
-
-type FrontierTier = Frontier[string]["tier"];
-export const FRONTIER_TIERS: readonly FrontierTier[] = [
-	"Small",
-	"Medium",
-	"Large",
-];
-
-export function frontierTier(family: FamilyId): FrontierTier | null {
-	return frontier[family]?.tier ?? null;
-}
-
-export const FRONTIER_FAMILIES = COVERED_FAMILIES.filter(
-	(f) => frontierTier(f) !== null,
-);
-export const NOTABLE_FAMILIES = COVERED_FAMILIES.filter(
-	(f) => frontierTier(f) === null,
-);
 
 /** Whether every family in `group` is selected. */
 export function allSelected<T>(selected: readonly T[], group: readonly T[]) {

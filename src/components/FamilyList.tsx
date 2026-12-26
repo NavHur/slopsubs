@@ -1,11 +1,11 @@
 import { type ReactNode, useState } from "react";
 import type { FamilyId } from "#/domain/model";
-import { familyMatches } from "#/lib/families";
 import {
 	COVERED_FAMILIES,
+	familyMatches,
 	FRONTIER_FAMILIES,
 	NOTABLE_FAMILIES,
-} from "#/lib/view";
+} from "#/lib/families";
 import {
 	FamilyGroup,
 	FrontierTierChips,
