@@ -5,6 +5,8 @@ import { FocusablePoint } from "./FocusablePoint";
 import { FootingDot } from "./FootingDot";
 import { FOOTING_LABEL } from "./footingLabel";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
+import { PlottedPoints } from "./nearestArea";
+import { PointTarget } from "./PointTarget";
 import {
 	COLUMN_GAP_PX,
 	type RangeLayout,
@@ -144,8 +146,6 @@ function RowName({ row }: { row: RangeRow }) {
 const ROW_TRACK_PX = 24;
 const TRACK_MIDDLE_PX = ROW_TRACK_PX / 2;
 const DOT_RADIUS = 4.5;
-/** Touch-sized target around each dot. */
-const DOT_HIT_RADIUS = 11;
 
 /** A row's dots along the shared axis, in a named group. */
 function RangeTrack(props: RowProps) {
@@ -156,15 +156,19 @@ function RangeTrack(props: RowProps) {
 			height={ROW_TRACK_PX}
 			aria-label={trackLabel(row)}
 			className={cn(
-				"block overflow-visible",
+				"pointer-events-none block overflow-visible",
 				layout.compact && "col-span-full",
 			)}
 		>
 			<Gridlines x={x} ticks={ticks} />
 			<Span row={row} x={x} />
-			{row.dots.map((dot) => (
-				<Dot key={dot.id} dot={dot} {...props} />
-			))}
+			<PlottedPoints
+				value={row.dots.map((dot) => ({ x: x(dot.value), y: TRACK_MIDDLE_PX }))}
+			>
+				{row.dots.map((dot) => (
+					<Dot key={dot.id} dot={dot} {...props} />
+				))}
+			</PlottedPoints>
 		</LabelledGroupSvg>
 	);
 }
@@ -241,20 +245,13 @@ function Dot({
 			aria-pressed={active.pinned === key}
 			roving={roving(key)}
 		>
-			<circle
-				cx={x(dot.value)}
-				cy={TRACK_MIDDLE_PX}
-				r={DOT_HIT_RADIUS}
-				className="group-focus-visible:stroke-fg"
-				fill="transparent"
-			/>
+			<PointTarget x={x(dot.value)} y={TRACK_MIDDLE_PX} />
 			<FootingDot
 				footing={row.footing}
 				cx={x(dot.value)}
 				cy={TRACK_MIDDLE_PX}
 				r={DOT_RADIUS}
 				color={row.color}
-				className="group-aria-pressed:stroke-fg"
 			/>
 		</FocusablePoint>
 	);

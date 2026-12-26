@@ -26,6 +26,7 @@ import {
 	leaderStart,
 	pinnable,
 } from "./interactiveFixtures";
+import { pressArea, takeEachOthersRoom } from "./pressAreaFixtures";
 import { VIEW_PRESETS } from "./projection";
 import { stubChartSize } from "./stubChartSize";
 
@@ -201,5 +202,17 @@ describe("InteractivePlot, details", () => {
 		expect(screen.queryByRole("table")).not.toBeNull();
 		rendered.rerender(tradeoffChart([kept, ...others]));
 		expect(screen.queryByRole("table")).toBeNull();
+	});
+});
+
+describe("InteractivePlot, pressing crowded points", () => {
+	it("gives a press to the nearest of them", () => {
+		render(tradeoffChart(timedSeries));
+		const targets = screen
+			.getAllByRole("button", { name: /per task/ })
+			.map(pressArea);
+		expect(targets.length).toBeGreaterThan(20);
+		expect(targets.some(({ corners }) => corners.length !== 4)).toBe(true);
+		expect(takeEachOthersRoom(targets)).toBe(false);
 	});
 });

@@ -5,14 +5,9 @@ import { formatUsd } from "#/lib/format";
 import { API_DASH, type Series } from "#/lib/series";
 import type { ChartFocus } from "./chartFocus";
 import { FocusablePoint } from "./FocusablePoint";
-import {
-	type CostScore,
-	markerPath,
-	pathOf,
-	px,
-	type XScale,
-} from "./geometry";
+import { type CostScore, markerPath, pathOf, type XScale } from "./geometry";
 import { capNotes } from "./pointPricing";
+import { PointTarget } from "./PointTarget";
 import { PricingMarker } from "./PricingMarker";
 
 export function ParetoLine({
@@ -34,9 +29,6 @@ export function ParetoLine({
 		/>
 	);
 }
-
-/** Touch-sized target around each 8px dot. */
-const POINT_HIT_RADIUS = 12;
 
 function pointLabel(
 	series: Series,
@@ -155,12 +147,7 @@ function SeriesPoint({
 			aria-label={pointLabel(series, point, benchmark)}
 			{...focus.pointTarget(point)}
 		>
-			<circle
-				cx={px(x(point.costPerTaskUsd))}
-				cy={px(y(point.score))}
-				r={POINT_HIT_RADIUS}
-				fill="transparent"
-			/>
+			<PointTarget x={x(point.costPerTaskUsd)} y={y(point.score)} />
 			<PricingMarker
 				d={markerPath(
 					marker,
@@ -170,7 +157,6 @@ function SeriesPoint({
 				)}
 				footing={series.pricing.footing}
 				stroke={series.color}
-				className="group-focus-visible:stroke-fg"
 			/>
 		</FocusablePoint>
 	);

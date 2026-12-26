@@ -8,6 +8,7 @@ import { FocusablePoint } from "./FocusablePoint";
 import { markerPath } from "./geometry";
 import { AXIS_IDS, type AxisId } from "./plotSpace";
 import { capNotes } from "./pointPricing";
+import { PointTarget } from "./PointTarget";
 import { PricingMarker } from "./PricingMarker";
 import { FLOOR_TITLE } from "./sceneLabels";
 import {
@@ -160,9 +161,6 @@ function EffortLine({ step, focus }: { step: EffortStep; focus: ChartFocus }) {
 	);
 }
 
-/** Touch-sized target around each point's marker. */
-const HIT_RADIUS_PX = 12;
-
 function pointLabel(
 	{ point, pricing, worthWeighing }: ScenePoint,
 	view: BenchmarkView,
@@ -217,12 +215,11 @@ export function TradeoffPoint({
 				// A press on a point picks it rather than starting a turn.
 				onPointerDown={(event) => event.stopPropagation()}
 			>
-				<circle cx={at.x} cy={at.y} r={HIT_RADIUS_PX} fill="transparent" />
+				<PointTarget x={at.x} y={at.y} />
 				<PricingMarker
 					d={markerPath(pricing.marker, at.x, at.y, radius)}
 					footing={pricing.footing}
 					stroke={color}
-					className="group-focus-visible:stroke-fg"
 				/>
 			</FocusablePoint>
 		</g>

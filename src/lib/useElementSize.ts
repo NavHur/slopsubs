@@ -4,6 +4,11 @@ export type Size = { width: number; height: number };
 
 const SSR_SIZE: Size = { width: 960, height: 620 };
 
+/** Whether `size` was read off the page: before that, the stand-in is drawn. */
+export function isMeasured(size: Size): boolean {
+	return size !== SSR_SIZE;
+}
+
 /** Tracks an element's content box; renders at SSR_SIZE before mount. */
 export function useElementSize() {
 	const [size, setSize] = useState(SSR_SIZE);

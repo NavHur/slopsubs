@@ -12,9 +12,10 @@ import { ModelLegend, ModelTag } from "./ChartNames";
 import { pointKey } from "./focusState";
 import { LABEL_GAP } from "./geometry";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
+import { PlottedPoints } from "./nearestArea";
 import type { PlotFrame } from "./plotFrame";
 import { type AnchoredPoint, PointTooltip } from "./PointTooltip";
-import { type Insets, insetRect, type Point, type Rect } from "./rects";
+import { type Insets, insetRect, type Point } from "./rects";
 import { useRovingFocus } from "./rovingFocus";
 import { RovingHint } from "./RovingHint";
 
@@ -52,7 +53,7 @@ type InteractivePlotProps = {
  * tags or legend, are each a named group the keyboard enters once.
  */
 export function InteractivePlot({
-	frame: { element, modelNaming, models, points },
+	frame: { element, measured, modelNaming, models, points },
 	resting,
 	geometry,
 	view,
@@ -62,23 +63,24 @@ export function InteractivePlot({
 	const focus = useChartFocus(element, points, resting);
 	const pointsHintId = useId();
 	const modelsHintId = useId();
-	const plot = insetRect(geometry, geometry.insets);
 	return (
 		<>
 			{renderSvg(
 				<>
-					<LabelledGroupSvg
-						aria-label="Points"
-						aria-describedby={pointsHintId}
-						className="overflow-visible"
+					<PlotMarks
+						placed={
+							measured
+								? points.map((point) => anchorOf(point, geometry.place).at)
+								: null
+						}
+						hintId={pointsHintId}
 					>
 						{children(focus)}
-					</LabelledGroupSvg>
+					</PlotMarks>
 					{modelNaming === "tags" && (
 						<ModelTags
 							models={models}
-							place={geometry.place}
-							plot={plot}
+							geometry={geometry}
 							focus={focus}
 							hintId={modelsHintId}
 						/>
@@ -87,14 +89,7 @@ export function InteractivePlot({
 			)}
 			<RovingHint id={pointsHintId} items="points" />
 			<RovingHint id={modelsHintId} items="models" />
-			{focus.details && (
-				<ShownPointDetails
-					details={focus.details}
-					focus={focus}
-					geometry={geometry}
-					view={view}
-				/>
-			)}
+			<ShownPointDetails focus={focus} geometry={geometry} view={view} />
 			{modelNaming === "legend" && (
 				<ModelLegend models={models} focus={focus} hintId={modelsHintId} />
 			)}
@@ -102,18 +97,44 @@ export function InteractivePlot({
 	);
 }
 
+/** The chart's marks. Only the areas round its points take presses, so a line
+ * or marker drawn over a point never keeps one from it. */
+function PlotMarks({
+	placed,
+	hintId,
+	children,
+}: {
+	/** Where the points are, once the plot is measured. */
+	placed: readonly Point[] | null;
+	/** Tells how to move through the points. */
+	hintId: string;
+	children: ReactNode;
+}) {
+	return (
+		<PlottedPoints value={placed}>
+			<LabelledGroupSvg
+				aria-label="Points"
+				aria-describedby={hintId}
+				className="pointer-events-none overflow-visible"
+			>
+				{children}
+			</LabelledGroupSvg>
+		</PlottedPoints>
+	);
+}
+
 /** The shown point's card, docked in the plot. */
 function ShownPointDetails({
-	details,
 	focus,
 	geometry,
 	view,
 }: {
-	details: NonNullable<ChartFocus["details"]>;
 	focus: ChartFocus;
 	geometry: PlotGeometry;
 	view: BenchmarkView;
 }) {
+	const { details } = focus;
+	if (!details) return null;
 	const bounds = { width: geometry.width, height: geometry.height };
 	function anchored(point: ValuePoint) {
 		return anchorOf(point, geometry.place);
@@ -164,21 +185,20 @@ function tagAnchor(model: ModelGroup, place: PlotGeometry["place"]): Point {
  */
 function ModelTags({
 	models,
-	place,
-	plot,
+	geometry,
 	focus,
 	hintId,
 }: {
 	models: readonly ModelGroup[];
-	place: PlotGeometry["place"];
-	plot: Rect;
+	geometry: PlotGeometry;
 	focus: ChartFocus;
 	hintId: string;
 }) {
+	const plot = insetRect(geometry, geometry.insets);
 	const x = plot.left + plot.width + TAG_COLUMN_GAP_PX;
 	const spread = spreadLabels({
 		anchors: models.map((model) => {
-			const end = tagAnchor(model, place);
+			const end = tagAnchor(model, geometry.place);
 			return { id: model.id, anchorY: end.y, model, end };
 		}),
 		gap: LABEL_GAP,

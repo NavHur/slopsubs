@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vite-plus/test";
+import { pressArea, takeEachOthersRoom } from "./pressAreaFixtures";
 import { RangeChart } from "./RangeChart";
 import type { RangeRow } from "./rangeRows";
 
@@ -81,6 +82,18 @@ describe("RangeChart, keyboard", () => {
 		expectFocusInRow(chart, /^Fable/);
 		await expectHomeReading(user, chart);
 	});
+});
+
+it("gives a press to the nearest of two dots that all but touch", () => {
+	render(
+		<RangeChart
+			groups={[{ id: "pro", rows: [row("Opus", [10, 10.05, 900])] }]}
+			units={units}
+		/>,
+	);
+	const targets = ["e0", "e1"].map((name) => pressArea(dot("Opus", name)));
+	expect(targets[0].center).not.toEqual(targets[1].center);
+	expect(takeEachOthersRoom(targets)).toBe(false);
 });
 
 it.each(["Enter", " "])(
