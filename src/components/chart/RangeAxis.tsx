@@ -20,15 +20,15 @@ export function RangeAxis({
 }) {
 	return (
 		<div
-			className="grid items-end border-b border-line pb-1 text-11md text-subtle"
+			className="grid items-end border-b-2 border-fg pb-1 text-14md"
 			style={{ gridTemplateColumns: layout.columns, columnGap: COLUMN_GAP_PX }}
 		>
-			<span className={layout.compact ? "col-span-2" : ""}>
+			<b className={cn("font-bold", layout.compact && "col-span-2")}>
 				{units.axisLabel}
-			</span>
+			</b>
 			<svg
 				width={layout.trackWidth}
-				height={16}
+				height={18}
 				aria-hidden="true"
 				className={cn("block overflow-visible", layout.compact && "col-span-2")}
 			>
@@ -36,9 +36,9 @@ export function RangeAxis({
 					<text
 						key={tick}
 						x={x(tick)}
-						y={12}
+						y={14}
 						textAnchor="middle"
-						className="fill-subtle text-11md tabular-nums"
+						className="fill-muted tabular-nums"
 					>
 						{units.format(tick)}
 					</text>

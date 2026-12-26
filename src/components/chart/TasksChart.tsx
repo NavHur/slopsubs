@@ -8,10 +8,10 @@ import { familyName } from "#/lib/families";
 import { capFooting } from "#/lib/footing";
 import {
 	formatCapShare,
+	formatCost,
 	formatCount,
 	formatDay,
 	formatFasterFill,
-	formatUsd,
 } from "#/lib/format";
 import { RangeChart } from "./RangeChart";
 import {
@@ -33,9 +33,9 @@ function capSource(allowance: WeeklyAllowance): string {
 		case "estimated":
 			return `${allowance.source}. ${unsampledNote(allowance.by)}`;
 		case "published":
-			return `${allowance.source}, averaged over the weeks of a month`;
+			return `${allowance.source}, averaged over the weeks of a month.`;
 		case "measured":
-			return "Measured from our own usage samples";
+			return "Measured from our own usage samples.";
 		default:
 			return allowance satisfies never;
 	}
@@ -49,7 +49,7 @@ function capSource(allowance: WeeklyAllowance): string {
 function capText({ capApiUsd, basis, fillsFaster }: WeeklyAllowance): string {
 	if (basis === "published") return "each model's monthly allowance, per week";
 	const fullest = capApiUsd * (fillsFaster?.times ?? 1);
-	return `${formatUsd(fullest)} a week at API prices`;
+	return `${formatCost(fullest)} a week at API prices`;
 }
 
 /** A sentence per model that fills the plan's cap faster than its fullest
@@ -87,14 +87,12 @@ function PlanHeading({ plan, rows }: PlanHeadingProps) {
 	];
 	return (
 		<>
-			<p className="flex flex-wrap items-baseline gap-x-2">
-				<span className="font-medium">{plan.label}</span>
-				<span className="text-muted">{capText(allowance)}</span>
-				<span className="rounded-sm border border-line px-1 text-11md text-subtle">
-					{`${allowance.basis} cap`}
-				</span>
+			<p className="flex flex-wrap items-baseline gap-x-3 text-16md">
+				<b className="text-20md">{plan.label}</b>
+				<span>{capText(allowance)}</span>
+				<b className="font-bold">{`${allowance.basis} cap`}</b>
 			</p>
-			<p className="mt-0.5 text-12md text-subtle [overflow-wrap:anywhere]">
+			<p className="mt-0.5 max-w-[110ch] text-14md text-muted [overflow-wrap:anywhere]">
 				{notes.join(" ")}
 			</p>
 		</>

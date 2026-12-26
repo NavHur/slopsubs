@@ -7,7 +7,7 @@ import { modelRow, type RangeRow, type RangeUnits } from "./rangeRows";
 
 const COST_UNITS: RangeUnits = {
 	format: formatUsd,
-	axisLabel: "Effective cost per task (USD, log scale)",
+	axisLabel: "Effective cost, USD (log scale)",
 	spoken: "per task",
 };
 
