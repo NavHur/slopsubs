@@ -122,7 +122,7 @@ Figures in columns use tabular numbers.
 
 - **Handle** (`handle`): a word in a sentence that changes it. It is a real button, select or field.
 - **Action** (`action`): words that do something, or lead to a source. There are no filled buttons.
-- **Strip** (`src/components/week/PriceStrip.tsx`): blocks from the smallest week to the largest on a log scale, each the plan that covers those weeks for the least money. The first tick names the scale ("$1 a week", or "$1/wk" on a phone), a block carries its price a month where that fits, and the weeks past every cap say "No plan". It is a native slider.
+- **Strip** (`src/components/week/PriceStrip.tsx`): blocks from the smallest week to the largest on a log scale, each the plan that covers those weeks for the least money. The first tick names the scale ("$1 a week", or "$1/wk" on a phone), a block carries its price a month where that fits, and the weeks past every cap say "No plan". The blocks come from every plan, so they and the scale stay put when the budget changes, and only what the budget pays for is inked. A block over it is hollow, like "No plan", and still names its plan and price. Paying per token is inked up to the week that costs the whole budget, and hollow from there to where the first plan pays off. It is a native slider.
 - **Lane** (`src/components/week/PlanLane.tsx`): one plan's week. It opens to say what the cap rests on.
 - **Days** (`src/components/week/WeekDays.tsx`): written out above the answer from 64rem up, single letters everywhere else.
 - **Region** (`.band`, `.paper`): a full-width flat color. Regions meet at a hard edge. Content keeps to one column of at most 105rem.
