@@ -90,9 +90,8 @@ export const AaEvalRowSchema = Schema.Struct({
 	family: FamilyIdSchema,
 	effort: EffortSchema,
 	eval: Schema.Literals(AA_EVAL_IDS),
-	/** The release the figures belong to. Rows written before the import
-	 * recorded releases lack it (docs/adr/0001). */
-	release: Schema.optionalKey(ReleaseSchema),
+	/** The release the figures belong to (docs/adr/0001). */
+	release: ReleaseSchema,
 	score: Schema.Finite,
 	costPerTaskUsd: Schema.NullOr(Usd),
 	tokensPerTask: Schema.NullOr(Schema.Finite),

@@ -103,6 +103,7 @@ function evalRow(
 		family,
 		effort,
 		eval: "terminalbench-4-1",
+		release: { name: "Model", released: "2026-12-01" },
 		score: 0.5,
 		costPerTaskUsd: 2,
 		tokensPerTask: 50_000,

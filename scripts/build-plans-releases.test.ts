@@ -11,31 +11,25 @@ import {
 } from "../src/domain/model.ts";
 import { chartData } from "./build-plans.ts";
 
-// A family of the frozen table, at the release it records.
 const FAMILY = "deepseek-v4-1-flash";
-const FROZEN = { name: "DeepSeek V4.1 Flash 1214", released: "2026-12-14" };
+const RECORDED = { name: "DeepSeek V4.1 Flash 1214", released: "2026-12-14" };
 const NEWER = { name: "DeepSeek V4.2 Flash", released: "2027-01-05" };
 const FETCHED_AT = "2027-01-06T00:00:00.000Z";
-
-const { release: _, ...unrecorded } = priorRow({ family: FAMILY });
 
 afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-/** The families charted and warnings printed for a row under a catalog release. */
-function build(
-	row: typeof unrecorded & { release?: Release },
-	listed: Release,
-	family = FAMILY,
-) {
+/** The families charted and warnings printed for a row recorded at one release
+ * when the catalog lists another, or the same one. */
+function build(release: Release, listed: Release) {
 	const warn = vi.spyOn(console, "warn").mockReturnValue();
-	const point = { ...catalogPoint(family), ...listed };
+	const point = { ...catalogPoint(FAMILY), ...listed };
 	const aaEvals = Schema.decodeUnknownSync(AaEvalsDatasetSchema)({
 		fetchedAt: FETCHED_AT,
 		source: "test",
 		evals: ["omniscience"],
-		rows: [row],
+		rows: [priorRow({ family: FAMILY, release })],
 	});
 	const chart = Schema.decodeUnknownSync(ChartDataSchema)(
 		Effect.runSync(
@@ -49,7 +43,7 @@ function build(
 				},
 				frontierCode: { fetchedAt: FETCHED_AT, source: "test", rows: [] },
 				aaEvals,
-				catalog: new Map([[family, [point]]]),
+				catalog: new Map([[FAMILY, [point]]]),
 			}),
 		),
 	);
@@ -59,38 +53,17 @@ function build(
 	};
 }
 
-it.each([
-	["a recorded", { ...unrecorded, release: FROZEN }],
-	["a frozen-table", unrecorded],
-])("leaves %s row of a replaced release off the charts", (_kind, row) => {
-	const { charted, warnings } = build(row, NEWER);
+it("leaves a row of a replaced release off the charts", () => {
+	const { charted, warnings } = build(RECORDED, NEWER);
 	expect(charted).toEqual([]);
 	expect(warnings).toEqual([
 		expect.stringContaining(`${FAMILY}@max eval rows out of the charts`),
 	]);
 });
 
-it("leaves a row of no known release off the charts", () => {
-	const row = { ...unrecorded, family: "listed-later" };
-	expect(build(row, NEWER, "listed-later").charted).toEqual([]);
-});
-
-it("charts an unrecorded row whose frozen release the catalog still lists", () => {
-	expect(build(unrecorded, FROZEN)).toEqual({
+it("charts a row of the release the catalog lists", () => {
+	expect(build(RECORDED, RECORDED)).toEqual({
 		charted: [FAMILY],
 		warnings: [],
 	});
 });
-
-it.each([
-	["the frozen table's", FROZEN],
-	["a later", NEWER],
-])(
-	"charts a row recorded at %s release the catalog lists",
-	(_kind, release) => {
-		expect(build({ ...unrecorded, release }, release)).toEqual({
-			charted: [FAMILY],
-			warnings: [],
-		});
-	},
-);

@@ -69,15 +69,12 @@ Field by field:
   because its workload changed even though its count stayed at 100.
   Each row's `release` is the name and date AA lists for the model. When AA
   gives a key to another release, the import carries none of the old release's
-  cost, tokens or time into the new rows, and warns. A row written before rows
-  recorded a release takes its family's from the frozen
-  `scripts/unrecorded-releases.ts`; a family missing there loses its
-  unrecorded figures
+  cost, tokens or time into the new rows, and warns
   ([ADR 0001](../adr/0001-aa-task-figures-from-index-weights-and-eval-pages.md)).
-  `build-plans` applies the same releases to the file it reads: after a failed
+  `build-plans` compares the same releases in the file it reads: after a failed
   eval import it leaves out of the charts each row of another release than
-  `benchmarks.json` lists at its place, or of no known one, and warns. List
-  those rows as stale; a later successful import replaces them.
+  `benchmarks.json` lists at its place, and warns. List those rows as stale; a
+  later successful import replaces them.
 - **`frontiercode.json`**: Cognition's `data[<model name>][<effort>].main`.
   `score` is `new_score × 100` (2 decimals), `costPerTaskUsd` is `cost`, and
   `tokensPerTask` is `tokens`. The family is the slugified model name, with the
