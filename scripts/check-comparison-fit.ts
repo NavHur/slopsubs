@@ -1,8 +1,8 @@
-// Checks the prerendered comparison table fits (no line breaks, no spill) from 360px up,
-// and at 1440px that a pinned card lets hover through to the points it covers.
+// Checks the prerendered comparison table fits from 320px up, and at 1440px that a
+// pinned card lets hover through and the plan list's links are tall enough to press.
 
 import { Console, Effect, Schema } from "effect";
-import type { Browser, Page } from "playwright-core";
+import type { Browser, Locator, Page } from "playwright-core";
 import {
 	coveredPoint,
 	lineBreakProblems,
@@ -12,13 +12,17 @@ import {
 import {
 	browserOperation,
 	browserRead,
+	checkDeepEqual,
 	openBrowserPage,
 	BrowserCheckError,
 	launchBrowser,
 	siteOrigin,
 } from "./effects/browser.ts";
+import { loadDrawn } from "./page-session.ts";
+import { openPlanList } from "./smoke-interactions.ts";
 
 const VIEWPORTS = [
+	{ width: 320, height: 640 },
 	{ width: 360, height: 800 },
 	{ width: 390, height: 844 },
 	{ width: 1440, height: 900 },
@@ -26,8 +30,12 @@ const VIEWPORTS = [
 
 const POINTS =
 	'svg[aria-label^="Effective cost per task"] g[role="button"][aria-label*="cost per task"]';
+const CARD = "[data-point-card]";
 /** Long enough for the tooltip to measure itself and settle in place. */
 const SETTLE_MS = 250;
+
+/** WCAG 2.2's smallest target, in px. */
+const MIN_TARGET_PX = 24;
 
 /** The cost a point's label states: "…, effective cost per task $1.42, …". */
 const costOf = Effect.fnUntraced(function* (label: string) {
@@ -121,7 +129,7 @@ const comparisonFits = Effect.fnUntraced(function* (
 /** Pins point `pinned` and looks for a point its card covers. */
 function coveredWhilePinned(page: Page, pinned: number) {
 	const points = page.locator(POINTS);
-	const card = page.locator("div.absolute.z-10");
+	const card = page.locator(CARD);
 	return browserOperation(
 		"Find a covered point in the current plot",
 		async () => {
@@ -161,7 +169,7 @@ function compactChart(page: Page) {
 }
 
 function previewWithMouse(page: Page, target: { x: number; y: number }) {
-	const card = page.locator("div.absolute.z-10");
+	const card = page.locator(CARD);
 	const close = card.getByRole("button", { name: "Close details" });
 	const source = card.getByRole("link");
 	return browserOperation("Preview covered point with the mouse", async () => {
@@ -186,28 +194,37 @@ const checkPinnedHitTesting = Effect.fnUntraced(function* (page: Page) {
 	yield* previewWithMouse(page, target);
 });
 
-export function checkPlanTargets(page: Page) {
-	return browserOperation("Check expanded plan targets", async () => {
-		const panel = page.getByRole("region", { name: "Plans", exact: true });
-		const unmeasured = panel.getByText(/^Not yet measured/);
-		if (await unmeasured.count()) {
-			await unmeasured.click();
-			await panel
-				.locator('summary[aria-label^="Limits for"]')
-				.first()
-				.waitFor();
-		}
-		const targets = panel.locator("a, summary");
-		await targets.first().waitFor();
-		const small = await targets.evaluateAll((nodes) =>
-			nodes
-				.filter((node) => node.getBoundingClientRect().height < 24)
-				.map((node) => node.textContent),
-		);
-		if (small.length)
-			throw new Error(`Plan targets below 24px: ${small.join(", ")}`);
+/** Shows the plans with no measured cap, if any, and their limits. */
+function openUnmeasuredPlans(list: Locator) {
+	return browserOperation("Open the unmeasured plans", async () => {
+		const unmeasured = list.getByText(/^Not yet measured/);
+		if ((await unmeasured.count()) === 0) return;
+		await unmeasured.click();
+		await list.locator('summary[aria-label^="Limits for"]').first().waitFor();
 	});
 }
+
+/** Every link and disclosure in the open plan list is tall enough to press. */
+const checkPlanTargets = Effect.fnUntraced(function* (page: Page) {
+	yield* openPlanList(page);
+	const list = page.getByRole("dialog");
+	yield* openUnmeasuredPlans(list);
+	const small = yield* browserRead(
+		Schema.Array(Schema.String),
+		"Measure plan list targets",
+		() =>
+			list
+				.locator("a, summary")
+				.evaluateAll(
+					(nodes, min) =>
+						nodes
+							.filter((node) => node.getBoundingClientRect().height < min)
+							.map((node) => node.textContent),
+					MIN_TARGET_PX,
+				),
+	);
+	yield* checkDeepEqual(small, []);
+});
 
 function readPointLabels(page: Page) {
 	return browserRead(
@@ -238,9 +255,7 @@ const checkViewport = Effect.fnUntraced(function* (
 	viewport: (typeof VIEWPORTS)[number],
 ) {
 	const page = yield* openBrowserPage(browser, { viewport });
-	yield* browserOperation("goto", () =>
-		page.goto(origin, { waitUntil: "networkidle" }),
-	);
+	yield* loadDrawn(page, new URL("?chart=cost-vs-score", origin).href);
 	const failures = yield* countMisfits(page);
 
 	if (viewport.width === 1440) {
@@ -264,4 +279,4 @@ const main = Effect.gen(function* () {
 		});
 });
 
-if (import.meta.main) await Effect.runPromise(Effect.scoped(main));
+await Effect.runPromise(Effect.scoped(main));

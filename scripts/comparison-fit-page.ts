@@ -2,24 +2,28 @@
 // into the page, so it calls only what it declares.
 
 export function showsComparison(): boolean {
-	const table = document.querySelector("div.absolute.z-10 table");
+	const table = document.querySelector("[data-point-card] table");
 	const headings = [...(table?.querySelectorAll("thead th") ?? [])];
 	return headings.some((th) => th.textContent === "Change");
 }
 
-/** The shown table's spill past its card, if any. */
+/** The shown table's spill past the room inside its card, if any. */
 export function spillProblems(): string[] {
-	const table = document.querySelector("div.absolute.z-10 table");
-	const card = table?.parentElement;
-	if (!table || !card) throw new Error("The comparison table has no card");
-	return table.scrollWidth > card.clientWidth
-		? [`table is ${table.scrollWidth}px in a ${card.clientWidth}px card`]
+	const card = document.querySelector("[data-point-card]");
+	const table = card?.querySelector("table");
+	if (!card || !table) throw new Error("The comparison table has no card");
+	const { paddingLeft, paddingRight } = getComputedStyle(card);
+	const padding =
+		Number.parseFloat(paddingLeft) + Number.parseFloat(paddingRight);
+	const room = card.clientWidth - padding;
+	return table.scrollWidth > room
+		? [`table is ${table.scrollWidth}px in ${room}px of card`]
 		: [];
 }
 
 /** A row is as tall as its wrapped label, so count each text's own lines. */
 export function lineBreakProblems(): string[] {
-	const table = document.querySelector("div.absolute.z-10 table");
+	const table = document.querySelector("[data-point-card] table");
 	if (!table) throw new Error("No comparison table");
 	const texts = document.evaluate(
 		"./tbody//td//text()",
