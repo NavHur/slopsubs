@@ -43,10 +43,10 @@ function fakeResponse() {
 
 describe("built site server", () => {
 	it.each([
-		["/", "index.html", "text/html"],
-		["/assets/app.js", "assets/app.js", "text/javascript"],
-		["/asset.bin", "asset.bin", "application/octet-stream"],
-	])("serves %s", async (path, file, contentType) => {
+		["/", "index.html", "text/html", "gzip"],
+		["/assets/app.js", "assets/app.js", "text/javascript", "gzip"],
+		["/asset.bin", "asset.bin", "application/octet-stream", null],
+	])("serves %s", async (path, file, contentType, encoding) => {
 		readFileBytes.mockResolvedValue(Buffer.from("built asset"));
 		server = await Effect.runPromise(site);
 		const response = await fetch(
@@ -54,6 +54,7 @@ describe("built site server", () => {
 		);
 		expect(response.status).toBe(200);
 		expect(response.headers.get("content-type")).toBe(contentType);
+		expect(response.headers.get("content-encoding")).toBe(encoding);
 		expect(await response.text()).toBe("built asset");
 		const [[read, options]] = readFileBytes.mock.calls;
 		expect(String(read)).toContain(`/dist/client/${file}`);

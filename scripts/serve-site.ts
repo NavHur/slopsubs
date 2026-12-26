@@ -10,6 +10,7 @@ import {
 } from "node:http";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 import { Data, Effect, Layer, ManagedRuntime, Predicate, Schema } from "effect";
 import {
 	type ReadFileBytes,
@@ -28,6 +29,8 @@ const CONTENT_TYPES = new Map([
 	[".json", "application/json"],
 	[".woff2", "font/woff2"],
 ]);
+/** What the site's host compresses, so files arrive here in the same order. */
+const COMPRESSED = new Set([".html", ".js", ".css", ".svg", ".json"]);
 
 const BASE_URL = "http://127.0.0.1";
 const RequestTarget = Schema.String.check(
@@ -97,11 +100,14 @@ function serveAsset(request: AssetRequest, response: AssetResponse) {
 			path.endsWith("/") ? `${path}index.html` : path,
 		);
 		const body = yield* readAsset(file);
+		const extension = extname(file);
+		const compressed = COMPRESSED.has(extension);
 		response.writeHead(200, {
 			"content-type":
-				CONTENT_TYPES.get(extname(file)) ?? "application/octet-stream",
+				CONTENT_TYPES.get(extension) ?? "application/octet-stream",
+			...(compressed && { "content-encoding": "gzip" }),
 		});
-		response.end(body);
+		response.end(compressed ? gzipSync(body) : body);
 	}).pipe(
 		Effect.catchTags({
 			SchemaError: () => emptyResponse(response, 400),
