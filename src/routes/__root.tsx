@@ -1,7 +1,7 @@
 import { createRootRoute } from "@tanstack/react-router";
 
 import { RootDocument } from "#/components/RootDocument";
-import { DM_SANS_LATIN_URL } from "#/lib/webFont";
+import { SITE_FONT_URL } from "#/lib/webFont";
 import appCss from "../styles.css?url";
 
 /** Social cards need absolute URLs, so they name the primary domain. */
@@ -44,7 +44,7 @@ export const Route = createRootRoute({
 			// browser downloads the file twice.
 			{
 				rel: "preload",
-				href: DM_SANS_LATIN_URL,
+				href: SITE_FONT_URL,
 				as: "font",
 				type: "font/woff2",
 				crossOrigin: "anonymous",

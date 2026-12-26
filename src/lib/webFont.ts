@@ -1,9 +1,8 @@
-import latinUrl from "@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?url";
+import basicUrl from "#/fonts/anybody-basic.woff2?url";
 
-/** The family `@fontsource-variable/dm-sans/wght.css` declares; styles.css
- * imports that sheet. */
-export const DM_SANS = "DM Sans Variable";
+/** The family `src/styles.css` declares. */
+export const SITE_FONT = "Anybody";
 
-/** DM Sans's Basic Latin and Latin-1 subset, every weight in one variable
+/** The characters the page prints, at every weight and width, in one variable
  * file: the root route preloads it and the PNG export embeds it. */
-export const DM_SANS_LATIN_URL = latinUrl;
+export const SITE_FONT_URL = basicUrl;
