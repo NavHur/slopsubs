@@ -1,8 +1,10 @@
 import { cn } from "cn";
+import { use } from "react";
 import type { ReactNode } from "react";
 import type { ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
-import { familyColor, familyName } from "#/lib/families";
+import { familyName } from "#/lib/families";
+import { ModelColorContext } from "./chartColors";
 import {
 	type Change,
 	changeOf,
@@ -167,7 +169,7 @@ function ModelHead({ point, side }: { point: ValuePoint; side: string }) {
 			<span className="sr-only">{side}: </span>
 			<b
 				className="block leading-tight break-words"
-				style={{ color: familyColor(benchmark.family) }}
+				style={{ color: use(ModelColorContext)(benchmark.family) }}
 			>
 				{familyName(benchmark.family)}
 			</b>

@@ -1,3 +1,4 @@
+import { use } from "react";
 import { PlanSource, PlanSources, SourceRow } from "#/components/PlanSources";
 import type { PlanTasks, TaskRow } from "#/domain/ranges";
 import {
@@ -5,7 +6,7 @@ import {
 	unsampledNote,
 	type WeeklyAllowance,
 } from "#/domain/value";
-import { familyName } from "#/lib/families";
+import { familyName, type ModelColor } from "#/lib/families";
 import { capFooting } from "#/lib/footing";
 import {
 	formatCapShare,
@@ -14,6 +15,7 @@ import {
 	formatDay,
 	formatFasterFill,
 } from "#/lib/format";
+import { ModelColorContext } from "./chartColors";
 import { RangeChart } from "./RangeChart";
 import {
 	modelRow,
@@ -116,23 +118,29 @@ function PlanHeading({ plan, rows }: PlanHeadingProps) {
 	);
 }
 
-function taskRow(row: TaskRow): RangeRow {
+function taskRow(row: TaskRow, colorOf: ModelColor): RangeRow {
 	const { allowance } = row;
-	return modelRow(row, {
-		note: formatCapShare(allowance.share),
-		footing: capFooting[allowance.basis],
-	});
+	return modelRow(
+		row,
+		{
+			note: formatCapShare(allowance.share),
+			footing: capFooting[allowance.basis],
+		},
+		colorOf,
+	);
 }
 
-function planGroup({ plan, rows }: PlanTasks): RangeGroup {
+function planGroup({ plan, rows }: PlanTasks, colorOf: ModelColor): RangeGroup {
 	return {
 		id: plan.id,
 		heading: <PlanHeading plan={plan} rows={rows} />,
-		rows: rows.map(taskRow),
+		rows: rows.map((row) => taskRow(row, colorOf)),
 	};
 }
 
 /** Tasks each selected plan's weekly cap pays for, a group per plan. */
 export function TasksChart({ plans }: { plans: readonly PlanTasks[] }) {
-	return <RangeChart groups={plans.map(planGroup)} units={TASK_UNITS} />;
+	const colorOf = use(ModelColorContext);
+	const groups = plans.map((plan) => planGroup(plan, colorOf));
+	return <RangeChart groups={groups} units={TASK_UNITS} />;
 }

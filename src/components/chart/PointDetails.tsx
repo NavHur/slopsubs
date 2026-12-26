@@ -1,9 +1,10 @@
 import { cn } from "cn";
+import { use } from "react";
 import { PlanSource, PlanSources, SourceRow } from "#/components/PlanSources";
 import type { Promotion } from "#/domain/model";
 import type { Pricing, ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
-import { familyColor, familyName } from "#/lib/families";
+import { familyName } from "#/lib/families";
 import {
 	formatApiComparison,
 	formatCapShare,
@@ -11,6 +12,7 @@ import {
 	formatFasterFill,
 	formatUsd,
 } from "#/lib/format";
+import { ModelColorContext } from "./chartColors";
 import {
 	FIGURE_CLASS,
 	PerTaskTable,
@@ -119,12 +121,13 @@ function PointHeader({
 	onClose: () => void;
 }) {
 	const { benchmark } = point;
+	const colorOf = use(ModelColorContext);
 	return (
 		<>
 			<div className="flex min-h-8 items-center justify-between gap-2">
 				<b
 					className="min-w-0 truncate text-18md"
-					style={{ color: familyColor(benchmark.family) }}
+					style={{ color: colorOf(benchmark.family) }}
 				>
 					{familyName(benchmark.family)}
 				</b>

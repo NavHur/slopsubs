@@ -1,10 +1,11 @@
 import type { ScaleLinear } from "d3-scale";
+import { use } from "react";
 import type { ReactNode } from "react";
 import type { ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
-import { familyColor } from "#/lib/families";
 import { Axes } from "./Axes";
 import { xTicks } from "./axisLabels";
+import { ModelColorContext } from "./chartColors";
 import type { ChartFocus } from "./chartFocus";
 import { ParetoLine, SeriesLine } from "./ChartParts";
 import { Crosshair } from "./Crosshair";
@@ -174,12 +175,13 @@ function Crosshairs({
 	crosshairs: readonly ShownCrosshair[];
 	layout: ChartLayout;
 }) {
+	const colorOf = use(ModelColorContext);
 	return crosshairs.map((c) => (
 		<Crosshair
 			key={c.solid ? "selected" : "shown"}
 			readouts={c.readouts}
 			layout={layout}
-			color={familyColor(c.point.benchmark.family)}
+			color={colorOf(c.point.benchmark.family)}
 			solid={c.solid}
 		/>
 	));

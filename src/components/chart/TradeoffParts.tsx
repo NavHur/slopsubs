@@ -1,6 +1,8 @@
+import { use } from "react";
 import type { BenchmarkView } from "#/lib/benchmarks";
-import { familyColor, familyName } from "#/lib/families";
+import { familyName } from "#/lib/families";
 import { formatDuration, formatUsd } from "#/lib/format";
+import { ModelColorContext } from "./chartColors";
 import type { ChartFocus } from "./chartFocus";
 import { FocusablePoint } from "./FocusablePoint";
 import { pointKey } from "./focusState";
@@ -139,13 +141,14 @@ export function EffortLines({
 
 function EffortLine({ step, focus }: { step: EffortStep; focus: ChartFocus }) {
 	const { family, worthWeighing } = step;
+	const colorOf = use(ModelColorContext);
 	return (
 		<line
 			x1={step.x1}
 			y1={step.y1}
 			x2={step.x2}
 			y2={step.y2}
-			stroke={familyColor(family)}
+			stroke={colorOf(family)}
 			{...LINE_STYLE[step.pricing.footing]}
 			opacity={focus.effortLine(family, worthWeighing)}
 			className="transition-opacity"
@@ -187,7 +190,7 @@ export function TradeoffPoint({
 	view: BenchmarkView;
 }) {
 	const { point, pricing, at, worthWeighing } = scenePoint;
-	const color = familyColor(point.benchmark.family);
+	const color = use(ModelColorContext)(point.benchmark.family);
 	const restingRadius = MARKER_RADIUS_PX[worthWeighing ? "worth" : "beaten"];
 	const radius = focus.isShown(point) ? MARKER_RADIUS_PX.active : restingRadius;
 	return (
