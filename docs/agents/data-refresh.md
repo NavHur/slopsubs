@@ -65,8 +65,6 @@ Field by field:
   re-measures the speed; when AA gives no speed, the time carries forward with
   the tokens. The import logs how many rows carried a figure. Each import
   writes `taskCounts` and drops prior cost, tokens and time when the count differs or is missing for an eval.
-  For unstamped v5.0 files the importer uses the old counts, excluding GDP.pdf
-  because its workload changed even though its count stayed at 100.
   Each row's `release` is the name and date AA lists for the model. When AA
   gives a key to another release, the import carries none of the old release's
   cost, tokens or time into the new rows, and warns

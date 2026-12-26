@@ -13,7 +13,7 @@ const shipped = requireValue(dataset.rows[0], "first eval row");
 
 /** The prior rows read from the shipped dataset with the fields replaced. */
 async function priorRows(
-	fields: Partial<Record<keyof AaEvalsDataset, Schema.Json>>,
+	fields: Partial<Record<keyof AaEvalsDataset, Schema.Json | undefined>>,
 ) {
 	const dir = mkdtempSync(`${tmpdir()}/prior-evals-`);
 	try {
@@ -28,14 +28,22 @@ async function priorRows(
 	}
 }
 
-it.each([
-	undefined,
-	{ "automationbench-aa": 657, "gdp-pdf": 99, omniscience: 3000 },
-])("drops incompatible prior workloads with counts %j", async (taskCounts) => {
+it("drops incompatible prior workloads", async () => {
+	const taskCounts = {
+		"automationbench-aa": 657,
+		"gdp-pdf": 99,
+		omniscience: 3000,
+	};
 	const rows = ["automationbench-aa", "gdp-pdf", "omniscience"].map((id) =>
 		Object.assign({}, shipped, { eval: id }),
 	);
 	expect(await priorRows({ taskCounts, rows })).toEqual([rows[2]]);
+});
+
+it("refuses a prior file that stamps no task counts", async () => {
+	await expect(priorRows({ taskCounts: undefined })).rejects.toThrow(
+		"taskCounts",
+	);
 });
 
 it("imports prior rows without carrying CritPt into FrontierPhysics", async () => {

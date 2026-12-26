@@ -28,6 +28,7 @@ function build(release: Release, listed: Release) {
 	const aaEvals = Schema.decodeUnknownSync(AaEvalsDatasetSchema)({
 		fetchedAt: FETCHED_AT,
 		source: "test",
+		taskCounts: {},
 		evals: ["omniscience"],
 		rows: [priorRow({ family: FAMILY, release })],
 	});

@@ -73,6 +73,8 @@ export type SnapshotInput = {
 
 export const asWritten = Schema.decodeUnknownSync(Schema.Json);
 
+const NO_EVALS = { source: "AA", taskCounts: {}, evals: [], rows: [] };
+
 export function snapshot({
 	fetchedAt = "2026-11-10T00:00:00.000Z",
 	catalog = [point(astra), point(argon)],
@@ -83,7 +85,7 @@ export function snapshot({
 }: SnapshotInput = {}): DataSnapshot {
 	const board = { fetchedAt, models: shipped };
 	const benchmarks = { fetchedAt, source: "AA", frontier: {}, models: catalog };
-	const aaEvals = { fetchedAt, source: "AA", evals: [], rows: [] };
+	const aaEvals = { fetchedAt, ...NO_EVALS };
 	const frontierCode = { fetchedAt, source: "Cognition", rows: [] };
 	const plans = [plan(weeklyCapApiUsd)];
 	const chart = {

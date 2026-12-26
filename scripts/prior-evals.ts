@@ -3,7 +3,6 @@ import { AA_EVAL_INDEX } from "../src/domain/aa-eval-index.ts";
 import { RETIRED_AA_EVAL } from "../src/domain/enums.ts";
 import {
 	type AaEvalRow,
-	type AaEvalsDataset,
 	AaEvalsDatasetSchema,
 	type CatalogPoint,
 } from "../src/domain/model.ts";
@@ -19,17 +18,6 @@ export function keepBaseEntry(item: Schema.Json) {
 	if (!Predicate.isObjectOrArray(item)) return item !== RETIRED_AA_EVAL.id;
 	return !("eval" in item) || item.eval !== RETIRED_AA_EVAL.id;
 }
-
-// GDP.pdf changed workload at the same count, so omit it from v5.0.
-const legacyCounts: NonNullable<AaEvalsDataset["taskCounts"]> = {
-	"aa-briefcase": 91,
-	"automationbench-aa": 657,
-	"terminalbench-4-1": 66,
-	"frontiercode-2-0": 132,
-	omniscience: 3000,
-	"hle-diamond": 1000,
-	"terminal-bench-science": 70,
-};
 
 /** Why the row is not of the release the catalog lists at its place, if it isn't.
  * A row at an unlisted place has nothing to differ from. */
@@ -78,7 +66,7 @@ export function readPriorEvals(path: string | URL) {
 				rows: data.rows.filter(keepBaseEntry),
 			}),
 		),
-		Effect.map(({ rows, taskCounts = legacyCounts }) => ({
+		Effect.map(({ rows, taskCounts }) => ({
 			rows: rows.filter(
 				(row) => taskCounts[row.eval] === AA_EVAL_INDEX[row.eval].tasks,
 			),

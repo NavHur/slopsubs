@@ -103,11 +103,9 @@ export type AaEvalRow = typeof AaEvalRowSchema.Type;
 export const AaEvalsDatasetSchema = Schema.Struct({
 	fetchedAt: UtcTimestamp,
 	source: Schema.String,
-	taskCounts: Schema.optionalKey(
-		Schema.Record(
-			Schema.Literals(AA_EVAL_IDS),
-			Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
-		),
+	taskCounts: Schema.Record(
+		Schema.Literals(AA_EVAL_IDS),
+		Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
 	),
 	evals: Schema.mutable(Schema.Array(Schema.Literals(AA_EVAL_IDS))),
 	rows: Schema.mutable(Schema.Array(AaEvalRowSchema)),

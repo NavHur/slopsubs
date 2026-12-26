@@ -26,7 +26,7 @@ The step fails loudly if a check fails, if an eval page doesn't load, or if a ru
 
 ## Consequences
 
-Prior figures carry forward only while the eval's stamped `taskCounts` entry in `aa-evals.json` matches `AA_EVAL_INDEX`; a changed task count drops that eval's prior rows. Unstamped files use the v5.0 counts, leaving out GDP.pdf, whose workload changed at the same count of 100.
+Prior figures carry forward only while the eval's stamped `taskCounts` entry in `aa-evals.json` matches `AA_EVAL_INDEX`; a changed task count drops that eval's prior rows.
 
 A figure also carries forward only within one release: each row records its release, and a prior row whose name and date both differ from AA's current listing belongs to another one (#306).
 
