@@ -70,7 +70,7 @@ A subscription is a box with its price on it and no word about its size. So the 
 **Pink is what a plan holds. Red is the week. A box that is all red is too small.** Everything else follows:
 
 - The first screen is the answer: the cheapest box that holds the week, with the plan's name on its front and its price on a label.
-- When no box is large enough, the red of the one that comes closest stands over its rim. A week that costs less per token, or that no plan is for, lies loose with no box around it.
+- When no box is large enough, the red of the one that comes closest stands over its rim, and the box's edge is drawn on top of it. A week that costs less per token, or that no plan is for, lies loose with no box around it.
 - The other plans stand on shelves below, all drawn to one scale.
 - **A dashed edge is an estimated size. A solid edge is a published or measured one.** The charts say it with markers: a half filled one is a plan on an estimated cap, a filled one is a plan on a published or measured cap, and a hollow one is an API price.
 - The favicon is a box, and the share card is one on its shelf.
@@ -82,12 +82,12 @@ Before you add an element, ask whether the box can say it.
 The page answers first and proves later.
 
 1. **The box** holds the plan's name, the week's words and the slider. Every underlined word changes the week.
-2. **The band it stands on** gives the price, says how the week fits, and holds the two words about money: the budget and the plan the visitor pays for already, with whether to keep it.
+2. **The band it stands on** gives the price and says how the week fits. It says that the opening week is an example, and how visitors find the size of their own. Then come the two words about money: the budget and the plan the visitor pays for already, with whether to keep it.
 3. **The shelves** hold every plan with a known cap, cheapest first. Then come the plans left out, with the reason.
 4. **The charts** stand on the ground, one open at a time.
 5. **The sources** close the page.
 
-`/plans` is the same shelves as a table: a row for each plan, with its box once for each of ten round sizes of week, up to the first that no box holds. The week's words head it, and that week is a column of its own.
+`/plans` is the same shelves as a table: a row for each plan, with its box once for each of ten round sizes of week, up to the first that no box holds. The week's words head it, and that week is a column of its own. A round size within 1% of it makes way for it. The table leaves the budget out, because that page has no word for it.
 
 ## Color
 
@@ -126,8 +126,9 @@ No text is smaller than 15 px. Figures in columns use tabular numbers.
 - **Handle** (`handle`): a word in a sentence that changes it. It is a real button, select or field.
 - **Action** (`action`): words that do something, or lead to a source. There are no filled buttons.
 - **Answer's box** (`src/components/week/AnswerBox.tsx`): the name, the week and its level. The amount is a field as large as a price.
-- **Slider** (`src/components/week/AmountSlider.tsx`): a native slider on a log scale, with a tick wherever the answer changes. Its scale holds still while it is dragged.
-- **Band and label** (`src/components/week/AnswerPlank.tsx`): the price, and what work costs in a box used in full. The label hangs over the band's lower edge where there is room.
+- **Slider** (`src/components/week/AmountSlider.tsx`): a native slider on a log scale, with a tick wherever the answer changes. Its scale holds still while it is dragged. A finger's pick waits until the finger lifts or moves along the slider, so a swipe that scrolls the page leaves the week alone.
+- **Band and label** (`src/components/week/AnswerPlank.tsx`): the price, and what work costs in a box used in full. The label hangs over the band's lower edge where there is room. In a short window the box is lower, so the price still shows.
+- **Week's help** (`src/components/week/WeekHelp.tsx`): one line that opens on how to find out what a week costs at API prices.
 - **Shelves** (`src/components/week/Shelves.tsx`, sized by `src/lib/shelf.ts`): boxes at one scale by area. They hold still while the week grows, and the red square in each grows. A new shelf starts at $50, at $150 and wherever one is full. A phone gives each box a shelf of its own, with its words beside it. Pressing a box opens what its size rests on, under its shelf.
 - **Marks**: the answer's words are on ink, and the plan the visitor pays for is on pink. Both also say why.
 - **Table** (`src/components/plans/PlansTable.tsx`): narrow screens show fewer sizes of week, and always the visitor's own. A column's size links to the front page with that week in the box.
@@ -135,7 +136,7 @@ No text is smaller than 15 px. Figures in columns use tabular numbers.
 
 Regions are full-width, flat and meet at a hard edge. Content keeps to one column of at most 105rem. Edges are 3 px on a phone and 4 px on a wide screen, and shelves 9 px and 12 px. There are no cards, pills, soft shadows, rounded corners or icons, and a gradient only ever draws a hard edge.
 
-High contrast themes drop backgrounds. The `forced-colors` rules in `src/styles.css` draw the level as a line, the red squares and marks in the system's highlight color, and the band by its edges.
+High contrast themes drop backgrounds. The `forced-colors` rules in `src/styles.css` draw the level as a line, the red squares and marks in the system's highlight color, and the band by its edges. They also drop the browser's plates behind the largest words and the underlined ones, which would cover an edge or a line.
 
 ## Charts
 
@@ -149,7 +150,7 @@ Downloaded images use the same colors and font, with a title in place of the sen
 
 ## Keyboard
 
-What has the focus stands in a 4 px ring of its region's ink. A chart's point has a circle round it instead, which stays solid when the point would fade, and a model's name at the end of its line is underlined. A heading that only screen readers find gives its ring to what it heads, so "Chart the 3 cheapest" rings the chart's sentence. Going to the site's other page puts the focus on its title.
+What has the focus stands in a 4 px ring of its region's ink. The ring is inside the edge of anything with a ground of its own, so it never lies on a region where its color is lost. A chart's point has a circle round it instead, which stays solid when the point would fade, and a model's name at the end of its line is underlined. A heading that only screen readers find gives its ring to what it heads, so "Chart the 3 cheapest" rings the chart's sentence. Going to the site's other page puts the focus on its title, and going back puts it on the link the visitor left through.
 
 No press leaves the focus on nothing or out of sight:
 
@@ -162,6 +163,14 @@ The mouse and the focus can be on different points. The card shows the one reach
 ## Motion
 
 Only the red moves. When the week changes, its level and its squares go to their new size in a third of a second. With reduced motion they jump, and a shared link opens with them in place. Nothing plays by itself.
+
+## Screen readers
+
+A screen reader hears the week and its answer once the week holds still. `Announced` (`src/components/week/Announced.tsx`) waits, so dragging the slider doesn't read out every step. In the table, each plan's name comes with how its cap is known.
+
+## When something doesn't load
+
+A shared link's view stays hidden until it is drawn. If its scripts haven't come after 10 seconds, the example week shows, with a note that this isn't the link's own. Without JavaScript, a note says the page can only show the example.
 
 ## Words
 

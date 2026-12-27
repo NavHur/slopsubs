@@ -31,6 +31,7 @@ Two prerendered pages: `/`, with the week, the plans' boxes and the charts, and 
 - The week is any flagship model or chosen ones, in API dollars or benchmark tasks, at a chosen effort, on a chosen budget.
 - The answer is the cheapest plan that holds the week, or paying per token when that costs less, or the plan that comes closest when none holds it.
 - A visitor who names the plan they pay for sees its box marked and reads whether to keep it or switch.
+- The page doesn't measure the visitor's week. It points to ccusage, which reads the logs that coding agents leave on their computer.
 - Four charts: cost against score, cost with time and score in 3D, tasks per week, and cost per task. Each downloads as a PNG.
 - A plan with no known cap is listed and never drawn.
 - A cap is measured from SlopSubs' own usage samples, published by the vendor, or estimated by someone named beside the figure. `src/data/samples.json` holds the samples, and it is empty today.

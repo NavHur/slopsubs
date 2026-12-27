@@ -43,8 +43,9 @@ It fails on:
 - a `chart`, `pin` or `vs` the URL loses;
 - a view that shows before slow scripts have run. This case holds the scripts
   back for 3 s: a bundle that is slow or never loads keeps the view hidden for
-  10 s (`src/styles.css`), so a shorter net would flash the default view and
-  shift the layout.
+  10 s, and then the default view shows with a note that it isn't the link's
+  (`src/styles.css`). A shorter wait would flash the default view and shift the
+  layout.
 
 At phone widths it also focuses each cost dot in views with wrapped rows, and
 fails if reading one changes its row's height or if no row in a view wraps. It
