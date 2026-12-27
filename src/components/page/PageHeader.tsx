@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { toggleTheme } from "#/lib/theme";
 import { linkSearch, type ViewSearch } from "#/lib/view";
-import { CHARTS_ID, SOURCES_ID } from "./anchors";
+import { CHART_TABS_ID, SOURCES_ID } from "./anchors";
+import { UnloadedNotes } from "./UnloadedNotes";
 
 const LINK = "action flex min-h-11 items-center";
 
@@ -15,6 +16,7 @@ type HeaderProps = {
 export function PageHeader(props: HeaderProps) {
 	return (
 		<header className="wrap flex flex-wrap items-center gap-x-3 pt-2 text-16md whitespace-nowrap xs:gap-x-4 xs:text-18md sm:gap-x-7 sm:pt-3 sm:text-20md">
+			<UnloadedNotes />
 			{/* A design call, not a fix: the full reload resets the page's client state (open lists, details), which a router Link would keep. */}
 			{/* react-doctor-disable-next-line react-doctor/tanstack-start-no-anchor-element */}
 			<a
@@ -45,7 +47,7 @@ function PageLinks({ view, page }: HeaderProps) {
 					<Link to="/plans" search={search} className={LINK}>
 						Every plan
 					</Link>
-					<a href={`#${CHARTS_ID}`} className={LINK}>
+					<a href={`#${CHART_TABS_ID}`} className={LINK}>
 						Charts
 					</a>
 				</>

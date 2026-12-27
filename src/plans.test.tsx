@@ -104,6 +104,22 @@ describe("the way between the pages", () => {
 		expect(document.activeElement?.textContent).toBe(title());
 	});
 
+	it("goes back to the link it left through", async () => {
+		const router = await open("/", fit);
+		await follow("See every size of week", "Every plan against");
+		await follow("$5,000 of work a week", "holds your week");
+		router.history.back();
+		await waitFor(() => expect(title()).toContain("Every plan against"));
+		expect(document.activeElement).toBe(
+			screen.getByRole("link", { name: "$5,000 of work a week" }),
+		);
+		router.history.back();
+		await waitFor(() => expect(title()).toContain("holds your week"));
+		expect(document.activeElement).toBe(
+			screen.getByRole("link", { name: "See every size of week" }),
+		);
+	});
+
 	it("opens a size of week as the front page's own", async () => {
 		const router = await open("/plans", fit, "chart=tradeoffs");
 		await follow("$5,000 of work a week", "holds your week");

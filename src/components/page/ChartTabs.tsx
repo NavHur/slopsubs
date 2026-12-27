@@ -4,6 +4,7 @@ import { PINNABLE_CHARTS } from "#/lib/pinnable-charts";
 import { useRenderedView } from "#/lib/sharedLink";
 import { CHART_NAMES, DEFAULT_VIEW, type PinnableChart } from "#/lib/view";
 import { isPlainPrimaryClick } from "../plainClick";
+import { CHART_TABS_ID } from "./anchors";
 
 const Route = getRouteApi("/");
 
@@ -28,7 +29,7 @@ export function ChartTabs({
 }) {
 	const hrefFor = useChartHref();
 	return (
-		<nav aria-label="Charts" className="band">
+		<nav id={CHART_TABS_ID} aria-label="Charts" tabIndex={-1} className="band">
 			<ul className="wrap grid grid-cols-2 pt-(--edge) md:flex">
 				{PINNABLE_CHARTS.map((chart) => (
 					<ChartTab

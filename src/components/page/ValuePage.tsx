@@ -20,7 +20,9 @@ export function ValuePage() {
 			<PageFooter
 				benchmark={BENCHMARK_VIEWS[benchmark]}
 				fetchedAt={leaderboards[benchmark].fetchedAt}
-			/>
+			>
+				Press a plan&apos;s box to see its own sources.
+			</PageFooter>
 		</>
 	);
 }

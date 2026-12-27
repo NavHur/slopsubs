@@ -16,18 +16,25 @@ function SourceLink({ href, children }: { href: string; children: ReactNode }) {
 export function PageFooter({
 	benchmark,
 	fetchedAt,
+	children,
 }: {
 	benchmark: BenchmarkView;
 	fetchedAt: string;
+	/** Where to find each plan's own sources. */
+	children: ReactNode;
 }) {
 	return (
-		<footer id={SOURCES_ID} data-view-dependent className="band">
+		<footer data-view-dependent className="band">
 			<div className="wrap flex flex-col gap-3 pt-10 pb-14 text-18md leading-[1.4] *:max-w-[76ch] lg:pt-14 lg:pb-20 lg:text-20md">
-				<h2 className="mb-1 display text-44md lg:text-64md">
+				<h2
+					id={SOURCES_ID}
+					tabIndex={-1}
+					className="mb-1 scroll-mt-10 display text-44md lg:scroll-mt-14 lg:text-64md"
+				>
 					Where the numbers come from
 				</h2>
 				<BenchmarkSources benchmark={benchmark} />
-				<CapSources />
+				<CapSources>{children}</CapSources>
 				<LastChange fetchedAt={fetchedAt} />
 			</div>
 		</footer>
@@ -63,7 +70,7 @@ function BenchmarkSources({
 	);
 }
 
-function CapSources() {
+function CapSources({ children }: { children: ReactNode }) {
 	return (
 		<p>
 			A weekly cap is the vendor&apos;s published figure or an estimate until we
@@ -83,7 +90,7 @@ function CapSources() {
 			<SourceLink href="https://github.com/NavHur/slopsubs/blob/main/research/plans.md">
 				our own gauge readings
 			</SourceLink>{" "}
-			for Muse Code. Each plan links to its own source.
+			for Muse Code. {children}
 		</p>
 	);
 }
