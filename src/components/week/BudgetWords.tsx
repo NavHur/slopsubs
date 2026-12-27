@@ -70,6 +70,15 @@ export function HeldWord({ text }: { text: string }) {
 	return <span className="handle inline-block tabular-nums">{text}</span>;
 }
 
+/** The typed amount's room, which gives way where the field over it does. */
+function HeldAmount({ budget }: { budget: number | null }) {
+	return (
+		<span className="overflow-hidden">
+			<HeldWord text={`$${budget ?? 0}`} />
+		</span>
+	);
+}
+
 /** The budget's words in the form they are in, only to keep their room. */
 export function HeldBudget({
 	budget,
@@ -83,7 +92,7 @@ export function HeldBudget({
 		<>
 			<HeldWord text="for up to" />{" "}
 			<Monthly>
-				<HeldWord text={`$${budget ?? 0}`} />
+				<HeldAmount budget={budget} />
 			</Monthly>
 		</>
 	);

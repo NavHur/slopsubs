@@ -46,7 +46,7 @@ export function Question({
 	});
 	return (
 		<div className="wrap pt-3 pb-5 sm:pt-5">
-			<div className="question grid">
+			<div className="question grid grid-cols-1">
 				<LiveSentence
 					{...week}
 					list={{
