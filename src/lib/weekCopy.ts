@@ -79,6 +79,11 @@ export function formatAmount(
 		: `${formatCount(amount)} ${benchmarkName} tasks`;
 }
 
+/** "$250 a week". */
+export function formatWeek(inputs: FitInputs, benchmarkName: string): string {
+	return `${formatAmount(inputs, inputs.amount, benchmarkName)} a week`;
+}
+
 /** The week's answer: the cheapest way to cover it, or what comes closest. */
 export function weekAnswer(
 	result: Recommendation,
@@ -134,8 +139,15 @@ function noAnswer(name: string, sentence: string): WeekAnswer {
 }
 
 /** Narrows a claim about every plan to those with a known cap. */
-function sizedOnly({ unsized }: Ranked, words: string): string {
+export function sizedOnly({ unsized }: Ranked, words: string): string {
 	return unsized.length > 0 ? words : "";
+}
+
+/** Narrows a claim about the closest plan to those within the budget. */
+export function onBudget({ monthlyBudgetUsd }: Ranked): string {
+	return monthlyBudgetUsd === null
+		? ""
+		: ` on your ${formatBudget(monthlyBudgetUsd)} budget`;
 }
 
 /** A plan's price, and what work costs on it when its cap is used in full. */
@@ -172,15 +184,10 @@ function planAnswer(fit: PlanFit, result: Ranked, inputs: FitInputs) {
 }
 
 function outlasted(furthest: PlanShort, result: Ranked, inputs: FitInputs) {
-	const { monthlyBudgetUsd } = result;
-	const within =
-		monthlyBudgetUsd === null
-			? ""
-			: ` on your ${formatBudget(monthlyBudgetUsd)} budget`;
 	return {
 		name: furthest.plan.label,
 		price: planPrice(furthest, result, inputs),
-		sentence: `${furthest.plan.label} comes closest to holding your week${sizedOnly(result, " of the plans we can size")}${within}, but runs out ${lastDay(furthest)}.`,
+		sentence: `${furthest.plan.label} comes closest to holding your week${sizedOnly(result, " of the plans we can size")}${onBudget(result)}, but runs out ${lastDay(furthest)}.`,
 		verdict: furthest,
 	} satisfies Omit<WeekAnswer, "note">;
 }
@@ -274,7 +281,7 @@ function perTokenNote(
 	if (edge === null) return cost;
 	// A week set to the amount as printed must be on the cheaper side.
 	const under = inputs.unit === "apiUsd" ? costUnder : countUnder;
-	return `${cost} It would cost less if your week fell to ${formatAmount(inputs, under(edge), benchmarkName)}.`;
+	return `${cost} It would be the cheaper way only if your week fell to ${formatAmount(inputs, under(edge), benchmarkName)}.`;
 }
 
 /** Where a plan starts to pay off: the next one, when one already does on a

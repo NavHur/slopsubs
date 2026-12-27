@@ -33,7 +33,7 @@ describe("the answer when a plan holds the week", () => {
 			name: "pro",
 			label: "$20 a month",
 			sentence: "pro holds your week, with about 33% to spare.",
-			note: "Paying per token would cost $867 a month. It would cost less if your week fell to $4.61.",
+			note: "Paying per token would cost $867 a month. It would be the cheaper way only if your week fell to $4.61.",
 		});
 	});
 
@@ -189,7 +189,7 @@ describe("the quoted crossing", () => {
 		);
 		expect(heavy).toMatchObject({ name: "big", label: "$40 a month" });
 		expect(heavy.note).toBe(
-			"Paying per token would cost $173 a month. It would cost less if your week fell to 4.6 Intelligence Index tasks.",
+			"Paying per token would cost $173 a month. It would be the cheaper way only if your week fell to 4.6 Intelligence Index tasks.",
 		);
 	});
 });

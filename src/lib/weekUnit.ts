@@ -7,7 +7,9 @@ import {
 	DEFAULT_AMOUNT,
 	type FitInputs,
 	type FitUnit,
+	fitInputs,
 	fitWorkload,
+	OPENING_FIT,
 } from "./fit";
 import { inEntryRange } from "./numberEntry";
 
@@ -70,6 +72,16 @@ function isSameWork(a: MeasuredWeek, b: MeasuredWeek): boolean {
 		unit,
 	}));
 	return Equal.equals(one, other);
+}
+
+const EXAMPLE: MeasuredWeek = {
+	inputs: fitInputs(OPENING_FIT),
+	unit: "apiUsd",
+};
+
+/** Whether a week is still the work that the page opens on. */
+export function isExampleWeek(week: MeasuredWeek): boolean {
+	return isSameWork(week, EXAMPLE);
 }
 
 /**

@@ -42,6 +42,19 @@ describe("the week a page opens on", () => {
 		).toBeTruthy();
 	});
 
+	it("says that it is an example until its work changes", () => {
+		render(<LinkedWeek plans={PLANS} />);
+		const example = /^This is an example week/;
+		expect(screen.getByText(example)).toBeTruthy();
+		fireEvent.change(screen.getByRole("combobox", { name: "Monthly budget" }), {
+			target: { value: "100" },
+		});
+		expect(screen.getByText(example)).toBeTruthy();
+		fireEvent.input(amountField(), { target: { value: "800" } });
+		expect(screen.queryByText(example)).toBeNull();
+		expect(screen.getByText("How big is your week?")).toBeTruthy();
+	});
+
 	it("is the link's own when it has one", () => {
 		expect(answerTo({ models: [fable], amount: 500 })).toBe(
 			"Large holds your week, with about 50% to spare.",
@@ -101,7 +114,7 @@ describe("the announced answer", () => {
 			vi.advanceTimersByTime(1000);
 		});
 		expect(announced.textContent).toBe(
-			"Medium holds your week, with about 20% to spare. $50 a month. Estimated cap.",
+			"$800 a week. Medium holds your week, with about 20% to spare. $50 a month. Estimated cap.",
 		);
 		vi.useRealTimers();
 	});

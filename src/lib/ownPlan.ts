@@ -10,7 +10,8 @@ import {
 } from "#/domain/recommend";
 import type { PlanValue } from "#/domain/value";
 import { familyName } from "./families";
-import { formatCost } from "./format";
+import { formatBudget, formatCost } from "./format";
+import { onBudget, sizedOnly } from "./weekCopy";
 
 /** What to do about a plan already paid for, and why. */
 export type OwnPlanAdvice = {
@@ -18,6 +19,9 @@ export type OwnPlanAdvice = {
 	call: "Keep it." | "Switch." | null;
 	reason: string;
 };
+
+/** Prices less than this apart are the same to whoever pays them. */
+const CENT = 0.01;
 
 /** The way to cover the week that costs least, and what it costs. */
 type Cheapest = { name: string; covers: string; usd: number };
@@ -43,7 +47,7 @@ function cheapestOf({
 /** "$79.01 a month less", beside what the plan costs. */
 function besidePrice({ usd }: Cheapest, { monthlyPriceUsd }: Plan): string {
 	const more = usd - monthlyPriceUsd;
-	if (Math.abs(more) < 0.005) return "at the same price";
+	if (Math.abs(more) < CENT) return "at the same price";
 	return `for ${formatCost(Math.abs(more))} a month ${more > 0 ? "more" : "less"}`;
 }
 
@@ -52,6 +56,11 @@ function whileItHolds({ plan }: PlanFit, result: Ranked): OwnPlanAdvice {
 	const cheapest = cheapestOf(result);
 	if (!cheapest || cheapest.usd >= plan.monthlyPriceUsd)
 		return { call: "Keep it.", reason: "Nothing cheaper holds your week." };
+	if (plan.monthlyPriceUsd - cheapest.usd < CENT)
+		return {
+			call: "Keep it.",
+			reason: `${cheapest.name} would save you less than a cent a month.`,
+		};
 	return {
 		call: "Switch.",
 		reason: `${cheapest.name} ${cheapest.covers} your week too, ${besidePrice(cheapest, plan)}.`,
@@ -66,15 +75,27 @@ function onceItRunsOut(own: PlanShort, result: Ranked): OwnPlanAdvice {
 			call: "Switch.",
 			reason: `${cheapest.name} ${cheapest.covers} your week, ${besidePrice(cheapest, own.plan)}.`,
 		};
-	const [furthest] = result.short;
+	return whenNothingHolds(own, result);
+}
+
+/** Every plan is too small: it stays if none on the same budget holds more. */
+function whenNothingHolds(own: PlanShort, result: Ranked): OwnPlanAdvice {
+	const { short, monthlyBudgetUsd: budget } = result;
+	const none = `No plan ${sizedOnly(result, "we can size ")}holds this week`;
+	if (budget !== null && own.plan.monthlyPriceUsd > budget)
+		return {
+			call: null,
+			reason: `${none}, and yours is over your ${formatBudget(budget)} budget.`,
+		};
+	const [furthest] = short;
 	return !furthest || own.weeks >= furthest.weeks
 		? {
 				call: "Keep it.",
-				reason: "No plan holds this week, and yours comes closest.",
+				reason: `${none}, and yours comes closest${onBudget(result)}.`,
 			}
 		: {
 				call: null,
-				reason: `No plan holds this week. ${furthest.plan.label} comes closest.`,
+				reason: `${none}. ${furthest.plan.label} comes closest${onBudget(result)}.`,
 			};
 }
 

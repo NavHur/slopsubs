@@ -70,6 +70,13 @@ describe("a plan that holds the week", () => {
 		);
 	});
 
+	it("is kept when paying per token would save less than a cent", () => {
+		// $19.998 a month of work, against $20 for the plan.
+		expect(advice(pro, apiUsd(4.615, [opus]))).toBe(
+			"Keep it. Paying per token would save you less than a cent a month.",
+		);
+	});
+
 	it("is judged alike on any budget", () => {
 		const week = { ...apiUsd(250, [opus]), monthlyBudgetUsd: 10 };
 		expect(advice(pro, week)).toBe("Keep it. Nothing cheaper holds your week.");
@@ -100,6 +107,22 @@ describe("a plan that is too small for the week", () => {
 	it("isn't judged when no plan holds the week but another comes closer", () => {
 		expect(advice(pro, apiUsd(5000, [opus]))).toBe(
 			"No plan holds this week. max comes closest.",
+		);
+	});
+
+	it("is weighed against the plans on the same budget when none holds it", () => {
+		const week = { ...apiUsd(5000, [opus]), monthlyBudgetUsd: 20 };
+		expect(advice(pro, week)).toBe(
+			"Keep it. No plan holds this week, and yours comes closest on your $20 budget.",
+		);
+		expect(advice(max, week)).toBe(
+			"No plan holds this week, and yours is over your $20 budget.",
+		);
+	});
+
+	it("isn't called closest of all while some plan's cap isn't known", () => {
+		expect(advice(max, apiUsd(5000, [opus]), [pro, plan("unsized", {})])).toBe(
+			"Keep it. No plan we can size holds this week, and yours comes closest.",
 		);
 	});
 });

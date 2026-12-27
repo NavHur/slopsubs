@@ -1,7 +1,11 @@
 import type { ReactNode, Ref } from "react";
 import { leaderboards } from "#/data";
 import type { BenchmarkId } from "#/domain/enums";
-import type { RankedRecommendation as Ranked } from "#/domain/recommend";
+import type {
+	RankedRecommendation as Ranked,
+	Recommendation,
+} from "#/domain/recommend";
+import type { PlanValue } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import {
 	type FitInputs,
@@ -19,13 +23,18 @@ import {
 	type ChartSelection,
 	isPickShown,
 } from "#/lib/weekCharts";
-import { showInChartsLabel, type WeekAnswer, weekAnswer } from "#/lib/weekCopy";
+import {
+	formatWeek,
+	showInChartsLabel,
+	type WeekAnswer,
+	weekAnswer,
+} from "#/lib/weekCopy";
 import { PromoToggle } from "../PromoToggle";
+import { Announced } from "./Announced";
 import { ANSWER_ID } from "./AnswerBox";
 import { AnswerPlank } from "./AnswerPlank";
 import { MoneyWords } from "./MoneyWords";
 import { Shelves } from "./Shelves";
-import { useSettledText } from "./useSettledText";
 import { useWeek, type WeekHandle } from "./useWeek";
 import type { WeekPatch } from "./useWeekFit";
 import { useWeekResult } from "./useWeekResult";
@@ -61,15 +70,7 @@ export function WeekSection(props: WeekProps) {
 	const { inputs, change } = week;
 	const result = useWeekResult({ benchmark, plans, inputs });
 	const own = plans.find(({ plan }) => plan.id === inputs.have) ?? null;
-	const advice =
-		own && result.kind === "ranked"
-			? ownPlanAdvice({
-					own,
-					points: leaderboards[benchmark].models,
-					workload: fitWorkload(inputs),
-					result,
-				})
-			: null;
+	const advice = adviceOn(own, result, { benchmark, inputs });
 	const benchmarkName = BENCHMARK_VIEWS[benchmark].tabLabel;
 	const answer = weekAnswer(result, inputs, benchmarkName);
 	const money = (
@@ -89,11 +90,15 @@ export function WeekSection(props: WeekProps) {
 					result={result}
 					benchmarkName={benchmarkName}
 				/>
-				<AnswerPlank answer={answer} any={inputs.any}>
+				<AnswerPlank week={week} answer={answer}>
 					{money}
 				</AnswerPlank>
 			</section>
-			<SpokenAnswer answer={answer} advice={advice} />
+			<SpokenAnswer
+				week={formatWeek(inputs, benchmarkName)}
+				answer={answer}
+				advice={advice}
+			/>
 			{result.kind === "ranked" && (
 				<RankedPlans
 					{...props}
@@ -106,27 +111,42 @@ export function WeekSection(props: WeekProps) {
 	);
 }
 
-/** The answer in full, what it costs and rests on, and what that means for the
- * plan already paid for: announced when it changes and has settled. */
+/** Whether to keep the plan already paid for; null without one, or without a
+ * priced week to weigh it against. */
+function adviceOn(
+	own: PlanValue | null,
+	result: Recommendation,
+	{ benchmark, inputs }: { benchmark: BenchmarkId; inputs: FitInputs },
+): OwnPlanAdvice | null {
+	if (!own || result.kind !== "ranked") return null;
+	return ownPlanAdvice({
+		own,
+		points: leaderboards[benchmark].models,
+		workload: fitWorkload(inputs),
+		result,
+	});
+}
+
+/** The week and its answer in full, what that costs and rests on, and what it
+ * means for the plan already paid for. */
 function SpokenAnswer({
+	week,
 	answer: { sentence, price, verdict },
 	advice,
 }: {
+	week: string;
 	answer: WeekAnswer;
 	advice: OwnPlanAdvice | null;
 }) {
-	const said = useSettledText(
-		[
-			sentence,
-			price && `${price.amount} ${price.period}.`,
-			verdict && verdictBasis(verdict),
-			advice?.call,
-			advice?.reason,
-		]
-			.filter(Boolean)
-			.join(" "),
-	);
-	return <output className="sr-only">{said}</output>;
+	const words = [
+		`${week}.`,
+		sentence,
+		price && `${price.amount} ${price.period}.`,
+		verdict && verdictBasis(verdict),
+		advice?.call,
+		advice?.reason,
+	];
+	return <Announced text={words.filter(Boolean).join(" ")} />;
 }
 
 function RankedPlans({

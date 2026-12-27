@@ -2,12 +2,13 @@ import type { CSSProperties, ReactNode } from "react";
 import { displayEms } from "#/lib/typeWidths";
 import { type PlanVerdict, SIZE_LABEL } from "#/lib/verdictCopy";
 import type { AnswerPrice, WeekAnswer } from "#/lib/weekCopy";
+import type { MeasuredWeek } from "#/lib/weekUnit";
 import { PlanDetails, PlanPromotions } from "./PlanDetails";
+import { WeekHelp } from "./WeekHelp";
 
 type PlankProps = {
+	week: MeasuredWeek;
 	answer: WeekAnswer;
-	/** Whether the plan's model was picked for it, by "Any flagship". */
-	any: boolean;
 	/** The words about what the visitor pays. */
 	children: ReactNode;
 };
@@ -27,8 +28,8 @@ export function AnswerPlank(props: PlankProps) {
 }
 
 function AnswerWords({
+	week,
 	answer: { sentence, note, verdict },
-	any,
 	children,
 }: PlankProps) {
 	return (
@@ -36,10 +37,11 @@ function AnswerWords({
 			<p className="text-24md leading-[1.15] font-bold text-balance sm:text-28md lg:text-32md">
 				{sentence}
 			</p>
+			<WeekHelp week={week} />
 			{children}
 			{verdict && <PlanPromotions verdict={verdict} />}
 			{note && <p>{note}</p>}
-			{verdict && <SizeDetails verdict={verdict} any={any} />}
+			{verdict && <SizeDetails verdict={verdict} any={week.inputs.any} />}
 		</div>
 	);
 }
@@ -59,7 +61,7 @@ function PriceLabel({
 				{period}
 				{rate && ", or "}
 				{rate && <b>{rate.cost}</b>}
-				{rate && ` for each ${rate.each} it holds`}
+				{rate && ` for each ${rate.each} if you fill it`}
 			</span>
 		</p>
 	);
@@ -84,7 +86,14 @@ function Price({ amount }: { amount: string }) {
 }
 
 /** How the box's size is known, said outright, over what it rests on. */
-function SizeDetails({ verdict, any }: { verdict: PlanVerdict; any: boolean }) {
+function SizeDetails({
+	verdict,
+	any,
+}: {
+	verdict: PlanVerdict;
+	/** Whether the plan's model was picked for it, by "Any flagship". */
+	any: boolean;
+}) {
 	return (
 		<details>
 			<summary className="min-h-7 w-fit cursor-pointer font-bold">
