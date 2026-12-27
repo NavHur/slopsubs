@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { leaderboards } from "#/data";
 import {
 	chartLink,
 	landingChart,
@@ -12,22 +13,22 @@ import {
 
 const view = parseViewSearch;
 
-const fable = "claude-max-20x.claude-fable-5-2-high";
-const sol = "api.gpt-6-1-sol-xhigh";
+/** Two rows of today's data, which a refresh may drop, and a point on each. */
+const [first, second] = leaderboards.intelligence.models;
+const onPlan = `claude-max-20x.${first.id}`;
+const onApi = `api.${second.id}`;
 
 describe("pinned points in a link", () => {
 	it("name a point by its line's pricing and its benchmark row", () => {
-		expect(
-			pointRef("claude-fable-5-2@claude-max-20x", "claude-fable-5-2-high"),
-		).toBe(fable);
-		expect(pointRef("gpt-6-1-sol@api", "gpt-6-1-sol-xhigh")).toBe(sol);
+		expect(pointRef(`${first.family}@claude-max-20x`, first.id)).toBe(onPlan);
+		expect(pointRef(`${second.family}@api`, second.id)).toBe(onApi);
 	});
 
 	it("put the pin and the held point on the chart the pin names", () => {
-		const parsed = view({ pin: `tradeoffs.${fable}`, vs: sol });
+		const parsed = view({ pin: `tradeoffs.${onPlan}`, vs: onApi });
 		expect(linkedPinsOn(parsed, "tradeoffs")).toEqual({
-			pinned: fable,
-			held: sol,
+			pinned: onPlan,
+			held: onApi,
 		});
 		expect(linkedPinsOn(parsed, "cost-vs-score")).toEqual({
 			pinned: null,
@@ -37,26 +38,26 @@ describe("pinned points in a link", () => {
 
 	it("drop a pin on an unknown chart, pricing or row, and a malformed one", () => {
 		for (const pin of [
-			`nowhere.${fable}`,
-			"ranked-cost.retired-plan.claude-fable-5-2-high",
+			`nowhere.${onPlan}`,
+			`ranked-cost.retired-plan.${first.id}`,
 			"ranked-cost.claude-max-20x.retired-model",
 			"ranked-cost.claude-max-20x",
-			`ranked-cost.${fable}.extra`,
+			`ranked-cost.${onPlan}.extra`,
 			42,
 		]) {
-			expect(view({ pin, vs: sol })).toMatchObject({
+			expect(view({ pin, vs: onApi })).toMatchObject({
 				pin: undefined,
 				vs: undefined,
 			});
 		}
 		expect(
-			view({ pin: `ranked-cost.${fable}`, vs: "api.retired-model" }).vs,
+			view({ pin: `ranked-cost.${onPlan}`, vs: "api.retired-model" }).vs,
 		).toBe(undefined);
 	});
 
 	it("hold nothing without a pin", () => {
-		expect(view({ vs: sol }).vs).toBeUndefined();
-		expect(linkedPinsOn(view({ vs: sol }), "cost-vs-score")).toEqual({
+		expect(view({ vs: onApi }).vs).toBeUndefined();
+		expect(linkedPinsOn(view({ vs: onApi }), "cost-vs-score")).toEqual({
 			pinned: null,
 			held: null,
 		});
@@ -65,8 +66,8 @@ describe("pinned points in a link", () => {
 
 describe("writing pins to a link", () => {
 	it("write a chart's pins in place of any other, and clear both on unpin", () => {
-		expect(pinsPatch("cost-vs-score", { pinned: fable, held: null })).toEqual({
-			pin: `cost-vs-score.${fable}`,
+		expect(pinsPatch("cost-vs-score", { pinned: onPlan, held: null })).toEqual({
+			pin: `cost-vs-score.${onPlan}`,
 			vs: undefined,
 		});
 		expect(pinsPatch("cost-vs-score", { pinned: null, held: null })).toEqual({
@@ -92,8 +93,8 @@ describe("chartLink", () => {
 	});
 
 	it("removes retired points and orphan comparisons from copies", () => {
-		const pin = "tradeoffs.api.gpt-6-1-sol-xhigh";
-		const vs = "api.claude-fable-5-2";
+		const pin = `tradeoffs.${onApi}`;
+		const vs = `api.${first.id}`;
 		for (const query of [`vs=${vs}`, `pin=tradeoffs.api.retired&vs=${vs}`]) {
 			expect(chartLink(`${page}&${query}`, "tradeoffs")).toBe(
 				`${page}&chart=tradeoffs`,
@@ -105,7 +106,7 @@ describe("chartLink", () => {
 	});
 
 	it("keeps the pin and its comparison on every chart's link", () => {
-		const pinned = `${page}&pin=tradeoffs.api.gpt-6-1-sol-xhigh&vs=api.claude-fable-5-2`;
+		const pinned = `${page}&pin=tradeoffs.${onApi}&vs=${onPlan}`;
 		expect(chartLink(pinned, "tradeoffs")).toBe(`${pinned}&chart=tradeoffs`);
 		expect(chartLink(pinned, "ranked-cost")).toBe(
 			`${pinned}&chart=ranked-cost`,
@@ -114,7 +115,7 @@ describe("chartLink", () => {
 });
 
 describe("where a link opens the page", () => {
-	const pin = "tradeoffs.api.gpt-6-1-sol-xhigh";
+	const pin = `tradeoffs.${onApi}`;
 
 	it("is the top, over the first chart, for one that names no chart", () => {
 		const plain = view({ benchmark: "omniscience" });
@@ -151,7 +152,7 @@ describe("a link to another page of the site", () => {
 			benchmark: "omniscience",
 			promos: false,
 			fit: { any: true, amount: 640 },
-			pin: `tradeoffs.${fable}`,
+			pin: `tradeoffs.${onPlan}`,
 		});
 		const search = linkSearch(parsed);
 		expect(Object.keys(search).toSorted()).toEqual([

@@ -210,9 +210,9 @@ describe("TradeoffChart, axis labels", () => {
 			/>,
 		);
 		const labels = axisLabels();
-		expect(labels.map((l) => l.textContent)).toEqual(
-			expect.arrayContaining(["50", "Time per task (min)"]),
-		);
+		const words = labels.map((l) => l.textContent ?? "");
+		expect(words).toContain("Time per task (min)");
+		expect(words.filter((word) => /^\d+$/.test(word))).not.toEqual([]);
 		for (const label of labels) {
 			expect(leaders().every((leader) => paintsAfter(label, leader))).toBe(
 				true,
