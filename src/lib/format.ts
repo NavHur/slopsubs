@@ -53,13 +53,13 @@ function lastStepUnder(limit: number, step: number): number {
 	return (Math.ceil(limit / step - STEP_SLACK) - 1) * step;
 }
 
-/** The largest amount under `limit` that `formatCost` prints as it is. */
+/** An amount under `limit` that `formatCost` prints as it is. */
 export function costUnder(limit: number): number {
 	if (limit >= 100) return lastStepUnder(limit, 1);
 	return lastStepUnder(limit, limit >= 1 ? 0.01 : twoDigitStep(limit));
 }
 
-/** The largest count under `limit` that `formatCount` prints as it is. */
+/** A count under `limit` that `formatCount` prints as it is. */
 export function countUnder(limit: number): number {
 	// Three digits from a thousand up, one step finer than two.
 	if (limit >= 1000) return lastStepUnder(limit, twoDigitStep(limit) / 10);
