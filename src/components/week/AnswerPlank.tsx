@@ -46,8 +46,9 @@ function AnswerWords({
 	);
 }
 
-/** Cents after a price's dollars, and the star that may follow them. */
-const PRICE = /^(\$[\d,]+)(?:\.(\d+))?(\*?)$/;
+/** A price's dollars, its two cents, and the star that may follow them. An
+ * amount with more decimals isn't split: raised, they would read as cents. */
+const PRICE = /^(\$[\d,]+)(?:\.(\d\d))?(\*?)$/;
 
 function PriceLabel({
 	price: { amount, period, rate },

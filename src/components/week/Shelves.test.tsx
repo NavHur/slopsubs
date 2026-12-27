@@ -25,6 +25,13 @@ function openBoxes(): string[] {
 	);
 }
 
+/** The price on a week's label as it shows, and the part of it that is raised. */
+function priceLabel(amount: number) {
+	mount({ amount });
+	const price = document.querySelector(".price");
+	return [price?.textContent, price?.querySelector("small")?.textContent];
+}
+
 describe("the boxes on the shelves", () => {
 	it("are every plan's, cheapest first, each with how its week ends", () => {
 		mount({ amount: 800 });
@@ -65,12 +72,13 @@ describe("the plan paid for", () => {
 	});
 });
 
-describe("a week's smallest price", () => {
-	it("raises every digit after the point, as cents are", () => {
-		mount({ amount: 0.000001 });
-		const price = document.querySelector(".price");
-		expect(price?.textContent).toMatch(/^\$0\d+$/);
-		expect(price?.querySelector("small")?.textContent).toMatch(/^0{3,}\d+$/);
+describe("the price on the label", () => {
+	it("raises the cents", () => {
+		expect(priceLabel(1)).toEqual(["$433", "33"]);
+	});
+
+	it("keeps the point of an amount that ends on more than cents", () => {
+		expect(priceLabel(0.02)).toEqual(["$0.087", undefined]);
 	});
 });
 
