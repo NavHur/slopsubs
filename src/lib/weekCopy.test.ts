@@ -31,7 +31,7 @@ describe("the answer when a plan covers the week", () => {
 	it("is the cheapest one, with what it leaves", () => {
 		expect(answer({ amount: 200 })).toMatchObject({
 			headline: "pro covers it for $20 a month, with about 33% to spare.",
-			note: "Paying per token would cost $867 a month. It would cost less if your week fell to $4.62.",
+			note: "Paying per token would cost $867 a month. It would cost less if your week fell to $4.61.",
 		});
 	});
 
@@ -175,7 +175,7 @@ describe("the quoted crossing", () => {
 		const [light, heavy] = [counted(4), counted(20)];
 		expect(light.headline).toMatch(/^Pay per token costs /);
 		expect(light.note).toBe(
-			"A plan starts to pay off above 4.6 Intelligence Index tasks a week.",
+			"The next plan starts to pay off above 4.6 Intelligence Index tasks a week.",
 		);
 		expect(heavy.headline).toMatch(/^big covers it for \$40 a month/);
 		expect(heavy.note).toBe(
@@ -246,4 +246,51 @@ describe("formatShare", () => {
 		expect(formatShare(0)).toBe("0%");
 		expect(formatShare(0.4)).toBe("40%");
 	});
+});
+
+function advisedIn(note: string | null) {
+	return Number(/fell to \$?(\d+(?:\.\d+)?)/.exec(note ?? "")?.[1]);
+}
+
+describe("the advised week", () => {
+	it.each([
+		["dollars", { amount: 200 }, [pro, max]],
+		["tasks", { unit: "tasks", amount: 20 }, LADDER],
+		[
+			"a tie that prints exactly",
+			{ amount: 200 },
+			[{ ...pro, monthlyPriceUsd: 52 }],
+		],
+	] as const)("is cheaper paid per token: %s", (_, fit, plans) => {
+		const amount = advisedIn(answer(fit, [...plans]).note);
+		expect(amount).toBeGreaterThan(0);
+		expect(answer({ ...fit, amount }, [...plans]).result.apiCheaper).toBe(true);
+	});
+});
+
+describe("where no plan wins on a smaller week", () => {
+	it("speaks of a plan, not the next one", () => {
+		expect(counted(1).note).toBe(
+			"A plan starts to pay off above 1.2 Intelligence Index tasks a week.",
+		);
+	});
+});
+
+it("explains the star on a price only the strip shows", () => {
+	const secondhand = { ...max, confidence: "secondary" as const };
+	expect(answer({ amount: 200, budget: 30 }, [pro, secondhand]).note).toContain(
+		"*",
+	);
+});
+
+it("names the x-high effort in words when it has no price", () => {
+	const inputs = fitInputs({
+		models: [opus],
+		unit: "tasks",
+		amount: 10,
+		effort: "xhigh",
+	});
+	expect(
+		said(recommend([pro], fitWorkload(inputs)), inputs).headline,
+	).toContain("no x-high-effort cost");
 });

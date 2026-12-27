@@ -54,6 +54,7 @@ function ranked(overrides: Partial<Ranked>): Ranked {
 		priced: [],
 		apiUsdPerMonth: 100,
 		apiCheaper: false,
+		paysOffBelow: false,
 		breakEvenScale: null,
 		monthlyBudgetUsd: null,
 		fits: [],

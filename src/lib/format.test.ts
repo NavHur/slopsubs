@@ -20,6 +20,7 @@ import {
 	formatTokens,
 	formatUsdTo,
 	ratioFactor,
+	formatBudget,
 } from "./format";
 
 describe("ratioFactor", () => {
@@ -181,4 +182,9 @@ describe("formatDuration", () => {
 		expect(formatDuration(3900)).toBe("1h 5m");
 		expect(formatDuration(7170)).toBe("2h 0m");
 	});
+});
+
+it("tells a budget apart from the price just above it", () => {
+	expect(formatBudget(19.999999999999996)).toBe("$19.999999999999996");
+	expect(formatBudget(20)).toBe("$20");
 });

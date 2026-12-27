@@ -69,6 +69,8 @@ export type Recommendation =
 			 * paying per token wins. Null when no plan fits or no such multiple exists.
 			 */
 			breakEvenScale: number | null;
+			/** Whether some plan saves only on a week smaller than this one. */
+			paysOffBelow: boolean;
 			/** Cheapest first; at one price, the one with more to spare leads. */
 			fits: PlanFit[];
 			/** The budget plans were held to, or null for none. */
@@ -177,6 +179,7 @@ function againstApi(
 	return {
 		apiCheaper,
 		breakEvenScale: breakEvenScale({ ranges, apiCheaper }),
+		paysOffBelow: ranges.some((range) => range.to < 1),
 	};
 }
 

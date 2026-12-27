@@ -1,3 +1,4 @@
+import { priceLadder } from "#/domain/ladder";
 import type { Effort, Plan } from "#/domain/model";
 import type {
 	PlanFit,
@@ -8,8 +9,15 @@ import type {
 } from "#/domain/recommend";
 import { familyName } from "./families";
 import { ANY_FAMILIES, type FitInputs } from "./fit";
-import { formatBudget, formatCost, formatCount, formatUsdTo } from "./format";
-import { effortPhrase } from "./questionCopy";
+import {
+	costUnder,
+	countUnder,
+	formatBudget,
+	formatCost,
+	formatCount,
+	formatUsdTo,
+} from "./format";
+import { effortName, effortPhrase } from "./questionCopy";
 import {
 	eitherOf,
 	lastDay,
@@ -95,13 +103,18 @@ function rankedAnswer(result: Ranked, inputs: FitInputs) {
 		: noAnswer("No plan", noPlanLine(result, inputs));
 }
 
-/** The plan whose price the answer gives, if it gives one. */
+/** The plans whose price the answer gives, or only the strip shows: those over
+ * the budget have no lane of their own to explain a star on it. */
 function plansPriced(
-	{ apiCheaper, fits }: Ranked,
+	{ apiCheaper, apiUsdPerMonth, fits, reaches, overBudget }: Ranked,
 	verdict: PlanVerdict | null,
 ): Plan[] {
 	const priced = apiCheaper ? fits.at(0) : verdict;
-	return priced ? [priced.plan] : [];
+	const unlisted = new Set(overBudget);
+	const inStrip = priceLadder(reaches, apiUsdPerMonth).flatMap(({ plan }) =>
+		plan && unlisted.has(plan) ? [plan] : [],
+	);
+	return priced ? [priced.plan, ...inStrip] : inStrip;
 }
 
 /** Says when a model's tasks aren't priced at the effort asked for, because it
@@ -241,25 +254,33 @@ function costBeside(cost: number, isWithin: (value: number) => boolean) {
 
 /** What the week costs per token, and the week where the cheaper side changes. */
 function perTokenNote(
-	{ apiCheaper, apiUsdPerMonth, breakEvenScale }: Ranked,
+	result: Ranked,
 	inputs: FitInputs,
 	benchmarkName: string,
 ): string | null {
-	const edge =
-		breakEvenScale === null
-			? null
-			: formatAmount(inputs, inputs.amount * breakEvenScale, benchmarkName);
+	const { apiCheaper, apiUsdPerMonth, breakEvenScale } = result;
+	const edge = breakEvenScale === null ? null : inputs.amount * breakEvenScale;
 	// The answer itself already gives the per-token price.
 	if (apiCheaper)
-		return edge && `A plan starts to pay off above ${edge} a week.`;
+		return edge === null
+			? null
+			: payOffNote(result, formatAmount(inputs, edge, benchmarkName));
 	const cost = `Paying per token would cost ${formatCost(apiUsdPerMonth)} a month.`;
-	return edge
-		? `${cost} It would cost less if your week fell to ${edge}.`
-		: cost;
+	if (edge === null) return cost;
+	// A week set to the amount as printed must be on the cheaper side.
+	const under = inputs.unit === "apiUsd" ? costUnder : countUnder;
+	return `${cost} It would cost less if your week fell to ${formatAmount(inputs, under(edge), benchmarkName)}.`;
+}
+
+/** Where a plan starts to pay off: the next one, when one already does on a
+ * smaller week. */
+function payOffNote({ paysOffBelow }: Ranked, edge: string): string {
+	const plan = paysOffBelow ? "The next plan" : "A plan";
+	return `${plan} starts to pay off above ${edge} a week.`;
 }
 
 function effortAdjective(effort: Effort) {
-	return effort === "none" ? "non-reasoning" : `${effort}-effort`;
+	return effort === "none" ? "non-reasoning" : `${effortName(effort)}-effort`;
 }
 
 /** Why the week can't be priced, naming the models with no cost at the effort
