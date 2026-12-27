@@ -2,7 +2,7 @@ import { byPrice } from "#/domain/pay-off";
 import type { RankedRecommendation as Ranked } from "#/domain/recommend";
 import { usagePromotionsOn } from "#/domain/value";
 import { formatDay, formatPrice } from "./format";
-import type { PlanVerdict } from "./verdictCopy";
+import { eitherOf, type PlanVerdict } from "./verdictCopy";
 
 /** A plan's box: a square as large as the plan's cap for this week's work. */
 export type ShelfBox = {
@@ -82,7 +82,10 @@ export function shelfPlaces({ needs }: Shelf): number[] {
 }
 
 /** "Promo until Jan 3", for a box whose size a promotion raises. */
-export function promotedUntil({ plan, families }: PlanVerdict): string | null {
+export function promotedUntil({
+	plan,
+	families,
+}: Pick<PlanVerdict, "plan" | "families">): string | null {
 	const [promotion] = usagePromotionsOn(plan, families);
 	return promotion
 		? `Promo until ${formatDay(promotion.endsOn).replace(/, \d+$/, "")}`
@@ -92,16 +95,27 @@ export function promotedUntil({ plan, families }: PlanVerdict): string | null {
 /** Two boxes this much apart, or more, show what the price leaves out. */
 const LEAST_TIMES = 1.5;
 
-/** The most and the least that plans at one price hold. */
-type Spread = { price: number; times: number; estimated: boolean };
+/** The smallest and the largest box at one price, to the dollar. */
+type Spread = {
+	dollars: number;
+	/** What the two cost, to the cent: "$20", or "$19.99 or $20". */
+	price: string;
+	times: number;
+	estimated: boolean;
+};
 
-function spreadOf(price: number, plans: readonly PlanVerdict[]): Spread {
+function spreadOf(dollars: number, plans: readonly PlanVerdict[]): Spread {
 	const bySize = [...plans].sort((a, b) => a.weeks - b.weeks);
-	const [least, most] = [bySize[0], bySize[bySize.length - 1]];
+	const ends = [bySize[0], bySize[bySize.length - 1]];
+	const [least, most] = ends;
+	const prices = [...ends]
+		.sort(byPrice)
+		.map(({ plan }) => formatPrice(plan.monthlyPriceUsd));
 	return {
-		price,
+		dollars,
+		price: eitherOf(new Set(prices)),
 		times: least.weeks > 0 ? most.weeks / least.weeks : 1,
-		estimated: [least, most].some(({ basis }) => basis === "estimated"),
+		estimated: ends.some(({ basis }) => basis === "estimated"),
 	};
 }
 
@@ -116,15 +130,15 @@ export function shelfFinding(
 	answer: PlanVerdict | null,
 ): string {
 	const spreads = [...Map.groupBy(plans, toTheDollar)]
-		.map(([price, group]) => spreadOf(price, group))
+		.map(([dollars, group]) => spreadOf(dollars, group))
 		.filter(({ times }) => times >= LEAST_TIMES);
 	const widest = Math.max(...spreads.map(({ times }) => times));
 	const own = answer && toTheDollar(answer);
 	const spread =
-		spreads.find(({ price }) => price === own) ??
+		spreads.find(({ dollars }) => dollars === own) ??
 		spreads.find(({ times }) => times === widest);
 	if (!spread) return "The price doesn't tell you the size of the box.";
 	const { price, times, estimated } = spread;
 	const many = Number(times.toFixed(times < 10 ? 1 : 0));
-	return `At ${formatPrice(price)} a month, one box holds ${estimated ? "about " : ""}${many} times as much as another.`;
+	return `At ${price} a month, one box holds ${estimated ? "about " : ""}${many} times as much as another.`;
 }

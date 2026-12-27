@@ -138,6 +138,14 @@ describe("what the shelves show", () => {
 		);
 	});
 
+	it("names both prices where they are cents apart", () => {
+		const cheaper = { ...twin, monthlyPriceUsd: 19.99 };
+		const plans = verdictsOn([pro, cheaper], 250);
+		expect(shelfFinding(plans, plans[0])).toBe(
+			"At $19.99 or $20 a month, one box holds about 2.5 times as much as another.",
+		);
+	});
+
 	it("is where they are furthest apart when the answer has no such price", () => {
 		const plans = verdictsOn([pro, twin, max, large], 250);
 		expect(shelfFinding(plans, null)).toBe(

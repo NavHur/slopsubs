@@ -50,9 +50,9 @@ export function Shelves({
 				{some && (
 					<p className="max-w-[58ch] text-18md leading-[1.35] lg:text-20md">
 						Every box is drawn to one scale, as large as its plan&apos;s weekly
-						cap. The red square in its corner is your week, and a box it fills
-						is too small. Dashed edges are estimated sizes, solid ones published
-						or measured. Press a box to see what its size rests on.
+						cap. The red square in its corner is your week, and it fills a box
+						that is too small. Dashed edges are estimated sizes, solid ones
+						published or measured. Press a box to see what its size rests on.
 					</p>
 				)}
 			</div>
