@@ -78,7 +78,7 @@ function focusOnMount(field: HTMLInputElement | null) {
  * It stays when the focus leaves with the window, or as a phone's menu shuts. */
 function BudgetField({ entry }: { entry: BudgetEntry }) {
 	return (
-		<span className="inline-flex max-w-full items-baseline gap-[0.25em] whitespace-nowrap">
+		<span className="inline-flex max-w-full items-baseline whitespace-pre">
 			<AmountField
 				dollars
 				label="Dollars a month"
@@ -89,8 +89,8 @@ function BudgetField({ entry }: { entry: BudgetEntry }) {
 					const blank = value === "" && !validity.badInput;
 					if (blank && relatedTarget) entry.close();
 				}}
-			/>{" "}
-			<span>a month.</span>
+			/>
+			<span> a month.</span>
 		</span>
 	);
 }

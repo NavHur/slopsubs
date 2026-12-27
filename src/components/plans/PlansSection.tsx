@@ -72,10 +72,10 @@ function Unsized({
 }) {
 	const notes = result.kind === "ranked" ? leftOut(result, inputs) : [];
 	return (
-		<div className="wrap mt-6">
+		<div className="wrap flex flex-col gap-1.5 pt-6 pb-16 text-17md leading-[1.35] lg:text-18md">
 			<p className="text-24md font-bold">{sentence}</p>
 			{notes.map((note) => (
-				<p key={note} className="mt-1 max-w-[76ch] text-17md lg:text-18md">
+				<p key={note} className="max-w-[76ch]">
 					{note}
 				</p>
 			))}
