@@ -77,6 +77,10 @@ export const downloads = Effect.fnUntraced(function* (
 		yield* loadDrawn(page, `${origin}?chart=${chart}`);
 		images.set(chart, yield* checkedImage(page, chart));
 	}
+	// Without names beside the points, the image lists the models under them.
+	const [chart] = PINNABLE_CHARTS;
+	yield* loadDrawn(page, `${origin}?chart=${chart}&labels=false`);
+	images.set(`${chart} with a model list`, yield* checkedImage(page, chart));
 	return images;
 });
 
