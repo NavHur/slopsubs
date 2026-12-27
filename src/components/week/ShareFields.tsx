@@ -85,7 +85,7 @@ function ShareField({
 					aria-describedby={invalid ? errorId : undefined}
 					value={text}
 					onInput={onInput}
-					className="no-spin min-h-11 w-18 border-3 border-fg bg-transparent px-2 text-18md tabular-nums placeholder:text-fg placeholder:opacity-75"
+					className="no-spin min-h-11 w-18 border-3 border-fg bg-transparent px-2 text-18md tabular-nums placeholder:text-fg placeholder:opacity-100"
 				/>
 				%
 			</label>

@@ -15,7 +15,7 @@ from fontTools.subset import Options, Subsetter
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
-# What the page prints. src/styles.css lists the same characters as the fonts'
+# What the page prints. src/fonts.css lists the same characters as the fonts'
 # unicode-range, so a character outside them comes from a system font.
 CHARACTERS = [*range(0x20, 0x7F), *map(ord, "\u00a0·×÷–—‘’“”•…−")]
 

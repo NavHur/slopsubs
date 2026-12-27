@@ -1,0 +1,60 @@
+/* The characters the page prints, cut from Sofia Sans; see README, "Styling". */
+@font-face {
+	font-family: "Sofia Sans Extra Condensed";
+	font-weight: 1000;
+	font-display: swap;
+	src: url("./fonts/sofia-extra-condensed.woff2") format("woff2");
+	unicode-range:
+		U+20-7E, U+A0, U+B7, U+D7, U+F7, U+2013-2014, U+2018-2019, U+201C-201D,
+		U+2022, U+2026, U+2212;
+}
+
+@font-face {
+	font-family: "Sofia Sans Condensed";
+	font-weight: 500 800;
+	font-display: swap;
+	src: url("./fonts/sofia-condensed.woff2") format("woff2");
+	unicode-range:
+		U+20-7E, U+A0, U+B7, U+D7, U+F7, U+2013-2014, U+2018-2019, U+201C-201D,
+		U+2022, U+2026, U+2212;
+}
+
+/* Arial, or Android's Roboto, sized to each of them, so the swap barely moves
+   text. */
+@font-face {
+	font-family: "Sofia Display Fallback";
+	font-weight: 1000;
+	src:
+		local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+		local("LiberationSans-Bold"), local("Arimo Bold"), local("Roboto Bold"),
+		local("Roboto-Bold"), local("Roboto"), local("Roboto-Regular");
+	size-adjust: 69.3%;
+	ascent-override: 129.8%;
+	descent-override: 43.3%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "Sofia Text Fallback";
+	font-weight: 500;
+	src:
+		local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Arimo"),
+		local("Roboto"), local("Roboto-Regular");
+	size-adjust: 74.6%;
+	ascent-override: 120.6%;
+	descent-override: 40.2%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "Sofia Text Fallback";
+	font-weight: 800;
+	src:
+		local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+		local("LiberationSans-Bold"), local("Arimo Bold"), local("Roboto Bold"),
+		local("Roboto-Bold"), local("Roboto"), local("Roboto-Regular");
+	size-adjust: 74.5%;
+	ascent-override: 120.7%;
+	descent-override: 40.2%;
+	line-gap-override: 0%;
+}

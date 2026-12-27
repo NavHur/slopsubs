@@ -239,13 +239,14 @@ page prints. A character outside that set comes from a system font.
 large as its box from the first paint. Work the widths out again after changing
 either font.
 
-`src/styles.css` also defines a fallback for each width, a local Arial (or a
+`src/fonts.css` also defines a fallback for each width, a local Arial (or a
 metric twin) sized to it, so text barely moves when the web font swaps in.
 `size-adjust` is the web font's width divided by Arial's over the page's own text
 at that weight, measured at 1000px so hinting cannot round it. The overrides are
 Sofia Sans's ascent (900) and descent (300) per 1000 units, divided by
-`size-adjust`. Android ships none of these fonts, so there the text first paints
-in unadjusted Roboto and still shifts at the swap.
+`size-adjust`. Android ships none of these fonts, so there Roboto stands in at
+the same sizes. Its text is 1% narrower than the web font's, and its bold text 5
+to 6%.
 
 ## Linting & Formatting
 

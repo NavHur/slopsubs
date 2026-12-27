@@ -1,56 +1,5 @@
 @import "tailwindcss";
-
-/* The characters the page prints, cut from Sofia Sans; see README, "Styling". */
-@font-face {
-  font-family: "Sofia Sans Extra Condensed";
-  font-weight: 1000;
-  font-display: swap;
-  src: url("./fonts/sofia-extra-condensed.woff2") format("woff2");
-  unicode-range: U+20-7E, U+A0, U+B7, U+D7, U+F7, U+2013-2014, U+2018-2019,
-    U+201C-201D, U+2022, U+2026, U+2212;
-}
-
-@font-face {
-  font-family: "Sofia Sans Condensed";
-  font-weight: 500 800;
-  font-display: swap;
-  src: url("./fonts/sofia-condensed.woff2") format("woff2");
-  unicode-range: U+20-7E, U+A0, U+B7, U+D7, U+F7, U+2013-2014, U+2018-2019,
-    U+201C-201D, U+2022, U+2026, U+2212;
-}
-
-/* Arial sized to each of them, so the swap barely moves text. */
-@font-face {
-  font-family: "Sofia Display Fallback";
-  font-weight: 1000;
-  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
-    local("LiberationSans-Bold"), local("Arimo Bold");
-  size-adjust: 69.3%;
-  ascent-override: 129.8%;
-  descent-override: 43.3%;
-  line-gap-override: 0%;
-}
-
-@font-face {
-  font-family: "Sofia Text Fallback";
-  font-weight: 500;
-  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Arimo");
-  size-adjust: 74.6%;
-  ascent-override: 120.6%;
-  descent-override: 40.2%;
-  line-gap-override: 0%;
-}
-
-@font-face {
-  font-family: "Sofia Text Fallback";
-  font-weight: 800;
-  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
-    local("LiberationSans-Bold"), local("Arimo Bold");
-  size-adjust: 74.5%;
-  ascent-override: 120.7%;
-  descent-override: 40.2%;
-  line-gap-override: 0%;
-}
+@import "./fonts.css";
 
 @theme {
   --font-sans: "Sofia Sans Condensed", "Sofia Text Fallback", ui-sans-serif,
@@ -186,6 +135,20 @@
   animation: show-view 0s 10s forwards;
 }
 
+/* With the prerender, word that it isn't what the link holds. */
+.link-failed {
+  display: none;
+}
+
+:root[data-view-pending] .link-failed {
+  position: fixed;
+  z-index: 10;
+  inset: auto 0 0;
+  display: block;
+  visibility: hidden;
+  animation: show-view 0s 10s forwards;
+}
+
 /* The link's week is at its level before anyone sees it. */
 :root[data-view-pending] .hero-week,
 :root[data-view-pending] .pack::before {
@@ -227,6 +190,11 @@ body {
   .sr-only:focus-visible + * {
     outline: 4px solid var(--fg);
     outline-offset: 3px;
+  }
+
+  /* In a region's own ink, so inside it. */
+  :is(.plank, .label, .boxed, .band):focus-visible {
+    outline-offset: -7px;
   }
 
   b,
@@ -358,14 +326,25 @@ body {
   }
 
   .hero[data-over] .hero-week {
-    border-image: none;
-    border-top-color: var(--ink);
+    --past: calc(clamp(0.35, (var(--used) - 1) * 10, 0.8) * var(--flap));
     z-index: 1;
     inset-inline: calc(-1 * var(--edge));
-    height: calc(
-      100% + var(--edge) +
-        clamp(0.35 * var(--flap), (var(--used) - 1) * 100%, 0.8 * var(--flap))
-    );
+    height: calc(100% + var(--edge) + var(--past));
+    border: 0;
+  }
+
+  /* The edge of the box it runs over. */
+  .hero[data-over] .hero-week::after {
+    content: "";
+    position: absolute;
+    inset: var(--past) 0 0;
+    border: var(--edge) solid var(--ink);
+    border-bottom: 0;
+  }
+
+  .hero[data-over][data-estimated] .hero-week::after {
+    border-top-style: dashed;
+    border-inline-style: dashed;
   }
 
   /* A week that no box holds lies loose. */
@@ -379,17 +358,20 @@ body {
   }
 
   /* As large as its box is wide and tall. `--line` and `--half` are the ems
-     that the name takes on one line, and on the wider of two. */
+     that the name takes on one line, and on the wider of two. Only a visitor's
+     own spacing wraps it: it may run into the padding by what the fallback
+     font needs. */
   .box-name {
     --size: min(8rem, 100cqw / var(--half));
     display: block;
+    margin-inline-end: -4cqw;
     font-size: var(--size);
     line-height: 0.86;
+    overflow-wrap: anywhere;
   }
 
   .box-name > span {
     display: block;
-    white-space: nowrap;
   }
 
   /* The field for the week's amount, which a long one shrinks to fit. A field
@@ -397,7 +379,7 @@ body {
   .amount {
     --size: 76px;
     align-items: baseline;
-    font-size: calc(var(--size) * min(1, 6 / var(--digits)));
+    font-size: max(24px, var(--size) * min(1, 6 / var(--digits)));
     line-height: 0.93;
     box-shadow: 0 4px var(--fg);
   }
@@ -766,6 +748,22 @@ body {
   }
 }
 
+/* A short window still gets the price under the box. */
+@media (width >= 48rem) and (height < 44rem) {
+  .hero {
+    --tall: 17rem;
+  }
+
+  .amount {
+    --size: 96px;
+  }
+
+  .price-label {
+    --size: 120px;
+    justify-content: start;
+  }
+}
+
 html:has(dialog:modal) {
   overflow: hidden;
 }
@@ -792,7 +790,8 @@ html:has(dialog:modal) {
   }
 
   .hero::before,
-  .hero::after {
+  .hero::after,
+  .hero-week::after {
     content: none;
   }
 
@@ -810,11 +809,20 @@ html:has(dialog:modal) {
     border: 3px solid Highlight;
   }
 
-  /* No plates behind the largest words: they would cover their box's edge. */
+  /* No plates behind these words: they would cover their box's edge, or the
+     line under the words above. */
   .box-name,
-  .price {
+  .price,
+  .amount,
+  .handle,
+  :has(> .handle) {
     forced-color-adjust: none;
+    outline-color: CanvasText;
     color: CanvasText;
+  }
+
+  .amount {
+    box-shadow: 0 4px CanvasText;
   }
 
   .amount-tick {
@@ -848,10 +856,12 @@ html:has(dialog:modal) {
   }
 
   button[aria-pressed="true"],
+  [role="tab"][aria-selected="true"],
   a.label,
   .sizes .plank {
     forced-color-adjust: none;
     outline-color: CanvasText;
+    outline-offset: 3px;
     background: Highlight;
     color: HighlightText;
   }
