@@ -13,31 +13,35 @@ const REACH_PX = 12;
 
 /**
  * The corners of the area that picks `spot`: the square round it, less what is
- * nearer to one of `spots`. Points on one spot split theirs side by side.
+ * nearer to one of `spots`. Points on one spot split what is left side by side.
  */
 export function nearestArea(spot: Spot, spots: readonly Spot[]): Point[] {
-	const sharing = spots.filter((other) => isOnSpot(spot, other));
-	const slot = slotCenter(spot, sharing);
 	let corners = squareRound(spot);
 	for (const other of spots) {
-		if (!isCrowding(spot, other)) continue;
-		corners = isOnSpot(spot, other)
-			? nearerPart(corners, slot, slotCenter(other, sharing))
-			: nearerPart(corners, spot, other);
+		if (isCrowding(spot, other) && !isOnSpot(spot, other))
+			corners = nearerPart(corners, spot, other);
 	}
-	return corners;
+	const sharing = spots.filter((other) => isOnSpot(spot, other));
+	return sharing.length > 1 ? stripOf(corners, spot, sharing) : corners;
 }
 
 function isOnSpot(a: Point, b: Point) {
 	return a.x === b.x && a.y === b.y;
 }
 
-/** The middle of the upright strip of their square that is one point's, of
- * those sharing its spot. */
-function slotCenter({ id, x, y }: Spot, sharing: readonly Spot[]): Point {
-	const index = sharing.findIndex((other) => other.id === id);
-	const stripWidth = (2 * REACH_PX) / sharing.length;
-	return { x: x - REACH_PX + (index + 0.5) * stripWidth, y };
+/** The upright strip of an area that is one point's, of those sharing it. */
+function stripOf(
+	corners: readonly Point[],
+	{ id, y }: Spot,
+	sharing: readonly Spot[],
+): Point[] {
+	const xs = corners.map((corner) => corner.x);
+	const left = Math.min(...xs);
+	const width = (Math.max(...xs) - left) / sharing.length;
+	const from = left + sharing.findIndex((other) => other.id === id) * width;
+	const to = from + width;
+	const right = nearerPart(corners, { x: from + 1, y }, { x: from - 1, y });
+	return nearerPart(right, { x: to - 1, y }, { x: to + 1, y });
 }
 
 function squareRound({ x, y }: Point): Point[] {

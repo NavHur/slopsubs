@@ -3,7 +3,7 @@ import { nameFit } from "#/lib/nameFit";
 import type { ModelGroup } from "#/lib/series";
 import type { ChartFocus } from "./chartFocus";
 import { FocusablePoint } from "./FocusablePoint";
-import { TAG_NAME_PX } from "./geometry";
+import { isCompact, TAG_NAME_PX } from "./geometry";
 import { type RovingItemProps, useRovingFocus } from "./rovingFocus";
 
 const TAG_FONT_PX = 15;
@@ -91,7 +91,10 @@ export function ModelLegend({
 	models,
 	focus,
 	hintId,
+	width,
 }: {
+	/** The chart's own, which lays the columns out, not the window's. */
+	width: number;
 	models: readonly ModelGroup[];
 	focus: ChartFocus;
 	hintId: string;
@@ -102,7 +105,10 @@ export function ModelLegend({
 			aria-label="Models"
 			aria-describedby={hintId}
 			data-model-legend=""
-			className="mt-3 grid grid-cols-2 gap-x-3 text-16md font-black sm:grid-cols-3"
+			className={cn(
+				"mt-3 grid gap-x-3 text-16md font-black",
+				isCompact(width) ? "grid-cols-2" : "grid-cols-3",
+			)}
 		>
 			{models.map((model) => (
 				<li key={model.id} className="min-w-0">

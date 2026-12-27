@@ -268,3 +268,13 @@ describe("InteractivePlot, details", () => {
 		expect(screen.queryByRole("table")).toBeNull();
 	});
 });
+
+it.each([
+	[390, "grid-cols-2"],
+	[960, "grid-cols-3"],
+])("lays a %i pixel chart's model list in %s", (width, columns) => {
+	size.width = width;
+	const { value } = everyModelCharts();
+	render(valueChart(linePoints(value.drawn)));
+	expect(screen.getByRole("list").classList).toContain(columns);
+});

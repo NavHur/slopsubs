@@ -82,8 +82,7 @@ export function InteractivePlot({
 					)}
 				</>,
 			)}
-			<RovingHint id={pointsHintId} items="points" />
-			<RovingHint id={modelsHintId} items="models" />
+			<RovingHints pointsId={pointsHintId} modelsId={modelsHintId} />
 			<ShownPointDetails
 				cardUnderPlot={card}
 				focus={focus}
@@ -91,8 +90,29 @@ export function InteractivePlot({
 				view={view}
 			/>
 			{modelNaming === "legend" && (
-				<ModelLegend models={models} focus={focus} hintId={modelsHintId} />
+				<ModelLegend
+					models={models}
+					focus={focus}
+					hintId={modelsHintId}
+					width={geometry.width}
+				/>
 			)}
+		</>
+	);
+}
+
+/** Tells how to move through each of the plot's groups. */
+function RovingHints({
+	pointsId,
+	modelsId,
+}: {
+	pointsId: string;
+	modelsId: string;
+}) {
+	return (
+		<>
+			<RovingHint id={pointsId} items="points" />
+			<RovingHint id={modelsId} items="models" />
 		</>
 	);
 }

@@ -28,7 +28,8 @@ export type PointDetailsProps = {
 	point: ValuePoint;
 	/** The pinned point this one is compared with, if another is pinned. */
 	selected: ValuePoint | null;
-	/** Pinned details take the pointer and offer to close and to compare. */
+	/** Pinned details stay open and can be closed. A single pinned point also
+	 * offers to be compared. */
 	pinned: boolean;
 	onClose: () => void;
 	/** How pinned details offer to hold another point against them. */

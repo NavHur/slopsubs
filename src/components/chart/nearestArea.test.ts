@@ -54,4 +54,12 @@ describe("the area that picks a point", () => {
 		expect(edges(nearestArea(lone, both))).toEqual([88, 100, 38, 62]);
 		expect(edges(nearestArea(twin, both))).toEqual([100, 112, 38, 62]);
 	});
+
+	it("leaves both points on a spot an area beside a close neighbor", () => {
+		const twin = { ...lone, id: "twin" };
+		const near = { id: "near", x: 101, y: 50 };
+		const crowd = [lone, twin, near];
+		expect(edges(nearestArea(lone, crowd))).toEqual([88, 94.25, 38, 62]);
+		expect(edges(nearestArea(twin, crowd))).toEqual([94.25, 100.5, 38, 62]);
+	});
 });
