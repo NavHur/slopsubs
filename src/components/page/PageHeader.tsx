@@ -38,13 +38,20 @@ export function PageHeader(props: HeaderProps) {
 	);
 }
 
+/** The link to the other page stays hidden while a shared link's view loads:
+ * until then it would lose that view. */
 function PageLinks({ view, page }: HeaderProps) {
 	const search = linkSearch(view);
 	return (
 		<nav aria-label="Page" className="flex gap-x-3 xs:gap-x-4 sm:gap-x-7">
 			{page === "week" ? (
 				<>
-					<Link to="/plans" search={search} className={LINK}>
+					<Link
+						to="/plans"
+						search={search}
+						className={LINK}
+						data-view-dependent
+					>
 						Every plan
 					</Link>
 					<a href={`#${CHART_TABS_ID}`} className={LINK}>
@@ -52,7 +59,7 @@ function PageLinks({ view, page }: HeaderProps) {
 					</a>
 				</>
 			) : (
-				<Link to="/" search={search} className={LINK}>
+				<Link to="/" search={search} className={LINK} data-view-dependent>
 					Your week
 				</Link>
 			)}

@@ -191,18 +191,23 @@ const checkLink = Effect.fnUntraced(function* (
 /** Longer than the 2 s the CSS fallback once waited, shorter than its 10 s. */
 const SLOW_BUNDLE_MS = 3000;
 
-const readVisibility = Effect.fnUntraced(function* (page: Page, url: string) {
+/** Whether everything that a shared link's view changes is out of sight. */
+const readHidden = Effect.fnUntraced(function* (page: Page, url: string) {
 	yield* browserOperation("goto", () =>
 		page.goto(url, { waitUntil: "commit" }),
 	);
 	yield* browserOperation("waitForTimeout", () =>
 		page.waitForTimeout(SLOW_BUNDLE_MS - 500),
 	);
-	return yield* browserRead(Schema.String, "Read view visibility", () =>
+	return yield* browserRead(Schema.Boolean, "Read view visibility", () =>
 		page.evaluate(() => {
-			const view = document.querySelector("[data-view-dependent]");
-			if (!view) throw new Error("No view-dependent element");
-			return getComputedStyle(view).visibility;
+			const parts = Array.from(
+				document.querySelectorAll('[data-view-dependent], a[href^="/plans"]'),
+			);
+			if (parts.length === 0) throw new Error("No view-dependent element");
+			return parts.every(
+				(part) => getComputedStyle(part).visibility === "hidden",
+			);
 		}),
 	);
 });
@@ -220,12 +225,7 @@ const staysHiddenWhileSlow = Effect.fnUntraced(function* (
 			),
 		),
 	);
-	const visibility = yield* Effect.raceFirst(
-		readVisibility(page, url),
-		routeFailed,
-	);
-
-	return visibility === "hidden";
+	return yield* Effect.raceFirst(readHidden(page, url), routeFailed);
 }, Effect.scoped);
 
 const reportLink = Effect.fnUntraced(function* (
