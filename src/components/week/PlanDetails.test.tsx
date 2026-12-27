@@ -16,7 +16,6 @@ function fit(plan: Plan, basis: CapBasis = "estimated"): PlanFit {
 		families: [usual],
 		basis,
 		weeks: 2,
-		capUse: 0.5,
 		creditUsdPerMonth: 0,
 	};
 }

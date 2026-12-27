@@ -25,8 +25,7 @@ function fit(overrides: Partial<PlanFit> = {}): PlanFit {
 		plan: testPlan(),
 		families: [opus],
 		basis: "estimated",
-		weeks: 2,
-		capUse: 0.37,
+		weeks: 1 / 0.37,
 		creditUsdPerMonth: 0,
 		...overrides,
 	};
@@ -73,15 +72,13 @@ describe("how a plan's week ends", () => {
 	});
 
 	it("never says 0% or 100% to spare, and keeps the estimate in words", () => {
-		expect(toSpare(fit({ capUse: 0.999 }))).toBe("just about nothing to spare");
-		expect(toSpare(fit({ capUse: 0.001 }))).toBe(
-			"just about all of it to spare",
-		);
+		expect(toSpare(fit({ weeks: 1.001 }))).toBe("just about nothing to spare");
+		expect(toSpare(fit({ weeks: 1000 }))).toBe("just about all of it to spare");
 		const published = { basis: "published" as const };
-		expect(toSpare(fit({ ...published, capUse: 0.999 }))).toBe(
+		expect(toSpare(fit({ ...published, weeks: 1.001 }))).toBe(
 			"almost nothing to spare",
 		);
-		expect(toSpare(fit({ ...published, capUse: 0.001 }))).toBe(
+		expect(toSpare(fit({ ...published, weeks: 1000 }))).toBe(
 			"almost all of it to spare",
 		);
 	});
@@ -114,10 +111,11 @@ describe("how a plan's week ends", () => {
 	});
 });
 
-describe("what a verdict rests on besides its cap", () => {
-	const rest =
-		"Holds about 50% of the week. The rest would cost about $40 a month at API prices.";
+/** What a plan that lasts half the week leaves to pay for. */
+const rest =
+	"Holds about 50% of the week. The rest would cost about $40 a month at API prices.";
 
+describe("what a verdict rests on besides its cap", () => {
 	it("is how far a plan that runs out goes, and what it leaves to pay for", () => {
 		expect(verdictNotes(short(), false)).toEqual([rest]);
 	});
@@ -136,22 +134,38 @@ describe("what a verdict rests on besides its cap", () => {
 		]);
 		expect(verdictNotes(fit(), false)).toEqual([]);
 	});
+});
 
-	it("counts the API credit the week draws on", () => {
-		expect(verdictNotes(fit({ creditUsdPerMonth: 43.3 }), false)).toEqual([
-			"Uses about $43.30 a month of its included API credit.",
+describe("the API credit that comes with a plan", () => {
+	const credited = testPlan({ includedApiCreditUsd: 100 });
+
+	it("counts in its box", () => {
+		const counted =
+			"The box counts the $100 a month of API credit that comes with it.";
+		expect(verdictNotes(fit({ plan: credited }), false)).toEqual([counted]);
+		expect(verdictNotes(short({ plan: credited }), false)).toEqual([
+			rest,
+			counted,
 		]);
 	});
 
-	it("says about nowhere for a cap that is no estimate", () => {
+	it("is named with how much of it the week uses", () => {
+		const drawn = fit({ plan: credited, creditUsdPerMonth: 43.3 });
+		expect(verdictNotes(drawn, false)).toEqual([
+			"Uses about $43.30 of the $100 a month of API credit that comes with it.",
+		]);
+	});
+
+	it("is never about for a cap that is no estimate", () => {
 		const published = { basis: "published" as const };
+		const drawn = { ...published, plan: credited, creditUsdPerMonth: 43.3 };
 		const notes = [
 			...verdictNotes(short(published), false),
-			...verdictNotes(fit({ ...published, creditUsdPerMonth: 43.3 }), false),
+			...verdictNotes(fit(drawn), false),
 		];
 		expect(notes).toEqual([
 			"Holds 50% of the week. The rest would cost $40 a month at API prices.",
-			"Uses $43.30 a month of its included API credit.",
+			"Uses $43.30 of the $100 a month of API credit that comes with it.",
 		]);
 	});
 });

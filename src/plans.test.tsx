@@ -9,9 +9,12 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vite-plus/test";
+import { leaderboards } from "./data";
+import { hasCost } from "./domain/cost";
 import { COVERED_FAMILIES } from "./lib/families";
 import type { FitSearch } from "./lib/fit";
 import { requireValue } from "./lib/requireValue";
+import { DEFAULT_VIEW } from "./lib/view";
 import { getRouter } from "./router";
 
 afterEach(cleanup);
@@ -84,6 +87,26 @@ describe("the page with every plan", () => {
 		);
 		expect(router.state.location.pathname).toBe("/plans");
 	});
+});
+
+/** The models that this benchmark ran at one effort only, which has no name. */
+const loneEffort = COVERED_FAMILIES.filter((family) => {
+	const { models } = leaderboards[DEFAULT_VIEW.benchmark];
+	const own = models.filter((p) => p.family === family && hasCost(p));
+	return own.length > 0 && own.every(({ effort }) => effort === "default");
+});
+
+describe("what the page with every plan says of a week's price", () => {
+	it.skipIf(loneEffort.length === 0)(
+		"names a model that has only one effort",
+		async () => {
+			const models = loneEffort.slice(0, 1);
+			await open("/plans", { models, unit: "tasks", effort: "high" });
+			expect(
+				screen.getByText(/ has only one effort, so its tasks are priced at /),
+			).toBeTruthy();
+		},
+	);
 
 	it("says why a week with no price has no table", async () => {
 		// Among all the models, some were never run with reasoning off.

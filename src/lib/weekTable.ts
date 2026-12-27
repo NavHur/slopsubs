@@ -1,14 +1,9 @@
-import { Effect } from "effect";
-import type { BenchmarkPoint, Plan } from "#/domain/model";
-import {
-	type RankedRecommendation as Ranked,
-	recommendPlans,
-} from "#/domain/recommend";
-import type { PlanValue } from "#/domain/value";
-import { type FitInputs, fitWorkload } from "./fit";
-import { shelvedPlans } from "./shelf";
-import type { PlanVerdict } from "./verdictCopy";
-import { formatShare } from "./weekCopy";
+import { byPrice } from "#/domain/pay-off";
+import type { RankedRecommendation as Ranked } from "#/domain/recommend";
+import type { FitInputs } from "./fit";
+import { formatShortCost } from "./format";
+import { roomLeft } from "./verdictCopy";
+import { costBeside, formatShare } from "./weekCopy";
 
 /** The narrowest screen with room for a column. */
 export type ColumnRoom = "any" | "phone" | "tablet" | "desktop";
@@ -19,19 +14,22 @@ export type SizeColumn = {
 	/** Whether it is the visitor's own week. */
 	own: boolean;
 	room: ColumnRoom;
-	/** What the week costs per token, over a month. */
-	apiUsdPerMonth: number;
+	/** How many of the visitor's own weeks it makes. */
+	ownWeeks: number;
+	/** What it costs per token, over a month. */
+	perToken: string;
 	/** A plan's id, "api" where paying per token costs less, and null for a week
 	 * that no plan holds. */
 	cheapest: string | null;
-	/** How each plan's box does on it, by the plan's id. */
-	boxes: ReadonlyMap<string, PlanVerdict>;
 };
+
+/** A plan that can be sized, with how many of the visitor's weeks it holds. */
+export type SizedPlan = Ranked["reaches"][number];
 
 export type WeekTable = {
 	columns: SizeColumn[];
 	/** Cheapest first. */
-	plans: Plan[];
+	plans: SizedPlan[];
 };
 
 /** How many round sizes the table has, and which of them a phone and a tablet
@@ -103,55 +101,48 @@ export function sizesWith(
 		}));
 }
 
-function cheapestIn({ apiCheaper, fits }: Ranked): string | null {
-	return apiCheaper ? "api" : (fits.at(0)?.plan.id ?? null);
+/** What covers a week for the least money, and its cost per token. */
+function cheapestFor(
+	{ ownWeeks, perTokenUsd }: { ownWeeks: number; perTokenUsd: number },
+	plans: readonly SizedPlan[],
+): Pick<SizeColumn, "cheapest" | "perToken"> {
+	const plan = plans.find(({ weeks }) => weeks >= ownWeeks)?.plan;
+	return plan && perTokenUsd < plan.monthlyPriceUsd
+		? {
+				cheapest: "api",
+				perToken: costBeside(
+					perTokenUsd,
+					(value) => value < plan.monthlyPriceUsd,
+				),
+			}
+		: { cheapest: plan?.id ?? null, perToken: formatShortCost(perTokenUsd) };
 }
 
 /** Every plan that can be sized against ten round sizes of the visitor's week
- * and the week itself, whatever the budget. */
-export function weekTable({
-	plans,
-	points,
-	inputs,
-	result,
-}: {
-	plans: readonly PlanValue[];
-	points: readonly BenchmarkPoint[];
-	inputs: FitInputs;
-	/** The recommendation for the visitor's own week. */
-	result: Ranked;
-}): WeekTable {
-	function rankedAt(amount: number): Ranked {
-		const workload = fitWorkload({ ...inputs, amount, budget: null });
-		const sized = Effect.runSync(recommendPlans({ plans, points, workload }));
-		if (sized.kind === "ranked") return sized;
-		throw new Error("A week has a price at one size and none at another");
-	}
-	const reaches = result.reaches.map(({ weeks }) => weeks * inputs.amount);
-	const columns = sizesWith(inputs.amount, Math.max(0, ...reaches)).map(
-		({ amount, own, room }) => {
-			const ranked = rankedAt(amount);
-			const boxes = shelvedPlans(ranked, null);
-			return {
-				amount,
-				own,
-				room,
-				apiUsdPerMonth: ranked.apiUsdPerMonth,
-				cheapest: cheapestIn(ranked),
-				boxes: new Map(boxes.map((box) => [box.plan.id, box])),
-			};
-		},
-	);
-	return {
-		columns,
-		plans: [...columns[0].boxes.values()].map(({ plan }) => plan),
-	};
+ * and the week itself, whatever the budget. A week of another size takes each
+ * plan's cap, and costs per token, in proportion to the visitor's own. */
+export function weekTable(
+	{ amount: ownAmount }: Pick<FitInputs, "amount">,
+	{ reaches, apiUsdPerMonth }: Ranked,
+): WeekTable {
+	const plans = [...reaches].sort(byPrice);
+	const largest = Math.max(0, ...plans.map(({ weeks }) => weeks * ownAmount));
+	const columns = sizesWith(ownAmount, largest).map(({ amount, own, room }) => {
+		const ownWeeks = amount / ownAmount;
+		const perTokenUsd = apiUsdPerMonth * ownWeeks;
+		const { cheapest, perToken } = cheapestFor(
+			{ ownWeeks, perTokenUsd },
+			plans,
+		);
+		return { amount, own, room, ownWeeks, cheapest, perToken };
+	});
+	return { columns, plans };
 }
 
-/** What a box says about a week: "63% left", or "holds 42%" when it is too
- * small. */
-export function roomWords(verdict: PlanVerdict): string {
-	return verdict.kind === "fits"
-		? `${formatShare(1 - verdict.capUse)} left`
-		: `holds ${formatShare(verdict.weeks)}`;
+/** What a box says about a week, by how many like it the box holds: "63% left",
+ * or "holds 42%" when it is too small. */
+export function roomWords(weeks: number): string {
+	return weeks >= 1
+		? `${formatShare(roomLeft(weeks))} left`
+		: `holds ${formatShare(weeks)}`;
 }

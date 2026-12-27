@@ -125,7 +125,7 @@ function plansNamed({ apiCheaper, fits }: Ranked, verdict: PlanVerdict | null) {
 
 /** Says when a model's tasks aren't priced at the effort asked for, because it
  * has no named efforts to choose from. */
-function onlyEffortNote({ priced }: Ranked): string | null {
+export function onlyEffortNote({ priced }: Ranked): string | null {
 	const names = priced
 		.filter(({ effort }) => effort === "default")
 		.map(({ family }) => familyName(family));
@@ -276,7 +276,7 @@ function perTokenAgainst(result: Ranked): string {
 
 /** A cost printed only as precisely as it takes to stay on the side of the
  * amount beside it that the true cost is on. */
-function costBeside(cost: number, isWithin: (value: number) => boolean) {
+export function costBeside(cost: number, isWithin: (value: number) => boolean) {
 	let printed = formatCost(cost);
 	for (let decimals = 2; decimals <= MAX_DECIMALS; decimals++) {
 		const shown = Number(printed.replace(/[$,]/g, ""));

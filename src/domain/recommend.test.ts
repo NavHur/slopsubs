@@ -55,21 +55,22 @@ describe("recommendPlans shared weekly caps", () => {
 		expect(heavyFable.short).toMatchObject([{ binding: fable }]);
 		const sameOpus = ranked(recommend([max], apiUsd(500, [opus])));
 		expect(sameOpus.fits).toMatchObject([{ plan: { id: "max" } }]);
-		expect(sameOpus.fits[0].capUse).toBeCloseTo(1 / 3);
+		// Its $1,500 a week, and $23 of API credit.
+		expect(sameOpus.fits[0].weeks).toBeCloseTo(1523 / 500, 3);
 	});
 
 	it("sums each family's gauge use on a shared cap", () => {
 		// $900 of Opus fills 60% of the gauge, $150 of Fable 25%.
 		const result = ranked(
 			recommend(
-				[max],
+				[{ ...max, includedApiCreditUsd: 0 }],
 				weighted(1050, [
 					[opus, 6],
 					[fable, 1],
 				]),
 			),
 		);
-		expect(result.fits[0].capUse).toBeCloseTo(0.85);
+		expect(result.fits[0].weeks).toBeCloseTo(1 / 0.85);
 	});
 
 	it("prices the days a mix leaves, all of its models in them", () => {
@@ -116,7 +117,6 @@ describe("recommendPlans plan gaps", () => {
 	it("spends included API credit on a small overflow", () => {
 		const result = ranked(recommend([max], apiUsd(1510, [opus])));
 		expect(result.fits).toHaveLength(1);
-		expect(result.fits[0].capUse).toBe(1);
 		expect(result.fits[0].creditUsdPerMonth).toBeCloseTo(43.33, 1);
 	});
 
@@ -276,7 +276,7 @@ describe("a model with no named efforts", () => {
 			const result = ranked(
 				recommend([go], tasks(10, [step], effort), [setting]),
 			);
-			expect(result.fits[0].capUse).toBeCloseTo(0.1);
+			expect(result.fits[0].weeks).toBeCloseTo(10);
 		},
 	);
 });

@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { leaderboards } from "#/data";
 import type { RankedRecommendation as Ranked } from "#/domain/recommend";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { type FitInputs, OPENING_FIT, planValues } from "#/lib/fit";
@@ -8,7 +7,7 @@ import { formatCount, formatShortCost } from "#/lib/format";
 import { leftOut } from "#/lib/leftOut";
 import { starNote } from "#/lib/verdictCopy";
 import { linkSearch, type ViewSearch } from "#/lib/view";
-import { formatWeek, weekAnswer } from "#/lib/weekCopy";
+import { formatWeek, onlyEffortNote, weekAnswer } from "#/lib/weekCopy";
 import { type SizeColumn, weekTable } from "#/lib/weekTable";
 import { PromoToggle } from "../PromoToggle";
 import { Announced } from "../week/Announced";
@@ -63,14 +62,12 @@ function SizedPlans({
 	result,
 	inputs,
 }: PlansProps & { result: Ranked; inputs: FitInputs }) {
-	const { models: points } = leaderboards[view.benchmark];
-	const plans = planValues(view.promos);
-	const table = useMemo(
-		() => weekTable({ plans, points, inputs, result }),
-		[plans, points, inputs, result],
-	);
-	const lines = leftOut(result, inputs);
-	const star = starNote(table.plans);
+	const table = useMemo(() => weekTable(inputs, result), [inputs, result]);
+	const notes = [
+		onlyEffortNote(result),
+		...leftOut(result, inputs),
+		starNote(table.plans.map(({ plan }) => plan)),
+	];
 	return (
 		<div className="wrap">
 			<PlansTable table={table} have={inputs.have}>
@@ -83,7 +80,7 @@ function SizedPlans({
 					promos={view.promos}
 					onChange={(promos) => onChange({ promos })}
 				/>
-				{[...lines, star].map((line) => line && <p key={line}>{line}</p>)}
+				{notes.map((note) => note && <p key={note}>{note}</p>)}
 			</div>
 		</div>
 	);

@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { leaderboards } from "#/data";
+import type { Plan } from "#/domain/model";
 import {
 	type RankedRecommendation as Ranked,
 	recommendPlans,
@@ -9,11 +10,20 @@ import {
 	apiUsd,
 	max,
 	opus,
+	plan,
 	pro,
 	ranked,
 	recommend,
+	reported,
 } from "#/domain/recommend-test-fixtures";
-import { type FitInputs, fitInputs, fitWorkload, planValues } from "./fit";
+import {
+	ANY_FAMILIES,
+	type FitInputs,
+	fitInputs,
+	fitWorkload,
+	planValues,
+} from "./fit";
+import { formatCost } from "./format";
 import { weekAnswer } from "./weekCopy";
 import {
 	type ColumnRoom,
@@ -33,7 +43,13 @@ function resultOf(inputs: FitInputs): Ranked {
 
 /** The site's own table around a week. */
 function tableAround(inputs: FitInputs) {
-	return weekTable({ plans, points, inputs, result: resultOf(inputs) });
+	return weekTable(inputs, resultOf(inputs));
+}
+
+/** The visitor's own column of a table of these plans, for a week of Opus. */
+function ownColumn(compared: Plan[], amount: number) {
+	const result = ranked(recommend(compared, apiUsd(amount, [opus])));
+	return weekTable({ amount }, result).columns.find(({ own }) => own);
 }
 
 /** The sizes on screen, with the week's own, where there is only this much
@@ -99,45 +115,76 @@ describe("the site's plans against every size of week", () => {
 	const inputs = fitInputs({ any: true, amount: 600, budget: 5 });
 	const { columns, plans: rows } = tableAround(inputs);
 
-	it("have a box in every column, cheapest plan first", () => {
-		expect(rows.length).toBeGreaterThan(0);
-		for (const { boxes } of columns)
-			expect([...boxes.keys()].toSorted()).toEqual(
-				rows.map(({ id }) => id).toSorted(),
-			);
-		const prices = rows.map((plan) => plan.monthlyPriceUsd);
+	it("are the ones with a known cap, cheapest first", () => {
+		const { reaches } = resultOf(inputs);
+		expect(rows).toHaveLength(reaches.length);
+		const prices = rows.map(({ plan: { monthlyPriceUsd } }) => monthlyPriceUsd);
 		expect(prices).toEqual(prices.toSorted((a, b) => a - b));
 	});
 
-	it("are marked as the front page answers that week, on any budget", () => {
-		const marks = columns.map(({ cheapest }) => cheapest);
-		const answers = columns.map(({ amount }) =>
-			frontPageAnswer({ ...inputs, amount, budget: null }),
-		);
-		expect(marks).toEqual(answers);
-		expect(marks.at(-1)).toBeNull();
-	});
+	it.each([
+		inputs,
+		fitInputs({ any: true, unit: "tasks", amount: 40 }),
+		fitInputs({ models: [...ANY_FAMILIES], amount: 90 }),
+	])(
+		"are marked as the front page answers that week, on any budget (%#)",
+		(week) => {
+			const table = tableAround(week);
+			const marks = table.columns.map(({ cheapest }) => cheapest);
+			const answers = table.columns.map(({ amount }) =>
+				frontPageAnswer({ ...week, amount, budget: null }),
+			);
+			expect(marks).toEqual(answers);
+			expect(marks.at(-1)).toBeNull();
+		},
+	);
 
-	it("hold less of a week the larger it is", () => {
-		for (const { id } of rows) {
-			const weeks = columns.map(({ boxes }) => boxes.get(id)?.weeks ?? 0);
-			expect(weeks).toEqual(weeks.toSorted((a, b) => b - a));
+	it("hold as much of a week of any size as the front page says", () => {
+		for (const { amount, ownWeeks } of columns) {
+			const { reaches } = resultOf({ ...inputs, amount });
+			const weeks = new Map(reaches.map((r) => [r.plan.id, r.weeks]));
+			for (const row of rows)
+				expect(
+					row.weeks / ownWeeks / (weeks.get(row.plan.id) ?? 0),
+				).toBeCloseTo(1, 9);
 		}
 	});
 });
 
-it("counts a week in tasks as the front page does", () => {
-	const inputs = fitInputs({ any: true, unit: "tasks", amount: 40 });
-	const { columns } = tableAround(inputs);
-	const own = columns.find((column) => column.own);
-	expect(own?.amount).toBe(40);
-	expect(own?.apiUsdPerMonth).toBeCloseTo(resultOf(inputs).apiUsdPerMonth, 6);
+describe("what a week costs per token, in the table", () => {
+	it("is over a month, and short enough for a column", () => {
+		const week = fitInputs({ any: true, unit: "tasks", amount: 40 });
+		const own = tableAround(week).columns.find((column) => column.own);
+		const { apiUsdPerMonth } = resultOf(week);
+		expect(own).toMatchObject({
+			amount: 40,
+			perToken: formatCost(apiUsdPerMonth),
+		});
+		expect(ownColumn([pro], 1_000_000)?.perToken).toBe("$4.33M");
+	});
+
+	it("is exact enough to read as less than the plan it is marked over", () => {
+		const five = plan("five", {
+			monthlyPriceUsd: 4.99,
+			reportedCap: reported({ [opus]: 300 }),
+		});
+		expect(ownColumn([five], 1.151)).toMatchObject({
+			cheapest: "api",
+			perToken: "$4.988",
+		});
+	});
 });
 
 describe("roomWords", () => {
 	it("say what is left in a box, or how much of the week it holds", () => {
-		const { fits, short } = ranked(recommend([pro, max], apiUsd(600, [opus])));
-		expect(roomWords(fits[0])).toBe("60% left");
-		expect(roomWords(short[0])).toBe("holds 50%");
+		expect(roomWords(2.5)).toBe("60% left");
+		expect(roomWords(1)).toBe("0% left");
+		expect(roomWords(0.5)).toBe("holds 50%");
+	});
+
+	it("count the API credit that comes with a plan, as its box does", () => {
+		// $1,500 a week and $100 a month of credit, for a week that takes the cap.
+		const { reaches } = ranked(recommend([max], apiUsd(1500, [opus])));
+		expect(roomWords(reaches[0].weeks)).toBe("2% left");
 	});
 });

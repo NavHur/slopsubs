@@ -1,13 +1,13 @@
 import { cn } from "cn";
 import type { CSSProperties, ReactNode } from "react";
-import type { Plan } from "#/domain/model";
-import { formatShortCost } from "#/lib/format";
+import type { CapBasis } from "#/domain/recommend";
 import { promotedUntil } from "#/lib/shelf";
-import { CAP_LABEL, markedPrice, type PlanVerdict } from "#/lib/verdictCopy";
+import { CAP_LABEL, markedPrice } from "#/lib/verdictCopy";
 import {
 	type ColumnRoom,
 	roomWords,
 	type SizeColumn,
+	type SizedPlan,
 	type WeekTable,
 } from "#/lib/weekTable";
 
@@ -40,12 +40,12 @@ export function PlansTable({
 				<SizeHeads columns={columns}>{children}</SizeHeads>
 			</thead>
 			<tbody>
-				{plans.map((plan) => (
+				{plans.map((sized) => (
 					<PlanRow
-						key={plan.id}
-						plan={plan}
+						key={sized.plan.id}
+						sized={sized}
 						columns={columns}
-						owned={plan.id === have}
+						owned={sized.plan.id === have}
 					/>
 				))}
 			</tbody>
@@ -80,28 +80,32 @@ function SizeHeads({
 }
 
 function PlanRow({
-	plan,
+	sized,
 	columns,
 	owned,
 }: {
-	plan: Plan;
+	sized: SizedPlan;
 	columns: readonly SizeColumn[];
 	owned: boolean;
 }) {
-	const box = columns[0].boxes.get(plan.id);
-	const promo = box && promotedUntil(box);
+	const { plan, basis, weeks } = sized;
+	const promo = promotedUntil(sized);
 	return (
 		<tr>
 			<th scope="row" className={cn(owned && "boxed")}>
 				<b className="display text-28md lg:text-36md">{markedPrice(plan)}</b>{" "}
 				<span className="block font-bold">{plan.label}</span>
-				{box && <span className="sr-only">, {CAP_LABEL[box.basis]}</span>}
+				<span className="sr-only">, {CAP_LABEL[basis]}</span>
 				{promo && <span className="block">{promo}</span>}
 				{owned && <b className="block">You pay for this</b>}
 			</th>
-			{columns.map(({ amount, room, cheapest, boxes }) => (
+			{columns.map(({ amount, room, cheapest, ownWeeks }) => (
 				<td key={amount} className={SHOWN[room]}>
-					<Gauge verdict={boxes.get(plan.id)} marked={cheapest === plan.id} />
+					<Gauge
+						weeks={weeks / ownWeeks}
+						basis={basis}
+						marked={cheapest === plan.id}
+					/>
 				</td>
 			))}
 		</tr>
@@ -110,24 +114,26 @@ function PlanRow({
 
 /** A plan's box with one size of week in it. */
 function Gauge({
-	verdict,
+	weeks,
+	basis,
 	marked,
 }: {
-	verdict: PlanVerdict | undefined;
+	/** How many weeks of that size the box holds. */
+	weeks: number;
+	basis: CapBasis;
 	/** Whether it is the cheapest that holds the week. */
 	marked: boolean;
 }) {
-	if (!verdict) return null;
 	const style: CSSProperties & Record<"--used", number> = {
-		"--used": Math.min(1, 1 / verdict.weeks),
+		"--used": Math.min(1, 1 / weeks),
 	};
 	return (
 		<span
-			data-estimated={verdict.basis === "estimated" || undefined}
+			data-estimated={basis === "estimated" || undefined}
 			className="gauge"
 			style={style}
 		>
-			<span className={cn(marked && "plank px-1.5")}>{roomWords(verdict)}</span>
+			<span className={cn(marked && "plank px-1.5")}>{roomWords(weeks)}</span>
 			{marked && (
 				<span className="sr-only">, the cheapest box that holds it</span>
 			)}
@@ -142,11 +148,9 @@ function PerToken({ columns }: { columns: readonly SizeColumn[] }) {
 			<th scope="row">
 				<b>Pay per token</b>, a month
 			</th>
-			{columns.map(({ amount, room, cheapest, apiUsdPerMonth }) => (
+			{columns.map(({ amount, room, cheapest, perToken }) => (
 				<td key={amount} className={SHOWN[room]}>
-					<b className={cn(cheapest === "api" && "plank px-1.5")}>
-						{formatShortCost(apiUsdPerMonth)}
-					</b>
+					<b className={cn(cheapest === "api" && "plank px-1.5")}>{perToken}</b>
 					{cheapest === "api" && (
 						<span className="sr-only">, less than any plan that holds it</span>
 					)}

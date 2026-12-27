@@ -53,9 +53,14 @@ function nearly(basis: CapBasis): string {
 	return basis === "estimated" ? "just about" : "almost";
 }
 
+/** The part of a plan's box left over by a week, of which it holds so many. */
+export function roomLeft(weeks: number): number {
+	return 1 - 1 / weeks;
+}
+
 /** What a plan has left when the week is done: "about 63% to spare". */
-export function toSpare({ basis, capUse }: PlanFit): string {
-	const percent = Math.round((1 - capUse) * 100);
+export function toSpare({ basis, weeks }: PlanFit): string {
+	const percent = Math.round(roomLeft(weeks) * 100);
 	if (percent === 0) return `${nearly(basis)} nothing to spare`;
 	if (percent === 100) return `${nearly(basis)} all of it to spare`;
 	return `${aboutIf(basis)}${percent}% to spare`;
@@ -130,16 +135,22 @@ export function verdictNotes(verdict: PlanVerdict, any: boolean): string[] {
 	const ran = LIST.format(verdict.families.map(familyName));
 	return [
 		...(any ? [`Worked out on ${ran}.`] : []),
-		...(verdict.kind === "short" ? shortNotes(verdict) : creditNotes(verdict)),
+		...(verdict.kind === "short" ? shortNotes(verdict) : []),
+		...creditNotes(verdict),
 	];
 }
 
-function creditNotes({ basis, creditUsdPerMonth }: PlanFit): string[] {
-	return creditUsdPerMonth > 0
-		? [
-				`Uses ${aboutIf(basis)}${formatCost(creditUsdPerMonth)} a month of its included API credit.`,
-			]
-		: [];
+/** What a plan's box owes to the API credit that comes with the plan. */
+function creditNotes(verdict: PlanVerdict): string[] {
+	const { basis, plan } = verdict;
+	if (plan.includedApiCreditUsd === 0) return [];
+	const credit = `the ${formatCost(plan.includedApiCreditUsd)} a month of API credit that comes with it`;
+	const used = verdict.kind === "fits" ? verdict.creditUsdPerMonth : 0;
+	return [
+		used > 0
+			? `Uses ${aboutIf(basis)}${formatCost(used)} of ${credit}.`
+			: `The box counts ${credit}.`,
+	];
 }
 
 function shortNotes(verdict: PlanShort): string[] {
