@@ -7,10 +7,13 @@ export type NumberText = {
 	text: string;
 	invalid: boolean;
 	onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+	/** Drops what was typed for the value's own text. */
+	reset: () => void;
 };
 
-function fieldText(value: number | null): string {
-	return value === null ? "" : String(value);
+/** The field as `value` alone fills it. */
+function typedAs(value: number | null) {
+	return { text: value === null ? "" : String(value), invalid: false };
 }
 
 function says(entry: FieldEntry, value: number | null): boolean {
@@ -39,22 +42,20 @@ export function useNumberText({
 	onNumber: (value: number | null) => void;
 	clears?: boolean;
 }): NumberText {
-	const [text, setText] = useState(() => fieldText(value));
-	const [invalid, setInvalid] = useState(false);
+	const [{ text, invalid }, setTyped] = useState(() => typedAs(value));
 	const [seen, setSeen] = useState(value);
 	if (value !== seen) {
 		setSeen(value);
-		if (!says(parseEntry(text), value)) {
-			setText(fieldText(value));
-			setInvalid(false);
-		}
+		if (!says(parseEntry(text), value)) setTyped(typedAs(value));
 	}
 	function onChange({ target }: ChangeEvent<HTMLInputElement>) {
 		const entry = parseEntry(target.value, target.validity.badInput);
 		const next = reported(entry, clears);
-		setText(target.value);
-		setInvalid(next === undefined);
+		setTyped({ text: target.value, invalid: next === undefined });
 		if (next !== undefined) onNumber(next);
 	}
-	return { text, invalid, onChange };
+	function reset() {
+		setTyped(typedAs(value));
+	}
+	return { text, invalid, onChange, reset };
 }

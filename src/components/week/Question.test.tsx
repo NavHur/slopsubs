@@ -22,6 +22,18 @@ function mount(fit: FitSearch = { amount: 250 }) {
 	return onWrite;
 }
 
+const MONTHLY = "Dollars a month";
+
+function budgetField() {
+	return screen.queryByRole<HTMLInputElement>("spinbutton", { name: MONTHLY });
+}
+
+function budgetSelect() {
+	return screen.getByRole<HTMLSelectElement>("combobox", {
+		name: "Monthly budget",
+	});
+}
+
 function choose(name: string, option: string) {
 	const select = screen.getByRole("combobox", { name });
 	const { value } = screen.getByRole<HTMLOptionElement>("option", {
@@ -113,17 +125,69 @@ describe("the budget in the question", () => {
 			}),
 		);
 	});
+});
 
-	it("offers a link's own budget among the rest, in order", () => {
-		mount({ amount: 250, budget: 75 });
-		const budgets = [
-			...screen.getByRole("combobox", { name: "Monthly budget" }).children,
-		].map((option) => option.textContent);
-		const own = budgets.indexOf("for up to $75 a month");
-		expect(budgets.slice(own - 1, own + 2)).toEqual([
-			"for up to $50 a month",
-			"for up to $75 a month",
-			"for up to $100 a month",
-		]);
+async function leaveBlank() {
+	await userEvent.keyboard("{Backspace}");
+	expect(answer()).not.toContain("budget");
+	expect(screen.queryByRole("alert")).toBeNull();
+	await userEvent.tab();
+}
+
+/** Picks a preset and asks for the field once more, which starts afresh. */
+function chooseAgain(usd: string) {
+	choose("Monthly budget", `for up to $${usd} a month`);
+	expect(screen.queryByRole("alert")).toBeNull();
+	choose("Monthly budget", "for up to another amount");
+	expect(budgetField()?.value).toBe(usd);
+	expect(screen.queryByRole("alert")).toBeNull();
+}
+
+describe("another budget", () => {
+	it("types another amount in a field of its own, and lets it go", async () => {
+		const onWrite = mount({ amount: 800 });
+		expect(budgetField()).toBeNull();
+		choose("Monthly budget", "for up to another amount");
+		expect(document.activeElement).toBe(budgetField());
+		await userEvent.keyboard("5");
+		expect(answer()).toContain("No plan within your $5 budget does.");
+		await leaveBlank();
+		expect(budgetField()).toBeNull();
+		expect(budgetSelect().value).toBe("none");
+		await waitFor(() =>
+			expect(onWrite).toHaveBeenLastCalledWith({
+				fit: { amount: 800, budget: undefined },
+			}),
+		);
 	});
+
+	it("opens a link's own amount in the field, until another is chosen", async () => {
+		mount({ amount: 800, budget: 5 });
+		expect(budgetField()?.value).toBe("5");
+		expect(document.activeElement).toBe(document.body);
+		await userEvent.clear(screen.getByRole("spinbutton", { name: MONTHLY }));
+		await userEvent.keyboard("20");
+		expect(budgetField()?.value).toBe("20");
+		choose("Monthly budget", "for up to $30 a month");
+		expect(budgetField()).toBeNull();
+		expect(budgetSelect().value).toBe("30");
+	});
+
+	it("starts from the budget there is, and says what it can't take", async () => {
+		mount({ amount: 800, budget: 20 });
+		choose("Monthly budget", "for up to another amount");
+		expect(budgetField()?.value).toBe("20");
+		await userEvent.clear(screen.getByRole("spinbutton", { name: MONTHLY }));
+		await userEvent.keyboard("0");
+		expect(screen.getByRole("alert").textContent).toBe(
+			"Enter a budget from 0.000001 to 1 billion.",
+		);
+		chooseAgain("20");
+	});
+});
+
+it("lets the answer's price part from its period, and nowhere else", () => {
+	mount({ amount: 800 });
+	const parts = [...document.querySelectorAll("h1 strong > span")];
+	expect(parts.map((part) => part.textContent)).toEqual(["$50", "a month"]);
 });

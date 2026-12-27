@@ -2,20 +2,16 @@ import { cn } from "cn";
 import { type ReactNode, useId, useState } from "react";
 import type { FitInputs, FitSearch } from "#/lib/fit";
 import { ENTRY_RANGE_WORDS } from "#/lib/numberEntry";
-import {
-	budgetPhrase,
-	effortPhrase,
-	modelsPhrase,
-	unitPhrase,
-} from "#/lib/questionCopy";
+import { effortPhrase, modelsPhrase, unitPhrase } from "#/lib/questionCopy";
 import type { WeekUnit } from "#/lib/weekUnit";
+import { BudgetWords, HeldBudget, HeldWord } from "./BudgetWords";
 import {
 	AmountField,
-	BudgetSelect,
 	EffortSelect,
 	ModelsWord,
 	UnitSelect,
 } from "./QuestionWords";
+import { type BudgetEntry, useBudgetEntry } from "./useBudgetEntry";
 import { type NumberText, useNumberText } from "./useNumberText";
 import { WeekModels } from "./WeekModels";
 
@@ -41,6 +37,9 @@ export function Question({
 	const [picking, setPicking] = useState(false);
 	const modelsId = useId();
 	const errorId = useId();
+	const budget = useBudgetEntry(inputs.budget, (next) =>
+		onChange({ budget: next }),
+	);
 	const amount = useNumberText({
 		value: inputs.amount,
 		onNumber: (next) => next !== null && onChange({ amount: next }),
@@ -57,18 +56,32 @@ export function Question({
 					}}
 					amount={amount}
 					errorId={errorId}
+					budget={budget}
 				/>
-				<HeldSentence inputs={inputs} unit={unit} amount={largest} />
+				<HeldSentence
+					inputs={inputs}
+					unit={unit}
+					amount={largest}
+					otherBudget={budget.open}
+				/>
 			</div>
-			{amount.invalid && (
-				<p id={errorId} role="alert" className="mt-2 text-16md font-bold">
-					Enter an amount {ENTRY_RANGE_WORDS}.
-				</p>
+			{amount.invalid && <EntryError id={errorId}>Enter an amount</EntryError>}
+			{budget.open && budget.field.invalid && (
+				<EntryError id={budget.errorId}>Enter a budget</EntryError>
 			)}
 			{picking && (
 				<WeekModels id={modelsId} inputs={inputs} onChange={onChange} />
 			)}
 		</div>
+	);
+}
+
+/** Says what a field in the question takes, when its text isn't that. */
+function EntryError({ id, children }: { id: string; children: string }) {
+	return (
+		<p id={id} role="alert" className="mt-2 text-16md font-bold">
+			{children} {ENTRY_RANGE_WORDS}.
+		</p>
 	);
 }
 
@@ -118,17 +131,20 @@ function LiveSentence({
 	list,
 	amount,
 	errorId,
+	budget,
 }: WeekEdits & {
 	/** The list of models under the question, and how to open it. */
 	list: { open: boolean; listId: string; onPress: () => void };
 	amount: NumberText;
 	errorId: string;
+	budget: BudgetEntry;
 }) {
 	const words = {
 		models: <ModelsWord text={modelsPhrase(inputs)} {...list} />,
 		amount: (
 			<AmountField
 				dollars={unit === "apiUsd"}
+				label={unit === "apiUsd" ? "Dollars a week" : "Tasks a week"}
 				field={amount}
 				errorId={errorId}
 			/>
@@ -140,12 +156,7 @@ function LiveSentence({
 				onChange={(effort) => onChange({ effort })}
 			/>
 		),
-		budget: (
-			<BudgetSelect
-				budget={inputs.budget}
-				onChange={(budget) => onChange({ budget })}
-			/>
-		),
+		budget: <BudgetWords budget={inputs.budget} entry={budget} />,
 	};
 	return <Sentence unit={unit} words={words} />;
 }
@@ -159,18 +170,19 @@ function HeldSentence({
 	inputs,
 	unit,
 	amount,
-}: Pick<WeekEdits, "inputs" | "unit"> & { amount: number }) {
+	otherBudget,
+}: Pick<WeekEdits, "inputs" | "unit"> & {
+	amount: number;
+	/** Whether the budget is typed into its own field. */
+	otherBudget: boolean;
+}) {
 	const dollars = unit === "apiUsd";
 	const words = {
 		models: <HeldWord text={modelsPhrase(inputs)} />,
 		amount: <HeldWord text={`${dollars ? "$" : ""}${amount}`} />,
 		counted: <HeldWord text={`${unitPhrase(unit)}${dollars ? "," : ""}`} />,
 		effort: <HeldWord text={`${effortPhrase(inputs.effort)},`} />,
-		budget: <HeldWord text={`${budgetPhrase(inputs.budget)}?`} />,
+		budget: <HeldBudget budget={inputs.budget} other={otherBudget} />,
 	};
 	return <Sentence unit={unit} words={words} held />;
-}
-
-function HeldWord({ text }: { text: string }) {
-	return <span className="handle inline-block tabular-nums">{text}</span>;
 }
