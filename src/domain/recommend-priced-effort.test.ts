@@ -62,6 +62,18 @@ describe("a week with no price", () => {
 		});
 	});
 
+	it("takes a cost of $0 for none, as nobody sells that model per token", () => {
+		const free = [point(kimi, 0, "default"), point(step, 3, "default")];
+		expect(recommend([], tasks(10, [kimi]), free)).toMatchObject({
+			kind: "unpriced",
+			families: [{ family: kimi, lacks: "cost" }],
+		});
+		const any = { kind: "any" as const, families: [kimi, step] };
+		expect(
+			recommend([], { ...tasks(10, []), models: any }, free).priced,
+		).toEqual([{ family: step, effort: "default" }]);
+	});
+
 	it("names the efforts that would price every chosen model", () => {
 		expect(week([sonnet, step], "high")).toMatchObject({
 			families: [{ family: sonnet, lacks: "effort" }],
