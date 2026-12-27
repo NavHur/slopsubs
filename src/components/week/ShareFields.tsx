@@ -65,7 +65,7 @@ function ShareField({
 	onShare: (share: number | null) => void;
 }) {
 	const errorId = useId();
-	const { text, invalid, onChange } = useNumberText({
+	const { text, invalid, onInput } = useNumberText({
 		value: share,
 		onNumber: onShare,
 		clears: true,
@@ -84,7 +84,7 @@ function ShareField({
 					aria-invalid={invalid || undefined}
 					aria-describedby={invalid ? errorId : undefined}
 					value={text}
-					onChange={onChange}
+					onInput={onInput}
 					className="no-spin min-h-11 w-18 border-2 border-fg bg-transparent px-2 text-16md tabular-nums placeholder:text-fg placeholder:opacity-75"
 				/>
 				%

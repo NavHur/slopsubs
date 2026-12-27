@@ -1,4 +1,4 @@
-import { type ChangeEvent, useState } from "react";
+import { type InputEvent, useState } from "react";
 import { type FieldEntry, parseEntry } from "#/lib/numberEntry";
 
 /** A number field's text, whether it is one the field can't take, and what
@@ -6,7 +6,9 @@ import { type FieldEntry, parseEntry } from "#/lib/numberEntry";
 export type NumberText = {
 	text: string;
 	invalid: boolean;
-	onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+	/** For each edit. React's `onChange` skips one that leaves the value empty,
+	 * as when text with no number in it is cleared. */
+	onInput: (event: InputEvent<HTMLInputElement>) => void;
 	/** Drops what was typed for the value's own text. */
 	reset: () => void;
 };
@@ -48,14 +50,14 @@ export function useNumberText({
 		setSeen(value);
 		if (!says(parseEntry(text), value)) setTyped(typedAs(value));
 	}
-	function onChange({ target }: ChangeEvent<HTMLInputElement>) {
-		const entry = parseEntry(target.value, target.validity.badInput);
-		const next = reported(entry, clears);
-		setTyped({ text: target.value, invalid: next === undefined });
+	function onInput({ currentTarget }: InputEvent<HTMLInputElement>) {
+		const { value: typed, validity } = currentTarget;
+		const next = reported(parseEntry(typed, validity.badInput), clears);
+		setTyped({ text: typed, invalid: next === undefined });
 		if (next !== undefined) onNumber(next);
 	}
 	function reset() {
 		setTyped(typedAs(value));
 	}
-	return { text, invalid, onChange, reset };
+	return { text, invalid, onInput, reset };
 }

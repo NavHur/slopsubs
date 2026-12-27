@@ -45,7 +45,7 @@ export function ModelsWord({
 export function AmountField({
 	dollars,
 	label,
-	field: { text, invalid, onChange },
+	field: { text, invalid, onInput },
 	errorId,
 	...events
 }: {
@@ -76,7 +76,7 @@ export function AmountField({
 					aria-invalid={invalid || undefined}
 					aria-describedby={invalid ? errorId : undefined}
 					value={text}
-					onChange={onChange}
+					onInput={onInput}
 					className="handle no-spin w-0 min-w-full bg-transparent outline-none group-hover/word:decoration-[0.2em]"
 				/>
 			</span>

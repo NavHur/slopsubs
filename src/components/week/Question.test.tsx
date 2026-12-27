@@ -185,3 +185,30 @@ describe("another budget", () => {
 		chooseAgain("20");
 	});
 });
+
+/** Puts text with no number in it in the budget's field, or clears it again. A
+ * browser reports both as an empty value, and the first as `badInput` too. */
+function editUnread(badInput: boolean) {
+	const field = screen.getByRole("spinbutton", { name: MONTHLY });
+	const validity = { configurable: true, value: { badInput } };
+	Object.defineProperty(field, "validity", validity);
+	fireEvent.input(field, { target: { value: "" } });
+}
+
+describe("a budget that isn't a number", () => {
+	it.each([
+		["no budget", undefined],
+		["a budget", 15],
+	])("is an error until it is cleared, starting from %s", async (_, budget) => {
+		mount({ amount: 800, budget });
+		choose("Monthly budget", "for up to another amount");
+		await userEvent.click(screen.getByRole("spinbutton", { name: MONTHLY }));
+		editUnread(true);
+		expect(screen.getByRole("alert").textContent).toContain("Enter a budget");
+		editUnread(false);
+		expect(answer()).not.toContain("budget");
+		await userEvent.tab();
+		expect(budgetField()).toBeNull();
+		expect(budgetSelect().value).toBe("none");
+	});
+});

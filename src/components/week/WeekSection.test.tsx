@@ -91,7 +91,7 @@ describe("the announced answer", () => {
 		render(<LinkedWeek plans={PLANS} />);
 		const announced = screen.getByRole("status");
 		expect(announced.textContent).toBe("");
-		fireEvent.change(amountField(), { target: { value: "800" } });
+		fireEvent.input(amountField(), { target: { value: "800" } });
 		expect(announced.textContent).toBe("");
 		act(() => {
 			vi.advanceTimersByTime(1000);
