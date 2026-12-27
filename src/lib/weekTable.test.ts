@@ -72,6 +72,13 @@ describe("sizesWith", () => {
 		expect(sizesWith(500, 7269)).toHaveLength(10);
 	});
 
+	it("leaves out a round size that would read the same as the week", () => {
+		const amounts = sizesWith(250.1, 7269).map(({ amount }) => amount);
+		expect(amounts).toContain(250.1);
+		expect(amounts).not.toContain(250);
+		expect(amounts).toHaveLength(10);
+	});
+
 	it.each([0.5, 40, 250, 600, 9000, 1_000_000])(
 		"keeps a week of %d on a phone, among four sizes, and three on the smallest",
 		(own) => {

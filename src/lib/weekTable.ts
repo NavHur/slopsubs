@@ -54,10 +54,17 @@ export function weekSizes(largest: number): number[] {
 	);
 }
 
+/** Two weeks this close, as a ratio, can read the same at a column's head. */
+const SAME_SIZE = 0.01;
+
+function apart(a: number, b: number): number {
+	return Math.abs(Math.log(a / b));
+}
+
 /** The index of the size nearest to an amount, as a ratio. */
 function nearestTo(amount: number, sizes: readonly number[]): number {
-	const apart = sizes.map((size) => Math.abs(Math.log(size / amount)));
-	return apart.indexOf(Math.min(...apart));
+	const gaps = sizes.map((size) => apart(size, amount));
+	return gaps.indexOf(Math.min(...gaps));
 }
 
 /** The screen each size needs, where that is less than a desktop. On a phone
@@ -78,12 +85,14 @@ function roomsFor(
 }
 
 /** The sizes and the visitor's own week among them, each with the screen it
- * needs. */
+ * needs. A size that is all but their week gives way to it. */
 export function sizesWith(
 	own: number,
 	largest: number,
 ): Pick<SizeColumn, "amount" | "own" | "room">[] {
-	const sizes = weekSizes(largest);
+	const sizes = weekSizes(largest).map((size) =>
+		apart(size, own) < SAME_SIZE ? own : size,
+	);
 	const rooms = roomsFor(own, sizes);
 	return [...new Set([...sizes, own])]
 		.sort((a, b) => a - b)

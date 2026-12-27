@@ -8,12 +8,14 @@ import { formatCount, formatShortCost } from "#/lib/format";
 import { leftOut } from "#/lib/leftOut";
 import { starNote } from "#/lib/verdictCopy";
 import { linkSearch, type ViewSearch } from "#/lib/view";
-import { weekAnswer } from "#/lib/weekCopy";
+import { formatWeek, weekAnswer } from "#/lib/weekCopy";
 import { type SizeColumn, weekTable } from "#/lib/weekTable";
 import { PromoToggle } from "../PromoToggle";
+import { Announced } from "../week/Announced";
 import { useWeek } from "../week/useWeek";
 import { useWeekResult } from "../week/useWeekResult";
 import { WeekEditor } from "../week/WeekEditor";
+import { WeekHelp } from "../week/WeekHelp";
 import { PlansTable } from "./PlansTable";
 
 type PlansProps = {
@@ -21,13 +23,19 @@ type PlansProps = {
 	onChange: (patch: Partial<ViewSearch>) => void;
 };
 
-/** The visitor's week, on the red, over every plan against every size of it. */
+/** The visitor's week, on the red, over every plan against every size of it.
+ * Their budget is out of sight here, so it doesn't count. */
 export function PlansSection(props: PlansProps) {
 	const { benchmark, promos, fit } = props.view;
 	const plans = planValues(promos);
 	const week = useWeek({ benchmark, fit, onChange: props.onChange });
-	const result = useWeekResult({ benchmark, plans, inputs: week.inputs });
+	const inputs = useMemo(
+		() => ({ ...week.inputs, budget: null }),
+		[week.inputs],
+	);
+	const result = useWeekResult({ benchmark, plans, inputs });
 	const benchmarkName = BENCHMARK_VIEWS[benchmark].tabLabel;
+	const { sentence } = weekAnswer(result, inputs, benchmarkName);
 	return (
 		<div className="pt-6 lg:pt-8">
 			<WeekEditor
@@ -36,12 +44,14 @@ export function PlansSection(props: PlansProps) {
 				result={result}
 				benchmarkName={benchmarkName}
 			/>
+			<div className="wrap pt-3 text-18md leading-[1.35]">
+				<WeekHelp week={week} />
+			</div>
+			<Announced text={`${formatWeek(inputs, benchmarkName)}. ${sentence}`} />
 			{result.kind === "ranked" && result.reaches.length > 0 ? (
-				<SizedPlans {...props} result={result} inputs={week.inputs} />
+				<SizedPlans {...props} result={result} inputs={inputs} />
 			) : (
-				<p className="wrap mt-6 text-24md font-bold">
-					{weekAnswer(result, week.inputs, benchmarkName).sentence}
-				</p>
+				<p className="wrap mt-6 text-24md font-bold">{sentence}</p>
 			)}
 		</div>
 	);
@@ -59,7 +69,7 @@ function SizedPlans({
 		() => weekTable({ plans, points, inputs, result }),
 		[plans, points, inputs, result],
 	);
-	const lines = leftOut({ ...result, overBudget: [] }, inputs);
+	const lines = leftOut(result, inputs);
 	const star = starNote(table.plans);
 	return (
 		<div className="wrap">

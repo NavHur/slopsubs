@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Plan } from "#/domain/model";
 import { formatShortCost } from "#/lib/format";
 import { promotedUntil } from "#/lib/shelf";
-import { markedPrice, type PlanVerdict } from "#/lib/verdictCopy";
+import { CAP_LABEL, markedPrice, type PlanVerdict } from "#/lib/verdictCopy";
 import {
 	type ColumnRoom,
 	roomWords,
@@ -95,6 +95,7 @@ function PlanRow({
 			<th scope="row" className={cn(owned && "boxed")}>
 				<b className="display text-28md lg:text-36md">{markedPrice(plan)}</b>{" "}
 				<span className="block font-bold">{plan.label}</span>
+				{box && <span className="sr-only">, {CAP_LABEL[box.basis]}</span>}
 				{promo && <span className="block">{promo}</span>}
 				{owned && <b className="block">You pay for this</b>}
 			</th>
@@ -144,6 +145,9 @@ function PerToken({ columns }: { columns: readonly SizeColumn[] }) {
 					<b className={cn(cheapest === "api" && "plank px-1.5")}>
 						{formatShortCost(apiUsdPerMonth)}
 					</b>
+					{cheapest === "api" && (
+						<span className="sr-only">, less than any plan that holds it</span>
+					)}
 				</td>
 			))}
 		</tr>
