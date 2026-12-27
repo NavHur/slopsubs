@@ -54,10 +54,10 @@ describe("a plan's price", () => {
 
 	it("comes with what the star means, only where there is one", () => {
 		expect(starNote([testPlan(), secondary])).toBe(
-			"* The price comes from secondary sources.",
+			"*\u00A0The price comes from secondary sources.",
 		);
 		expect(starNote([secondary, testPlan({ confidence: "unverified" })])).toBe(
-			"* The price comes from secondary or unverified sources.",
+			"*\u00A0The price comes from secondary or unverified sources.",
 		);
 		expect(starNote([testPlan()])).toBeNull();
 	});

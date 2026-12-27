@@ -33,12 +33,13 @@ export function markedPrice(plan: Plan): string {
 	return `${formatPrice(plan.monthlyPriceUsd)}${star}`;
 }
 
-/** What the star on some of these plans' prices means; null without one. */
+/** What the star on some of these plans' prices means; null without one. The
+ * star stays on the line its words start on. */
 export function starNote(plans: readonly Plan[]): string | null {
 	const sources = new Set(plans.map((plan) => plan.confidence));
 	sources.delete("primary");
 	return sources.size > 0
-		? `* The price comes from ${eitherOf(sources)} sources.`
+		? `*\u00A0The price comes from ${eitherOf(sources)} sources.`
 		: null;
 }
 
