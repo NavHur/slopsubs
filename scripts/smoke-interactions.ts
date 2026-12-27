@@ -41,7 +41,7 @@ function weekInUrl(page: Page) {
 	);
 }
 
-/** The strip and the amount each size the week, and the answer follows. */
+/** The slider and the amount each size the week, and the answer follows. */
 export const week = Effect.fnUntraced(function* (page: Page) {
 	const opening = yield* answer(page);
 	yield* browserOperation("Move the week to its largest", () =>
@@ -58,94 +58,71 @@ export const week = Effect.fnUntraced(function* (page: Page) {
 	yield* checkEqual(yield* answer(page), opening);
 });
 
-/** How far along the strip its handle stands, and what that hides with the
- * ground around it. It stops half its width short of the strip's ends. */
-function handleFootprint(slider: HTMLInputElement) {
-	const style = getComputedStyle(slider);
-	const { left, width } = slider.getBoundingClientRect();
-	const percent = slider.valueAsNumber;
-	function px(name: string) {
-		return Number.parseFloat(style.getPropertyValue(name));
-	}
-	const start = left + (percent / 100) * (width - px("--handle-w"));
-	return {
-		percent,
-		left: start - px("--handle-edge"),
-		right: start + px("--handle-w") + px("--handle-edge"),
-	};
+/** The texts wider than what they stand on. */
+function spilled(blocks: Element[]) {
+	return blocks
+		.filter((block) => block.scrollWidth > block.clientWidth + 1)
+		.map((block) => block.textContent);
 }
 
-/** The words of these in sight, and whether each is cut. A press misses what is
- * clipped, so a cut word has one end within reach, or lies under the handle. */
-function wordsInSight(
-	spans: Element[],
-	handle: { left: number; right: number },
+/** Whatever the week's size, the answer's name keeps to its box and the price to
+ * its label. */
+export const answersFit = Effect.fnUntraced(function* (page: Page) {
+	const slider = page.getByRole("slider");
+	const answers = new Set<string>();
+	for (const key of ["Home", ...Array<string>(10).fill("PageUp")]) {
+		yield* browserOperation("Move the slider", () => slider.press(key));
+		answers.add(yield* answer(page));
+		const wide = yield* browserRead(
+			Schema.Array(Schema.String),
+			"Measure the answer",
+			() => page.locator("h1, .price-label").evaluateAll(spilled),
+		);
+		yield* checkEqual(wide.join("; "), "");
+	}
+	yield* checkTrue(answers.size > 1, "One plan answers every size of week");
+});
+
+/** A box shows what its size rests on, hides it again, and keeps the focus. */
+export const shelves = Effect.fnUntraced(function* (page: Page) {
+	const box = page.locator(".shelf-item button").first();
+	const details = page.locator(".shelf-open");
+	for (const shown of [1, 0]) {
+		yield* browserOperation("Press a box", () => box.press("Enter"));
+		yield* checkEqual(yield* countOf(details), shown);
+		yield* checkTrue(yield* hasFocus(box), "Pressing a box drops the focus");
+	}
+});
+
+/** Follows a link to the site's other page, whose title then has the focus. */
+const follow = Effect.fnUntraced(function* (
+	page: Page,
+	link: Locator,
+	path: string,
 ) {
-	return spans.flatMap((span) =>
-		Array.from(span.childNodes)
-			.filter((node) => node instanceof Text)
-			.flatMap((word) => {
-				const range = document.createRange();
-				range.selectNodeContents(word);
-				const { left, right, top, height } = range.getBoundingClientRect();
-				const [start, end] = [left + 1, right - 1].map((x) =>
-					document.elementsFromPoint(x, top + height / 2).includes(span),
-				);
-				if (!start && !end) return [];
-				const covered = left < handle.right && right > handle.left;
-				return [{ word: word.data, cut: covered || start !== end }];
-			}),
+	yield* browserOperation("Follow a link", () => link.press("Enter"));
+	yield* browserOperation("Wait for its page", () =>
+		page.waitForURL(({ pathname }) => pathname === path),
 	);
+	yield* browserOperation(`Wait for the focus on the title of ${path}`, () =>
+		page.locator("h1:focus").waitFor(),
+	);
+});
+
+export function openEveryPlan(page: Page) {
+	return follow(page, page.getByRole("link", { name: "Every plan" }), "/plans");
 }
 
-const Footprint = Schema.Struct({
-	percent: Schema.Finite,
-	left: Schema.Finite,
-	right: Schema.Finite,
-});
-
-const WordsInSight = Schema.Array(
-	Schema.Struct({ word: Schema.String, cut: Schema.Boolean }),
-);
-
-/** Fails if a word on the strip is cut. Says how far along the handle is, and
- * how many words are in sight there. */
-const checkWords = Effect.fnUntraced(function* (page: Page) {
-	const handle = yield* browserRead(Footprint, "Read the handle's place", () =>
-		page.getByRole("slider").evaluate(handleFootprint),
+/** On the page with every plan, a size of week leads to its answer. */
+export const everyPlan = Effect.fnUntraced(function* (page: Page) {
+	const opening = yield* answer(page);
+	yield* openEveryPlan(page);
+	const sizes = page.getByRole("columnheader").getByRole("link");
+	yield* follow(page, sizes.filter({ visible: true }).last(), "/");
+	yield* checkTrue(
+		(yield* answer(page)) !== opening,
+		"The largest size of week keeps the opening answer",
 	);
-	const words = yield* browserRead(WordsInSight, "Read the strip's words", () =>
-		page
-			.locator("div:has(> .strip-range) span")
-			.evaluateAll(wordsInSight, handle),
-	);
-	const place = `${handle.percent}%: `;
-	const cut = words.filter((shown) => shown.cut).map(({ word }) => word);
-	yield* checkEqual(place + cut.join("; "), place);
-	return { percent: handle.percent, count: words.length };
-});
-
-/** Wherever the handle stands, each word on the strip is whole or out of sight.
- * On the smallest budget most blocks are hollow, and one keeps its words even
- * with the handle in it. */
-export const stripWords = Effect.fnUntraced(function* (page: Page) {
-	yield* browserOperation("Choose the smallest budget", () =>
-		page
-			.getByRole("combobox", { name: "Monthly budget" })
-			.selectOption({ index: 1 }),
-	);
-	yield* browserOperation("Move the week to its smallest", () =>
-		page.getByRole("slider").press("Home"),
-	);
-	let { percent, count } = yield* checkWords(page);
-	while (percent < 100) {
-		yield* press(page, "ArrowRight");
-		const next = yield* checkWords(page);
-		yield* checkTrue(next.percent > percent, `The handle stops at ${percent}%`);
-		percent = next.percent;
-		count += next.count;
-	}
-	yield* checkTrue(count > 0, "The strip shows no words");
 });
 
 function detailsCloser(page: Page) {

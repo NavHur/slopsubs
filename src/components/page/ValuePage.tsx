@@ -6,13 +6,13 @@ import { PageHeader } from "./PageHeader";
 import { useValuePage } from "./useValuePage";
 import { WeekBlock } from "./WeekBlock";
 
-/** The page: a week and what covers it, the charts behind that, the sources. */
+/** The page: a week and what holds it, the charts behind that, the sources. */
 export function ValuePage() {
 	const page = useValuePage();
 	const { benchmark } = page.view;
 	return (
 		<>
-			<PageHeader />
+			<PageHeader view={page.linked} page="week" />
 			<main data-view-dependent>
 				<WeekBlock page={page} />
 				<ChartsBlock page={page} />

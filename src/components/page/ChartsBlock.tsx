@@ -26,10 +26,10 @@ export function ChartsBlock({ page }: { page: ValuePageState }) {
 		<section
 			id={CHARTS_ID}
 			aria-label="Charts"
-			className="paper mt-12 min-h-svh pt-8 pb-14 sm:mt-16 sm:pt-10"
+			className="mt-14 min-h-svh pb-14 lg:mt-24 lg:pb-20"
 		>
+			<ChartTabs open={chart} onOpen={(next) => update({ chart: next })} />
 			<div className="wrap">
-				<ChartTabs open={chart} onOpen={(next) => update({ chart: next })} />
 				<ChartAndLists page={page} />
 			</div>
 		</section>
@@ -43,7 +43,7 @@ function ChartAndLists({ page }: { page: ValuePageState }) {
 		<ModelColorContext value={page.plot.colorOf}>
 			<div
 				className={cn(
-					"mt-3",
+					"pt-6 lg:pt-9",
 					list && "lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-x-8",
 				)}
 			>

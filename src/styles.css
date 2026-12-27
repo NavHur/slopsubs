@@ -1,121 +1,172 @@
 @import "tailwindcss";
 
-/* The characters the page prints, cut from Anybody; see README, "Styling". */
+/* The characters the page prints, cut from Sofia Sans; see README, "Styling". */
 @font-face {
-  font-family: "Anybody";
-  font-weight: 100 900;
-  font-stretch: 50% 150%;
+  font-family: "Sofia Sans Extra Condensed";
+  font-weight: 1000;
   font-display: swap;
-  src: url("./fonts/anybody-basic.woff2") format("woff2");
+  src: url("./fonts/sofia-extra-condensed.woff2") format("woff2");
   unicode-range: U+20-7E, U+A0, U+B7, U+D7, U+F7, U+2013-2014, U+2018-2019,
     U+201C-201D, U+2022, U+2026, U+2212;
 }
 
-/* Arial sized to Anybody, so the swap barely moves text. */
 @font-face {
-  font-family: "Anybody Fallback";
-  font-weight: 100 599;
+  font-family: "Sofia Sans Condensed";
+  font-weight: 500 800;
+  font-display: swap;
+  src: url("./fonts/sofia-condensed.woff2") format("woff2");
+  unicode-range: U+20-7E, U+A0, U+B7, U+D7, U+F7, U+2013-2014, U+2018-2019,
+    U+201C-201D, U+2022, U+2026, U+2212;
+}
+
+/* Arial sized to each of them, so the swap barely moves text. */
+@font-face {
+  font-family: "Sofia Display Fallback";
+  font-weight: 1000;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold"), local("Arimo Bold");
+  size-adjust: 69.3%;
+  ascent-override: 129.8%;
+  descent-override: 43.3%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Sofia Text Fallback";
+  font-weight: 500;
   src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Arimo");
-  size-adjust: 112%;
-  ascent-override: 71%;
-  descent-override: 21.4%;
+  size-adjust: 74.6%;
+  ascent-override: 120.6%;
+  descent-override: 40.2%;
   line-gap-override: 0%;
 }
 
 @font-face {
-  font-family: "Anybody Fallback";
-  font-weight: 600 799;
+  font-family: "Sofia Text Fallback";
+  font-weight: 800;
   src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
     local("LiberationSans-Bold"), local("Arimo Bold");
-  size-adjust: 113%;
-  ascent-override: 70.4%;
-  descent-override: 21.2%;
+  size-adjust: 74.5%;
+  ascent-override: 120.7%;
+  descent-override: 40.2%;
   line-gap-override: 0%;
-}
-
-@font-face {
-  font-family: "Anybody Fallback";
-  font-weight: 800 900;
-  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
-    local("LiberationSans-Bold"), local("Arimo Bold");
-  size-adjust: 124%;
-  ascent-override: 64.1%;
-  descent-override: 19.4%;
-  line-gap-override: 0%;
-}
-
-/* How far a plan's cap reaches, across its name or the strip; on a name it
-   slides when the week changes. */
-@property --to {
-  syntax: "<percentage>";
-  inherits: true;
-  initial-value: 100%;
 }
 
 @theme {
-  --font-sans: "Anybody", "Anybody Fallback", ui-sans-serif, system-ui,
-    sans-serif;
+  --font-sans: "Sofia Sans Condensed", "Sofia Text Fallback", ui-sans-serif,
+    system-ui, sans-serif;
+  --font-display: "Sofia Sans Extra Condensed", "Sofia Display Fallback",
+    ui-sans-serif, system-ui, sans-serif;
+  /* The heaviest the text's font goes. */
+  --font-weight-bold: 800;
   /* Sizes only, so line height is inherited. `md` makes cn read them as sizes. */
-  --text-13md: 13px;
-  --text-14md: 14px;
   --text-15md: 15px;
   --text-16md: 16px;
+  --text-17md: 17px;
   --text-18md: 18px;
   --text-20md: 20px;
+  --text-22md: 22px;
   --text-24md: 24px;
   --text-28md: 28px;
-  --color-lime: #d8f53d;
-  /* Ink on lime, in both themes. */
-  --color-on-lime: #17113b;
-  --color-stripe: light-dark(#9a93ea, #2c2166);
-  --color-segment: light-dark(#8f87e4, #3b2f80);
-  --color-grid: light-dark(#d8d3fb, #33286e);
-  /* A compared figure that is better or worse; 4.5:1 or more on the paper and
+  --text-32md: 32px;
+  --text-36md: 36px;
+  --text-40md: 40px;
+  --text-44md: 44px;
+  --text-52md: 52px;
+  --text-64md: 64px;
+  --text-88md: 88px;
+  /* A phone with room for four words in the header. */
+  --breakpoint-xs: 23rem;
+  /* A plan's weekly cap, and the week's work in it. */
+  --color-box: light-dark(#ffb3c4, #7a2f43);
+  --color-flap: light-dark(#f58fa6, #5c2131);
+  --color-week: light-dark(#f0333c, #dc2c38);
+  --color-grid: light-dark(#ead9dc, #45272f);
+  /* A compared figure that is better or worse; 4.5:1 or more on the ground and
      on the change chip's 12% tint of itself. */
   --color-better: light-dark(#0b6b3a, #7fe3a4);
   --color-worse: light-dark(#a3260f, #ff9e8a);
 }
 
-/* Colors that follow the region they are in: ground, band or paper. */
+/* Colors that follow the region they are in: the ground, a band, a box. */
 @theme inline {
+  --color-ink: var(--ink);
   --color-bg: var(--bg);
   --color-fg: var(--fg);
-  --color-ink: var(--ink);
   --color-muted: var(--muted);
 }
 
 :root {
   color-scheme: light dark;
-  --ground: light-dark(#a59ff2, #241a57);
+  --ground: light-dark(#ffffff, #1a0d10);
+  --ink: light-dark(#1a0e10, #ffffff);
   --bg: var(--ground);
-  --fg: light-dark(#17113b, #efecff);
-  /* Solid means covered: a plan's name, as far as its cap reaches. */
-  --ink: light-dark(#17113b, #b9b2ff);
-  --muted: var(--fg);
-  --gutter: clamp(16px, 4vw, 56px);
-  --strip-h: 44px;
-  /* The strip's handle, and the ground it clears on each side of it. */
-  --handle-w: 14px;
-  --handle-edge: 3px;
-  scrollbar-color: var(--ink) var(--bg);
+  --fg: var(--ink);
+  --muted: light-dark(#6b4a50, #d9b3bb);
+  --gutter: clamp(16px, 3vw, 44px);
+  /* How thick a box's edges and a shelf are. */
+  --edge: 3px;
+  --plank: 9px;
+  scrollbar-color: var(--fg) var(--bg);
 }
 
-.band {
-  --bg: light-dark(#17113b, #0e0828);
-  --fg: #ffffff;
-  --ink: var(--color-lime);
-  --muted: #cfc8ff;
-  --color-stripe: light-dark(#251c55, #1a1142);
+@media (width >= 48rem) {
+  :root {
+    --edge: 4px;
+    --plank: 12px;
+  }
+}
+
+.ground {
+  --bg: var(--ground);
+  --fg: var(--ink);
+  --muted: light-dark(#6b4a50, #d9b3bb);
   background: var(--bg);
   color: var(--fg);
 }
 
-.paper {
-  --bg: light-dark(#f4f2ff, #150d38);
-  --fg: light-dark(#17113b, #efecff);
-  --ink: light-dark(#17113b, #b9b2ff);
-  --muted: light-dark(#544b86, #b3abe0);
+/* The one that is marked: the ground and its ink, the other way around. */
+.plank {
+  --bg: var(--ink);
+  --fg: var(--ground);
+  --muted: light-dark(#e3c4ca, #6b4a50);
   background: var(--bg);
+  color: var(--fg);
+}
+
+/* A band across the page: ink by day, and darker than the ground at night. */
+.band {
+  --bg: light-dark(#1a0e10, #0a0405);
+  --fg: #ffffff;
+  --muted: #e3c4ca;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* What hangs on a band: a label, white by day and at night. */
+.label {
+  --bg: #ffffff;
+  --fg: #1a0e10;
+  --muted: #6b4a50;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* On the box or on the week in it, text is only ever ink. */
+.boxed {
+  --bg: var(--color-box);
+  --fg: var(--ink);
+  --muted: var(--ink);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.week {
+  --bg: var(--color-week);
+  --fg: var(--ink);
+  --muted: var(--ink);
+  background: var(--bg);
+  color: var(--fg);
 }
 
 :root[data-theme="light"] {
@@ -133,6 +184,12 @@
 :root[data-view-pending] [data-view-dependent] {
   visibility: hidden;
   animation: show-view 0s 10s forwards;
+}
+
+/* The link's week is at its level before anyone sees it. */
+:root[data-view-pending] .hero-week,
+:root[data-view-pending] .pack::before {
+  transition: none;
 }
 
 @keyframes show-view {
@@ -156,20 +213,25 @@ body {
 
 @layer base {
   ::selection {
-    background: var(--color-lime);
-    color: var(--color-on-lime);
+    background: var(--ink);
+    color: var(--ground);
+  }
+
+  :is(.plank, .band) ::selection {
+    background: var(--color-week);
+    color: var(--ink);
   }
 
   /* A heading that only screen readers find gives its ring to what it heads. */
   :focus-visible,
   .sr-only:focus-visible + * {
-    outline: 3px solid var(--fg);
+    outline: 4px solid var(--fg);
     outline-offset: 3px;
   }
 
   b,
   strong {
-    font-weight: 900;
+    font-weight: 800;
   }
 }
 
@@ -181,19 +243,20 @@ body {
   padding-inline: var(--gutter);
 }
 
-/* Hollow letters mean not covered, not open, or not a plan. */
-@utility hollow {
-  color: var(--bg);
-  -webkit-text-stroke: 0.09em var(--fg);
-  paint-order: stroke fill;
+/* A name, a price or a heading. */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 1000;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
 }
 
 /* A word in a sentence that changes it. */
 @utility handle {
-  font-weight: 900;
-  text-decoration: underline 0.12em;
+  font-weight: 800;
+  text-decoration: underline 0.11em;
   text-decoration-skip-ink: none;
-  text-underline-offset: 0.24em;
+  text-underline-offset: 0.2em;
 
   &:hover {
     text-decoration-thickness: 0.2em;
@@ -203,7 +266,7 @@ body {
 /* Words that do something when pressed, or lead to a source. */
 @utility action {
   cursor: pointer;
-  font-weight: 700;
+  font-weight: 800;
   text-decoration: underline 2px;
   text-underline-offset: 4px;
 
@@ -229,142 +292,354 @@ body {
 }
 
 @layer components {
-  .plan-name {
+  /* The answer: a box with its flaps open and the week in the bottom of it.
+     `--used` is how much of the box that takes. */
+  .hero {
+    --flap: 32px;
+    --tall: clamp(23.5rem, 52svh, 29rem);
     position: relative;
-    display: block;
-    /* How far its end leans to either side, at the name's top and bottom. */
-    --cut: 0%;
-    transition: --to 0.25s;
-    user-select: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    row-gap: 14px;
+    min-height: var(--tall);
+    margin-top: var(--flap);
+    border: var(--edge) solid var(--fg);
+    border-bottom: 0;
+    padding: 10px 12px 6px;
   }
 
-  .plan-name svg {
+  /* A cap that is only estimated has a dashed edge, everywhere. */
+  .hero[data-estimated] {
+    border-top-style: dashed;
+    border-inline-style: dashed;
+  }
+
+  .hero::before,
+  .hero::after {
+    content: "";
+    position: absolute;
+    bottom: calc(100% + var(--edge));
+    width: calc(50% + var(--edge) - 1px);
+    height: var(--flap);
+    background: var(--color-flap);
+  }
+
+  .hero::before {
+    left: calc(-1 * var(--edge));
+    clip-path: polygon(0 100%, 5% 0, 88% 0, 100% 100%);
+  }
+
+  .hero::after {
+    right: calc(-1 * var(--edge));
+    clip-path: polygon(0 100%, 12% 0, 95% 0, 100% 100%);
+  }
+
+  /* The week, up to the box's brim, or past it when the box is too small. */
+  .hero-week {
+    --bg: var(--color-week);
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(min(1, var(--used)) * 100%);
+    background: var(--bg);
+    transition: height 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* Its level, marked on the box's walls, where no words lie. */
+  .hero[data-boxed] .hero-week {
+    border-image: linear-gradient(
+        to right,
+        var(--ink) 10px,
+        transparent 0 calc(100% - 10px),
+        var(--ink) 0
+      )
+      1;
+    border-top: var(--edge) solid;
+  }
+
+  .hero[data-over] .hero-week {
+    border-image: none;
+    border-top-color: var(--ink);
+    z-index: 1;
+    inset-inline: calc(-1 * var(--edge));
+    height: calc(
+      100% + var(--edge) +
+        clamp(0.35 * var(--flap), (var(--used) - 1) * 100%, 0.8 * var(--flap))
+    );
+  }
+
+  /* A week that no box holds lies loose. */
+  .hero[data-loose] {
+    border-color: transparent;
+  }
+
+  .hero[data-loose]::before,
+  .hero[data-loose]::after {
+    content: none;
+  }
+
+  /* As large as its box is wide and tall. `--line` and `--half` are the ems
+     that the name takes on one line, and on the wider of two. */
+  .box-name {
+    --size: min(8rem, 100cqw / var(--half));
+    display: block;
+    font-size: var(--size);
+    line-height: 0.86;
+  }
+
+  .box-name > span {
+    display: block;
+    white-space: nowrap;
+  }
+
+  /* The field for the week's amount, which a long one shrinks to fit. A field
+     is taller than its digits, unless it is told how tall to be. */
+  .amount {
+    --size: 76px;
+    align-items: baseline;
+    font-size: calc(var(--size) * min(1, 6 / var(--digits)));
+    line-height: 0.93;
+    box-shadow: 0 4px var(--fg);
+  }
+
+  .amount > span {
+    align-items: baseline;
+  }
+
+  .amount input {
+    height: 0.93em;
+  }
+
+  /* Its slider, whose thumb is as tall as a finger is wide. */
+  .amount-range {
     display: block;
     width: 100%;
-    height: auto;
-    overflow: visible;
-    font-weight: 900;
-    font-kerning: none;
-    fill: var(--ink);
-    clip-path: polygon(
-      -2% -20%,
-      calc(var(--to) + 1.4 * var(--cut)) -20%,
-      calc(var(--to) - 1.4 * var(--cut)) 120%,
-      -2% 120%
-    );
+    height: 48px;
+    margin: 0;
+    appearance: none;
+    background: none;
+    cursor: ew-resize;
+    outline-offset: -1px;
   }
 
-  .plan-name svg + svg {
-    position: absolute;
-    inset: 0;
-    fill: var(--bg);
-    stroke: var(--ink);
-    stroke-width: 5.5px;
-    stroke-linejoin: round;
-    paint-order: stroke;
-    clip-path: polygon(
-      calc(var(--to) + 1.4 * var(--cut)) -20%,
-      102% -20%,
-      102% 120%,
-      calc(var(--to) - 1.4 * var(--cut)) 120%
-    );
-  }
-
-  /* The end of the ink, about as thick as the hollow letters' outline. */
-  .plan-name::after {
-    --half: max(1px, 0.15%);
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--ink);
-    clip-path: polygon(
-      calc(var(--to) + var(--cut) - var(--half)) 0,
-      calc(var(--to) + var(--cut) + var(--half)) 0,
-      calc(var(--to) - var(--cut) + var(--half)) 100%,
-      calc(var(--to) - var(--cut) - var(--half)) 100%
-    );
-  }
-
-  /* An estimated cap ends in a slant, a published or measured one straight. */
-  .plan-name[data-estimated] {
-    --cut: 1.6%;
-  }
-
-  /* What covers part of the strip, from its left end to where that stops,
-     over the longer runs behind it. */
-  .strip-run {
-    --cut: 0px;
-    position: absolute;
-    inset: 0;
+  .amount-range::-webkit-slider-runnable-track {
+    height: 6px;
     background: var(--fg);
-    clip-path: polygon(
-      0 0,
-      calc(var(--to) + var(--cut)) 0,
-      calc(var(--to) - var(--cut)) 100%,
-      0 100%
-    );
   }
 
-  .strip-run[data-estimated] {
-    --cut: calc(0.15 * var(--strip-h));
+  .amount-range::-moz-range-track {
+    height: 6px;
+    background: var(--fg);
   }
 
-  /* Its color, short of the line it ends in. */
-  .strip-run::before {
+  .amount-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 26px;
+    height: 44px;
+    margin-top: -19px;
+    border: 4px solid var(--fg);
+    border-radius: 0;
+    background: var(--ground);
+  }
+
+  .amount-range::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 26px;
+    height: 44px;
+    border: 4px solid var(--fg);
+    border-radius: 0;
+    background: var(--ground);
+  }
+
+  /* Where another plan becomes the answer, under the middle of the thumb. */
+  .amount-tick {
+    position: absolute;
+    top: 50%;
+    left: calc(13px + var(--at) * (100% - 26px));
+    width: 3px;
+    height: 22px;
+    background: var(--fg);
+    translate: -50% -50%;
+  }
+
+  /* The price, hung on the edge of the shelf and, where there is room, over
+     its lower edge. A long one shrinks to fit. */
+  .price-label {
+    --size: 104px;
+    --room: 11.5rem;
+    display: flex;
+    align-items: center;
+    column-gap: 16px;
+    border: var(--edge) solid var(--ink);
+    border-top: 0;
+    padding: 14px 14px 10px;
+  }
+
+  .price {
+    font-size: min(var(--size), var(--room) / var(--ems));
+    line-height: 0.82;
+  }
+
+  .price > small {
+    font-size: 0.5em;
+    vertical-align: 0.66em;
+  }
+
+  /* The plans' boxes. On a phone each has a shelf of its own, beside its
+     words; on a wide screen one shelf holds several, over theirs. */
+  .shelves {
+    container-type: inline-size;
+  }
+
+  .shelf {
+    --unit: 42cqw;
+    display: grid;
+  }
+
+  .shelf-item {
+    position: relative;
+    display: grid;
+    grid-template-columns: calc(var(--unit) + 8px) minmax(0, 1fr);
+    align-items: end;
+    border-bottom: var(--plank) solid var(--fg);
+    padding-top: 14px;
+  }
+
+  /* A box, `--side` of the largest one's across, with the week's red square
+     in its corner, `--red` of that. */
+  .pack {
+    --thick: clamp(2px, var(--side) * var(--unit) / 9, 3px);
+    position: relative;
+    display: block;
+    width: calc(var(--side) * var(--unit));
+    aspect-ratio: 1;
+    background: var(--color-box);
+  }
+
+  .pack::before {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: calc(var(--red) * var(--unit));
+    aspect-ratio: 1;
+    background: var(--color-week);
+    box-shadow: 2px -2px var(--fg);
+    transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .pack::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: var(--color-segment);
-    clip-path: inherit;
-    translate: -2px;
+    border: var(--thick) solid var(--fg);
+    border-bottom: 0;
   }
 
-  .strip-run[data-current]::before {
-    background: var(--color-lime);
+  .pack[data-full]::before {
+    box-shadow: none;
   }
 
-  /* Over the budget: hollow. */
-  .strip-run[data-over]::before {
+  .pack[data-estimated]::after {
+    border-top-style: dashed;
+    border-inline-style: dashed;
+  }
+
+  .slip-price {
+    font-size: 40px;
+  }
+
+  .slip {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 6px 8px 8px;
+    text-align: start;
+  }
+
+  /* The whole of a plan's place on the shelf opens it. */
+  .slip::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  /* Every plan against every size of week: a shelf for each plan, with its box
+     on it once for each size. */
+  .sizes {
+    width: 100%;
+    border-spacing: 0;
+    table-layout: fixed;
+    font-size: 16px;
+    line-height: 1.1;
+  }
+
+  .sizes :is(th, td) {
+    padding: 0;
+    overflow-wrap: anywhere;
+    text-align: center;
+    vertical-align: bottom;
+  }
+
+  .sizes th:first-child {
+    width: 6.5rem;
+    padding-right: 6px;
+    font-weight: 500;
+    text-align: start;
+  }
+
+  .sizes thead th {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    padding-block: 12px 8px;
     background: var(--bg);
   }
 
-  /* What covers a run, in the part of it on one side of the handle. */
-  .strip-words {
-    /* The handle's middle, which stops half its width short of the strip's
-       ends. The strip's own 2px edge is outside the 100% here. */
-    --mid: calc(
-      var(--handle-w) / 2 - 2px + var(--at) * (100% + 4px - var(--handle-w))
-    );
-    --clear: calc(var(--handle-w) / 2 + var(--handle-edge));
-    position: absolute;
-    inset: 0 calc(100% - var(--to)) 0 var(--from);
+  .sizes :is(tbody, tfoot) :is(th, td) {
+    padding-block: 12px 5px;
+    border-bottom: 5px solid var(--ink);
   }
 
-  .strip-words[data-side="start"] {
-    right: calc(100% - min(var(--to), var(--mid) - var(--clear)));
+  .sizes tbody td {
+    padding: 12px 2px 0;
   }
 
-  .strip-words[data-side="end"] {
-    left: max(var(--from), var(--mid) + var(--clear));
+  .sizes tfoot :is(th, td) {
+    border-bottom: 0;
   }
 
-  .week-days {
-    background: repeating-linear-gradient(
-      90deg,
-      var(--color-stripe) 0 calc(100% / 7),
-      transparent 0 calc(200% / 7)
-    );
+  .gauge {
+    display: grid;
+    align-content: center;
+    justify-content: center;
+    height: 3.25rem;
+    border: 2px solid var(--ink);
+    border-bottom: 0;
+    color: var(--ink);
+    background: linear-gradient(
+        to top,
+        var(--color-week) calc(var(--used) * 100%),
+        var(--color-box) 0
+      )
+      border-box;
+    font-weight: 800;
+  }
+
+  .gauge[data-estimated] {
+    border-style: dashed;
+    border-bottom: 0;
   }
 
   .check {
     display: grid;
     place-items: center;
     flex: none;
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
     margin: 0;
     appearance: none;
-    border: 2px solid currentcolor;
+    border: 3px solid currentcolor;
   }
 
   .check:checked::before {
@@ -380,99 +655,119 @@ body {
     display: flex;
     flex-direction: column;
   }
+}
 
-  /* The page's question keeps to one line on most screens. On a phone each
-     phrase has its own, which the longest dollar amount still fits at 320px. */
-  .question {
-    font-size: clamp(min(20px, 5.4vw), 1.66vw, 30px);
-    font-weight: 700;
-    line-height: 1.6;
-    text-wrap: balance;
+@media (width >= 48rem) {
+  .hero {
+    --flap: 42px;
+    --tall: clamp(24rem, 56svh, 33rem);
+    padding: 14px 24px 16px;
   }
 
-  /* A lane's own marker, since its summary isn't a list item. */
-  .lane > summary::-webkit-details-marker {
-    display: none;
+  .box-name {
+    --size: min(16.75rem, 0.52 * var(--tall), 100cqw / var(--line));
   }
 
-  /* Its price, promotion and end keep to one line on a phone. */
-  @media (width < 24rem) {
-    .lane-ends {
-      font-stretch: 75%;
-    }
+  .box-name > span {
+    display: inline;
   }
 
-  @media (width < 40rem) {
-    .lane-ends:has([data-promo]) {
-      font-stretch: 75%;
-    }
+  .amount {
+    --size: 128px;
+    box-shadow: 0 5px var(--fg);
   }
 
-  @media (width < 22.5rem) {
-    .lane-ends:has([data-promo]) {
-      font-stretch: 60%;
-    }
+}
+
+/* A tablet has room for two plans side by side. */
+@media (40rem <= width < 64rem) {
+  .shelves {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: dense;
   }
 
-  .lane-mark {
-    width: 0.6em;
-    height: 0.6em;
-    background: currentcolor;
-    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  .shelf {
+    --unit: 21cqw;
+    display: contents;
   }
 
-  .lane[open] .lane-mark {
-    clip-path: polygon(0 0, 100% 0, 50% 100%);
-  }
-
-  /* The amount's slider, over the strip that answers for every amount. */
-  .strip-range {
-    position: absolute;
-    inset: -8px 0;
-    width: 100%;
-    height: calc(100% + 16px);
-    margin: 0;
-    appearance: none;
-    background: none;
-    cursor: ew-resize;
-    /* The scale's labels stand close under it. */
-    outline-offset: 1px;
-  }
-
-  .strip-range::-webkit-slider-thumb {
-    appearance: none;
-    width: var(--handle-w);
-    height: calc(var(--strip-h) + 16px);
-    border: 0;
-    border-radius: 0;
-    background: var(--fg);
-    outline: var(--handle-edge) solid var(--bg);
-  }
-
-  .strip-range::-moz-range-thumb {
-    width: var(--handle-w);
-    height: calc(var(--strip-h) + 16px);
-    border: 0;
-    border-radius: 0;
-    background: var(--fg);
-    outline: var(--handle-edge) solid var(--bg);
+  .shelf-open {
+    grid-column: 1 / -1;
   }
 }
 
-@media (width >= 40rem) {
-  :root {
-    --strip-h: 56px;
+@media (width >= 64rem) {
+  .sizes {
+    font-size: 18px;
+  }
+
+  .sizes th:first-child {
+    width: 15.5rem;
+  }
+
+  .price-label {
+    --size: 200px;
+    --room: 21rem;
+    flex: none;
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    row-gap: 14px;
+    width: 26rem;
+    margin-bottom: -44px;
+    padding: 20px 24px 16px;
+  }
+
+  .shelf {
+    --unit: 24cqw;
+    grid-template-columns: var(--columns) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+  }
+
+  /* The shelf runs on past the last of its boxes. */
+  .shelf::after {
+    content: "";
+    grid-column: -2 / -1;
+    grid-row: 2;
+    border-top: var(--plank) solid var(--ink);
+  }
+
+  .shelf-item {
+    grid-row: 1 / span 2;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    border-bottom: 0;
+    padding-top: 0;
+  }
+
+  .shelf-item > .pack {
+    margin-left: 10px;
+  }
+
+  /* No wider than the narrowest place on a shelf. */
+  .slip-price {
+    font-size: min(52px, 3.7cqw);
+  }
+
+  .slip {
+    align-self: stretch;
+    border-top: var(--plank) solid var(--ink);
+    padding: 8px 10px 22px;
+  }
+
+  .shelf-open {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  .chart-band:not(:has([data-model-legend])) {
+    height: clamp(436px, 68svh, 680px);
   }
 }
 
 html:has(dialog:modal) {
   overflow: hidden;
-}
-
-@media (width >= 64rem) {
-  .chart-band:not(:has([data-model-legend])) {
-    height: clamp(436px, 68svh, 680px);
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -482,46 +777,66 @@ html:has(dialog:modal) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .plan-name {
+  .hero-week,
+  .pack::before {
     transition: none;
   }
 }
 
 @media (forced-colors: active) {
-  .hollow {
-    color: Canvas;
-    -webkit-text-stroke-color: CanvasText;
-  }
-
-  .plan-name {
-    --ink: CanvasText;
-    --bg: Canvas;
-  }
-
-  .plan-name::after,
-  .strip-run {
+  .hero-week {
     forced-color-adjust: none;
+    border: 0;
+    border-top: 6px solid Highlight;
+    background: none;
   }
 
-  .strip-run {
+  .hero::before,
+  .hero::after {
+    content: none;
+  }
+
+  .pack::before {
+    forced-color-adjust: none;
+    background: Highlight;
+    box-shadow: 2px -2px CanvasText;
+  }
+
+  .band {
+    border-block: 1px solid CanvasText;
+  }
+
+  .slip.plank {
+    border: 3px solid Highlight;
+  }
+
+  /* No plates behind the largest words: they would cover their box's edge. */
+  .box-name,
+  .price {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+
+  .amount-tick {
+    forced-color-adjust: none;
     background: CanvasText;
   }
 
-  .strip-run::before {
-    background: Canvas;
+  .amount-range::-webkit-slider-runnable-track {
+    forced-color-adjust: none;
+    background: CanvasText;
   }
 
-  .strip-run[data-current]::before {
+  .amount-range::-webkit-slider-thumb {
+    forced-color-adjust: none;
+    border-color: Canvas;
     background: Highlight;
   }
 
-  /* With every block the canvas's color, a bar tells paid from hollow. */
-  .strip-run[data-over]::before {
-    background: Canvas;
-  }
-
-  .strip-run:not([data-over])::before {
-    border-bottom: 6px solid CanvasText;
+  .amount-range::-moz-range-thumb {
+    forced-color-adjust: none;
+    border-color: Canvas;
+    background: Highlight;
   }
 
   .check {
@@ -532,13 +847,11 @@ html:has(dialog:modal) {
     content: none;
   }
 
-  .lane-mark {
+  button[aria-pressed="true"],
+  a.label,
+  .sizes .plank {
     forced-color-adjust: none;
-    background: LinkText;
-  }
-
-  button[aria-pressed="true"] {
-    forced-color-adjust: none;
+    outline-color: CanvasText;
     background: Highlight;
     color: HighlightText;
   }
@@ -548,17 +861,5 @@ html:has(dialog:modal) {
   [data-model-legend] button {
     forced-color-adjust: none;
     background: none;
-  }
-
-  .strip-range::-webkit-slider-thumb {
-    forced-color-adjust: none;
-    background: Highlight;
-    outline-color: Canvas;
-  }
-
-  .strip-range::-moz-range-thumb {
-    forced-color-adjust: none;
-    background: Highlight;
-    outline-color: Canvas;
   }
 }

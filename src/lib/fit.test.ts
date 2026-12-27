@@ -1,6 +1,6 @@
 import type * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
-import { frontier } from "#/data";
+import { frontier, plans } from "#/data";
 import { REASONING_LEVELS } from "#/domain/enums";
 import type { FamilyId } from "#/domain/model";
 import { familyId } from "#/domain/test-ids";
@@ -39,7 +39,14 @@ describe("the fit param", () => {
 			amount: 250,
 			effort: "high",
 			budget: null,
+			have: null,
 		});
+	});
+
+	it("keeps the plan already paid for, as long as the site has it", () => {
+		const [{ id }] = plans;
+		expect(parseFit({ have: id }).have).toBe(id);
+		expect(parseFit({ have: "a-plan-long-gone" }).have).toBeNull();
 	});
 
 	it("keeps the valid fields of a hand-edited link and drops the rest", () => {

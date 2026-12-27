@@ -1,6 +1,6 @@
 // Plans for the week's tests, sized in round numbers, and ways to read it.
 
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import type { FamilyId, Plan } from "#/domain/model";
 import { requireValue } from "#/lib/requireValue";
 import { familyId, planId, testPlan } from "../testPlan";
@@ -53,24 +53,48 @@ export function spoken(element: Element): string {
 	return copy.textContent.replace(/\s+/g, " ").trim();
 }
 
-/** The whole answer, as the page's heading. */
-export function answer(): string {
+/** What the answer's box is called: "Small holds your week". */
+export function boxTitle(): string {
 	return spoken(screen.getByRole("heading", { level: 1 }));
 }
 
-/** The other plans in order, as each one's row is read out. */
-export function lanes(): string[] {
-	return [...document.querySelectorAll("li summary")].map(spoken);
+/** The week, its answer's box and the words under them. */
+export function answerSection(): HTMLElement {
+	const heading = screen.getByRole("heading", { level: 1 });
+	return requireValue(heading.closest("section"), "the answer's section");
+}
+
+/** The whole answer, in the sentence under its box. */
+export function answer(): string {
+	const sentence = answerSection().querySelector(".band p:not(.label)");
+	return spoken(requireValue(sentence, "the answer's sentence"));
+}
+
+function shelfButtons(): HTMLButtonElement[] {
+	return [...document.querySelectorAll<HTMLButtonElement>("li > button")];
+}
+
+/** The plans on the shelves in order, as each one's button is read out. */
+export function shelved(): string[] {
+	return shelfButtons().map(spoken);
+}
+
+export function shelfButton(plan: string): HTMLButtonElement {
+	const button = shelfButtons().find((each) =>
+		spoken(each).includes(` a month, ${plan}, `),
+	);
+	return requireValue(button, `the box of ${plan}`);
+}
+
+/** Picks an option of one of the sentence's words. */
+export function choose(name: string, option: string): void {
+	const select = screen.getByRole("combobox", { name });
+	const { value } = screen.getByRole<HTMLOptionElement>("option", {
+		name: option,
+	});
+	fireEvent.change(select, { target: { value } });
 }
 
 export function amountField(): HTMLInputElement {
 	return screen.getByRole("spinbutton", { name: /^(Dollars|Tasks) a week$/ });
-}
-
-/** The section under a heading. */
-export function sectionUnder(heading: string): HTMLElement {
-	return requireValue(
-		screen.getByRole("heading", { name: heading }).closest("section"),
-		`the section under ${heading}`,
-	);
 }

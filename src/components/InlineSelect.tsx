@@ -25,7 +25,7 @@ export function InlineSelect({
 	children: ReactNode;
 }) {
 	return (
-		<span className="group/word relative inline-block max-w-full has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-fg">
+		<span className="group/word relative inline-block max-w-full has-focus-visible:outline-4 has-focus-visible:outline-offset-3 has-focus-visible:outline-fg">
 			<span
 				aria-hidden="true"
 				className="handle group-hover/word:decoration-[0.2em]"
@@ -37,7 +37,7 @@ export function InlineSelect({
 				aria-label={label}
 				value={value}
 				onChange={(event) => onChange(event.target.value)}
-				className="absolute inset-0 size-full cursor-pointer appearance-none text-16md opacity-0"
+				className="absolute inset-0 size-full cursor-pointer appearance-none text-18md opacity-0"
 			>
 				{children}
 			</select>

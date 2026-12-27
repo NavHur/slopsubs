@@ -1,0 +1,65 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vite-plus/test";
+import type { FitSearch } from "#/lib/fit";
+import { LinkedWeek } from "./LinkedWeekFixture";
+import { amountField, answer, opus, PLANS } from "./weekFixtures";
+
+afterEach(cleanup);
+
+function mount(fit: FitSearch) {
+	render(<LinkedWeek plans={PLANS} fit={fit} />);
+}
+
+function slider() {
+	return screen.getByRole<HTMLInputElement>("slider", {
+		name: "How much work is in the week",
+	});
+}
+
+function dragTo(place: number) {
+	fireEvent.change(slider(), { target: { value: String(place) } });
+}
+
+describe("the week's slider", () => {
+	it("says the amount in the week's own unit", () => {
+		mount({ amount: 250 });
+		expect(slider().getAttribute("aria-valuetext")).toBe("$250 a week");
+		cleanup();
+		mount({ models: [opus], unit: "tasks", amount: 40 });
+		expect(slider().getAttribute("aria-valuetext")).toBe(
+			"40 Intelligence Index tasks a week",
+		);
+	});
+
+	it.each([
+		["ArrowRight", "270"],
+		["ArrowUp", "270"],
+		["ArrowLeft", "230"],
+		["ArrowDown", "230"],
+		["PageUp", "570"],
+		["PageDown", "110"],
+	])("moves by round amounts with %s", (key, amount) => {
+		mount({ amount: 250 });
+		fireEvent.keyDown(slider(), { key });
+		expect(amountField().value).toBe(amount);
+	});
+
+	it("moves the amount and the answer with it", () => {
+		mount({ amount: 250 });
+		dragTo(0);
+		expect(amountField().value).toBe("1");
+		expect(answer()).toContain("Paying per token costs less");
+	});
+
+	it("holds its scale under a drag, then settles around the new week", () => {
+		mount({ amount: 50_000 });
+		fireEvent.pointerDown(slider());
+		dragTo(50);
+		expect(Number(slider().value)).toBeCloseTo(50, 0);
+		const amount = amountField().value;
+		fireEvent.pointerUp(slider());
+		expect(Number(slider().value)).toBeGreaterThan(60);
+		expect(amountField().value).toBe(amount);
+	});
+});

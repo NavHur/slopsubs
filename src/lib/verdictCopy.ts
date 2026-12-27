@@ -23,7 +23,7 @@ export function eitherOf(names: Iterable<string>): string {
 	return EITHER.format(names);
 }
 
-/** A plan that covers the week, or the part of it a smaller one does. */
+/** A plan that holds the week, or the part of it a smaller one does. */
 export type PlanVerdict = PlanFit | PlanShort;
 
 /** A plan's price, starred when its sources aren't the vendor's own. Wherever
@@ -44,7 +44,7 @@ export function starNote(plans: readonly Plan[]): string | null {
 }
 
 /** "about " before a figure worked out from an estimated cap. */
-function aboutIf(basis: CapBasis): string {
+export function aboutIf(basis: CapBasis): string {
 	return basis === "estimated" ? "about " : "";
 }
 
@@ -61,7 +61,7 @@ export function toSpare({ basis, capUse }: PlanFit): string {
 	return `${aboutIf(basis)}${percent}% to spare`;
 }
 
-/** The part of the week a plan too small for it covers: "about 56% of the
+/** The part of the week a plan too small for it holds: "about 56% of the
  * week". */
 export function shareCovered({ basis, weeks }: PlanShort): string {
 	const percent = Math.round(weeks * 100);
@@ -88,6 +88,13 @@ export const CAP_LABEL = {
 	estimated: "Estimated cap",
 	published: "Published cap",
 	measured: "Measured cap",
+} satisfies Record<CapBasis, string>;
+
+/** The same about the plan's box, whose size is its cap. */
+export const SIZE_LABEL = {
+	estimated: "This box's size is an estimate",
+	published: "This box's size is the vendor's own figure",
+	measured: "This box's size is measured",
 } satisfies Record<CapBasis, string>;
 
 /** What a verdict rests on, short enough to hear after it: "Estimated cap.
@@ -137,10 +144,10 @@ function creditNotes({ basis, creditUsdPerMonth }: PlanFit): string[] {
 
 function shortNotes(verdict: PlanShort): string[] {
 	const { families, binding } = verdict;
-	const covers = `Covers ${shareCovered(verdict)}.`;
+	const holds = `Holds ${shareCovered(verdict)}.`;
 	return [
 		...(families.length > 1 ? [`${familyName(binding)} runs out first.`] : []),
-		`${covers} ${restOfWeek(verdict)}.`,
+		`${holds} ${restOfWeek(verdict)}.`,
 	];
 }
 

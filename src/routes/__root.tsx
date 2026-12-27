@@ -1,21 +1,33 @@
 import { createRootRoute } from "@tanstack/react-router";
 
 import { RootDocument } from "#/components/RootDocument";
-import { SITE_FONT_URL } from "#/lib/webFont";
+import { DISPLAY_FONT_URL, TEXT_FONT_URL } from "#/lib/webFont";
 import appCss from "../styles.css?url";
 
 /** Social cards need absolute URLs, so they name the primary domain. */
 const SITE_URL = "https://slopsubs.com/";
-const TITLE = "slopsubs: which AI plan covers your week";
+const TITLE = "SlopSubs: which AI plan holds your week";
 const DESCRIPTION =
-	"Set a week of work and see which AI subscription covers it for the least money, where the others run out, and what one benchmark task costs on each.";
+	"Set a week of work and see which AI subscription holds it for the least money, how large every other plan's box is, and what one benchmark task costs on each.";
 /** Drawn by scripts/render-brand-images.ts. */
 const CARD = {
 	url: `${SITE_URL}og.png`,
 	width: "1200",
 	height: "630",
-	alt: "“Which AI plan covers your week?” above the name slopsubs, set across Monday to Sunday: solid until Thursday, then hollow",
+	alt: "“Which AI plan holds your week?” on a pink box half full of red. It stands on a shelf with the price label “$?”.",
 };
+
+/** Fonts always fetch in CORS mode, so the preload must too or the browser
+ * downloads the file twice. */
+function fontPreload(href: string) {
+	return {
+		rel: "preload",
+		href,
+		as: "font",
+		type: "font/woff2",
+		crossOrigin: "anonymous",
+	} as const;
+}
 
 export const Route = createRootRoute({
 	head: () => ({
@@ -25,7 +37,7 @@ export const Route = createRootRoute({
 			{ title: TITLE },
 			{ name: "description", content: DESCRIPTION },
 			{ property: "og:type", content: "website" },
-			{ property: "og:site_name", content: "slopsubs" },
+			{ property: "og:site_name", content: "SlopSubs" },
 			{ property: "og:url", content: SITE_URL },
 			{ property: "og:title", content: TITLE },
 			{ property: "og:description", content: DESCRIPTION },
@@ -41,15 +53,7 @@ export const Route = createRootRoute({
 		links: [
 			{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
 			{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
-			// Fonts always fetch in CORS mode, so the preload must too or the
-			// browser downloads the file twice.
-			{
-				rel: "preload",
-				href: SITE_FONT_URL,
-				as: "font",
-				type: "font/woff2",
-				crossOrigin: "anonymous",
-			},
+			...[DISPLAY_FONT_URL, TEXT_FONT_URL].map(fontPreload),
 			{ rel: "stylesheet", href: appCss },
 		],
 	}),

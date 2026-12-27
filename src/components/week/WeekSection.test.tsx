@@ -13,12 +13,12 @@ import { LinkedWeek } from "./LinkedWeekFixture";
 import {
 	amountField,
 	answer,
+	boxTitle,
 	fable,
-	lanes,
 	large,
 	opus,
 	PLANS,
-	sectionUnder,
+	shelved,
 	small,
 	spoken,
 } from "./weekFixtures";
@@ -34,7 +34,7 @@ function answerTo(fit: FitSearch | undefined, plans = PLANS): string {
 describe("the week a page opens on", () => {
 	it("is the example, already answered, without a week in the link", () => {
 		expect(answerTo(undefined)).toBe(
-			"Small covers it for $20 a month, with about 50% to spare.",
+			"Small holds your week, with about 50% to spare.",
 		);
 		expect(amountField().value).toBe("250");
 		expect(
@@ -44,7 +44,7 @@ describe("the week a page opens on", () => {
 
 	it("is the link's own when it has one", () => {
 		expect(answerTo({ models: [fable], amount: 500 })).toBe(
-			"Large covers it for $100 a month, with about 50% to spare.",
+			"Large holds your week, with about 50% to spare.",
 		);
 		expect(amountField().value).toBe("500");
 		expect(screen.getByRole("button", { name: "Fable 5.2" })).toBeTruthy();
@@ -52,36 +52,40 @@ describe("the week a page opens on", () => {
 });
 
 describe("the answer to a week", () => {
-	it("is the cheapest plan that covers it", () => {
+	it("is the cheapest plan that holds it", () => {
 		expect(answerTo({ amount: 800 })).toBe(
-			"Medium covers it for $50 a month, with about 20% to spare.",
+			"Medium holds your week, with about 20% to spare.",
 		);
+		expect(boxTitle()).toBe("Medium holds your week");
 	});
 
 	it("is paying per token when that costs less", () => {
 		expect(answerTo({ amount: 3 })).toBe(
-			"Pay per token costs $13 a month, less than any plan that covers it. The cheapest, Small, is $20.",
+			"Paying per token costs less than any plan that holds your week. The cheapest, Small, is $20.",
 		);
+		expect(boxTitle()).toBe("Pay per token");
 	});
 
-	it("is the plan that gets furthest when none covers it", () => {
+	it("is the plan that comes closest when none holds it", () => {
 		expect(answerTo({ amount: 4000 })).toBe(
-			"Large gets furthest, for $100 a month, and still runs out around Thursday.",
+			"Large comes closest to holding your week, but runs out around Thursday.",
 		);
+		expect(boxTitle()).toBe("Large comes closest to holding your week");
 	});
 
 	it("goes over the budget rather than leave the week without one", () => {
 		expect(answerTo({ amount: 800, budget: 30 })).toBe(
-			"Medium covers it for $50 a month, with about 20% to spare. No plan within your $30 budget does.",
+			"Medium holds your week, with about 20% to spare. No plan within your $30 budget does.",
 		);
 	});
 
 	it("says why a week has no price, and shows nothing worked out from one", () => {
 		expect(answerTo({ models: [opus], unit: "tasks", effort: "none" })).toMatch(
-			/^No price for this week, because Intelligence Index has no /,
+			/^This week has no price, because Intelligence Index has no /,
 		);
+		expect(boxTitle()).toBe("No price");
 		expect(screen.queryByRole("slider")).toBeNull();
-		expect(lanes()).toEqual([]);
+		expect(shelved()).toEqual([]);
 	});
 });
 
@@ -97,66 +101,50 @@ describe("the announced answer", () => {
 			vi.advanceTimersByTime(1000);
 		});
 		expect(announced.textContent).toBe(
-			"Medium covers it for $50 a month, with about 20% to spare. Estimated cap.",
+			"Medium holds your week, with about 20% to spare. $50 a month. Estimated cap.",
 		);
 		vi.useRealTimers();
 	});
 });
 
-it("marks where a plan's ink stops as an estimate only for an estimated cap", () => {
-	const published = testPlan({
-		label: "Published",
-		monthlyPriceUsd: 40,
-		families: [opus],
-		publishedAllowance: {
-			url: "https://example.com/allowance",
-			basis: "The pricing page",
-			apiUsdPerMonthByFamily: { [opus]: 1500 },
-		},
-	});
-	answerTo({ amount: 800 }, [...PLANS, published]);
-	const marked = [...document.querySelectorAll("li summary")]
-		.filter((lane) => lane.querySelector("[data-estimated]"))
-		.map((lane) => spoken(lane).split(",")[0]);
-	expect(marked).toEqual(["Small", "Large"]);
-	expect(lanes()[1]).toBe("Published, $40 a month, runs out on Thursday");
+/** $40 a month and a cap the vendor printed: about $350 a week of Opus. */
+const published = testPlan({
+	label: "Published",
+	monthlyPriceUsd: 40,
+	families: [opus],
+	publishedAllowance: {
+		url: "https://example.com/allowance",
+		basis: "The pricing page",
+		apiUsdPerMonthByFamily: { [opus]: 1500 },
+	},
 });
 
-describe("the plans under the answer", () => {
-	it("are the others, cheapest first, each with how its week ends", () => {
-		answerTo({ amount: 800 });
-		expect(lanes()).toEqual([
-			"Small, $20 a month, runs out around Friday",
-			"Large, $100 a month, about 60% to spare",
-		]);
+describe("a box's edges", () => {
+	it("are dashed on a shelf only for an estimated cap", () => {
+		answerTo({ amount: 800 }, [...PLANS, published]);
+		const dashed = [...document.querySelectorAll("li")]
+			.filter((item) => item.querySelector("[data-estimated]"))
+			.map((item) => spoken(item).split(", ")[1]);
+		expect(dashed).toEqual(["Small", "Medium", "Large"]);
+		expect(shelved()[1]).toBe("$40 a month, Published, Runs out on Thursday");
 	});
 
-	it("are every sized plan when paying per token is cheaper", () => {
-		answerTo({ amount: 3 });
-		expect(lanes().map((lane) => lane.split(",")[0])).toEqual([
-			"Small",
-			"Medium",
-			"Large",
-		]);
-	});
-
-	it("keep the way to the charts when the answer is the only one", () => {
-		answerTo({ amount: 250 }, [small]);
-		expect(spoken(sectionUnder("No other plan to compare"))).toContain(
-			"Chart the plan that covers the week",
-		);
-		expect(lanes()).toEqual([]);
-	});
-
-	it("say what the star on a price means", () => {
-		const starred = { ...large, confidence: "secondary" as const };
-		answerTo({ amount: 250 }, [small, starred]);
-		expect(lanes()).toEqual(["Large, $100* a month, about 88% to spare"]);
-		expect(
-			screen.getByText("* The price comes from secondary sources."),
-		).toBeTruthy();
+	it.each([
+		["dashed for an estimated cap", small, true],
+		["solid for a published one", published, false],
+	])("are %s around the answer", (_, plan, dashed) => {
+		answerTo({ amount: 250 }, [plan]);
+		const box = screen.getByRole("heading", { level: 1 }).parentElement;
+		expect(box?.hasAttribute("data-estimated")).toBe(dashed);
 	});
 });
+
+/** The lines on the plans that have no box, and why. */
+function reasons(): string[] {
+	const heading = screen.getByRole("heading", { name: "Not on these shelves" });
+	const lines = heading.parentElement?.querySelectorAll("p") ?? [];
+	return [...lines].map(spoken);
+}
 
 describe("the plans left out", () => {
 	it("are listed with the reason for each", () => {
@@ -172,8 +160,7 @@ describe("the plans left out", () => {
 			uncapped,
 			dearer,
 		]);
-		const reasons = [...sectionUnder("Left out").querySelectorAll("li")];
-		expect(reasons.map(spoken)).toEqual([
+		expect(reasons()).toEqual([
 			"Without Fable 5.2: Test (2 plans).",
 			"With no known cap yet: Uncapped.",
 			"Over your budget: Dearer.",
@@ -182,6 +169,26 @@ describe("the plans left out", () => {
 
 	it("have no heading when there are none", () => {
 		answerTo({ amount: 250 });
-		expect(screen.queryByRole("heading", { name: "Left out" })).toBeNull();
+		expect(
+			screen.queryByRole("heading", { name: "Not on these shelves" }),
+		).toBeNull();
+	});
+
+	it("are all that is said of a week that no plan's box is drawn for", () => {
+		answerTo({ models: [fable], amount: 100 }, [small]);
+		expect(boxTitle()).toBe("No plan");
+		expect(
+			screen.getByRole("heading", { name: "No box to put on a shelf" }),
+		).toBeTruthy();
+		expect(reasons()).toEqual(["Without Fable 5.2: Small."]);
+	});
+
+	it("say what the star on a price means", () => {
+		const starred = { ...large, confidence: "secondary" as const };
+		answerTo({ amount: 250 }, [small, starred]);
+		expect(shelved()[1]).toContain("$100* a month");
+		expect(
+			screen.getByText("* The price comes from secondary sources."),
+		).toBeTruthy();
 	});
 });

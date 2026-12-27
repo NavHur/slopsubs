@@ -8,9 +8,9 @@ import { PINNABLE_CHARTS } from "../src/lib/pinnable-charts.ts";
 import {
 	CPU_SLOWDOWN,
 	DRAG_STEPS,
-	dragStrip,
+	dragSlider,
 	dragTimings,
-	stripBox,
+	sliderBox,
 } from "./drag-timing.ts";
 import { commandOptions } from "./effects/arguments.ts";
 import {
@@ -61,7 +61,7 @@ function readProbe(page: Page) {
 	);
 }
 
-/** Renders and layout reads while the week is dragged along its strip. */
+/** Renders and layout reads while the week's slider is dragged. */
 const countedDrag = Effect.fnUntraced(function* (
 	browser: Browser,
 	origin: string,
@@ -72,9 +72,9 @@ const countedDrag = Effect.fnUntraced(function* (
 		viewport,
 		probe: countedProbe,
 	});
-	const strip = yield* stripBox(page);
+	const slider = yield* sliderBox(page);
 	yield* resetProbe(page);
-	yield* dragStrip(page, strip, () => settle(page));
+	yield* dragSlider(page, slider, () => settle(page));
 	yield* settle(page, URL_WRITE_MS);
 	return yield* readProbe(page);
 }, Effect.scoped);

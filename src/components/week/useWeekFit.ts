@@ -7,7 +7,11 @@ import { type FitSearch, OPENING_FIT } from "#/lib/fit";
 const WRITE_DELAY_MS = 200;
 
 /** What the week writes to the URL. */
-export type WeekPatch = { fit?: FitSearch; benchmark?: BenchmarkId };
+export type WeekPatch = {
+	fit?: FitSearch;
+	benchmark?: BenchmarkId;
+	promos?: boolean;
+};
 
 /** A week changed on the page, and whether it has been sent to the URL. */
 type Edit = { fit: FitSearch; written: boolean };

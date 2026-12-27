@@ -18,7 +18,7 @@ function useChartHref() {
 		router.buildLocation({ to: "/", search: { ...view, chart } }).href;
 }
 
-/** The charts by name, the open one solid and the others hollow. */
+/** The charts by name, on a shelf of their own, the open one on a label. */
 export function ChartTabs({
 	open,
 	onOpen,
@@ -28,8 +28,8 @@ export function ChartTabs({
 }) {
 	const hrefFor = useChartHref();
 	return (
-		<nav aria-label="Charts">
-			<ul className="grid grid-cols-2 gap-x-3 text-[clamp(15px,4.7vw,20px)] font-black font-stretch-85% max-[22.5rem]:font-stretch-75% sm:flex sm:flex-wrap sm:gap-x-9 sm:text-28md sm:font-stretch-100%">
+		<nav aria-label="Charts" className="band">
+			<ul className="wrap grid grid-cols-2 pt-(--edge) md:flex">
 				{PINNABLE_CHARTS.map((chart) => (
 					<ChartTab
 						key={chart}
@@ -66,8 +66,8 @@ function ChartTab({
 					onOpen(chart);
 				}}
 				className={cn(
-					"block py-1.5 leading-tight",
-					!open && "hollow hover:underline",
+					"block px-3 py-2.5 display text-24md md:px-4 md:py-3.5 md:text-28md lg:px-5 lg:text-40md",
+					open ? "label" : "hover:underline",
 				)}
 			>
 				{CHART_NAMES[chart]}

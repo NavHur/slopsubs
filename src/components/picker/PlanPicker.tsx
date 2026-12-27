@@ -100,7 +100,7 @@ function ownPromotions(value: PlanValue) {
 
 function MultiplesNote({ plans }: { plans: readonly Plan[] }) {
 	return (
-		<p className="mb-3 text-14md leading-snug text-muted">
+		<p className="mb-3 text-16md leading-snug text-muted">
 			A multiple such as 12× is how many dollars of API usage each dollar of the
 			plan buys at full cap. It varies by model. Effective cost is a task&apos;s
 			API cost divided by it.
@@ -165,8 +165,8 @@ function PlanGroup({
 }) {
 	return (
 		<div className="mb-5">
-			<div className="flex flex-wrap items-baseline justify-between gap-x-3 text-15md">
-				<h3 className="text-16md font-black">{heading}</h3>
+			<div className="flex flex-wrap items-baseline justify-between gap-x-3 text-17md">
+				<h3 className="text-18md font-bold">{heading}</h3>
 				{aside && <div className="ml-auto flex gap-3">{aside}</div>}
 			</div>
 			<ul>{children}</ul>

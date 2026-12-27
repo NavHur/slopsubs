@@ -21,15 +21,11 @@ export function PageFooter({
 	fetchedAt: string;
 }) {
 	return (
-		<footer
-			id={SOURCES_ID}
-			data-view-dependent
-			className="wrap pt-10 pb-14 text-16md leading-relaxed"
-		>
-			<h2 className="text-24md font-black sm:text-28md">
-				Where the numbers come from
-			</h2>
-			<div className="mt-2 flex max-w-[72ch] flex-col gap-3">
+		<footer id={SOURCES_ID} data-view-dependent className="band">
+			<div className="wrap flex flex-col gap-3 pt-10 pb-14 text-18md leading-[1.4] *:max-w-[76ch] lg:pt-14 lg:pb-20 lg:text-20md">
+				<h2 className="mb-1 display text-44md lg:text-64md">
+					Where the numbers come from
+				</h2>
 				<BenchmarkSources benchmark={benchmark} />
 				<CapSources />
 				<LastChange fetchedAt={fetchedAt} />

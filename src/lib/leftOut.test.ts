@@ -11,7 +11,7 @@ import {
 	reported,
 	tasks,
 } from "#/domain/recommend-test-fixtures";
-import { leftOut } from "./weekCopy";
+import { leftOut } from "./leftOut";
 
 const chosen = { any: false };
 const unknown = plan("Unknown", { vendor: "Other", families: [opus, fable] });

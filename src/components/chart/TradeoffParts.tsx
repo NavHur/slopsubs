@@ -71,7 +71,7 @@ export function SceneLabels({
 			strokeLinejoin="round"
 			paintOrder="stroke"
 		>
-			<g className="fill-muted text-14md tabular-nums">
+			<g className="fill-muted text-16md tabular-nums">
 				{scene.tickLabels.map((label) => (
 					<text
 						key={label.key}
@@ -100,7 +100,7 @@ function SceneTitles({
 		return title ? [{ id, title }] : [];
 	});
 	return (
-		<g className="fill-fg text-14md font-bold">
+		<g className="fill-fg text-16md font-bold">
 			{titles.map(({ id, title }) => (
 				<text
 					key={id}

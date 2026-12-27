@@ -16,12 +16,15 @@ import { loadDrawn, VIEWPORTS, type ViewportName } from "./page-session.ts";
 import { baselineDirectory } from "./smoke-dirs.ts";
 import { checkSameImages, downloads } from "./smoke-downloads.ts";
 import {
+	answersFit,
 	crowdedNames,
+	everyPlan,
+	openEveryPlan,
 	openPlanList,
 	planList,
 	points,
 	proof,
-	stripWords,
+	shelves,
 	tabs,
 	week,
 } from "./smoke-interactions.ts";
@@ -53,17 +56,24 @@ const openDarkPage = Effect.fnUntraced(function* (
 	return { page, errors };
 });
 
-/** The page as it opens, then its proof: a chart, a list over it, and 3D. */
-const screenshots = Effect.fnUntraced(function* (
+type Shots = { origin: string; viewport: ViewportName; paths: CapturePaths };
+
+/** Each page as it opens. */
+const pageShots = Effect.fnUntraced(function* (
 	page: Page,
-	{
-		origin,
-		viewport,
-		paths,
-	}: { origin: string; viewport: ViewportName; paths: CapturePaths },
+	{ origin, viewport, paths }: Shots,
 ) {
 	yield* loadDrawn(page, origin);
 	yield* capture(page, `${viewport}-week`, paths);
+	yield* openEveryPlan(page);
+	yield* capture(page, `${viewport}-every-plan`, paths);
+});
+
+/** The proof: a chart, a list over it, and 3D. */
+const chartShots = Effect.fnUntraced(function* (
+	page: Page,
+	{ origin, viewport, paths }: Shots,
+) {
 	yield* loadDrawn(page, `${origin}?chart=cost-vs-score`);
 	yield* capture(page, `${viewport}-chart`, paths);
 	yield* openPlanList(page);
@@ -81,11 +91,13 @@ const screenshots = Effect.fnUntraced(function* (
 const interactions = Effect.fnUntraced(function* (page: Page, origin: string) {
 	yield* loadDrawn(page, origin);
 	yield* week(page);
+	yield* shelves(page);
 	yield* points(page);
 	yield* planList(page);
 	yield* tabs(page);
 	yield* proof(page);
-	yield* stripWords(page);
+	yield* everyPlan(page);
+	yield* answersFit(page);
 	yield* crowdedNames(page, origin);
 });
 
@@ -96,14 +108,15 @@ const checkViewport = Effect.fnUntraced(function* (
 	paths: CapturePaths,
 ) {
 	const { page, errors } = yield* openDarkPage(browser, viewport);
-	yield* screenshots(page, { origin, viewport, paths });
+	yield* pageShots(page, { origin, viewport, paths });
+	yield* chartShots(page, { origin, viewport, paths });
 	yield* interactions(page, origin);
 	const images = yield* downloads(page, origin);
 	for (const [chart, image] of images)
 		yield* keepImage(page, { name: `${viewport}-${chart}-png`, image }, paths);
 	yield* checkDeepEqual(errors, []);
 	yield* Console.log(
-		`${viewport}: the week, points, plan list, chart tabs, proof, strip words, crowded names, axis halos and downloaded images passed, ${paths.baselineDir === undefined ? "screenshots recorded" : "screenshots matched"}`,
+		`${viewport}: the week, shelves, points, plan list, chart tabs, proof, every plan, names and prices, axis halos and downloaded images passed, ${paths.baselineDir === undefined ? "screenshots recorded" : "screenshots matched"}`,
 	);
 	return images;
 }, Effect.scoped);

@@ -1,12 +1,12 @@
 import { cn } from "cn";
-import { nameFit } from "#/lib/nameFit";
 import type { ModelGroup } from "#/lib/series";
+import { boldEms } from "#/lib/typeWidths";
 import type { ChartFocus } from "./chartFocus";
 import { FocusablePoint } from "./FocusablePoint";
 import { isCompact, TAG_NAME_PX } from "./geometry";
 import { type RovingItemProps, useRovingFocus } from "./rovingFocus";
 
-const TAG_FONT_PX = 15;
+const TAG_FONT_PX = 17;
 
 /** Hover or focus previews the model; click, Enter or Space pins it. */
 export function ModelTag({
@@ -50,7 +50,7 @@ export function ModelTag({
 	);
 }
 
-/** The tag's name in its model's colour, narrowed when it is long. */
+/** The tag's name in its model's colour, smaller when it is long. */
 function TagName({
 	name,
 	at,
@@ -60,21 +60,17 @@ function TagName({
 	at: [number, number];
 	faded: boolean;
 }) {
-	const { stretch, size } = nameFit(name, TAG_NAME_PX / TAG_FONT_PX);
-	const narrowed = stretch < 100;
+	const size = Math.min(1, TAG_NAME_PX / (boldEms(name) * TAG_FONT_PX));
 	return (
 		<text
 			x={at[0]}
 			y={at[1]}
 			dy="0.32em"
-			textLength={narrowed ? TAG_NAME_PX : undefined}
+			textLength={size < 1 ? TAG_NAME_PX : undefined}
 			lengthAdjust="spacingAndGlyphs"
-			style={{
-				fontSize: TAG_FONT_PX * size,
-				fontStretch: `${narrowed ? stretch : 100}%`,
-			}}
+			style={{ fontSize: TAG_FONT_PX * size }}
 			className={cn(
-				"font-black transition-colors group-focus-visible:underline",
+				"font-bold transition-colors group-focus-visible:underline",
 				faded ? "fill-muted" : "fill-current",
 			)}
 		>
@@ -106,7 +102,7 @@ export function ModelLegend({
 			aria-describedby={hintId}
 			data-model-legend=""
 			className={cn(
-				"mt-3 grid gap-x-3 text-16md font-black",
+				"mt-3 grid gap-x-3 text-18md font-bold",
 				isCompact(width) ? "grid-cols-2" : "grid-cols-3",
 			)}
 		>

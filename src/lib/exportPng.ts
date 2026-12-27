@@ -2,7 +2,7 @@ import * as Effect from "effect/Effect";
 import { createElement, Fragment, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { DEFAULT_HEIGHT } from "#/components/chart/geometry";
-import { SITE_FONT, SITE_FONT_URL } from "#/lib/webFont";
+import { TEXT_FONT, TEXT_FONT_URL } from "#/lib/webFont";
 import { ChartExportError } from "./chart-export";
 import { cachedFontDataUrl, FontAssets } from "./export-font";
 import { type Box, rasterize, type Rendered, type TextRun } from "./rasterize";
@@ -14,8 +14,8 @@ import { type Span, textLines } from "./textLines";
  * that fills its box gets the default height, stable whether or not the host
  * fills the screen; one sized by its content keeps its own height. */
 const CHART_SIZE = { width: 1200, height: DEFAULT_HEIGHT };
-const TITLE_FONT = `900 20px "${SITE_FONT}", sans-serif`;
-/** One line of the header: the 20px title and a single-row legend both sit
+const TITLE_FONT = `800 22px "${TEXT_FONT}", sans-serif`;
+/** One line of the header: the 22px title and a single-row legend both sit
  * level in it. A wrapped legend makes the header taller. */
 const HEADER_ROW_PX = 24;
 /** Space between the header and the chart. */
@@ -39,7 +39,6 @@ const INLINED_STYLES = [
 	"font-family",
 	"font-size",
 	"font-weight",
-	"font-stretch",
 	"font-variant-numeric",
 ] as const;
 
@@ -153,7 +152,7 @@ function createHost() {
 	// An image holds no links, and nothing that only a screen reader says.
 	// Nor does it make room for a finger, whatever screen it is made on.
 	host.className =
-		"paper flex flex-col [&_.sr-only]:hidden [&_a]:hidden [&_[data-model-legend]_button]:min-h-9";
+		"ground flex flex-col [&_.sr-only]:hidden [&_a]:hidden [&_[data-model-legend]_button]:min-h-9";
 	Object.assign(host.style, {
 		position: "fixed",
 		top: "0",
@@ -267,12 +266,12 @@ function serializeWithStyles(svg: SVGSVGElement): string {
 	return new XMLSerializer().serializeToString(clone);
 }
 
-const fontDataUrl = cachedFontDataUrl(SITE_FONT_URL).pipe(
+const fontDataUrl = cachedFontDataUrl(TEXT_FONT_URL).pipe(
 	Effect.provide(FontAssets.layer),
 );
 
 /** The font as a data URL: an SVG image cannot fetch the page's web fonts. */
 const embeddedFontCss = Effect.fnUntraced(function* () {
 	const dataUrl = yield* fontDataUrl;
-	return `@font-face { font-family: "${SITE_FONT}"; font-weight: 100 900; font-stretch: 50% 150%; src: url(${dataUrl}) format("woff2"); }`;
+	return `@font-face { font-family: "${TEXT_FONT}"; font-weight: 500 800; src: url(${dataUrl}) format("woff2"); }`;
 });

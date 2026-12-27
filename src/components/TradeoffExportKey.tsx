@@ -9,7 +9,7 @@ export function TradeoffExportKey({
 }) {
 	const worth = tradeoffFrontier(points).size;
 	return (
-		<div className="text-14md leading-5 text-muted">
+		<div className="text-16md leading-5 text-muted">
 			<span className="block">{`${worth} of ${points.length} options worth weighing, at full strength`}</span>
 			<span className="block">
 				Faded: another is no worse on all, better on one

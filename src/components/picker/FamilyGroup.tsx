@@ -31,7 +31,7 @@ export function ModelGroup({
 	return (
 		<section aria-label={title} className="mb-5">
 			<div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-				<h3 className="text-16md font-black">{title}</h3>
+				<h3 className="text-18md font-bold">{title}</h3>
 				{actions && <div className="flex gap-1.5">{actions}</div>}
 			</div>
 			{families.length === 0 && <p>No model matches.</p>}
@@ -102,7 +102,7 @@ function ModelRow({
 }) {
 	return (
 		<li>
-			<label className="flex min-h-9 cursor-pointer items-center gap-2.5 text-15md pointer-coarse:min-h-11">
+			<label className="flex min-h-9 cursor-pointer items-center gap-2.5 text-17md pointer-coarse:min-h-11">
 				<input
 					type="checkbox"
 					checked={checked}

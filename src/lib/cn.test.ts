@@ -17,9 +17,9 @@ describe("cn", () => {
 	});
 
 	it("lets a caller className override the component's defaults", () => {
-		const base = "text-13md text-muted";
-		expect(cn(base, "text-fg")).toBe("text-13md text-fg");
-		expect(cn(base, "text-14md")).toBe("text-muted text-14md");
+		const base = "text-15md text-muted";
+		expect(cn(base, "text-fg")).toBe("text-15md text-fg");
+		expect(cn(base, "text-16md")).toBe("text-muted text-16md");
 	});
 
 	it("drops falsy conditions and joins the rest", () => {
@@ -30,8 +30,8 @@ describe("cn", () => {
 	});
 
 	it("resolves conflicts per variant", () => {
-		expect(cn("max-lg:text-15md text-muted", "max-lg:text-14md")).toBe(
-			"text-muted max-lg:text-14md",
+		expect(cn("max-lg:text-17md text-muted", "max-lg:text-16md")).toBe(
+			"text-muted max-lg:text-16md",
 		);
 		expect(cn("hover:text-fg", "hover:text-muted")).toBe("hover:text-muted");
 		expect(cn("text-fg", "hover:text-muted")).toBe("text-fg hover:text-muted");
@@ -42,7 +42,7 @@ describe("cn with the theme's tokens", () => {
 	it("reads every @theme colour token as a colour", () => {
 		expect(colorTokens).toContain("muted");
 		for (const token of colorTokens) {
-			expect(cn("text-13md", `text-${token}`)).toBe(`text-13md text-${token}`);
+			expect(cn("text-15md", `text-${token}`)).toBe(`text-15md text-${token}`);
 			expect(cn("text-xs", `text-${token}`)).toBe(`text-xs text-${token}`);
 			expect(cn("text-fg", `text-${token}`)).toBe(`text-${token}`);
 			expect(cn("bg-bg", `bg-${token}`)).toBe(`bg-${token}`);
@@ -56,7 +56,7 @@ describe("cn with the theme's tokens", () => {
 			"border border-worse",
 		);
 		expect(cn("border-grid", "border-t")).toBe("border-grid border-t");
-		expect(cn("text-muted", "text-13md")).toBe("text-muted text-13md");
+		expect(cn("text-muted", "text-15md")).toBe("text-muted text-15md");
 		expect(cn("focus-visible:outline-1 focus-visible:outline-grid")).toBe(
 			"focus-visible:outline-1 focus-visible:outline-grid",
 		);

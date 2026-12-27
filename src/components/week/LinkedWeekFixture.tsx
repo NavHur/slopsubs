@@ -45,7 +45,6 @@ export function LinkedWeek({
 		<WeekSection
 			{...linked}
 			promos
-			onPromosChange={ignore}
 			plans={values}
 			onChange={(patch) => {
 				onWrite(patch);

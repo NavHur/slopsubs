@@ -97,7 +97,7 @@ describe("how a plan's week ends", () => {
 		]);
 	});
 
-	it("comes with the part of the week it covers", () => {
+	it("comes with the part of the week it holds", () => {
 		const [half, none, all] = [0.5, 0.002, 0.998].map((weeks) =>
 			shareCovered(short({ weeks })),
 		);
@@ -115,7 +115,7 @@ describe("how a plan's week ends", () => {
 
 describe("what a verdict rests on besides its cap", () => {
 	const rest =
-		"Covers about 50% of the week. The rest would cost about $40 a month at API prices.";
+		"Holds about 50% of the week. The rest would cost about $40 a month at API prices.";
 
 	it("is how far a plan that runs out goes, and what it leaves to pay for", () => {
 		expect(verdictNotes(short(), false)).toEqual([rest]);
@@ -147,7 +147,7 @@ describe("what a verdict rests on besides its cap", () => {
 			...verdictNotes(fit({ ...published, creditUsdPerMonth: 43.3 }), false),
 		];
 		expect(notes).toEqual([
-			"Covers 50% of the week. The rest would cost $40 a month at API prices.",
+			"Holds 50% of the week. The rest would cost $40 a month at API prices.",
 			"Uses $43.30 a month of its included API credit.",
 		]);
 	});

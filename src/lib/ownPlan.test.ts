@@ -1,0 +1,154 @@
+import { Effect } from "effect";
+import { describe, expect, it } from "vite-plus/test";
+import { leaderboards } from "#/data";
+import type { Plan } from "#/domain/model";
+import { recommendPlans, type Workload } from "#/domain/recommend";
+import {
+	apiUsd,
+	fable,
+	max,
+	opus,
+	plan,
+	POINTS,
+	pro,
+	ranked,
+	recommend,
+	reported,
+	tasks,
+} from "#/domain/recommend-test-fixtures";
+import { planValue } from "#/domain/value";
+import { fitInputs, fitWorkload, planValues } from "./fit";
+import { ownPlanAdvice } from "./ownPlan";
+
+/** What the page says to someone who pays for `own`, out of these plans. */
+function advice(own: Plan, workload: Workload, others = [pro, max]): string {
+	const plans = [...new Set([...others, own])];
+	const { call, reason } = ownPlanAdvice({
+		own: planValue(own, []),
+		points: POINTS,
+		workload,
+		result: ranked(recommend(plans, workload)),
+	});
+	return call ? `${call} ${reason}` : reason;
+}
+
+/** What the site answers a week of `amount` dollars with, and what it says to
+ * whoever pays for each of its plans. */
+function siteAdvice(amount: number) {
+	const { models: points } = leaderboards.intelligence;
+	const plans = planValues(true);
+	const workload = fitWorkload(fitInputs({ any: true, amount }));
+	const result = ranked(
+		Effect.runSync(recommendPlans({ plans, points, workload })),
+	);
+	const fit = result.fits.at(0)?.plan.label ?? "Nothing";
+	return {
+		answer: result.apiCheaper ? "Paying per token" : fit,
+		owners: plans.map((own) => ({
+			label: own.plan.label,
+			told: ownPlanAdvice({ own, points, workload, result }),
+		})),
+	};
+}
+
+describe("a plan that holds the week", () => {
+	it("is kept when nothing cheaper does", () => {
+		expect(advice(pro, apiUsd(250, [opus]))).toBe(
+			"Keep it. Nothing cheaper holds your week.",
+		);
+	});
+
+	it("gives way to a cheaper plan that does", () => {
+		expect(advice(max, apiUsd(250, [opus]))).toBe(
+			"Switch. pro holds your week too, for $80 a month less.",
+		);
+	});
+
+	it("gives way to paying per token when that costs less", () => {
+		expect(advice(pro, apiUsd(2, [opus]))).toBe(
+			"Switch. Paying per token covers your week too, for $11.33 a month less.",
+		);
+	});
+
+	it("is judged alike on any budget", () => {
+		const week = { ...apiUsd(250, [opus]), monthlyBudgetUsd: 10 };
+		expect(advice(pro, week)).toBe("Keep it. Nothing cheaper holds your week.");
+		expect(advice(max, week)).toContain("Switch. pro holds your week too");
+	});
+});
+
+describe("a plan that is too small for the week", () => {
+	it("gives way to the cheapest that holds it", () => {
+		expect(advice(pro, apiUsd(1000, [opus]))).toBe(
+			"Switch. max holds your week, for $80 a month more.",
+		);
+	});
+
+	it("gives way to a larger one at the same price", () => {
+		const twin = plan("twin", { reportedCap: reported({ [opus]: 2000 }) });
+		expect(advice(pro, apiUsd(1000, [opus]), [twin, max])).toBe(
+			"Switch. twin holds your week, at the same price.",
+		);
+	});
+
+	it("is kept when no plan holds it and none comes closer", () => {
+		expect(advice(max, apiUsd(5000, [opus]))).toBe(
+			"Keep it. No plan holds this week, and yours comes closest.",
+		);
+	});
+
+	it("isn't judged when no plan holds the week but another comes closer", () => {
+		expect(advice(pro, apiUsd(5000, [opus]))).toBe(
+			"No plan holds this week. max comes closest.",
+		);
+	});
+});
+
+describe("a plan that can't be weighed", () => {
+	it("gives way when it doesn't run the week's model", () => {
+		expect(advice(pro, apiUsd(100, [fable]))).toBe(
+			"Switch. It doesn't run Fable 5.2. max holds your week, for $80 a month more.",
+		);
+	});
+
+	it("gives way when it doesn't run the model at the week's effort", () => {
+		const slow = plan("slow", {
+			reportedCap: reported({ [opus]: 300 }),
+			maxEffortByFamily: { [opus]: "medium" },
+		});
+		expect(advice(slow, tasks(100, [opus]))).toBe(
+			"Switch. It doesn't run Opus 5.5 at this effort. pro holds your week, at the same price.",
+		);
+	});
+
+	it("says only what it lacks when nothing holds the week", () => {
+		expect(advice(pro, apiUsd(5000, [fable]))).toBe(
+			"It doesn't run Fable 5.2.",
+		);
+	});
+
+	it("isn't judged while its cap isn't known", () => {
+		expect(advice(plan("unsized", {}), apiUsd(250, [opus]))).toBe(
+			"Its weekly cap isn't known yet, so we can't say whether it holds your week.",
+		);
+	});
+});
+
+describe("the site's own plans", () => {
+	it.each([1, 25, 250, 2500, 25_000])(
+		"are only given up for the answer to the week, at $%d of work",
+		(amount) => {
+			const { answer, owners } = siteAdvice(amount);
+			const switching = owners.filter(({ told }) => told.call === "Switch.");
+			expect(switching.map(({ label }) => label)).not.toContain(answer);
+			const reasons = switching.map(({ told }) => told.reason);
+			expect(reasons.filter((reason) => !reason.includes(answer))).toEqual([]);
+		},
+	);
+
+	it("are kept by whoever pays for the answer", () => {
+		const { answer, owners } = siteAdvice(250);
+		const own = owners.find(({ label }) => label === answer);
+		expect(own?.told.call).toBe("Keep it.");
+	});
+});

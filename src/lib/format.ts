@@ -103,6 +103,16 @@ const compactCount = new Intl.NumberFormat("en-US", {
 	maximumSignificantDigits: 3,
 });
 
+/** From here up a cost is too long for a narrow column. */
+const LONG_COST_USD = 100_000;
+
+/** `formatCost` for a narrow column: "$5,000", and "$123K" once it is long. */
+export function formatShortCost(value: number): string {
+	return value < LONG_COST_USD
+		? formatCost(value)
+		: `$${compactCount.format(value)}`;
+}
+
 /** Token counts at a glance: 850, 38.1K, 1.23M. */
 export function formatTokens(value: number): string {
 	return compactCount.format(value);

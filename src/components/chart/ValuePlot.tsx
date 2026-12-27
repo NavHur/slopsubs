@@ -165,7 +165,7 @@ function ValueMarks(props: MarksProps) {
 
 function OffScaleNote({ x, note }: { x: number; note: ScaleNote }) {
 	return (
-		<text x={x} y={note.y} textAnchor="end" className="fill-muted text-14md">
+		<text x={x} y={note.y} textAnchor="end" className="fill-muted text-16md">
 			{note.text}
 		</text>
 	);

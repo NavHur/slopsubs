@@ -131,7 +131,7 @@ function PointHeader({
 		<>
 			<div className="flex min-h-8 items-center justify-between gap-2">
 				<b
-					className="min-w-0 truncate text-18md"
+					className="min-w-0 truncate text-20md"
 					style={{ color: colorOf(benchmark.family) }}
 				>
 					{familyName(benchmark.family)}

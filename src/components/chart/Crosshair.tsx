@@ -28,7 +28,7 @@ export function Crosshair({
 		// oxlint-disable-next-line jsx-a11y/no-aria-hidden-on-focusable -- an SVG group is not focusable; the point's own label already reads these values
 		<g
 			aria-hidden="true"
-			className="pointer-events-none text-14md font-bold tabular-nums"
+			className="pointer-events-none text-16md font-bold tabular-nums"
 			strokeWidth={2}
 			style={{ color }}
 		>

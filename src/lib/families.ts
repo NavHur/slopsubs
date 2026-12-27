@@ -4,21 +4,22 @@ import type { FamilyId, Frontier } from "#/domain/model";
 /**
  * The charts' colors, handed to the covered models in order and then again
  * from the first. Each is 4.6:1 or more on the charts' ground in both themes,
- * so a model's name can be set in it.
+ * so a model's name can be set in it. None is near the week's red, which on
+ * this page only ever means the week.
  */
 export const MODEL_COLORS = [
-	"light-dark(#17113b, #ffffff)",
-	"light-dark(#c2331f, #ff8f7a)",
-	"light-dark(#5b2bd0, #b9a6ff)",
-	"light-dark(#00734f, #5fe0b0)",
-	"light-dark(#b1197f, #ff8fd2)",
+	"light-dark(#1a0e10, #ffffff)",
 	"light-dark(#1565c9, #7ab6ff)",
+	"light-dark(#00734f, #5fe0b0)",
 	"light-dark(#8a5a00, #f2c14e)",
+	"light-dark(#5b2bd0, #b9a6ff)",
 	"light-dark(#0b7a85, #5fd6e0)",
-	"light-dark(#7d2ab0, #dba0ff)",
+	"light-dark(#a01a76, #ff9ad8)",
 	"light-dark(#4d6b00, #c3e05a)",
 	"light-dark(#a34a1c, #ffab6b)",
 	"light-dark(#59607f, #a9afd0)",
+	"light-dark(#7d2ab0, #dba0ff)",
+	"light-dark(#6b3f2a, #d8a58c)",
 ] as const;
 
 const familyEntries = Object.values(leaderboards)

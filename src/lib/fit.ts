@@ -1,5 +1,5 @@
 import * as Schema from "effect/Schema";
-import { samples } from "#/data";
+import { plans, samples } from "#/data";
 import { REASONING_LEVELS, type ReasoningLevel } from "#/domain/enums";
 import type { FamilyId } from "#/domain/model";
 import type { Workload } from "#/domain/recommend";
@@ -36,6 +36,8 @@ export const DEFAULT_AMOUNT = {
 	tasks: 50,
 } satisfies Record<FitUnit, number>;
 
+const PLAN_IDS: readonly string[] = plans.map((plan) => plan.id);
+
 /** The model a link that names none means: Opus 5.6, or the first flagship once
  * the data drops it. */
 export function defaultFamily(covered: readonly FamilyId[]): FamilyId {
@@ -67,6 +69,8 @@ export const FitSearchSchema = Schema.Struct({
 	amount: optionalValid(EntryNumber),
 	effort: optionalValid(Schema.Literals(REASONING_LEVELS)),
 	budget: optionalValid(EntryNumber),
+	/** The plan the visitor pays for already. */
+	have: optionalValid(Schema.Literals(PLAN_IDS)),
 });
 export type FitSearch = typeof FitSearchSchema.Type;
 
@@ -87,6 +91,8 @@ export type FitInputs = {
 	amount: number;
 	effort: ReasoningLevel;
 	budget: number | null;
+	/** The id of the plan the visitor pays for already. */
+	have: string | null;
 };
 
 /** The page's own edits bypass URL decoding but still need nonempty family IDs. */
@@ -106,6 +112,7 @@ export function fitInputs(fit: FitSearch | undefined): FitInputs {
 		amount: fit?.amount ?? DEFAULT_AMOUNT[unit],
 		effort: fit?.effort ?? "high",
 		budget: fit?.budget ?? null,
+		have: fit?.have ?? null,
 	};
 }
 

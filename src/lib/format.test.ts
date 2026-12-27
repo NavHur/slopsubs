@@ -17,6 +17,7 @@ import {
 	formatIntelligence,
 	formatPercent,
 	formatPrice,
+	formatShortCost,
 	formatTokens,
 	formatUsdTo,
 	ratioFactor,
@@ -90,6 +91,24 @@ describe("formatCost", () => {
 			"$1.15",
 			"$20",
 			"$1,083",
+		]);
+	});
+});
+
+describe("formatShortCost", () => {
+	it("prints a cost in full until it is long", () => {
+		expect([0.5, 5000, 99_999].map(formatShortCost)).toEqual([
+			"$0.50",
+			"$5,000",
+			"$99,999",
+		]);
+	});
+
+	it("shortens a long cost to three digits", () => {
+		expect([100_000, 123_456, 4.33e9].map(formatShortCost)).toEqual([
+			"$100K",
+			"$123K",
+			"$4.33B",
 		]);
 	});
 });

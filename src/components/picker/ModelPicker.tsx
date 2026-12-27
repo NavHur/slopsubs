@@ -38,7 +38,7 @@ export function ModelPicker({
 				// Disabling it would drop the focus it was just pressed with.
 				aria-disabled={!onReset}
 				onClick={onReset ?? undefined}
-				className="action min-h-11 text-15md"
+				className="action min-h-11 text-17md"
 			>
 				Reset to the default models
 			</button>
@@ -78,7 +78,7 @@ function ModelSearch({
 			}}
 			placeholder="Find a model or lab"
 			aria-label="Find a model or lab"
-			className="min-h-11 w-full border-2 border-fg bg-transparent px-3 text-16md placeholder:text-muted"
+			className="min-h-11 w-full border-2 border-fg bg-transparent px-3 text-18md placeholder:text-muted"
 		/>
 	);
 }
@@ -98,7 +98,7 @@ function EffortFilter({
 	}
 	return (
 		<fieldset aria-labelledby={headingId} className="mt-2 mb-5">
-			<h3 id={headingId} className="mb-1.5 text-16md font-black">
+			<h3 id={headingId} className="mb-1.5 text-18md font-bold">
 				Reasoning effort
 			</h3>
 			<div className="flex flex-wrap gap-1.5">

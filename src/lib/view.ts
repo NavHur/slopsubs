@@ -1,5 +1,6 @@
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
+import * as Struct from "effect/Struct";
 import { leaderboards, plans } from "#/data";
 import {
 	BENCHMARK_IDS,
@@ -245,6 +246,25 @@ export function chartLink(href: string, chart: PinnableChart): string {
 
 /** The view of a link with no query string: the one the page is prerendered with. */
 export const DEFAULT_VIEW: ViewSearch = parseViewSearch({});
+
+/** The params that always have a value. */
+const DEFAULTED_PARAMS = [
+	"benchmark",
+	"scale",
+	"pareto",
+	"api",
+	"promos",
+	"labels",
+] as const satisfies readonly (keyof ViewSearch)[];
+
+/** The search params of a link to this view: only what differs from the default
+ * one, whose link is then a bare path that the prerender follows. */
+export function linkSearch(view: ViewSearch): Partial<ViewSearch> {
+	return Struct.omit(
+		view,
+		DEFAULTED_PARAMS.filter((key) => view[key] === DEFAULT_VIEW[key]),
+	);
+}
 
 /** The plans people compare first: each harness's headline tier. */
 const DEFAULT_PLANS = ["claude-max-20x", "chatgpt-pro-200", "opencode-go"];

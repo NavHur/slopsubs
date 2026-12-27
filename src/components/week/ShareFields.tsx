@@ -33,7 +33,7 @@ export function ShareFields({
 }) {
 	const counted = countedSplit(inputs);
 	return (
-		<fieldset className="text-15md">
+		<fieldset>
 			<legend className="mb-2">Share of your week</legend>
 			<div className="flex flex-wrap items-start gap-x-6 gap-y-2">
 				{inputs.models.map((family) => (
@@ -85,7 +85,7 @@ function ShareField({
 					aria-describedby={invalid ? errorId : undefined}
 					value={text}
 					onInput={onInput}
-					className="no-spin min-h-11 w-18 border-2 border-fg bg-transparent px-2 text-16md tabular-nums placeholder:text-fg placeholder:opacity-75"
+					className="no-spin min-h-11 w-18 border-3 border-fg bg-transparent px-2 text-18md tabular-nums placeholder:text-fg placeholder:opacity-75"
 				/>
 				%
 			</label>

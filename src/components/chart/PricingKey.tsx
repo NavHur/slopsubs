@@ -45,7 +45,7 @@ export function PricingKey({
 		<ul
 			aria-label="Line styles"
 			className={cn(
-				"flex flex-wrap gap-x-6 gap-y-1.5 text-15md font-bold",
+				"flex flex-wrap gap-x-6 gap-y-1.5 text-17md font-bold",
 				className,
 			)}
 		>

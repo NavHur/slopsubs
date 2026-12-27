@@ -42,8 +42,8 @@ export type Dock = {
 };
 
 const DOCKED_CLASS =
-	"pointer-events-none absolute z-10 max-w-[calc(100%-16px)] border-2 border-fg bg-bg px-3.5 pt-2 pb-3";
-const UNDER_PLOT_CLASS = "mt-3 scroll-mb-4 border-y-2 border-fg pt-1 pb-3";
+	"pointer-events-none absolute z-10 max-w-[calc(100%-16px)] border-3 border-fg bg-bg px-3.5 pt-2 pb-3";
+const UNDER_PLOT_CLASS = "mt-3 scroll-mb-4 border-y-3 border-fg pt-1 pb-3";
 
 /**
  * The frame of a point's card: docked in a corner of the plot, where pointer
@@ -67,7 +67,7 @@ export function PointCard({
 			ref={ref}
 			data-point-card={dock ? "docked" : "under"}
 			className={cn(
-				"text-14md leading-[1.45]",
+				"text-16md leading-[1.45]",
 				dock ? DOCKED_CLASS : UNDER_PLOT_CLASS,
 				dock && (compares ? "w-[34rem]" : "w-76"),
 			)}

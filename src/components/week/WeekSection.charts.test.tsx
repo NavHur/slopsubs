@@ -44,7 +44,7 @@ it("puts the three cheapest plans that fit, and the week's model, in the charts"
 	const onShow = mount({ amount: 250 });
 	await userEvent.click(
 		screen.getByRole("button", {
-			name: "Chart the 3 cheapest that cover the week",
+			name: "Chart the 3 cheapest that hold the week",
 		}),
 	);
 	expect(onShow).toHaveBeenCalledOnce();
@@ -56,15 +56,18 @@ it("puts the three cheapest plans that fit, and the week's model, in the charts"
 
 it("doesn't count them when every plan that fits goes in", () => {
 	mount({ amount: 1500 });
-	expect(action()?.textContent).toBe("Chart the 2 plans that cover the week");
+	expect(action()?.textContent).toBe("Chart the 2 plans that hold the week");
 });
 
 it("still offers the plans when paying per token is cheaper", () => {
 	mount({ amount: 1 });
-	expect(answer()).toContain("Pay per token costs");
-	expect(action()?.textContent).toBe(
-		"Chart the 3 cheapest that cover the week",
-	);
+	expect(answer()).toContain("Paying per token costs less");
+	expect(action()?.textContent).toBe("Chart the 3 cheapest that hold the week");
+});
+
+it("names the one plan there is", () => {
+	mount({ amount: 250 }, undefined, [small]);
+	expect(action()?.textContent).toBe("Chart the plan that holds the week");
 });
 
 it("is gone when no plan fits", () => {

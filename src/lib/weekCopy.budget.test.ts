@@ -9,7 +9,7 @@ import { said } from "./weekCopyFixtures";
 const inputs = fitInputs({ unit: "apiUsd", amount: 0.9, budget: 4 });
 
 /** What the page says of that week with some of its figures changed. */
-function headline(figures: Partial<RankedRecommendation>) {
+function answer(figures: Partial<RankedRecommendation>) {
 	const result = Effect.runSync(
 		recommendPlans({
 			plans: planValues(false),
@@ -18,7 +18,7 @@ function headline(figures: Partial<RankedRecommendation>) {
 		}),
 	);
 	if (result.kind !== "ranked") throw new Error(`unexpected ${result.kind}`);
-	return said({ ...result, ...figures }, inputs).headline;
+	return said({ ...result, ...figures }, inputs);
 }
 
 it.each([
@@ -32,9 +32,11 @@ it.each([
 ])(
 	"puts a $%s per-token cost on its side of a $%s budget",
 	(apiUsdPerMonth, monthlyBudgetUsd, cost, side) => {
-		expect(headline({ apiUsdPerMonth, monthlyBudgetUsd })).toBe(
-			`Pay per token costs ${cost} a month, less than any plan that covers it. That is ${side} budget.`,
-		);
+		expect(answer({ apiUsdPerMonth, monthlyBudgetUsd })).toMatchObject({
+			name: "Pay per token",
+			label: `${cost} a month at API prices`,
+			sentence: `Paying per token costs less than any plan that holds your week. That is ${side} budget.`,
+		});
 	},
 );
 
@@ -58,8 +60,9 @@ it.each([
 			capUse: 0.5,
 			creditUsdPerMonth: 0,
 		};
-		expect(headline({ apiUsdPerMonth, fits: [fit] })).toBe(
-			`Pay per token costs ${cost} a month, less than any plan that covers it. The cheapest, ${plan.label}, is $${monthlyPriceUsd}.`,
-		);
+		expect(answer({ apiUsdPerMonth, fits: [fit] })).toMatchObject({
+			label: `${cost} a month at API prices`,
+			sentence: `Paying per token costs less than any plan that holds your week. The cheapest, ${plan.label}, is $${monthlyPriceUsd}.`,
+		});
 	},
 );

@@ -44,6 +44,7 @@ function fakeResponse() {
 describe("built site server", () => {
 	it.each([
 		["/", "index.html", "text/html", "gzip"],
+		["/plans?scale=log", "plans.html", "text/html", "gzip"],
 		["/assets/app.js", "assets/app.js", "text/javascript", "gzip"],
 		["/asset.bin", "asset.bin", "application/octet-stream", null],
 	])("serves %s", async (path, file, contentType, encoding) => {

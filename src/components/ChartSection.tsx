@@ -139,11 +139,11 @@ function PinnedSection<C extends PinnableChart>({
 			{plot.kind === "draws" ? (
 				<PinLinkContext value={link}>{renderChart(plot.drawn)}</PinLinkContext>
 			) : (
-				<p className="border-2 border-fg p-4 text-18md font-bold">
+				<p className="border-3 border-fg p-4 text-20md font-bold">
 					{plot.reason}
 				</p>
 			)}
-			<div className="mt-5 flex max-w-[72ch] flex-col gap-2 text-15md leading-snug text-muted">
+			<div className="mt-5 flex max-w-[72ch] flex-col gap-2 text-17md leading-snug text-muted">
 				{plot.kind === "draws" && plot.promoted && (
 					<p className="font-bold">Includes promo pricing.</p>
 				)}

@@ -18,9 +18,9 @@ export const PENDING_VIEW_SCRIPT = `var p=new URLSearchParams(location.search);i
  * shift, so the new layout is painted once while still hidden, then shown
  * where it settled.
  */
-export function useSettleLinkedView(settle: () => void) {
+export function useSettleLinkedView(settle?: () => void) {
 	const hydrated = useHydrated();
-	const onSettled = useEffectEvent(settle);
+	const onSettled = useEffectEvent(() => settle?.());
 	useEffect(() => {
 		if (!hydrated) return undefined;
 		let frame = requestAnimationFrame(() => {

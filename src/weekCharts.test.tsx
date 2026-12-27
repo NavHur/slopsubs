@@ -38,7 +38,7 @@ it("puts the week's cheapest plans in the charts, then jumps to them", async () 
 	const router = await open(fit, "api=false");
 	await user.click(
 		screen.getByRole("button", {
-			name: "Chart the 3 cheapest that cover the week",
+			name: "Chart the 3 cheapest that hold the week",
 		}),
 	);
 	await waitFor(() =>

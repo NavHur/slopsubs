@@ -60,7 +60,7 @@ describe("a week of a model with only one effort", () => {
 describe("a week that can't be priced", () => {
 	const inputs = fitInputs({ unit: "tasks", amount: 50, effort: "low" });
 
-	function headline(over: Partial<Unpriced>) {
+	function answer(over: Partial<Unpriced>) {
 		const result: Unpriced = {
 			kind: "unpriced",
 			families: [],
@@ -68,13 +68,18 @@ describe("a week that can't be priced", () => {
 			workingEfforts: [],
 			...over,
 		};
-		return said(result, inputs).headline;
+		return said(result, inputs);
 	}
 
 	it("doesn't suggest another effort for a model with no cost at all", () => {
-		expect(headline({ families: [{ family: kimi, lacks: "cost" }] })).toBe(
-			"No price for this week, because Intelligence Index has no cost for Kimi K2.7 Code. Try another benchmark, or set the week at API prices.",
-		);
+		expect(
+			answer({ families: [{ family: kimi, lacks: "cost" }] }),
+		).toMatchObject({
+			name: "No price",
+			label: null,
+			sentence:
+				"This week has no price, because Intelligence Index has no cost for Kimi K2.7 Code. Try another benchmark, or set the week at API prices.",
+		});
 	});
 
 	it("names every model without a price", () => {
@@ -82,17 +87,19 @@ describe("a week that can't be priced", () => {
 			{ family: kimi, lacks: "cost" as const },
 			{ family: glm, lacks: "effort" as const },
 		];
-		expect(headline({ families })).toBe(
-			"No price for this week, because Intelligence Index has no low-effort cost for Kimi K2.7 Code and GLM-5.4. Try another benchmark, or set the week at API prices.",
+		expect(answer({ families }).sentence).toBe(
+			"This week has no price, because Intelligence Index has no low-effort cost for Kimi K2.7 Code and GLM-5.4. Try another benchmark, or set the week at API prices.",
 		);
 	});
 
 	it("suggests another effort only when one would price the week", () => {
 		const families = [{ family: glm, lacks: "effort" as const }];
-		expect(headline({ families, workingEfforts: ["minimal"] })).toContain(
+		expect(
+			answer({ families, workingEfforts: ["minimal"] }).sentence,
+		).toContain(
 			"Try another effort or benchmark, or set the week at API prices.",
 		);
-		expect(headline({ families })).toContain(
+		expect(answer({ families }).sentence).toContain(
 			"Try another benchmark, or set the week at API prices.",
 		);
 	});

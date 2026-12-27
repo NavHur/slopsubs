@@ -3,6 +3,7 @@ import {
 	chartLink,
 	landingChart,
 	linkedPinsOn,
+	linkSearch,
 	openChart,
 	parseViewSearch,
 	pinsPatch,
@@ -137,5 +138,28 @@ describe("where a link opens the page", () => {
 		expect(landingChart(week)).toBeUndefined();
 		expect(openChart(week)).toBe("tradeoffs");
 		expect(openChart(view({ chart: "plan-fit" }))).toBe("cost-vs-score");
+	});
+});
+
+describe("a link to another page of the site", () => {
+	it("is a bare path for the default view", () => {
+		expect(linkSearch(view({}))).toEqual({});
+	});
+
+	it("opens the same view, naming only what isn't the default", () => {
+		const parsed = view({
+			benchmark: "omniscience",
+			promos: false,
+			fit: { any: true, amount: 640 },
+			pin: `tradeoffs.${fable}`,
+		});
+		const search = linkSearch(parsed);
+		expect(Object.keys(search).toSorted()).toEqual([
+			"benchmark",
+			"fit",
+			"pin",
+			"promos",
+		]);
+		expect(view(search)).toEqual(parsed);
 	});
 });
