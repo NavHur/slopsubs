@@ -40,7 +40,7 @@ function PlanAndPrice({ plan }: { plan: Plan | null }) {
 	return (
 		<>
 			{/* As wide as the price, then as wide as there is room for. */}
-			<span className="max-w-max grow basis-[min-content] overflow-hidden font-bold whitespace-normal">
+			<span className="w-min max-w-max grow overflow-hidden font-bold whitespace-normal">
 				{markedPrice(plan)}
 				<wbr />
 				<span className="whitespace-nowrap">/mo</span>
