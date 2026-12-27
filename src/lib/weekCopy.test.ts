@@ -57,7 +57,7 @@ describe("the answer when a week is too big for every plan", () => {
 		// Max's $1,500 a week and $23 of credit are 30% of $5,000.
 		expect(answer({ amount: 5000 })).toMatchObject({
 			headline:
-				"max gets furthest, for $100 a month, and still runs out around Wednesday.",
+				"max gets furthest, for $100\u00A0a\u00A0month, and still runs out around Wednesday.",
 			note: "It covers about 30% of the week. The rest would cost about $15,067 a month at API prices, and the whole week $21,667.",
 		});
 	});
@@ -65,7 +65,7 @@ describe("the answer when a week is too big for every plan", () => {
 	it("names the one that does on the budget", () => {
 		expect(answer({ amount: 5000, budget: 20 })).toMatchObject({
 			headline:
-				"pro gets furthest on your $20 budget, for $20 a month, and still runs out around Monday.",
+				"pro gets furthest on your $20 budget, for $20\u00A0a\u00A0month, and still runs out around Monday.",
 			note: "It covers about 6% of the week. The rest would cost about $20,367 a month at API prices, and the whole week $21,667.",
 		});
 	});
@@ -73,7 +73,7 @@ describe("the answer when a week is too big for every plan", () => {
 	it("explains the star on that plan's price", () => {
 		const secondhand = { ...pro, confidence: "secondary" as const };
 		const { headline, note } = answer({ amount: 5000 }, [secondhand]);
-		expect(headline).toContain("for $20* a month");
+		expect(headline).toContain("for $20*\u00A0a\u00A0month");
 		expect(note).toContain("*");
 	});
 });

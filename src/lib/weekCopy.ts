@@ -168,7 +168,8 @@ function outlasted(furthest: PlanShort, result: Ranked) {
 		monthlyBudgetUsd === null
 			? ""
 			: ` on your ${formatBudget(monthlyBudgetUsd)} budget`;
-	const price = `${markedPrice(furthest.plan)} a month`;
+	// Kept on one line, like the price the sentence stresses for other weeks.
+	const price = `${markedPrice(furthest.plan)}\u00A0a\u00A0month`;
 	return {
 		name: furthest.plan.label,
 		weeks: furthest.weeks,
