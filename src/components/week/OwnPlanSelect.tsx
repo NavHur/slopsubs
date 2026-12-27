@@ -1,9 +1,12 @@
 import { plans } from "#/data";
 import type { Plan } from "#/domain/model";
-import { markedPrice } from "#/lib/verdictCopy";
+import { markedPrice, starNote } from "#/lib/verdictCopy";
 import { InlineSelect } from "../InlineSelect";
 
 const NOTHING = "nothing yet";
+
+/** The list's own footnote: its stars show only while it is open. */
+const STAR = starNote(plans);
 
 /** Every plan by who sells it, each group cheapest first. */
 const SELLERS = [...Map.groupBy(plans, (plan) => plan.vendor)].map(
@@ -39,6 +42,7 @@ export function OwnPlanSelect({
 					))}
 				</optgroup>
 			))}
+			{STAR && <option disabled>{STAR}</option>}
 		</InlineSelect>
 	);
 }

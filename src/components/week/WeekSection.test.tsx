@@ -13,6 +13,7 @@ import { LinkedWeek } from "./LinkedWeekFixture";
 import {
 	amountField,
 	answer,
+	answerSection,
 	boxTitle,
 	rarer,
 	large,
@@ -100,6 +101,18 @@ describe("the answer to a week", () => {
 		expect(boxTitle()).toBe("No price");
 		expect(screen.queryByRole("slider")).toBeNull();
 		expect(shelved()).toEqual([]);
+	});
+
+	it("says why it can't weigh the plan paid for against an unpriced week", () => {
+		answerTo({
+			models: [familyId("unlisted")],
+			unit: "tasks",
+			have: small.id,
+		});
+		expect(spoken(answerSection())).toContain(
+			"Your week has no price, so we can't say whether it fits.",
+		);
+		expect(spoken(answerSection())).not.toMatch(/Keep it|Switch/);
 	});
 });
 
@@ -202,8 +215,11 @@ describe("the plans left out", () => {
 		const starred = { ...large, confidence: "secondary" as const };
 		answerTo({ amount: 250 }, [small, starred]);
 		expect(shelved()[1]).toContain("$100* a month");
+		// The list of plans to pay for ends on a note of its own.
 		expect(
-			screen.getByText("* The price comes from secondary sources."),
+			screen.getByText("* The price comes from secondary sources.", {
+				ignore: "option",
+			}),
 		).toBeTruthy();
 	});
 });

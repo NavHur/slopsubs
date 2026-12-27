@@ -111,14 +111,19 @@ export function WeekSection(props: WeekProps) {
 	);
 }
 
-/** Whether to keep the plan already paid for; null without one, or without a
- * priced week to weigh it against. */
+/** Whether to keep the plan already paid for, or why an unpriced week can't
+ * tell; null without a plan. */
 function adviceOn(
 	own: PlanValue | null,
 	result: Recommendation,
 	{ benchmark, inputs }: { benchmark: BenchmarkId; inputs: FitInputs },
 ): OwnPlanAdvice | null {
-	if (!own || result.kind !== "ranked") return null;
+	if (!own) return null;
+	if (result.kind === "unpriced")
+		return {
+			call: null,
+			reason: "Your week has no price, so we can't say whether it fits.",
+		};
 	return ownPlanAdvice({
 		own,
 		points: leaderboards[benchmark].models,

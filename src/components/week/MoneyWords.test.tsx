@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { plans } from "#/data";
 import type { FitSearch } from "#/lib/fit";
+import { starNote } from "#/lib/verdictCopy";
 import { LinkedWeek } from "./LinkedWeekFixture";
 import type { WeekPatch } from "./useWeekFit";
 import {
@@ -154,7 +155,9 @@ describe("the plan already paid for", () => {
 
 	it("is any plan on the site, and goes in the link", async () => {
 		const onWrite = mount({ amount: 250 }, plans);
-		const options = [...selectNamed(PAID).options].map(({ value }) => value);
+		const options = [...selectNamed(PAID).options]
+			.filter(({ disabled }) => !disabled)
+			.map(({ value }) => value);
 		expect(options.toSorted()).toEqual(
 			["", ...plans.map(({ id }) => id)].toSorted(),
 		);
@@ -172,6 +175,17 @@ describe("the plan already paid for", () => {
 				fit: { amount: 250, have: undefined },
 			}),
 		);
+	});
+
+	it("says in its list what a starred price there means", () => {
+		mount({ amount: 250 });
+		const options = [...selectNamed(PAID).options];
+		const notes = options.filter(({ disabled }) => disabled);
+		const note = starNote(plans);
+		expect(notes.map(({ textContent }) => textContent)).toEqual(
+			note ? [note] : [],
+		);
+		expect(notes).toEqual(options.slice(options.length - notes.length));
 	});
 
 	it("is kept or not by whether the week fits it for the least money", () => {
