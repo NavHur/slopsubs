@@ -97,7 +97,7 @@
   --bg: #ffffff;
   --fg: #1a0e10;
   --muted: #6b4a50;
-  background: var(--bg);
+  background-color: var(--bg);
   color: var(--fg);
 }
 
@@ -377,10 +377,19 @@ body {
      is taller than its digits, unless it is told how tall to be. */
   .amount {
     --size: 76px;
+    position: relative;
     align-items: baseline;
     font-size: max(24px, var(--size) * min(1, 6 / var(--digits)));
     line-height: 0.93;
-    box-shadow: 0 4px var(--fg);
+  }
+
+  /* A shadow would leave a hairline up the field's sides on a screen scaled
+     to 125%. */
+  .amount::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    border-top: 4px solid var(--fg);
   }
 
   .amount > span {
@@ -451,9 +460,10 @@ body {
     display: flex;
     align-items: center;
     column-gap: 16px;
-    border: var(--edge) solid var(--ink);
+    border: var(--edge) solid light-dark(var(--ink), transparent);
     border-top: 0;
     padding: 14px 14px 10px;
+    background-clip: padding-box;
   }
 
   .price {
@@ -502,10 +512,12 @@ body {
     position: absolute;
     bottom: 0;
     left: 0;
+    box-sizing: content-box;
     width: calc(var(--red) * var(--unit));
     aspect-ratio: 1;
-    background: var(--color-week);
-    box-shadow: 2px -2px var(--fg);
+    border: solid var(--fg);
+    border-width: 2px 2px 0 0;
+    background: var(--color-week) content-box;
     transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
@@ -518,7 +530,7 @@ body {
   }
 
   .pack[data-full]::before {
-    box-shadow: none;
+    border: 0;
   }
 
   .pack[data-estimated]::after {
@@ -538,6 +550,11 @@ body {
     text-align: start;
   }
 
+  /* Down over the shelf's edge, so no seam shows between the two. */
+  .slip.plank {
+    margin-bottom: -1px;
+  }
+
   /* The whole of a plan's place on the shelf opens it. */
   .slip::after {
     content: "";
@@ -549,7 +566,6 @@ body {
      on it once for each size. */
   .sizes {
     width: 100%;
-    border-spacing: 0;
     table-layout: fixed;
     font-size: 16px;
     line-height: 1.1;
@@ -577,17 +593,28 @@ body {
     background: var(--bg);
   }
 
-  .sizes :is(tbody, tfoot) :is(th, td) {
-    padding-block: 12px 5px;
-    border-bottom: 5px solid var(--ink);
+  .sizes tbody th {
+    position: relative;
+    padding-block: 12px 10px;
   }
 
   .sizes tbody td {
-    padding: 12px 2px 0;
+    padding: 12px 2px 5px;
+  }
+
+  /* A row's shelf in one piece, from its first cell: the cells' own borders
+     would show the seams between them. */
+  .sizes tbody th::after {
+    content: "";
+    position: absolute;
+    inset: auto auto 0 0;
+    width: 100cqw;
+    height: 5px;
+    border-top: 5px solid var(--ink);
   }
 
   .sizes tfoot :is(th, td) {
-    border-bottom: 0;
+    padding-block: 12px 5px;
   }
 
   .gauge {
@@ -610,6 +637,11 @@ body {
   .gauge[data-estimated] {
     border-style: dashed;
     border-bottom: 0;
+  }
+
+  /* One word a line in narrow boxes, where only some would fit on one. */
+  .gauge > span {
+    word-spacing: 100vw;
   }
 
   .check {
@@ -655,9 +687,15 @@ body {
 
   .amount {
     --size: 128px;
-    box-shadow: 0 5px var(--fg);
   }
 
+  .amount::after {
+    border-top-width: 5px;
+  }
+
+  .gauge > span {
+    word-spacing: normal;
+  }
 }
 
 /* A tablet has room for two plans side by side. */
@@ -702,15 +740,18 @@ body {
 
   .shelf {
     --unit: 24cqw;
+    position: relative;
     grid-template-columns: var(--columns) minmax(0, 1fr);
     grid-template-rows: auto auto;
   }
 
-  /* The shelf runs on past the last of its boxes. */
-  .shelf::after {
+  /* The shelf in one piece, under the seams between its plans and on past the
+     last of them. */
+  .shelf::before {
     content: "";
-    grid-column: -2 / -1;
-    grid-row: 2;
+    position: absolute;
+    grid-area: 2 / 1 / 3 / -1;
+    inset: 0 0 auto;
     border-top: var(--plank) solid var(--ink);
   }
 
@@ -796,8 +837,8 @@ html:has(dialog:modal) {
 
   .pack::before {
     forced-color-adjust: none;
+    border-color: CanvasText;
     background: Highlight;
-    box-shadow: 2px -2px CanvasText;
   }
 
   .band {
@@ -820,8 +861,8 @@ html:has(dialog:modal) {
     color: CanvasText;
   }
 
-  .amount {
-    box-shadow: 0 4px CanvasText;
+  .amount::after {
+    border-color: CanvasText;
   }
 
   .amount-tick {

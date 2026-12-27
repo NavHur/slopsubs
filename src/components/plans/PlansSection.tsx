@@ -69,7 +69,7 @@ function SizedPlans({
 		starNote(table.plans.map(({ plan }) => plan)),
 	];
 	return (
-		<div className="wrap">
+		<div className="wrap @container">
 			<PlansTable table={table} have={inputs.have}>
 				{(column) => (
 					<SizeLink view={view} column={column} unit={inputs.unit} />

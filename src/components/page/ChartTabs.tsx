@@ -68,7 +68,8 @@ function ChartTab({
 				}}
 				className={cn(
 					"block px-3 py-2.5 display text-24md md:px-4 md:py-3.5 md:text-28md lg:px-5 lg:text-40md",
-					open ? "label" : "hover:underline",
+					// A border over the band's edge, so no line shows between it and its chart.
+					open ? "label -mb-px border-b border-transparent" : "hover:underline",
 				)}
 			>
 				{CHART_NAMES[chart]}
