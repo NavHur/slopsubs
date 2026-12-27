@@ -27,6 +27,7 @@ export function FocusablePoint({
 			tabIndex={roving.tabIndex}
 			onFocus={(event) => {
 				roving.onFocus();
+				showAllOf(event.currentTarget);
 				onFocus?.(event);
 			}}
 			onKeyDown={(event) => {
@@ -36,4 +37,10 @@ export function FocusablePoint({
 			className={cn("group cursor-pointer outline-none", className)}
 		/>
 	);
+}
+
+/** Scrolls to all of what the keyboard reaches. Firefox scrolls only to what is
+ * wholly out of sight, and could leave a point's ring outside the window. */
+function showAllOf(item: SVGGElement) {
+	if (item.matches(":focus-visible")) item.scrollIntoView({ block: "nearest" });
 }

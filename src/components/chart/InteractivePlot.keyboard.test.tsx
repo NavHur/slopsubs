@@ -27,6 +27,7 @@ import {
 	timedSeries,
 	pointButton,
 	optionButton,
+	watchScrolls,
 } from "./interactiveFixtures";
 import { VIEW_PRESETS } from "./projection";
 import { stubChartSize } from "./stubChartSize";
@@ -34,7 +35,10 @@ import { TradeoffChart } from "./TradeoffChart";
 
 const size = { width: 960, height: 620 };
 beforeEach(() => stubChartSize(size));
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	vi.restoreAllMocks();
+});
 
 /** An API point of the first family's two efforts, and of another family. */
 const cheap = apiPoint(0, 40, 1);
@@ -189,6 +193,15 @@ describe("InteractivePlot, keyboard groups", () => {
 		await user.keyboard("{ArrowRight}");
 		// The pricier effort scores 50 at $3 a task.
 		expect(screen.getByRole("table").textContent).toContain("Score50.0Cost$3");
+	});
+
+	it("scrolls to all of a point that Tab or an arrow key reaches", async () => {
+		const user = setup();
+		const scrolls = watchScrolls();
+		await user.tab();
+		expect(scrolls).toHaveBeenLastCalledWith(pointButton(cheap));
+		await user.keyboard("{ArrowRight}");
+		expect(scrolls).toHaveBeenLastCalledWith(pointButton(pricier));
 	});
 
 	it("still pins a point with Enter after arrowing to it", async () => {
