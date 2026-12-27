@@ -151,7 +151,9 @@ function createHost() {
 	host.inert = true;
 	host.setAttribute("aria-hidden", "true");
 	// An image holds no links, and nothing that only a screen reader says.
-	host.className = "paper flex flex-col [&_.sr-only]:hidden [&_a]:hidden";
+	// Nor does it make room for a finger, whatever screen it is made on.
+	host.className =
+		"paper flex flex-col [&_.sr-only]:hidden [&_a]:hidden [&_[data-model-legend]_button]:min-h-9";
 	Object.assign(host.style, {
 		position: "fixed",
 		top: "0",

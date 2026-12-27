@@ -17,7 +17,7 @@ function useTurn(linked: string | undefined) {
 	const [seen, setSeen] = useState(linked);
 	if (linked !== seen) {
 		setSeen(linked);
-		// The page's own write leaves the turn; any other link replaces it.
+		// A turn not yet written stays. A written one goes when the link differs.
 		if (turn?.written && cameraParam(turn.angles) !== linked) setTurn(null);
 	}
 	return [turn, setTurn] as const;

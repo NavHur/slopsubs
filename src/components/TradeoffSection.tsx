@@ -27,7 +27,7 @@ const PRESET_OPTIONS = [
 	{ value: "under", label: "Below" },
 ] as const satisfies readonly { value: ViewPreset; label: string }[];
 
-/** The camera's set positions; none is on once the chart is turned by hand. */
+/** The camera's set positions; one is on whenever the angles match it. */
 function CameraPresets({
 	angles,
 	onAnglesChange,
