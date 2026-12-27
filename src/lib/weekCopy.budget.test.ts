@@ -22,10 +22,10 @@ function headline(figures: Partial<RankedRecommendation>) {
 }
 
 it.each([
-	[3.9, 199.5, "$3.9", "within your $199.5"],
-	[199.55, 199.7, "$199.55", "within your $199.7"],
-	[199.33, 199.2, "$199.33", "still over your $199.2"],
-	[199.55, 250.5, "$200", "within your $250.5"],
+	[3.9, 199.5, "$3.90", "within your $199.50"],
+	[199.55, 199.7, "$199.55", "within your $199.70"],
+	[199.33, 199.2, "$199.33", "still over your $199.20"],
+	[199.55, 250.5, "$200", "within your $250.50"],
 	[199.334, 199.33, "$199.334", "still over your $199.33"],
 	[1199.33004, 1199.33, "$1,199.33004", "still over your $1,199.33"],
 	[19.996, 19.99, "$20", "still over your $19.99"],

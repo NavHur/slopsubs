@@ -47,7 +47,7 @@ describe("the answer when a plan covers the week", () => {
 			reportedCap: reported({ [opus]: 900 }),
 		});
 		expect(answer({ amount: 500, budget: 199.5 }, [nearly]).headline).toBe(
-			"nearly covers it for $199.99 a month, with about 44% to spare. No plan within your $199.5 budget does.",
+			"nearly covers it for $199.99 a month, with about 44% to spare. No plan within your $199.50 budget does.",
 		);
 	});
 });
@@ -106,7 +106,7 @@ describe("the answer when paying per token is cheaper", () => {
 		const { result, headline } = answer({ amount: 0.9, budget: 4 });
 		expect(result.fits).toEqual([]);
 		expect(headline).toBe(
-			"Pay per token costs $3.9 a month, less than any plan that covers it. That is within your $4 budget.",
+			"Pay per token costs $3.90 a month, less than any plan that covers it. That is within your $4 budget.",
 		);
 	});
 

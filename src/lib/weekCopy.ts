@@ -8,7 +8,7 @@ import type {
 } from "#/domain/recommend";
 import { familyName } from "./families";
 import { ANY_FAMILIES, type FitInputs } from "./fit";
-import { formatBudget, formatCount, formatUsd, formatUsdTo } from "./format";
+import { formatBudget, formatCost, formatCount, formatUsdTo } from "./format";
 import { effortPhrase } from "./questionCopy";
 import {
 	eitherOf,
@@ -59,7 +59,7 @@ export function formatAmount(
 	benchmarkName: string,
 ): string {
 	return unit === "apiUsd"
-		? formatUsd(amount)
+		? formatCost(amount)
 		: `${formatCount(amount)} ${benchmarkName} tasks`;
 }
 
@@ -170,7 +170,7 @@ function outlasted(furthest: PlanShort, result: Ranked) {
 
 /** How far the plan that gets furthest goes, and what is left to pay for. */
 function shortNote(furthest: PlanShort, { apiUsdPerMonth }: Ranked): string {
-	return `It covers ${shareCovered(furthest)}. ${restOfWeek(furthest)}, and the whole week ${formatUsd(apiUsdPerMonth)}.`;
+	return `It covers ${shareCovered(furthest)}. ${restOfWeek(furthest)}, and the whole week ${formatCost(apiUsdPerMonth)}.`;
 }
 
 function noPlanLine(
@@ -213,7 +213,7 @@ function perTokenCost({ apiUsdPerMonth, fits, monthlyBudgetUsd }: Ranked) {
 			(value) => value < cheapest.plan.monthlyPriceUsd,
 		);
 	return monthlyBudgetUsd === null
-		? formatUsd(apiUsdPerMonth)
+		? formatCost(apiUsdPerMonth)
 		: costBeside(apiUsdPerMonth, (value) => value <= monthlyBudgetUsd);
 }
 
@@ -230,7 +230,7 @@ function perTokenAgainst(result: Ranked): string {
 /** A cost printed only as precisely as it takes to stay on the side of the
  * amount beside it that the true cost is on. */
 function costBeside(cost: number, isWithin: (value: number) => boolean) {
-	let printed = formatUsd(cost);
+	let printed = formatCost(cost);
 	for (let decimals = 2; decimals <= MAX_DECIMALS; decimals++) {
 		const shown = Number(printed.replace(/[$,]/g, ""));
 		if (isWithin(shown) === isWithin(cost)) break;
@@ -252,7 +252,7 @@ function perTokenNote(
 	// The answer itself already gives the per-token price.
 	if (apiCheaper)
 		return edge && `A plan starts to pay off above ${edge} a week.`;
-	const cost = `Paying per token would cost ${formatUsd(apiUsdPerMonth)} a month.`;
+	const cost = `Paying per token would cost ${formatCost(apiUsdPerMonth)} a month.`;
 	return edge
 		? `${cost} It would cost less if your week fell to ${edge}.`
 		: cost;

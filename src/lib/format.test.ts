@@ -10,6 +10,7 @@ vi.hoisted(() => {
 
 import {
 	formatApiComparison,
+	formatCost,
 	formatCount,
 	formatDay,
 	formatDuration,
@@ -80,11 +81,23 @@ describe("formatPercent", () => {
 	});
 });
 
+describe("formatCost", () => {
+	it("keeps both cents of an amount that has any", () => {
+		expect([5.2, 0.5, 1.15, 20, 1083.4].map(formatCost)).toEqual([
+			"$5.20",
+			"$0.50",
+			"$1.15",
+			"$20",
+			"$1,083",
+		]);
+	});
+});
+
 describe("formatPrice", () => {
 	it("keeps the cents of a price from $100 up", () => {
 		expect([199.99, 199.5, 200, 1500].map(formatPrice)).toEqual([
 			"$199.99",
-			"$199.5",
+			"$199.50",
 			"$200",
 			"$1,500",
 		]);

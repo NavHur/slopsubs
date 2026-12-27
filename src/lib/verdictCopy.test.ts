@@ -136,7 +136,7 @@ describe("what a verdict rests on besides its cap", () => {
 
 	it("counts the API credit the week draws on", () => {
 		expect(verdictNotes(fit({ creditUsdPerMonth: 43.3 }), false)).toEqual([
-			"Uses about $43.3 a month of its included API credit.",
+			"Uses about $43.30 a month of its included API credit.",
 		]);
 	});
 
@@ -148,7 +148,7 @@ describe("what a verdict rests on besides its cap", () => {
 		];
 		expect(notes).toEqual([
 			"Covers 50% of the week. The rest would cost $40 a month at API prices.",
-			"Uses $43.3 a month of its included API credit.",
+			"Uses $43.30 a month of its included API credit.",
 		]);
 	});
 });

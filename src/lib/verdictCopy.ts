@@ -2,7 +2,7 @@ import type { Plan } from "#/domain/model";
 import type { CapBasis, PlanFit, PlanShort } from "#/domain/recommend";
 import { unsampledNote, usagePromotionsOn } from "#/domain/value";
 import { familyName } from "./families";
-import { formatPrice, formatUsd } from "./format";
+import { formatCost, formatPrice } from "./format";
 import { requireValue } from "./requireValue";
 
 export const DAYS = [
@@ -129,7 +129,7 @@ export function verdictNotes(verdict: PlanVerdict, any: boolean): string[] {
 function creditNotes({ basis, creditUsdPerMonth }: PlanFit): string[] {
 	return creditUsdPerMonth > 0
 		? [
-				`Uses ${aboutIf(basis)}${formatUsd(creditUsdPerMonth)} a month of its included API credit.`,
+				`Uses ${aboutIf(basis)}${formatCost(creditUsdPerMonth)} a month of its included API credit.`,
 			]
 		: [];
 }
@@ -145,5 +145,5 @@ function shortNotes(verdict: PlanShort): string[] {
 
 /** What a plan that runs out leaves to pay for, without a full stop. */
 export function restOfWeek({ basis, restUsdPerMonth }: PlanShort): string {
-	return `The rest would cost ${aboutIf(basis)}${formatUsd(restUsdPerMonth)} a month at API prices`;
+	return `The rest would cost ${aboutIf(basis)}${formatCost(restUsdPerMonth)} a month at API prices`;
 }

@@ -7,9 +7,19 @@ export function formatUsd(value: number): string {
 	return `$${Number(value.toPrecision(2))}`;
 }
 
+/** An amount in a sentence keeps both its cents: "$5.2" reads "$5.20". */
+function withCents(dollars: string): string {
+	return dollars.replace(/\.\d$/, (tenths) => `${tenths}0`);
+}
+
+/** `formatUsd` for a sentence. */
+export function formatCost(value: number): string {
+	return withCents(formatUsd(value));
+}
+
 const decimalFormats = new Map<number, Intl.NumberFormat>();
 
-/** Dollars to at most `maxDecimals` places, trailing zeros trimmed. */
+/** Dollars in a sentence, to at most `maxDecimals` places. */
 export function formatUsdTo(value: number, maxDecimals: number): string {
 	let format = decimalFormats.get(maxDecimals);
 	if (!format) {
@@ -18,7 +28,7 @@ export function formatUsdTo(value: number, maxDecimals: number): string {
 		});
 		decimalFormats.set(maxDecimals, format);
 	}
-	return `$${format.format(value)}`;
+	return withCents(`$${format.format(value)}`);
 }
 
 const budgetFormat = new Intl.NumberFormat("en-US", {
@@ -27,7 +37,7 @@ const budgetFormat = new Intl.NumberFormat("en-US", {
 
 /** A budget as given: rounding to cents could make 19.999 read as $20. */
 export function formatBudget(value: number): string {
-	return `$${budgetFormat.format(value)}`;
+	return withCents(`$${budgetFormat.format(value)}`);
 }
 
 /** A price, which keeps its cents however large: "$199.99". */
