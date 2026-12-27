@@ -94,6 +94,9 @@
   --muted: var(--fg);
   --gutter: clamp(16px, 4vw, 56px);
   --strip-h: 44px;
+  /* The strip's handle, and the ground it clears on each side of it. */
+  --handle-w: 14px;
+  --handle-edge: 3px;
   scrollbar-color: var(--ink) var(--bg);
 }
 
@@ -323,6 +326,26 @@ body {
     background: var(--bg);
   }
 
+  /* What covers a run, in the part of it on one side of the handle. */
+  .strip-words {
+    /* The handle's middle, which stops half its width short of the strip's
+       ends. The strip's own 2px edge is outside the 100% here. */
+    --mid: calc(
+      var(--handle-w) / 2 - 2px + var(--at) * (100% + 4px - var(--handle-w))
+    );
+    --clear: calc(var(--handle-w) / 2 + var(--handle-edge));
+    position: absolute;
+    inset: 0 calc(100% - var(--to)) 0 var(--from);
+  }
+
+  .strip-words[data-side="start"] {
+    right: calc(100% - min(var(--to), var(--mid) - var(--clear)));
+  }
+
+  .strip-words[data-side="end"] {
+    left: max(var(--from), var(--mid) + var(--clear));
+  }
+
   .week-days {
     background: repeating-linear-gradient(
       90deg,
@@ -414,21 +437,21 @@ body {
 
   .strip-range::-webkit-slider-thumb {
     appearance: none;
-    width: 14px;
+    width: var(--handle-w);
     height: calc(var(--strip-h) + 16px);
     border: 0;
     border-radius: 0;
     background: var(--fg);
-    outline: 3px solid var(--bg);
+    outline: var(--handle-edge) solid var(--bg);
   }
 
   .strip-range::-moz-range-thumb {
-    width: 14px;
+    width: var(--handle-w);
     height: calc(var(--strip-h) + 16px);
     border: 0;
     border-radius: 0;
     background: var(--fg);
-    outline: 3px solid var(--bg);
+    outline: var(--handle-edge) solid var(--bg);
   }
 }
 
