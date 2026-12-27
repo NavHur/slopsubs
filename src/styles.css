@@ -358,13 +358,12 @@ body {
   }
 
   /* As large as its box is wide and tall. `--line` and `--half` are the ems
-     that the name takes on one line, and on the wider of two. Only a visitor's
-     own spacing wraps it: it may run into the padding by what the fallback
-     font needs. */
+     that the name takes on one line, and on the wider of two. The fallback
+     font needs 3% more than they say, so only a visitor's own spacing wraps
+     it. */
   .box-name {
-    --size: min(8rem, 100cqw / var(--half));
+    --size: min(8rem, 96cqw / var(--half));
     display: block;
-    margin-inline-end: -4cqw;
     font-size: var(--size);
     line-height: 0.86;
     overflow-wrap: anywhere;
@@ -647,7 +646,7 @@ body {
   }
 
   .box-name {
-    --size: min(16.75rem, 0.52 * var(--tall), 100cqw / var(--line));
+    --size: min(16.75rem, 0.52 * var(--tall), 96cqw / var(--line));
   }
 
   .box-name > span {
