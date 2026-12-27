@@ -47,19 +47,14 @@ function AnswerTitle({ answer }: { answer: WeekAnswer }) {
 	);
 }
 
-/** A price and its "a month" may part where a line can't hold both. */
+/** The bold words a phone's line always has room for. */
+const ONE_LINE_CHARS = 20;
+
+/** The price, or the day a plan runs out, on one line. Longer words may wrap. */
 function Stressed({ words }: { words: string }) {
-	const [price, period] = words.split(/ (?=a month$)/);
+	const fits = words.length <= ONE_LINE_CHARS;
 	return (
-		<strong>
-			<span className="whitespace-nowrap">{price}</span>
-			{period && (
-				<>
-					{" "}
-					<span className="whitespace-nowrap">{period}</span>
-				</>
-			)}
-		</strong>
+		<strong className={fits ? "whitespace-nowrap" : undefined}>{words}</strong>
 	);
 }
 

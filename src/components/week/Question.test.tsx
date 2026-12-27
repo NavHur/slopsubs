@@ -185,9 +185,3 @@ describe("another budget", () => {
 		chooseAgain("20");
 	});
 });
-
-it("lets the answer's price part from its period, and nowhere else", () => {
-	mount({ amount: 800 });
-	const parts = [...document.querySelectorAll("h1 strong > span")];
-	expect(parts.map((part) => part.textContent)).toEqual(["$50", "a month"]);
-});
