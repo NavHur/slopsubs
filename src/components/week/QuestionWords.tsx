@@ -85,7 +85,7 @@ export function AmountField({
 		<label
 			style={style}
 			className={cn(
-				"inline-flex max-w-full min-w-0 shrink-0 has-focus-visible:outline-4 has-focus-visible:outline-offset-4 has-focus-visible:outline-fg",
+				"inline-flex max-w-full min-w-0 shrink-0 md:shrink has-focus-visible:outline-4 has-focus-visible:outline-offset-4 has-focus-visible:outline-fg",
 				className,
 			)}
 		>
