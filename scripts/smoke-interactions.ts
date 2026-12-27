@@ -58,24 +58,72 @@ export const week = Effect.fnUntraced(function* (page: Page) {
 	yield* checkEqual(yield* answer(page), opening);
 });
 
-/** The words in these that show only in part. A press misses what is clipped, so
- * a cut word has one end within reach. */
-function cutWords(spans: Element[]) {
+/** How far along the strip its handle stands, and what that hides with the
+ * ground around it. It stops half its width short of the strip's ends. */
+function handleFootprint(slider: HTMLInputElement) {
+	const style = getComputedStyle(slider);
+	const { left, width } = slider.getBoundingClientRect();
+	const percent = slider.valueAsNumber;
+	function px(name: string) {
+		return Number.parseFloat(style.getPropertyValue(name));
+	}
+	const start = left + (percent / 100) * (width - px("--handle-w"));
+	return {
+		percent,
+		left: start - px("--handle-edge"),
+		right: start + px("--handle-w") + px("--handle-edge"),
+	};
+}
+
+/** The words of these in sight, and whether each is cut. A press misses what is
+ * clipped, so a cut word has one end within reach, or lies under the handle. */
+function wordsInSight(
+	spans: Element[],
+	handle: { left: number; right: number },
+) {
 	return spans.flatMap((span) =>
 		Array.from(span.childNodes)
 			.filter((node) => node instanceof Text)
-			.filter((word) => {
+			.flatMap((word) => {
 				const range = document.createRange();
 				range.selectNodeContents(word);
 				const { left, right, top, height } = range.getBoundingClientRect();
 				const [start, end] = [left + 1, right - 1].map((x) =>
 					document.elementsFromPoint(x, top + height / 2).includes(span),
 				);
-				return start !== end;
-			})
-			.map((word) => word.data),
+				if (!start && !end) return [];
+				const covered = left < handle.right && right > handle.left;
+				return [{ word: word.data, cut: covered || start !== end }];
+			}),
 	);
 }
+
+const Footprint = Schema.Struct({
+	percent: Schema.Finite,
+	left: Schema.Finite,
+	right: Schema.Finite,
+});
+
+const WordsInSight = Schema.Array(
+	Schema.Struct({ word: Schema.String, cut: Schema.Boolean }),
+);
+
+/** Fails if a word on the strip is cut. Says how far along the handle is, and
+ * how many words are in sight there. */
+const checkWords = Effect.fnUntraced(function* (page: Page) {
+	const handle = yield* browserRead(Footprint, "Read the handle's place", () =>
+		page.getByRole("slider").evaluate(handleFootprint),
+	);
+	const words = yield* browserRead(WordsInSight, "Read the strip's words", () =>
+		page
+			.locator("div:has(> .strip-range) span")
+			.evaluateAll(wordsInSight, handle),
+	);
+	const place = `${handle.percent}%: `;
+	const cut = words.filter((shown) => shown.cut).map(({ word }) => word);
+	yield* checkEqual(place + cut.join("; "), place);
+	return { percent: handle.percent, count: words.length };
+});
 
 /** Wherever the handle stands, each word on the strip is whole or out of sight.
  * On the smallest budget most blocks are hollow, and one keeps its words even
@@ -89,17 +137,15 @@ export const stripWords = Effect.fnUntraced(function* (page: Page) {
 	yield* browserOperation("Move the week to its smallest", () =>
 		page.getByRole("slider").press("Home"),
 	);
-	const spans = page.locator("div:has(> .strip-range) span");
-	yield* checkTrue((yield* countOf(spans)) > 0, "The strip has no words");
-	for (let percent = 0; percent <= 100; percent++) {
-		const cut = yield* browserRead(
-			Schema.Array(Schema.String),
-			"Look for cut words",
-			() => spans.evaluateAll(cutWords),
-		);
-		yield* checkEqual(`${percent}%: ${cut.join("; ")}`, `${percent}%: `);
+	let { percent, count } = yield* checkWords(page);
+	while (percent < 100) {
 		yield* press(page, "ArrowRight");
+		const next = yield* checkWords(page);
+		yield* checkTrue(next.percent > percent, `The handle stops at ${percent}%`);
+		percent = next.percent;
+		count += next.count;
 	}
+	yield* checkTrue(count > 0, "The strip shows no words");
 });
 
 function detailsCloser(page: Page) {
