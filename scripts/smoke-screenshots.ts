@@ -83,7 +83,6 @@ export const capture = Effect.fnUntraced(function* (
 	name: string,
 	paths: CapturePaths,
 ) {
-	const files = yield* TextFiles;
 	yield* browserOperation("move", () => page.mouse.move(0, 0));
 	yield* browserOperation("waitForTimeout", () =>
 		page.waitForTimeout(PREVIEW_CLEAR_MS),
@@ -91,6 +90,16 @@ export const capture = Effect.fnUntraced(function* (
 	const image = yield* browserOperation("screenshot", () =>
 		page.screenshot({ animations: "disabled" }),
 	);
+	yield* keepImage(page, { name, image }, paths);
+});
+
+/** Writes an image out and, given a baseline, compares it with the one there. */
+export const keepImage = Effect.fnUntraced(function* (
+	page: Page,
+	{ name, image }: { name: string; image: Buffer },
+	paths: CapturePaths,
+) {
+	const files = yield* TextFiles;
 	const before =
 		paths.baselineDir === undefined
 			? undefined

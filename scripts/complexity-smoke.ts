@@ -14,6 +14,7 @@ import {
 import { TextFiles } from "./effects/files.ts";
 import { loadDrawn, VIEWPORTS, type ViewportName } from "./page-session.ts";
 import { baselineDirectory } from "./smoke-dirs.ts";
+import { checkSameImages, downloads } from "./smoke-downloads.ts";
 import {
 	crowdedNames,
 	openPlanList,
@@ -23,7 +24,7 @@ import {
 	week,
 } from "./smoke-interactions.ts";
 import { axisHaloFailures } from "./smoke-page-checks.ts";
-import { capture, type CapturePaths } from "./smoke-screenshots.ts";
+import { capture, type CapturePaths, keepImage } from "./smoke-screenshots.ts";
 
 const Options = Schema.Struct({
 	origin: Schema.optional(
@@ -93,10 +94,14 @@ const checkViewport = Effect.fnUntraced(function* (
 	const { page, errors } = yield* openDarkPage(browser, viewport);
 	yield* screenshots(page, { origin, viewport, paths });
 	yield* interactions(page, origin);
+	const images = yield* downloads(page, origin);
+	for (const [chart, image] of images)
+		yield* keepImage(page, { name: `${viewport}-${chart}-png`, image }, paths);
 	yield* checkDeepEqual(errors, []);
 	yield* Console.log(
-		`${viewport}: the week, points, plan list, chart tabs, crowded names and axis halos passed, ${paths.baselineDir === undefined ? "screenshots recorded" : "screenshots matched"}`,
+		`${viewport}: the week, points, plan list, chart tabs, crowded names, axis halos and downloaded images passed, ${paths.baselineDir === undefined ? "screenshots recorded" : "screenshots matched"}`,
 	);
+	return images;
 }, Effect.scoped);
 
 const readOptions = commandOptions(
@@ -119,11 +124,12 @@ const main = Effect.gen(function* () {
 	const origin = yield* siteOrigin(values.origin);
 	const browser = yield* launchBrowser({ headless: true });
 	const paths = { out: values.out, baselineDir };
-	yield* Effect.forEach(
+	const images = yield* Effect.forEach(
 		Struct.keys(VIEWPORTS),
 		(viewport) => checkViewport(browser, origin, viewport, paths),
 		{ concurrency: 2 },
 	);
+	yield* checkSameImages(images);
 });
 
 await Effect.runPromise(

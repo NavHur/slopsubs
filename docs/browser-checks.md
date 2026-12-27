@@ -89,10 +89,12 @@ page at a desktop and a phone size, in the dark theme:
 - each chart's tab opens it and names it in the URL, and a press at the center of
   any of its points reaches that point;
 - with every plan and model on the chart, the last model's name can be pressed;
-- the 3D chart's axis labels carry the halo that keeps them legible.
+- the 3D chart's axis labels carry the halo that keeps them legible;
+- each chart downloads its image, the same one at both sizes, with none of the
+  chart's links in it.
 
-With `--compare` it also fails on screenshots that differ. `--compare` must not
-be the `--out` directory.
+With `--compare` it also fails on screenshots or images that differ. `--compare`
+must not be the `--out` directory.
 
 ## Paint Metrics
 
