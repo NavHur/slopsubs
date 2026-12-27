@@ -13,7 +13,7 @@ import {
 import { loadDrawn } from "./page-session.ts";
 
 /** Playwright's observations are decoded like any value out of the browser. */
-function hasFocus(locator: Locator) {
+export function hasFocus(locator: Locator) {
 	return browserRead(Schema.Boolean, "Read focus", () =>
 		locator.evaluate((el) => el === document.activeElement),
 	);
@@ -154,17 +154,22 @@ function detailsCloser(page: Page) {
 
 /** Pins the first point of the cost vs score chart from the keyboard. */
 const pinFirstPoint = Effect.fnUntraced(function* (page: Page) {
-	yield* browserOperation("focus", () =>
-		page.locator('#cost-vs-score svg g[role="button"]').first().focus(),
-	);
+	const point = page.locator('#cost-vs-score svg g[role="button"]').first();
+	yield* browserOperation("focus", () => point.focus());
 	yield* press(page, "Enter");
 	yield* checkEqual(yield* countOf(detailsCloser(page)), 1);
+	return point;
 });
 
+/** A pinned point's card closes from the keyboard, and the focus inside it goes
+ * back to the point. */
 export const points = Effect.fnUntraced(function* (page: Page) {
-	yield* pinFirstPoint(page);
-	yield* press(page, "Escape");
+	const point = yield* pinFirstPoint(page);
+	yield* browserOperation("Close the card", () =>
+		detailsCloser(page).press("Enter"),
+	);
 	yield* checkEqual(yield* countOf(detailsCloser(page)), 0);
+	yield* checkTrue(yield* hasFocus(point), "Focus is not on the closed point");
 });
 
 /** Opens the plan list from its word in the chart's sentence. */
@@ -239,6 +244,20 @@ export const tabs = Effect.fnUntraced(function* (page: Page) {
 		);
 		yield* checkEqual(covered.join("; "), "");
 	}
+});
+
+/** Charting the week's plans takes the keyboard to their chart, whose sentence
+ * then stands in the focus ring. */
+export const proof = Effect.fnUntraced(function* (page: Page) {
+	yield* browserOperation("Chart the week's plans", () =>
+		page.getByRole("button", { name: /^Chart the / }).press("Enter"),
+	);
+	const sentence = page.locator("#cost-vs-score h2:focus + p");
+	yield* browserOperation("Wait for the focus", () => sentence.waitFor());
+	const ring = yield* browserRead(Schema.String, "Read the focus ring", () =>
+		sentence.evaluate((words) => getComputedStyle(words).outlineStyle),
+	);
+	yield* checkEqual(ring, "solid");
 });
 
 /** With every plan and model on the cost chart, the last model's name under it

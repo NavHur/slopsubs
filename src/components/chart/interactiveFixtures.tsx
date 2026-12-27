@@ -75,13 +75,18 @@ export function optionButton(series: Series<TimedPoint>, p: TimedPoint) {
 	});
 }
 
-/** Whether the shown point's card is placed over the plot. */
-export function cardFloats() {
+/** The shown point's card. */
+export function shownCard() {
 	const card = screen
 		.getByRole("table")
 		.closest<HTMLElement>("[data-point-card]");
 	if (!card) throw new Error("Missing details");
-	return card.style.left !== "";
+	return card;
+}
+
+/** Whether the shown point's card is placed over the plot. */
+export function cardFloats() {
+	return shownCard().style.left !== "";
 }
 
 export function detailsLeft() {
@@ -110,4 +115,14 @@ export function pinnable(names: readonly string[]) {
 		fireEvent.click(modelButton(name));
 		return modelButton(name).getAttribute("aria-pressed") === "true";
 	});
+}
+
+/** Records what the page scrolls to from now on. */
+export function watchScrolls() {
+	const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+	const scrolls = vi.fn<(shown: Element) => void>();
+	scroll.mockImplementation(function scrolled(this: Element) {
+		scrolls(this);
+	});
+	return scrolls;
 }

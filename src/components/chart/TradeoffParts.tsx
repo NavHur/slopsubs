@@ -4,6 +4,7 @@ import { familyName } from "#/lib/families";
 import { formatDuration, formatUsd } from "#/lib/format";
 import { ModelColorContext } from "./chartColors";
 import type { ChartFocus } from "./chartFocus";
+import { POINT_FADE_CLASS } from "./emphasis";
 import { FocusablePoint } from "./FocusablePoint";
 import { pointKey } from "./focusState";
 import { markerPath } from "./geometry";
@@ -196,7 +197,7 @@ export function TradeoffPoint({
 	return (
 		<g
 			opacity={focus.option(point, worthWeighing)}
-			className="transition-opacity"
+			className={POINT_FADE_CLASS}
 		>
 			<DropLine
 				scenePoint={scenePoint}

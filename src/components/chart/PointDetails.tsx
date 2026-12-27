@@ -1,6 +1,10 @@
-import { cn } from "cn";
 import { use } from "react";
-import { PlanSource, PlanSources, SourceRow } from "#/components/PlanSources";
+import {
+	PlanSource,
+	PlanSources,
+	SourceLink,
+	SourceRow,
+} from "#/components/PlanSources";
 import type { Promotion } from "#/domain/model";
 import type { Pricing, ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
@@ -144,6 +148,7 @@ function PointHeader({
 /**
  * One point's figures, how its plan compares with the API, any promo behind
  * them, and their source. A comparison leaves these out to stay on the table.
+ * A preview ends as the focus leaves its point, so it names them without links.
  */
 function PointSummary({
 	point,
@@ -161,18 +166,9 @@ function PointSummary({
 		<>
 			<PointMetrics point={point} view={view} />
 			{planPricing && <PlanNotes point={point} pricing={planPricing} />}
-			<SourceRow
-				className={cn("mt-1.5", pinned && "[&_a]:pointer-events-auto")}
-			>
+			<SourceRow className="mt-1.5 [&_a]:pointer-events-auto" linked={pinned}>
 				{planPricing && <PlanLinks point={point} pricing={planPricing} />}
-				<a
-					href={source.url}
-					target="_blank"
-					rel="noreferrer"
-					className="action"
-				>
-					{source.name}
-				</a>
+				<SourceLink href={source.url}>{source.name}</SourceLink>
 			</SourceRow>
 		</>
 	);

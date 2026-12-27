@@ -20,6 +20,7 @@ import {
 	openPlanList,
 	planList,
 	points,
+	proof,
 	stripWords,
 	tabs,
 	week,
@@ -83,6 +84,7 @@ const interactions = Effect.fnUntraced(function* (page: Page, origin: string) {
 	yield* points(page);
 	yield* planList(page);
 	yield* tabs(page);
+	yield* proof(page);
 	yield* stripWords(page);
 	yield* crowdedNames(page, origin);
 });
@@ -101,7 +103,7 @@ const checkViewport = Effect.fnUntraced(function* (
 		yield* keepImage(page, { name: `${viewport}-${chart}-png`, image }, paths);
 	yield* checkDeepEqual(errors, []);
 	yield* Console.log(
-		`${viewport}: the week, points, plan list, chart tabs, strip words, crowded names, axis halos and downloaded images passed, ${paths.baselineDir === undefined ? "screenshots recorded" : "screenshots matched"}`,
+		`${viewport}: the week, points, plan list, chart tabs, proof, strip words, crowded names, axis halos and downloaded images passed, ${paths.baselineDir === undefined ? "screenshots recorded" : "screenshots matched"}`,
 	);
 	return images;
 }, Effect.scoped);

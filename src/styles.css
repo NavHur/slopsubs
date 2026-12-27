@@ -160,7 +160,9 @@ body {
     color: var(--color-on-lime);
   }
 
-  :focus-visible {
+  /* A heading that only screen readers find gives its ring to what it heads. */
+  :focus-visible,
+  .sr-only:focus-visible + * {
     outline: 3px solid var(--fg);
     outline-offset: 3px;
   }
@@ -209,7 +211,7 @@ body {
     text-decoration-thickness: 4px;
   }
 
-  &:disabled {
+  &:is(:disabled, [aria-disabled="true"]) {
     cursor: default;
     opacity: 0.55;
     text-decoration-line: none;
@@ -433,6 +435,8 @@ body {
     appearance: none;
     background: none;
     cursor: ew-resize;
+    /* The scale's labels stand close under it. */
+    outline-offset: 1px;
   }
 
   .strip-range::-webkit-slider-thumb {

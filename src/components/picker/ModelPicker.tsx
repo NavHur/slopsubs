@@ -35,7 +35,8 @@ export function ModelPicker({
 			<ModelSearch query={query} onChange={setQuery} />
 			<button
 				type="button"
-				disabled={!onReset}
+				// Disabling it would drop the focus it was just pressed with.
+				aria-disabled={!onReset}
 				onClick={onReset ?? undefined}
 				className="action min-h-11 text-15md"
 			>

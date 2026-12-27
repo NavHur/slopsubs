@@ -1,4 +1,4 @@
-import { type ReactNode, type RefObject, useId, useRef } from "react";
+import { type ReactNode, useId } from "react";
 import { linePoints, type ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { spreadLabels } from "#/lib/chart";
@@ -6,6 +6,7 @@ import type { ModelGroup } from "#/lib/series";
 import {
 	type ChartFocus,
 	type RestingEmphasis,
+	type ShownDetails,
 	useChartFocus,
 } from "./chartFocus";
 import { ModelLegend, ModelTag } from "./ChartNames";
@@ -14,8 +15,8 @@ import { isCompact, LABEL_GAP, TAG_COLUMN_GAP_PX } from "./geometry";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
 import { PlottedPoints, type Spot } from "./nearestArea";
 import type { PlotFrame } from "./plotFrame";
+import { type Dock, PointCard } from "./PointCard";
 import { PointDetails } from "./PointDetails";
-import { PointTooltip } from "./PointTooltip";
 import { type Insets, insetRect, type Point } from "./rects";
 import { useRovingFocus } from "./rovingFocus";
 import { RovingHint } from "./RovingHint";
@@ -58,8 +59,7 @@ export function InteractivePlot({
 	renderSvg,
 	children,
 }: InteractivePlotProps) {
-	const card = useRef<HTMLDivElement>(null);
-	const focus = useChartFocus(points, resting, () => revealSoon(card));
+	const focus = useChartFocus(points, resting);
 	const pointsHintId = useId();
 	const modelsHintId = useId();
 	return (
@@ -83,12 +83,7 @@ export function InteractivePlot({
 				</>,
 			)}
 			<RovingHints pointsId={pointsHintId} modelsId={modelsHintId} />
-			<ShownPointDetails
-				cardUnderPlot={card}
-				focus={focus}
-				geometry={geometry}
-				view={view}
-			/>
+			<ShownPointDetails focus={focus} geometry={geometry} view={view} />
 			{modelNaming === "legend" && (
 				<ModelLegend
 					models={models}
@@ -153,74 +148,55 @@ function PlotMarks({
 	);
 }
 
-/** Scrolls as far as it takes to see the card that a press opens under the
- * plot, once it is drawn. A pin that a link brings leaves the page where the
- * link landed. */
-function revealSoon(card: RefObject<HTMLElement | null>) {
-	requestAnimationFrame(() =>
-		card.current?.scrollIntoView({ block: "nearest" }),
-	);
-}
-
 /** The shown point's card: docked in the plot, or, on a phone, whose plot it
  * would all but cover, under it while a point is pinned. */
 function ShownPointDetails({
-	cardUnderPlot,
 	focus,
 	geometry,
 	view,
 }: {
-	cardUnderPlot: RefObject<HTMLDivElement | null>;
 	focus: ChartFocus;
 	geometry: PlotGeometry;
 	view: BenchmarkView;
 }) {
 	if (!focus.details) return null;
 	const { point, selected, pinned } = focus.details;
-	const { width, height, insets, place } = geometry;
-	const contents = (
-		<PointDetails
-			point={point}
-			selected={selected}
-			pinned={pinned}
-			onClose={focus.closeDetails}
-			compare={{
-				armed: focus.comparingNext,
-				toggle: focus.toggleCompareNext,
-			}}
-			view={view}
-		/>
-	);
-	if (isCompact(width) && (pinned || selected))
-		return <CardUnderPlot ref={cardUnderPlot}>{contents}</CardUnderPlot>;
+	const isUnderPlot =
+		isCompact(geometry.width) && (pinned || selected !== null);
 	return (
-		<PointTooltip
-			at={placeOf(point, place)}
-			avoid={selected && placeOf(selected, place)}
-			plot={insetRect(geometry, insets)}
-			bounds={{ width, height }}
+		<PointCard
+			dock={isUnderPlot ? null : dockOf(focus.details, focus, geometry)}
+			compares={selected !== null}
 		>
-			{contents}
-		</PointTooltip>
+			<PointDetails
+				point={point}
+				selected={selected}
+				pinned={pinned}
+				onClose={focus.closeDetails}
+				compare={{
+					armed: focus.comparingNext,
+					toggle: focus.toggleCompareNext,
+				}}
+				view={view}
+			/>
+		</PointCard>
 	);
 }
 
-function CardUnderPlot({
-	ref,
-	children,
-}: {
-	ref: RefObject<HTMLDivElement | null>;
-	children: ReactNode;
-}) {
-	return (
-		<div
-			ref={ref}
-			data-point-card=""
-			className="mt-3 scroll-mb-4 border-y-2 border-fg pt-1 pb-3 text-14md leading-[1.45]"
-		>
-			{children}
-		</div>
-	);
+/** Where a card docks: clear of the point it is about, or of the one the
+ * keyboard has moved on to from a held comparison. */
+function dockOf(
+	{ point, selected }: ShownDetails,
+	{ besideHold }: ChartFocus,
+	{ width, height, insets, place }: PlotGeometry,
+): Dock {
+	const weighed = [point, selected].filter((p) => p !== null);
+	return {
+		at: placeOf(besideHold ?? point, place),
+		avoid: weighed.map((p) => placeOf(p, place)),
+		plot: insetRect({ width, height }, insets),
+		bounds: { width, height },
+	};
 }
 
 /**

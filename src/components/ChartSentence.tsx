@@ -67,7 +67,7 @@ export function ChartSentence({
 		),
 	} satisfies Record<PinnableChart, ReactNode>;
 	return (
-		<p className="text-18md leading-[1.6] font-bold sm:text-24md">
+		<p className="w-fit text-18md leading-[1.6] font-bold sm:text-24md">
 			{sentences[chart]}
 		</p>
 	);

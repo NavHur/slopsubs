@@ -79,7 +79,7 @@ describe("tooltipPlacement, comparing", () => {
 		const pinned = { x: 600, y: 450 };
 		const placement = tooltipPlacement({
 			anchor: hovered,
-			avoid: pinned,
+			avoid: [pinned],
 			tooltip: comparison,
 			plot: desktopPlot,
 			bounds: desktop,
@@ -94,13 +94,35 @@ describe("tooltipPlacement, comparing", () => {
 		const pinned = { x: 150, y: 120 };
 		const placement = tooltipPlacement({
 			anchor: hovered,
-			avoid: pinned,
+			avoid: [pinned],
 			tooltip: comparison,
 			plot: desktopPlot,
 			bounds: desktop,
 		});
 		expect(placement).toEqual(topLeft);
 		expect(coversPoint(placement, comparison, hovered)).toBe(false);
+	});
+});
+
+describe("tooltipPlacement, comparing", () => {
+	it("keeps clear of the first points it is given when no corner clears them all", () => {
+		const anchor = { x: 700, y: 120 };
+		const underBottomRight = { x: 600, y: 450 };
+		const underTopLeft = { x: 150, y: 120 };
+		function covered(avoid: { x: number; y: number }[]) {
+			const placement = tooltipPlacement({
+				anchor,
+				avoid,
+				tooltip: comparison,
+				plot: desktopPlot,
+				bounds: desktop,
+			});
+			return avoid.filter((p) => coversPoint(placement, comparison, p));
+		}
+		expect(covered([underBottomRight, underTopLeft])).toEqual([underTopLeft]);
+		expect(covered([underTopLeft, underBottomRight])).toEqual([
+			underBottomRight,
+		]);
 	});
 });
 
@@ -128,7 +150,7 @@ describe("tooltipPlacement, tight charts", () => {
 		const plot = insetRect(bounds, chartLayout(bounds, "tags").margin);
 		const placement = tooltipPlacement({
 			anchor: { x: 400, y: 450 },
-			avoid: { x: 100, y: 450 },
+			avoid: [{ x: 100, y: 450 }],
 			tooltip: comparison,
 			plot,
 			bounds,

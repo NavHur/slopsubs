@@ -84,15 +84,17 @@ page at a desktop and a phone size, in the dark theme:
 
 - the strip and the amount both change the answer, and the week reaches the URL;
 - wherever the strip's handle stands, no word on the strip is cut or under it;
-- a point pins and closes from the keyboard;
+- a point pins from the keyboard, and closing its card gives it the focus back;
 - Escape in the plan list closes only the list, keeps the pinned point, and
   gives focus back to the word that opened it;
 - each chart's tab opens it and names it in the URL, and a press at the center of
   any of its points reaches that point;
+- charting the week's plans from the keyboard puts the focus ring round the
+  chart's sentence;
 - with every plan and model on the chart, the last model's name can be pressed;
 - the 3D chart's axis labels carry the halo that keeps them legible;
-- each chart downloads its image, the same one at both sizes, with none of the
-  chart's links in it.
+- each chart downloads its image from the keyboard, the same one at both sizes,
+  with none of the chart's links in it, and the button keeps the focus.
 
 With `--compare` it also fails on screenshots or images that differ. `--compare`
 must not be the `--out` directory.

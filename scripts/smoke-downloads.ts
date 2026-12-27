@@ -11,6 +11,7 @@ import {
 } from "./effects/browser.ts";
 import { TextFiles } from "./effects/files.ts";
 import { loadDrawn } from "./page-session.ts";
+import { hasFocus } from "./smoke-interactions.ts";
 
 const Texts = Schema.Array(Schema.String);
 
@@ -35,17 +36,18 @@ function linkTexts(links: Element[]) {
 	);
 }
 
+/** Downloads the open chart's image from the keyboard, whose focus stays on the
+ * button. */
 const downloadImage = Effect.fnUntraced(function* (page: Page) {
 	const files = yield* TextFiles;
+	const button = page.getByRole("button", { name: "Download PNG" });
 	const [file] = yield* browserOperation("Download the image", () =>
-		Promise.all([
-			page.waitForEvent("download"),
-			page.getByRole("button", { name: "Download PNG" }).click(),
-		]),
+		Promise.all([page.waitForEvent("download"), button.press("Enter")]),
 	);
 	const path = yield* browserOperation("Finish the download", () =>
 		file.path(),
 	);
+	yield* checkTrue(yield* hasFocus(button), "Downloading drops the focus");
 	return yield* files.readBytes(path);
 });
 

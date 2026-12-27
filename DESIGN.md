@@ -142,6 +142,18 @@ A point takes every press that is nearer to it than to any other, so one in a cr
 
 Downloaded images use the same colors and font, with a title in place of the sentence and no links. Every screen downloads the same image, so a chart lays out by its own width (`layout.compact`), never by the window's.
 
+## Keyboard
+
+What has the focus stands in a 3 px ring of its region's ink. A chart's point has a circle round it instead, which stays solid when the point would fade, and a model's name at the end of its line is underlined. A heading that only screen readers find gives its ring to what it heads, so "Chart the 3 cheapest" rings the chart's sentence.
+
+No press leaves the focus on nothing or out of sight:
+
+- A button with nothing left to do stays in reach and says so with `aria-disabled`. Turning `disabled` while it is pressed would drop the focus.
+- A card that closes gives the focus back to its point and scrolls that into view. A list gives the focus back to the word that opened it.
+- A card that only previews a point goes when the focus leaves that point. It names its sources, and links them once it is pinned.
+
+The mouse and the focus can be on different points. The card shows the one reached last, and docks clear of the one that has the focus. While the focus is in a card, the mouse doesn't change it.
+
 ## Motion
 
 Only the ink moves. When the week changes, each plan's ink slides to where it now stops. With reduced motion it jumps. Nothing plays by itself.

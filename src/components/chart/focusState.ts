@@ -4,8 +4,13 @@ import type { ValuePoint } from "#/domain/value";
 /** Where a preview comes from; each source keeps its own slot. */
 export type PreviewSource = "hover" | "focus";
 
-/** What the pointer and keyboard hold of one kind of target. */
-type Previews<T> = { hovered: T | null; focused: T | null };
+/** What the pointer and keyboard hold of one kind of target, and which of them
+ * reached its own last. */
+type Previews<T> = {
+	hovered: T | null;
+	focused: T | null;
+	latest: PreviewSource;
+};
 
 const SOURCE_SLOT = { hover: "hovered", focus: "focused" } as const;
 
@@ -49,6 +54,7 @@ const NO_MODELS: FocusState["models"] = {
 	pinned: [],
 	hovered: null,
 	focused: null,
+	latest: "hover",
 };
 const NO_POINTS: FocusState["points"] = {
 	pinned: null,
@@ -56,11 +62,18 @@ const NO_POINTS: FocusState["points"] = {
 	holdNext: false,
 	hovered: null,
 	focused: null,
+	latest: "hover",
 };
 export const NO_FOCUS: FocusState = { models: NO_MODELS, points: NO_POINTS };
 
 export function pointKey(point: ValuePoint) {
 	return `${point.lineKey}/${point.benchmark.id}`;
+}
+
+/** The target that shows: with the pointer on one and the keyboard on another,
+ * the one reached last. */
+export function shownPreview<T>({ hovered, focused, latest }: Previews<T>) {
+	return latest === "focus" ? (focused ?? hovered) : (hovered ?? focused);
 }
 
 export function updateFocus(state: FocusState, event: FocusChange): FocusState {
@@ -99,9 +112,13 @@ function previewed(
 	target: FocusTarget,
 ): FocusState {
 	const slot = SOURCE_SLOT[source];
+	const { models, points } = state;
 	return target.kind === "model"
-		? { ...state, models: { ...state.models, [slot]: target.modelId } }
-		: { ...state, points: { ...state.points, [slot]: target.point } };
+		? {
+				...state,
+				models: { ...models, [slot]: target.modelId, latest: source },
+			}
+		: { ...state, points: { ...points, [slot]: target.point, latest: source } };
 }
 
 /** A leave can arrive after that source already moved to another target. */
@@ -133,6 +150,7 @@ function toggleModel(
 		return id === modelId ? null : id;
 	}
 	return {
+		...models,
 		pinned: models.pinned.filter((id) => id !== modelId),
 		hovered: unless(models.hovered),
 		focused: unless(models.focused),
@@ -206,6 +224,7 @@ function plottedModels(
 		return id !== null && plotted.has(id) ? id : null;
 	}
 	const next = {
+		...models,
 		pinned: models.pinned.filter((id) => plotted.has(id)),
 		hovered: keep(models.hovered),
 		focused: keep(models.focused),
@@ -225,6 +244,7 @@ function plottedPoints(
 		return point && (current.get(pointKey(point)) ?? null);
 	}
 	const next = {
+		...points,
 		hovered: renewed(points.hovered),
 		focused: renewed(points.focused),
 		...plottedPins(points, current),

@@ -100,14 +100,17 @@ describe("the models to pick from", () => {
 		expect(pickedNames()).toEqual([]);
 	});
 
-	it("resets only when something differs from the default", async () => {
+	it("resets only when something differs from the default, and keeps the focus", async () => {
 		const onReset = vi.fn<() => void>();
-		const { rerender } = render(<Picking />);
+		const { rerender } = render(<Picking onReset={onReset} />);
 		const button = screen.getByRole<HTMLButtonElement>("button", {
 			name: "Reset to the default models",
 		});
-		expect(button.disabled).toBe(true);
-		rerender(<Picking onReset={onReset} />);
+		await userEvent.click(button);
+		rerender(<Picking onReset={null} />);
+		// A browser takes the focus off a button that turns disabled.
+		expect(button.disabled).toBe(false);
+		expect(button.getAttribute("aria-disabled")).toBe("true");
 		await userEvent.click(button);
 		expect(onReset).toHaveBeenCalledOnce();
 	});

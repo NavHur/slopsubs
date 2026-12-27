@@ -9,6 +9,7 @@ import type { FamilyId } from "#/domain/model";
 import type { ValuePoint } from "#/domain/value";
 import { isTextEntryTarget } from "#/lib/textEntry";
 import { pointRef } from "#/lib/view";
+import { isKeyboardInCard, leaveCard, revealSoon } from "./cardFocus";
 import {
 	type Emphasis,
 	emphasisOf,
@@ -85,17 +86,12 @@ export type { RestingEmphasis, ShownDetails };
 export function useChartFocus(
 	points: readonly ValuePoint[],
 	resting: RestingEmphasis = NOTHING_RESTING,
-	/** Runs after a press on a point, by pointer or key. */
-	onPointPress: () => void = doNothing,
 ): ChartFocus {
 	const [state, dispatch] = useFocusState(points);
 	const details = shownDetails(state, points);
 	const closeDetails = useDismissals(state, details, dispatch);
 	const modelTarget = useModelTargets(dispatch);
-	const pointTarget = usePointTargets(points, state.points, {
-		dispatch,
-		onPress: onPointPress,
-	});
+	const pointTarget = usePointTargets(points, state.points, dispatch);
 	return {
 		...emphasisOf(state, details, resting),
 		details,
@@ -152,7 +148,10 @@ function useDismissals(
 	dispatch: Dispatch,
 ) {
 	function closeDetails() {
+		// First, since the focus previews the point, which closing then ends.
+		if (details) leaveCard(details.point);
 		dispatch({ type: "closeDetails" });
+		revealSoon();
 	}
 	useChartEscape([
 		{ open: details !== null, close: closeDetails },
@@ -164,23 +163,16 @@ function useDismissals(
 	return closeDetails;
 }
 
-/** What a point's handlers call. */
-type PointActions = { dispatch: Dispatch; onPress: () => void };
-
-function doNothing() {
-	// The chart has nothing to do after a press.
-}
-
 function usePointTargets(
 	points: readonly ValuePoint[],
 	{ pinned, held }: PointPins,
-	actions: PointActions,
+	dispatch: Dispatch,
 ): ChartFocus["pointTarget"] {
 	const roving = useRovingFocus(pointLines(points));
 	return (point) => {
 		const key = pointKey(point);
 		return {
-			...pointHandlers(point, actions),
+			...pointHandlers(point, dispatch),
 			"aria-pressed": key === pinned || key === held,
 			roving: roving(key),
 		};
@@ -225,11 +217,9 @@ function targetHandlers(dispatch: Dispatch, target: FocusTarget) {
 	};
 }
 
-/** A mouse press focuses a point too, so only keyboard focus previews it. */
-function pointHandlers(
-	point: ValuePoint,
-	{ dispatch, onPress }: PointActions,
-): TargetHandlers {
+/** A mouse press focuses a point too, so only keyboard focus previews it. The
+ * mouse previews none while the keyboard is in the card that would replace. */
+function pointHandlers(point: ValuePoint, dispatch: Dispatch): TargetHandlers {
 	const { preview, handlers } = targetHandlers(dispatch, {
 		kind: "point",
 		point,
@@ -240,10 +230,13 @@ function pointHandlers(
 	function press(event?: { shiftKey: boolean }) {
 		if (event?.shiftKey) hold();
 		else handlers.onClick();
-		onPress();
+		revealSoon();
 	}
 	return {
 		...handlers,
+		onMouseEnter: () => {
+			if (!isKeyboardInCard()) handlers.onMouseEnter();
+		},
 		onFocus: onKeyboardFocus(preview("focus")),
 		onClick: press,
 		onKeyDown: onActivationKey(press),
