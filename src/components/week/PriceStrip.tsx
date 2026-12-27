@@ -12,7 +12,7 @@ import { formatCount } from "#/lib/format";
 import { formatAmount } from "#/lib/weekCopy";
 import {
 	amountAt,
-	labelRoom,
+	labelSide,
 	positionOf,
 	priceStrip,
 	steppedAmount,
@@ -117,8 +117,15 @@ function StripTrack({
 	segments: readonly StripSegment[];
 	handle: number;
 }) {
+	const style: CSSProperties & Record<"--at", number> = {
+		"--at": handle / 100,
+	};
 	return (
-		<div aria-hidden="true" className="absolute inset-0 border-2 border-fg">
+		<div
+			aria-hidden="true"
+			className="absolute inset-0 border-2 border-fg"
+			style={style}
+		>
 			{/* The first lies on top, so each run draws only where it ends. */}
 			{[...segments].reverse().map((segment) => (
 				<Run key={segment.from} segment={segment} />
@@ -160,15 +167,16 @@ function RunLabel({
 	segment: StripSegment;
 	handle: number;
 }) {
-	const { covers, current, overBudget } = segment;
+	const { covers, from, to, current, overBudget } = segment;
 	if (current && covers !== "none" && !overBudget) return null;
-	const { from, to, side } = labelRoom(segment, handle);
+	const side = labelSide(segment, handle);
+	const style: CSSProperties & Record<"--from" | "--to", string> = {
+		"--from": `${from}%`,
+		"--to": `${to}%`,
+	};
 	return (
-		<span
-			className="@container absolute inset-y-0"
-			style={{ left: `${from}%`, width: `${to - from}%` }}
-		>
-			<StripWords covers={covers} current={current} side={side} />
+		<span data-side={side} className="strip-words @container" style={style}>
+			<StripWords covers={covers} side={side} />
 		</span>
 	);
 }

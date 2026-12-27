@@ -10,7 +10,7 @@ import {
 import { ENTRY_RANGE } from "./numberEntry";
 import {
 	amountAt,
-	labelRoom,
+	labelSide,
 	positionOf,
 	priceStrip,
 	steppedAmount,
@@ -121,19 +121,14 @@ describe("a step from a typed fraction of a task", () => {
 	});
 });
 
-describe("labelRoom", () => {
-	const run = { from: 40, to: 100 };
-
-	it("is the whole run while the handle is elsewhere", () => {
-		expect(labelRoom(run, 20)).toEqual({ ...run, side: "end" });
-	});
-
+describe("labelSide", () => {
 	it.each([
-		[50, { from: 50, to: 100, side: "end" }],
-		[90, { from: 40, to: 90, side: "start" }],
-		[100, { from: 40, to: 100, side: "start" }],
-	])("is the wider side of a handle at %s", (handle, room) => {
-		expect(labelRoom(run, handle)).toEqual(room);
+		["before the run", 20, "end"],
+		["near its start", 50, "end"],
+		["near its end", 70, "start"],
+		["past it", 90, "start"],
+	])("is the wider side of a handle %s", (_, handle, side) => {
+		expect(labelSide({ from: 40, to: 80 }, handle)).toBe(side);
 	});
 });
 
