@@ -58,10 +58,11 @@ describe("a week over the budget", () => {
 		expect(document.querySelector(".strip-run[data-current]")).toBeNull();
 	});
 
-	it("names the plan the handle stands in, over its price", () => {
+	it("still names the plan the handle stands in, and its price", () => {
 		mount({ amount: 800, budget: 30 });
-		const stacked = document.querySelector("[aria-hidden] .flex-col");
-		expect(stacked?.textContent).toBe("Medium$50/mo");
+		expect(handle().previousElementSibling?.textContent).toContain(
+			"$50/moMedium",
+		);
 	});
 });
 

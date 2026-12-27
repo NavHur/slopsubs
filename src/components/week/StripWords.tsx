@@ -16,16 +16,13 @@ export function StripWords({
 	/** The end of the run that "No plan" stands at. */
 	side: "start" | "end";
 }) {
-	if (covers === "none")
-		return (
-			<RunWords beside={current}>
-				<NoPlan side={side} beside={current} />
-			</RunWords>
-		);
-	if (current && covers) return <StackedWords plan={covers} />;
 	return (
 		<RunWords beside={current}>
-			<PlanAndPrice plan={covers} />
+			{covers === "none" ? (
+				<NoPlan side={side} beside={current} />
+			) : (
+				<PlanAndPrice plan={covers} />
+			)}
 		</RunWords>
 	);
 }
@@ -34,7 +31,7 @@ export function StripWords({
 function NoPlan({ side, beside }: { side: "start" | "end"; beside: boolean }) {
 	return (
 		<span
-			className={cn(beside ? "px-2.5" : "pr-1.5", side === "end" && "ml-auto")}
+			className={cn(beside ? "px-1.5" : "pr-1.5", side === "end" && "ml-auto")}
 		>
 			No plan
 		</span>
@@ -54,38 +51,12 @@ function RunWords({
 	return (
 		<span
 			className={cn(
-				"flex h-full flex-row-reverse flex-wrap justify-end gap-x-2 overflow-hidden px-1.5 text-15md leading-[calc(var(--strip-h)-4px)] font-black whitespace-nowrap *:h-full before:-ml-2 before:h-full @min-[9rem]:px-3",
-				beside && "px-2.5",
+				"flex h-full flex-row-reverse flex-wrap justify-end gap-x-2 overflow-hidden text-15md leading-[calc(var(--strip-h)-4px)] font-black whitespace-nowrap *:h-full before:-ml-2 before:h-full",
+				beside ? "px-3.5" : "px-1.5 @min-[9rem]:px-3",
 			)}
 		>
 			{children}
 		</span>
-	);
-}
-
-/** A plan the handle stands in: its name over its price, since the room beside
- * the handle rarely holds both in a row. A name that doesn't fit whole wraps
- * out of sight. */
-function StackedWords({ plan }: { plan: Plan }) {
-	return (
-		<span className="flex h-full flex-col justify-center px-2.5 text-15md leading-tight font-black whitespace-nowrap">
-			<span className="flex h-[1lh] flex-wrap overflow-hidden font-stretch-80% *:h-full before:h-full">
-				<span>{plan.label}</span>
-			</span>
-			<span className="block h-[1lh] overflow-hidden font-bold whitespace-normal">
-				<Price plan={plan} />
-			</span>
-		</span>
-	);
-}
-
-function Price({ plan }: { plan: Plan }) {
-	return (
-		<>
-			{markedPrice(plan)}
-			<wbr />
-			<span className="whitespace-nowrap">/mo</span>
-		</>
 	);
 }
 
@@ -101,7 +72,9 @@ function PlanAndPrice({ plan }: { plan: Plan | null }) {
 		<>
 			{/* As wide as the price, then as wide as there is room for. */}
 			<span className="max-w-max grow basis-[min-content] overflow-hidden font-bold whitespace-normal">
-				<Price plan={plan} />
+				{markedPrice(plan)}
+				<wbr />
+				<span className="whitespace-nowrap">/mo</span>
 			</span>
 			<span className="font-stretch-80%">{plan.label}</span>
 		</>
