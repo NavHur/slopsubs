@@ -93,6 +93,8 @@ function plotGeometry(
 	return { width, height, insets: margin, place };
 }
 
+/** Drawn for a wide box until the script measures this one, and scaled to fit
+ * it meanwhile, so the page is never wider than a phone. */
 function ValueSvg({
 	width,
 	height,
@@ -108,8 +110,9 @@ function ValueSvg({
 		<LabelledGroupSvg
 			width={width}
 			height={height}
+			viewBox={`0 0 ${width} ${height}`}
 			aria-label={`Effective cost per task versus ${benchmark.scoreLabel}`}
-			className="block select-none"
+			className="block max-w-full select-none"
 		>
 			{children}
 		</LabelledGroupSvg>
