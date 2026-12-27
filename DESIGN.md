@@ -1,136 +1,141 @@
 ---
 name: "SlopSubs"
-description: "A plan's name set across the week in ink that runs out."
+description: "Every AI plan is a box on a shelf, as large as its weekly cap, with your week of work in it."
 colors:
-  ground: "#a59ff2"
-  stripe: "#9a93ea"
-  segment: "#8f87e4"
-  ink: "#17113b"
-  band: "#17113b"
-  band-soft: "#cfc8ff"
-  lime: "#d8f53d"
-  on-lime: "#17113b"
-  paper: "#f4f2ff"
-  paper-muted: "#544b86"
-  grid: "#d8d3fb"
+  ground: "#ffffff"
+  ink: "#1a0e10"
+  muted: "#6b4a50"
+  box: "#ffb3c4"
+  flap: "#f58fa6"
+  week: "#f0333c"
+  band: "#1a0e10"
+  band-muted: "#e3c4ca"
+  label: "#ffffff"
+  grid: "#ead9dc"
   better: "#0b6b3a"
   worse: "#a3260f"
 colors-dark:
-  ground: "#241a57"
-  stripe: "#2c2166"
-  segment: "#3b2f80"
-  text: "#efecff"
-  ink: "#b9b2ff"
-  band: "#0e0828"
-  band-soft: "#cfc8ff"
-  lime: "#d8f53d"
-  on-lime: "#17113b"
-  paper: "#150d38"
-  paper-muted: "#b3abe0"
-  grid: "#33286e"
+  ground: "#1a0d10"
+  ink: "#ffffff"
+  muted: "#d9b3bb"
+  box: "#7a2f43"
+  flap: "#5c2131"
+  week: "#dc2c38"
+  band: "#0a0405"
+  band-muted: "#e3c4ca"
+  label: "#ffffff"
+  grid: "#45272f"
   better: "#7fe3a4"
   worse: "#ff9e8a"
 typography:
   plan-name:
-    fontFamily: "Anybody, sans-serif"
-    fontSize: "as large as fits the week"
-    fontWeight: 900
-    fontStretch: "50% to 150%, so every name spans the week"
-  headline:
-    fontFamily: "Anybody, sans-serif"
-    fontSize: "18px to 28px"
-    fontWeight: 900
-    fontStretch: "110% to 120%"
+    fontFamily: "Sofia Sans Extra Condensed, sans-serif"
+    fontSize: "as large as the front of its box takes, up to 268px"
+    fontWeight: 1000
+    lineHeight: 0.86
+  display:
+    fontFamily: "Sofia Sans Extra Condensed, sans-serif"
+    fontSize: "24px to 128px"
+    fontWeight: 1000
+    lineHeight: 0.95
+    letterSpacing: "-0.01em"
   sentence:
-    fontFamily: "Anybody, sans-serif"
-    fontSize: "17px to 30px"
-    fontWeight: 700
+    fontFamily: "Sofia Sans Condensed, sans-serif"
+    fontSize: "20px to 32px"
+    fontWeight: "500 to 800"
   body:
-    fontFamily: "Anybody, sans-serif"
-    fontSize: "15px to 18px"
+    fontFamily: "Sofia Sans Condensed, sans-serif"
+    fontSize: "15px to 20px"
     fontWeight: 500
 rounded:
   control: "0"
 components:
   action:
     textDecoration: "underline 2px, 4px on hover"
-    fontWeight: 700
+    fontWeight: 800
   handle:
-    textDecoration: "underline 0.12em"
-    fontWeight: 900
+    textDecoration: "underline 0.11em, 0.2em on hover"
+    fontWeight: 800
   check:
-    border: "2px"
-    size: "20px"
+    border: "3px"
+    size: "22px"
 ---
 
 # Design system
 
 ## The idea
 
-A subscription runs out. So the page takes a week, Monday to Sunday, and sets each plan's name across it. The letters are solid as far as the plan's cap reaches and hollow after that.
+A subscription is a box with its price on it and no word about its size. So the page draws the size. Every plan is a box as large as its weekly cap, the visitor's week lies in it in red, and it stands on a shelf over its price.
 
-**Solid means covered. Hollow means not covered.** Everything else follows:
+**Pink is what a plan holds. Red is the week. A box that is all red is too small.** Everything else follows:
 
-- The wordmark is solid, then hollow.
-- The open chart's tab is solid, and the others are hollow.
-- On every chart a hollow marker is an API price, a filled one is a plan on a published or measured cap, and a half filled one is a plan on an estimated cap.
-- **A line marks where the ink stops.** It slants when the cap is an estimate and stands straight when it is published or measured. The strip's edges follow the same rule, and the half filled marker has the same slant.
+- The first screen is the answer: the cheapest box that holds the week, with the plan's name on its front and its price on a label.
+- When no box is large enough, the red of the one that comes closest stands over its rim. A week that costs less per token, or that no plan is for, lies loose with no box around it.
+- The other plans stand on shelves below, all drawn to one scale.
+- **A dashed edge is an estimated size. A solid edge is a published or measured one.** The charts say it with markers: a half filled one is a plan on an estimated cap, a filled one is a plan on a published or measured cap, and a hollow one is an API price.
+- The favicon is a box, and the share card is one on its shelf.
 
-A hollow word's outline is a fixed share of its size (`hollow` in `src/styles.css`), so small type stays open.
-
-Before you add an element, ask whether the ink can say it.
+Before you add an element, ask whether the box can say it.
 
 ## Order
 
 The page answers first and proves later.
 
-1. **The question** is one sentence. The words that change it are underlined.
-2. **The strip** says which plan covers a week of any size for the least money. Its handle is the week's size.
-3. **The band** holds the answer: the plan's name, then a sentence.
-4. **The other plans** follow, cheapest first, two columns where they fit. Then the plans left out, with the reason.
-5. **The charts** stand on paper, one open at a time.
+1. **The box** holds the plan's name, the week's words and the slider. Every underlined word changes the week.
+2. **The band it stands on** gives the price, says how the week fits, and holds the two words about money: the budget and the plan the visitor pays for already, with whether to keep it.
+3. **The shelves** hold every plan with a known cap, cheapest first. Then come the plans left out, with the reason.
+4. **The charts** stand on the ground, one open at a time.
+5. **The sources** close the page.
+
+`/plans` is the same shelves as a table: a row for each plan, with its box once for each of ten round sizes of week, up to the first that no box holds. The week's words head it, and that week is a column of its own.
 
 ## Color
 
 The tokens live in `src/styles.css`. Each color has one job.
 
-- **Ground** is the page. It is the iris of SlopSubs' region on [pnav.dev](https://pnav.dev), so a visitor arrives on the color they left.
-- **Ink** is text, and a plan's name on the ground.
-- **Band** is the answer, and only the answer.
-- **Lime** is the answer's ink: the winning plan's name in the band and its block in the strip. Nothing else is lime except selected text.
-- **Paper** is where charts are drawn. The line colors need a quieter ground than iris.
-- **Stripe, segment and grid** divide things. They carry no meaning, so they may be faint.
+- **Ground** is the page, white by day and near black at night.
+- **Ink** is text, edges and shelves.
+- **Box** is a plan's cap, and **flap** the open top of the answer's box.
+- **Week** is the visitor's work, and nothing else is red.
+- **Band** is what the answer stands on, the charts' names and the sources. It is dark in both themes.
+- **Label** is what hangs on a band: a price, or the open chart's name. It is white in both themes.
+- **Grid** divides things and carries no meaning, so it may be faint.
 - **Better and worse** color a compared figure, which also says so in words.
 
-`.band` and `.paper` set `--bg`, `--fg`, `--ink` and `--muted` for what is inside them, so a component never asks which region it is in.
+Each region is a class that sets `--bg`, `--fg` and `--muted` for what is inside it: `.ground`, `.band`, `.label`, `.boxed`, `.week`, and `.plank`, the ground and its ink the other way around, which marks the answer among other plans. A component never asks which region it is in. On the box and on the week, text is only ever ink.
+
+Pink against red is 2.4:1, too little to tell a level by. So the level also has ink marks on the box's walls, the red squares on the shelves have ink edges, and words beside them say how the week ends.
 
 The chart's line colors are in `src/lib/families.ts`, one per model. Color is the model and marker shape is the plan. A model keeps its own color unless a shown model before it in dataset order has that color; then it takes the first color no shown model uses. Past twelve shown models colors repeat, and the names at the line ends tell them apart.
 
-`src/styles.test.ts` holds text to 4.5:1 in both themes. Lime against the light ground and the segments against the ground are too close to tell apart by color, so the strip's blocks have 2 px edges.
+`src/styles.test.ts` holds text to 4.5:1 in every region and both themes.
 
 ## Type
 
-[Anybody](https://github.com/Etcetera-Type-Co/Anybody) is the only typeface. It is a variable font that stretches from half its normal width to one and a half times it, which is what lets both "Claude Pro" and "Google AI Pro ($4.99 deal)" span the same week.
+[Sofia Sans](https://github.com/lettersoup/Sofia-Sans) comes in widths, and the site uses its two narrow ones. A narrow letter is a tall one in the same room, which is what a name on a box and a price on a label need.
 
-A name first takes the width that fits. Only a name too long for the narrowest letters is set smaller, and only one too short for the widest is spread. `src/lib/nameFit.ts` decides, so a plan added tomorrow needs no setting of its own. Model names beside a chart narrow the same way.
+- **Extra Condensed at 1000**, its heaviest, sets names, prices and headings (`display`).
+- **Condensed from 500 to 800** sets everything else.
 
-The question breaks between phrases, never inside one that fits. On a phone each phrase has its own line, so the words stay put when the typeface arrives.
+A plan's name is as large as its box is wide and tall: one line on a wide screen, two on a phone, split where the longer part comes out shortest. A long price shrinks to fit its label. `src/lib/typeWidths.ts` holds the letters' widths, so both are right in the prerendered page and a plan added tomorrow needs no setting of its own.
 
-Figures in columns use tabular numbers.
+No text is smaller than 15 px. Figures in columns use tabular numbers.
 
 ## Parts
 
 - **Handle** (`handle`): a word in a sentence that changes it. It is a real button, select or field.
 - **Action** (`action`): words that do something, or lead to a source. There are no filled buttons.
-- **Strip** (`src/components/week/PriceStrip.tsx`): blocks from the smallest week to the largest on a log scale, each the plan that covers those weeks for the least money. The first tick names the scale ("$1 a week", or "$1/wk" on a phone), a block says its plan and price a month where both fit and the price alone where only that does, and the weeks past every cap say "No plan". The blocks come from every plan, so they and the scale stay put when the budget changes, and only what the budget pays for is inked. A block over it is hollow, like "No plan", and keeps its words. This week's own block needs none when it is inked, because the answer names the plan. Words make way for the handle: they fit in the part of their block it leaves free, or they go. Paying per token is inked up to the week that costs the whole budget, and hollow from there to where the first plan pays off. It is a native slider.
-- **Lane** (`src/components/week/PlanLane.tsx`): one plan's week. It opens to say what the cap rests on.
-- **Days** (`src/components/week/WeekDays.tsx`): written out above the answer from 64rem up, single letters everywhere else.
+- **Answer's box** (`src/components/week/AnswerBox.tsx`): the name, the week and its level. The amount is a field as large as a price.
+- **Slider** (`src/components/week/AmountSlider.tsx`): a native slider on a log scale, with a tick wherever the answer changes. Its scale holds still while it is dragged.
+- **Band and label** (`src/components/week/AnswerPlank.tsx`): the price, and what work costs in a box used in full. The label hangs over the band's lower edge where there is room.
+- **Shelves** (`src/components/week/Shelves.tsx`, sized by `src/lib/shelf.ts`): boxes at one scale by area. They hold still while the week grows, and the red square in each grows. A new shelf starts at $50, at $150 and wherever one is full. A phone gives each box a shelf of its own, with its words beside it. Pressing a box opens what its size rests on, under its shelf.
+- **Marks**: the answer's words are on ink, and the plan the visitor pays for is on pink. Both also say why.
+- **Table** (`src/components/plans/PlansTable.tsx`): narrow screens show fewer sizes of week, and always the visitor's own. A column's size links to the front page with that week in the box.
 - **Plan list** (`src/components/picker/PlanPicker.tsx`): one line per plan where it fits, so the list stays quieter than the answer. Each multiple carries the charts' mark for how its cap is known, and the key above the list names the marks. A vendor's heading links the page that prices its plans once. A plan links its own when the vendor prices its plans on several pages.
-- **Region** (`.band`, `.paper`): a full-width flat color. Regions meet at a hard edge. Content keeps to one column of at most 105rem.
 
-There are no cards, pills, shadows, gradients, rounded corners or icons. Rules are 2 px.
+Regions are full-width, flat and meet at a hard edge. Content keeps to one column of at most 105rem. Edges are 3 px on a phone and 4 px on a wide screen, and shelves 9 px and 12 px. There are no cards, pills, soft shadows, rounded corners or icons, and a gradient only ever draws a hard edge.
 
-High contrast themes drop backgrounds and text strokes. The `forced-colors` rules in `src/styles.css` keep solid and hollow apart there, and the strip's edges drawn.
+High contrast themes drop backgrounds. The `forced-colors` rules in `src/styles.css` draw the level as a line, the red squares and marks in the system's highlight color, and the band by its edges.
 
 ## Charts
 
@@ -144,7 +149,7 @@ Downloaded images use the same colors and font, with a title in place of the sen
 
 ## Keyboard
 
-What has the focus stands in a 3 px ring of its region's ink. A chart's point has a circle round it instead, which stays solid when the point would fade, and a model's name at the end of its line is underlined. A heading that only screen readers find gives its ring to what it heads, so "Chart the 3 cheapest" rings the chart's sentence.
+What has the focus stands in a 4 px ring of its region's ink. A chart's point has a circle round it instead, which stays solid when the point would fade, and a model's name at the end of its line is underlined. A heading that only screen readers find gives its ring to what it heads, so "Chart the 3 cheapest" rings the chart's sentence. Going to the site's other page puts the focus on its title.
 
 No press leaves the focus on nothing or out of sight:
 
@@ -156,13 +161,13 @@ The mouse and the focus can be on different points. The card shows the one reach
 
 ## Motion
 
-Only the ink moves. When the week changes, each plan's ink slides to where it now stops. With reduced motion it jumps. Nothing plays by itself.
+Only the red moves. When the week changes, its level and its squares go to their new size in a third of a second. With reduced motion they jump, and a shared link opens with them in place. Nothing plays by itself.
 
 ## Words
 
-- Say what covers the week, what it costs, and when the others run out. Use a number, a day or a name.
+- A plan holds a week, with room to spare, or it runs out on a day.
 - "About", "around" and "just about" mean an estimated cap. Don't use them for anything else.
 - An amount in a sentence keeps both its cents: "$3.90 a month". Charts and their cards trim them.
-- Name a control for what it does, and to what: "Chart the 3 cheapest that cover the week".
+- Name a control for what it does, and to what: "Chart the 3 cheapest that hold the week".
 - The opening week is an example. Never call it typical: nobody has measured that.
 - Sentence case and plain words. No labels above headings, and no slogans.

@@ -26,10 +26,15 @@
 
 **Served effort**: A reasoning effort at or above any minimum and at or below any maximum the plan sets for a model family. Plan lines and plan fit count only served efforts.
 
-**Week**: The work a visitor holds the plans against: which model families, how much of it, at which effort, and on which budget. The amount is in API-priced dollars or in benchmark tasks. The page opens on an example week.
+**Week**: The work a visitor holds the plans against: which model families, how much of it, at which effort, and on which budget. The amount is in API-priced dollars or in benchmark tasks. The page opens on an example week. A plan **holds** a week that its weekly cap pays for.
 _Avoid_: Usage (that is what a plan's gauge shows), typical week (nobody has measured one)
 
 **Weeks covered**: How many weeks like the visitor's a plan's weekly cap pays for. At one or more the plan lasts the week. Under one it runs out, on the day that share of the week ends when the work is spread evenly from Monday.
+
+**Box**: How the page draws a plan: a square whose area is the plan's weekly cap for the week's models, with the week in it in red. All boxes share one scale.
+
+**Own plan**: The plan the visitor says they pay for. The page marks its box and says whether to keep it or switch.
+_Avoid_: Checked plan (one ticked for the charts)
 
 **Price ladder**: What covers a week for the least money at every size of week: paying per token until the first plan pays off, then each plan up to its cap, then nothing.
 _Avoid_: Tier ladder (one vendor's tiers)

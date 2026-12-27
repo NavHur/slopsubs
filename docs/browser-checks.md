@@ -10,10 +10,9 @@ bun run profile-page --out profile.json
 ```
 
 It builds the site unminified, so component and function names survive (React
-stays in production mode). At a desktop and a phone size it drags the week from
-one end of its strip to the other, the one gesture that redraws the page as
-fast as a finger moves. Then it hovers a dozen points on each chart. It
-reports:
+stays in production mode). At a desktop and a phone size it drags the week's
+slider from one end to the other, the one gesture that redraws the page as fast
+as a finger moves. Then it hovers a dozen points on each chart. It reports:
 
 - which components rendered, counted through the React DevTools hook, and how
   often the page read layout (`getBoundingClientRect`, `getComputedStyle`). A
@@ -25,8 +24,8 @@ The unminified build replaces `dist/`; build again before deploying.
 
 ## Shared Links
 
-Every view lives in the URL, but the site is prerendered once, with the
-default view. A link that sets view params hydrates with that default and
+Every view lives in the URL, but each of the site's two pages is prerendered
+once, with the default view. A link that sets view params hydrates with that default and
 draws its own view straight after, hidden until it has, so it neither fails
 hydration nor shifts. To check a set of shared links against the build:
 
@@ -82,8 +81,11 @@ bun run complexity-smoke -- --out /tmp/after --compare /tmp/before
 It builds first, serves `dist/client` (or opens `--origin URL`), and uses the
 page at a desktop and a phone size, in the dark theme:
 
-- the strip and the amount both change the answer, and the week reaches the URL;
-- wherever the strip's handle stands, no word on the strip is cut or under it;
+- the slider and the amount both change the answer, and the week reaches the URL;
+- whatever the week's size, the answer's name fits its box and the price its label;
+- a box on the shelves shows what its size rests on, and hides it again;
+- "Every plan" opens that page with the focus on its title, and a size of week
+  there leads back to its answer;
 - a point pins from the keyboard, and closing its card gives it the focus back;
 - Escape in the plan list closes only the list, keeps the pinned point, and
   gives focus back to the word that opened it;
