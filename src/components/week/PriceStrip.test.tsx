@@ -57,6 +57,12 @@ describe("a week over the budget", () => {
 		expect(document.querySelector(".strip-run[data-over]")).not.toBeNull();
 		expect(document.querySelector(".strip-run[data-current]")).toBeNull();
 	});
+
+	it("names the plan the handle stands in, over its price", () => {
+		mount({ amount: 800, budget: 30 });
+		const stacked = document.querySelector("[aria-hidden] .flex-col");
+		expect(stacked?.textContent).toBe("Medium$50/mo");
+	});
 });
 
 describe("the strip's scale", () => {
@@ -69,5 +75,17 @@ describe("the strip's scale", () => {
 		fireEvent.pointerUp(handle());
 		expect(Number(handle().value)).toBeGreaterThan(60);
 		expect(amountField().value).toBe(amount);
+	});
+});
+
+function offPhone(tick: string) {
+	return screen.getByText(tick).classList.contains("max-sm:hidden");
+}
+
+describe("a week so small that its first tick is long", () => {
+	it("leaves the ticks beside it off a phone", () => {
+		mount({ any: true, amount: 0.000001 });
+		expect(offPhone("$0.0001")).toBe(true);
+		expect(offPhone("$1")).toBe(false);
 	});
 });

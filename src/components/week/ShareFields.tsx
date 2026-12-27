@@ -11,8 +11,8 @@ import { ENTRY_RANGE, ENTRY_RANGE_WORDS } from "#/lib/numberEntry";
 import { formatShare } from "#/lib/weekCopy";
 import { useNumberText } from "./useNumberText";
 
-/** "Counted as Opus 5.5 40%, Fable 5.2 60%" when the fields don't add up
- * to 100%, so the split the answer uses is never hidden. */
+/** "Counted as Opus 5.5 40%, Fable 5.2 60%" when the fields add up to half a
+ * point or more off 100%. */
 function countedSplit(inputs: FitInputs): string | null {
 	const weights = inputs.models.map((f) => modelWeight(inputs, f));
 	const total = weights.reduce((sum, w) => sum + w, 0);

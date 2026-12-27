@@ -155,15 +155,20 @@ describe("searching the models", () => {
 	});
 });
 
-it("names the x-high effort in words", () => {
+it("names every effort in sentence case, x-high in words", () => {
 	render(<Picking />);
-	expect(screen.getByRole("button", { name: "X-high" })).toBeTruthy();
+	const efforts = screen.getByRole("group", { name: "Reasoning effort" });
+	expect(
+		within(efforts)
+			.getAllByRole("button")
+			.map((button) => button.textContent),
+	).toEqual("None,Minimal,Low,Medium,High,X-high,Max,Persistent".split(","));
 });
 
 it("turns a reasoning effort off and on", async () => {
 	render(<Picking />);
 	const efforts = screen.getByRole("group", { name: "Reasoning effort" });
-	const high = within(efforts).getByRole("button", { name: "high" });
+	const high = within(efforts).getByRole("button", { name: "High" });
 	expect(high.getAttribute("aria-pressed")).toBe("true");
 	await userEvent.click(high);
 	expect(high.getAttribute("aria-pressed")).toBe("false");

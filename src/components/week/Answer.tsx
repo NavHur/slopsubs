@@ -40,10 +40,26 @@ function AnswerTitle({ answer }: { answer: WeekAnswer }) {
 			<PlanName {...drawn} span={6.2} className="sm:hidden" />
 			<span className="mt-1 block text-balance">
 				{sentence.lead}
-				<strong className="whitespace-nowrap">{sentence.stressed}</strong>
+				<Stressed words={sentence.stressed} />
 				{sentence.tail}
 			</span>
 		</h1>
+	);
+}
+
+/** A price and its "a month" may part where a line can't hold both. */
+function Stressed({ words }: { words: string }) {
+	const [price, period] = words.split(/ (?=a month$)/);
+	return (
+		<strong>
+			<span className="whitespace-nowrap">{price}</span>
+			{period && (
+				<>
+					{" "}
+					<span className="whitespace-nowrap">{period}</span>
+				</>
+			)}
+		</strong>
 	);
 }
 

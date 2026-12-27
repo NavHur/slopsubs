@@ -9,6 +9,7 @@ import {
 	frontierTier,
 	NOTABLE_FAMILIES,
 } from "#/lib/families";
+import { effortLabel } from "#/lib/questionCopy";
 import { type ReasoningLevel, toggled } from "#/lib/view";
 import { OptionButton } from "../OptionButton";
 import { ModelGroup, type Selection, WholeGroup } from "./FamilyGroup";
@@ -103,7 +104,7 @@ function EffortFilter({
 				{REASONING_LEVELS.map((level) => (
 					<OptionButton
 						key={level}
-						label={level === "xhigh" ? "X-high" : level}
+						label={effortLabel(level)}
 						on={!hidden.includes(level)}
 						onClick={() => toggle(level)}
 						compact

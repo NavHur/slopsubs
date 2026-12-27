@@ -6,11 +6,9 @@ import {
 	useEffect,
 	useState,
 } from "react";
-import type { Plan } from "#/domain/model";
 import type { RankedRecommendation as Ranked } from "#/domain/recommend";
 import type { FitInputs } from "#/lib/fit";
 import { formatCount } from "#/lib/format";
-import { markedPrice } from "#/lib/verdictCopy";
 import { formatAmount } from "#/lib/weekCopy";
 import {
 	amountAt,
@@ -22,6 +20,7 @@ import {
 	type StripSegment,
 	stripTicks,
 } from "#/lib/weekStrip";
+import { StripWords } from "./StripWords";
 
 /** How far a key moves the handle, in hundredths of the strip. */
 const KEY_STEPS = new Map([
@@ -169,68 +168,8 @@ function RunLabel({
 			className="@container absolute inset-y-0"
 			style={{ left: `${from}%`, width: `${to - from}%` }}
 		>
-			<RunWords beside={current}>
-				{covers === "none" ? (
-					<NoPlan side={side} beside={current} />
-				) : (
-					<PlanAndPrice plan={covers} />
-				)}
-			</RunWords>
+			<StripWords covers={covers} current={current} side={side} />
 		</span>
-	);
-}
-
-/** Says so at one end of a run, clear of the handle that may be beside it. */
-function NoPlan({ side, beside }: { side: "start" | "end"; beside: boolean }) {
-	return (
-		<span
-			className={cn(beside ? "px-2.5" : "pr-1.5", side === "end" && "ml-auto")}
-		>
-			No plan
-		</span>
-	);
-}
-
-/** Words laid from the last one back, on lines as tall as the strip, so one
- * that doesn't fit whole wraps out of sight. */
-function RunWords({
-	beside,
-	children,
-}: {
-	/** Whether the handle is in the run. */
-	beside: boolean;
-	children: ReactNode;
-}) {
-	return (
-		<span
-			className={cn(
-				"flex h-full flex-row-reverse flex-wrap justify-end gap-x-2 overflow-hidden px-1.5 text-15md leading-[calc(var(--strip-h)-4px)] font-black whitespace-nowrap *:h-full before:-ml-2 before:h-full @min-[9rem]:px-3",
-				beside && "px-2.5",
-			)}
-		>
-			{children}
-		</span>
-	);
-}
-
-function PlanAndPrice({ plan }: { plan: Plan | null }) {
-	if (!plan)
-		return (
-			<>
-				<span className="@max-[9rem]:hidden">Pay per token</span>
-				<span className="@min-[9rem]:hidden">API</span>
-			</>
-		);
-	return (
-		<>
-			{/* As wide as the price, then as wide as there is room for. */}
-			<span className="max-w-max grow basis-[min-content] overflow-hidden font-bold whitespace-normal">
-				{markedPrice(plan)}
-				<wbr />
-				<span className="whitespace-nowrap">/mo</span>
-			</span>
-			<span className="font-stretch-80%">{plan.label}</span>
-		</>
 	);
 }
 
@@ -241,17 +180,30 @@ type TicksProps = { scale: StripScale; unit: FitInputs["unit"] };
 function Ticks({ scale, unit }: TicksProps) {
 	const [first, ...rest] = stripTicks(scale);
 	const sign = unit === "apiUsd" ? "$" : "";
+	const firstLabel = `${sign}${formatCount(first)}`;
+	// On a phone, a long first value takes the places of the ticks beside it.
+	const room = first < 1 ? phoneRoom(firstLabel) : 0;
+	const phoneNext = rest.find((tick) => positionOf(scale, tick) >= room);
 	return (
 		<div
 			aria-hidden="true"
 			className="relative mt-2.5 h-6.5 text-13md leading-5 font-bold"
 		>
-			<FirstTick next={positionOf(scale, rest[0])}>
-				{sign}
-				{formatCount(first)}
+			<FirstTick
+				next={positionOf(scale, rest[0])}
+				phoneNext={positionOf(scale, phoneNext ?? scale.max)}
+			>
+				{firstLabel}
 			</FirstTick>
 			{rest.map((tick) => (
-				<span key={tick} className="absolute" style={tickPlace(scale, tick)}>
+				<span
+					key={tick}
+					className={cn(
+						"absolute",
+						positionOf(scale, tick) < room && "max-sm:hidden",
+					)}
+					style={tickPlace(scale, tick)}
+				>
 					{sign}
 					{formatCount(tick)}
 				</span>
@@ -260,13 +212,36 @@ function Ticks({ scale, unit }: TicksProps) {
 	);
 }
 
+/** The strip on the narrowest phone, a tick's letter and the gap after one. */
+const PHONE_STRIP_PX = 288;
+const TICK_LETTER_PX = 9;
+const TICK_GAP_PX = 14;
+
+/** The percent of a phone's strip that a first value and "/wk" take. */
+function phoneRoom(value: string): number {
+	const width = (value.length + "/wk".length) * TICK_LETTER_PX + TICK_GAP_PX;
+	return (100 * width) / PHONE_STRIP_PX;
+}
+
 /** The tick that says what they all count, in the words that clear the `next`
- * one. Where none do, they wrap out of sight. */
-function FirstTick({ next, children }: { next: number; children: ReactNode }) {
+ * one shown. Where none do, they wrap out of sight. */
+function FirstTick({
+	next,
+	phoneNext,
+	children,
+}: {
+	next: number;
+	phoneNext: number;
+	children: ReactNode;
+}) {
+	const places: CSSProperties & Record<"--next" | "--phone-next", string> = {
+		"--next": `${next}%`,
+		"--phone-next": `${phoneNext}%`,
+	};
 	return (
 		<span
-			className="@container absolute left-0 h-5 overflow-hidden"
-			style={{ width: `calc(${next}% - 1.1em)` }}
+			className="@container absolute left-0 h-5 w-[calc(var(--phone-next)-1.1em)] overflow-hidden sm:w-[calc(var(--next)-1.1em)]"
+			style={places}
 		>
 			{children}
 			<wbr />
