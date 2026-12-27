@@ -54,12 +54,47 @@ describe("the week's slider", () => {
 
 	it("holds its scale under a drag, then settles around the new week", () => {
 		mount({ amount: 50_000 });
-		fireEvent.pointerDown(slider());
+		fireEvent.pointerDown(slider(), { pointerType: "mouse" });
 		dragTo(50);
 		expect(Number(slider().value)).toBeCloseTo(50, 0);
 		const amount = amountField().value;
 		fireEvent.pointerUp(slider());
 		expect(Number(slider().value)).toBeGreaterThan(60);
 		expect(amountField().value).toBe(amount);
+	});
+});
+
+/** A finger comes down on the slider's left part, where a browser moves the
+ * thumb at once. */
+function touchDown() {
+	const finger = { pointerType: "touch", clientX: 80, clientY: 400 };
+	fireEvent.pointerDown(slider(), finger);
+	dragTo(20);
+}
+
+describe("a finger on the week's slider", () => {
+	it("leaves the week alone when it scrolls the page from there", () => {
+		mount({ amount: 250 });
+		touchDown();
+		fireEvent.pointerMove(slider(), { clientX: 84, clientY: 380 });
+		dragTo(21);
+		expect(amountField().value).toBe("250");
+		fireEvent.pointerCancel(slider());
+		expect(amountField().value).toBe("250");
+	});
+
+	it("sets the week where it lifts again", () => {
+		mount({ amount: 250 });
+		touchDown();
+		fireEvent.pointerUp(slider());
+		expect(Number(amountField().value)).toBeLessThan(50);
+	});
+
+	it("sets the week as it moves along", () => {
+		mount({ amount: 250 });
+		touchDown();
+		fireEvent.pointerMove(slider(), { clientX: 100, clientY: 405 });
+		dragTo(25);
+		expect(Number(amountField().value)).toBeLessThan(50);
 	});
 });

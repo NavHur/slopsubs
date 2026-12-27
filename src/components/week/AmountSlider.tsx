@@ -6,7 +6,7 @@ import {
 } from "react";
 import type { RankedRecommendation as Ranked } from "#/domain/recommend";
 import type { FitInputs } from "#/lib/fit";
-import { formatAmount } from "#/lib/weekCopy";
+import { formatWeek } from "#/lib/weekCopy";
 import {
 	amountAt,
 	positionOf,
@@ -14,6 +14,7 @@ import {
 	steppedAmount,
 	weekSlider,
 } from "#/lib/weekSlider";
+import { useTouchHold } from "./useTouchHold";
 
 /** How far a key moves the thumb, in hundredths of the slider. */
 const KEY_STEPS = new Map([
@@ -59,6 +60,7 @@ export function AmountSlider({
 	const { amount, unit } = inputs;
 	const { held, hold } = useHeldScale();
 	const { scale, changes } = weekSlider(result, amount, held);
+	const touch = useTouchHold((place) => onAmount(amountAt(scale, place, unit)));
 	function onKeyDown(event: KeyboardEvent) {
 		const steps = KEY_STEPS.get(event.key);
 		if (steps === undefined) return;
@@ -75,12 +77,11 @@ export function AmountSlider({
 				step="any"
 				value={positionOf(scale, amount)}
 				aria-label="How much work is in the week"
-				aria-valuetext={`${formatAmount(inputs, amount, benchmarkName)} a week`}
-				onChange={(event) =>
-					onAmount(amountAt(scale, Number(event.target.value), unit))
-				}
+				aria-valuetext={formatWeek(inputs, benchmarkName)}
+				onChange={(event) => touch.pick(Number(event.target.value))}
 				onKeyDown={onKeyDown}
-				onPointerDown={() => hold(scale)}
+				onPointerDownCapture={() => hold(scale)}
+				{...touch.handlers}
 				className="amount-range relative"
 			/>
 		</div>
