@@ -86,6 +86,8 @@ export type Recommendation =
 			reaches: (Basis & PlanFitOutcome)[];
 			/** Plans with no known cap for a chosen family. */
 			unsized: Plan[];
+			/** The same, whatever the budget. */
+			unsizedAtAnyPrice: Plan[];
 			gaps: PlanGap[];
 			overBudget: Plan[];
 	  };
@@ -126,22 +128,27 @@ function rankPlans(
 	const verdicts = verdictsOf(inBudget, options);
 	const fits = fitsByPrice(verdicts);
 	const overVerdicts = verdictsOf(overBudget, options);
+	const allVerdicts = [...verdicts, ...overVerdicts];
 	const overBudgetFits = fitsByPrice(overVerdicts);
 	const apiUsdPerMonth =
 		Math.min(...options.map(weeklyTotal)) * WEEKS_PER_MONTH;
-	// Plans above the budget are dearer than any within it, so this is the
-	// cheapest plan that fits at all.
-	const cheapestFit = fits.at(0) ?? overBudgetFits.at(0);
 	return {
 		kind: "ranked",
 		priced: pricedFamilies(options.flat()),
 		apiUsdPerMonth,
-		...againstApi(apiUsdPerMonth, { verdicts, fits, cheapestFit }),
+		...againstApi(apiUsdPerMonth, {
+			verdicts,
+			fits,
+			// Plans above the budget are dearer than any within it, so this is the
+			// cheapest plan that fits at all.
+			cheapestFit: fits.at(0) ?? overBudgetFits.at(0),
+		}),
 		fits,
 		monthlyBudgetUsd,
 		cheapestOverBudget: overBudgetFits.at(0) ?? null,
 		...setAside(verdicts, apiUsdPerMonth),
-		reaches: [...verdicts, ...overVerdicts].filter(isSized),
+		reaches: allVerdicts.filter(isSized),
+		unsizedAtAnyPrice: unsizedIn(allVerdicts),
 		overBudget: overBudget.map((p) => p.plan),
 	} satisfies Recommendation;
 }
@@ -189,11 +196,15 @@ function setAside(verdicts: readonly Verdict[], apiUsdPerMonth: number) {
 	runOut.sort((a, b) => b.weeks - a.weeks);
 	return {
 		short: runOut.map((verdict) => withRest(verdict, apiUsdPerMonth)),
-		unsized: verdicts.filter((v) => v.kind === "unsized").map((v) => v.plan),
+		unsized: unsizedIn(verdicts),
 		gaps: verdicts
 			.filter((v) => v.kind === "gap")
 			.map(({ plan, family, gap }) => ({ plan, family, gap })),
 	};
+}
+
+function unsizedIn(verdicts: readonly Verdict[]): Plan[] {
+	return verdicts.filter((v) => v.kind === "unsized").map((v) => v.plan);
 }
 
 /** The plan's verdict with the cost of the days it leaves uncovered. */

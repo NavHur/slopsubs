@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { FitSearch } from "#/lib/fit";
 import { LinkedWeek } from "./LinkedWeekFixture";
 import type { WeekPatch } from "./useWeekFit";
-import { amountField, answer, choose, opus, PLANS } from "./weekFixtures";
+import { amountField, answer, choose, usual, PLANS } from "./weekFixtures";
 
 afterEach(cleanup);
 
@@ -56,7 +56,7 @@ describe("the amount on the box", () => {
 
 describe("the unit on the box", () => {
 	it("measures the week in a benchmark's tasks, and moves the page to it", () => {
-		const onWrite = mount({ models: [opus], amount: 250 });
+		const onWrite = mount({ models: [usual], amount: 250 });
 		choose(UNIT, "Omniscience tasks");
 		expect(onWrite).toHaveBeenCalledOnce();
 		expect(onWrite.mock.lastCall?.[0]).toMatchObject({
@@ -67,7 +67,7 @@ describe("the unit on the box", () => {
 	});
 
 	it("brings back the amount that was set, not one rounded on the way", () => {
-		mount({ models: [opus], amount: 685 });
+		mount({ models: [usual], amount: 685 });
 		choose(UNIT, "Omniscience tasks");
 		choose(UNIT, "Intelligence Index tasks");
 		choose(UNIT, "at API prices");

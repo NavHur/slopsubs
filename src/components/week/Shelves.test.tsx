@@ -30,7 +30,7 @@ describe("the boxes on the shelves", () => {
 		mount({ amount: 800 });
 		expect(shelved()).toEqual([
 			"$20 a month, Small, Runs out around Friday",
-			"$50 a month, Medium, About 20% to spare, The cheapest that holds it",
+			"$50 a month, Medium, About 20% to spare, The cheapest box that holds it",
 			"$100 a month, Large, About 60% to spare",
 		]);
 	});
@@ -96,7 +96,7 @@ describe("the plan already paid for", () => {
 	it("can be the answer too", () => {
 		mount({ amount: 800, have: medium.id }, [small, medium]);
 		expect(shelved()[1]).toBe(
-			"$50 a month, Medium, About 20% to spare, The cheapest that holds it, You pay for this",
+			"$50 a month, Medium, About 20% to spare, The cheapest box that holds it, You pay for this",
 		);
 	});
 });

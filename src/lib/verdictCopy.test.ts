@@ -3,6 +3,7 @@ import { testPlan } from "#/components/testPlan";
 import type { FamilyId } from "#/domain/model";
 import type { PlanFit, PlanShort } from "#/domain/recommend";
 import { familyId } from "#/domain/test-ids";
+import { familyName } from "./families";
 import {
 	capOrigin,
 	lastDay,
@@ -124,13 +125,15 @@ describe("what a verdict rests on besides its cap", () => {
 	it("names the model that runs out first in a mix", () => {
 		const families: FamilyId[] = [opus, fable];
 		expect(verdictNotes(short({ families, binding: fable }), false)).toEqual([
-			"Fable 5.2 runs out first.",
+			`${familyName(fable)} runs out first.`,
 			rest,
 		]);
 	});
 
 	it("names the flagship a plan was sized on", () => {
-		expect(verdictNotes(fit(), true)).toEqual(["Worked out on Opus 5.6."]);
+		expect(verdictNotes(fit(), true)).toEqual([
+			`Worked out on ${familyName(opus)}.`,
+		]);
 		expect(verdictNotes(fit(), false)).toEqual([]);
 	});
 

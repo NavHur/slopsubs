@@ -1,4 +1,4 @@
-// What the answer may claim while some plan in budget has no known cap.
+// What the answer may claim while some plan has no known cap.
 
 import { describe, expect, it } from "vite-plus/test";
 import {
@@ -9,21 +9,27 @@ import {
 	ranked,
 	recommend,
 } from "#/domain/recommend-test-fixtures";
+import { familyName } from "./families";
 import { fitInputs } from "./fit";
 import { said } from "./weekCopyFixtures";
 
 const unsized = plan("unsized", { monthlyPriceUsd: 8 });
 
-function sentence(week: number, budget: number, plans = [unsized, pro]) {
+/** What is said of a week of Opus on that budget. */
+function saidOf(week: number, budget: number, plans = [unsized, pro]) {
 	const inputs = fitInputs({ models: [opus], amount: week, budget });
 	const workload = { ...apiUsd(week, [opus]), monthlyBudgetUsd: budget };
-	return said(ranked(recommend(plans, workload)), inputs).sentence;
+	return said(ranked(recommend(plans, workload)), inputs);
+}
+
+function sentence(...week: Parameters<typeof saidOf>): string {
+	return saidOf(...week).sentence;
 }
 
 describe("a plan in budget with no known cap", () => {
 	it("keeps the answer from saying no plan includes the model", () => {
 		expect(sentence(10_000, 8, [unsized])).toBe(
-			"No plan we can size within your $8 budget includes Opus 5.5.",
+			`No plan we can size within your $8 budget includes ${familyName(opus)}.`,
 		);
 	});
 
@@ -40,5 +46,28 @@ describe("a plan in budget with no known cap", () => {
 		expect(sentence(1, 20)).toContain(
 			"less than any plan we can size that holds your week",
 		);
+	});
+});
+
+describe("a plan that costs less than the answer, with no known cap", () => {
+	const known = "isn't known yet.";
+
+	it("is named beside the answer, within the budget or over it", () => {
+		const words = "unsized costs less, but its cap isn't known yet.";
+		expect(saidOf(200, 20).note).toContain(words);
+		expect(saidOf(200, 5).note).toContain(words);
+	});
+
+	it("is counted with the others", () => {
+		const other = plan("other", { monthlyPriceUsd: 9 });
+		expect(saidOf(200, 20, [unsized, other, pro]).note).toContain(
+			"2 plans cost less, but their caps aren't known yet.",
+		);
+	});
+
+	it("isn't spoken of once it costs more, or no plan holds the week", () => {
+		const dearer = { ...unsized, monthlyPriceUsd: 80 };
+		expect(saidOf(200, 100, [dearer, pro]).note).not.toContain(known);
+		expect(saidOf(10_000, 20).note).not.toContain(known);
 	});
 });

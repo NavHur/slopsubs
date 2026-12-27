@@ -9,10 +9,10 @@ import { LinkedWeek } from "./LinkedWeekFixture";
 import {
 	answer,
 	estimated,
-	fable,
+	rarer,
 	large,
 	medium,
-	opus,
+	usual,
 	PLANS,
 	small,
 } from "./weekFixtures";
@@ -25,8 +25,8 @@ const FOUR_PLANS = [
 		id: planId("huge"),
 		label: "Huge",
 		monthlyPriceUsd: 200,
-		families: [opus],
-		reportedCap: estimated({ [opus]: 5000 }),
+		families: [usual],
+		reportedCap: estimated({ [usual]: 5000 }),
 	}),
 ];
 
@@ -50,7 +50,7 @@ it("puts the three cheapest plans that fit, and the week's model, in the charts"
 	expect(onShow).toHaveBeenCalledOnce();
 	expect(onShow.mock.lastCall?.[0]).toMatchObject({
 		plans: [small.id, medium.id, large.id],
-		families: [opus],
+		families: [usual],
 	});
 });
 
@@ -71,7 +71,7 @@ it("names the one plan there is", () => {
 });
 
 it("is gone when no plan fits", () => {
-	mount({ models: [fable], amount: 5000 });
+	mount({ models: [rarer], amount: 5000 });
 	expect(action()).toBeNull();
 });
 
@@ -80,7 +80,7 @@ it("leads to the charts that already show them", async () => {
 		{ amount: 250 },
 		{
 			plans: [large.id, small.id, medium.id],
-			families: [opus],
+			families: [usual],
 			api: true,
 			hiddenReasoning: [],
 		},

@@ -1,4 +1,4 @@
-import type { Effort } from "#/domain/model";
+import type { Effort, Plan } from "#/domain/model";
 import type {
 	PlanFit,
 	PlanShort,
@@ -98,6 +98,7 @@ export function weekAnswer(
 		verdict?.kind === "short"
 			? shortNote(verdict, result)
 			: perTokenNote(result, inputs, benchmarkName),
+		verdict?.kind === "fits" ? unsizedNote(result, verdict) : null,
 		onlyEffortNote(result),
 		starNote(plansNamed(result, verdict)),
 	];
@@ -138,9 +139,30 @@ function noAnswer(name: string, sentence: string): WeekAnswer {
 	return { name, price: null, sentence, note: null, verdict: null };
 }
 
-/** Narrows a claim about every plan to those with a known cap. */
-export function sizedOnly({ unsized }: Ranked, words: string): string {
+/** Narrows a claim about plans to those with a known cap, while some of them
+ * have none. */
+export function sizedOnly(unsized: readonly Plan[], words: string): string {
 	return unsized.length > 0 ? words : "";
+}
+
+/** The plans with no known cap that cost less than this one. Any of them might
+ * hold the week too. */
+export function cheaperUnsized(
+	{ unsizedAtAnyPrice }: Ranked,
+	{ monthlyPriceUsd }: Plan,
+): Plan[] {
+	return unsizedAtAnyPrice.filter(
+		(plan) => plan.monthlyPriceUsd < monthlyPriceUsd,
+	);
+}
+
+/** Says that a cheaper plan might hold the week as well as the answer does. */
+function unsizedNote(result: Ranked, { plan }: PlanFit): string | null {
+	const cheaper = cheaperUnsized(result, plan);
+	if (cheaper.length === 0) return null;
+	return cheaper.length === 1
+		? `${cheaper[0].label} costs less, but its cap isn't known yet.`
+		: `${cheaper.length} plans cost less, but their caps aren't known yet.`;
 }
 
 /** Narrows a claim about the closest plan to those within the budget. */
@@ -177,7 +199,7 @@ function planAnswer(fit: PlanFit, result: Ranked, inputs: FitInputs) {
 		name: fit.plan.label,
 		price: planPrice(fit, result, inputs),
 		sentence: overBudget
-			? `${holds} No plan ${sizedOnly(result, "we can size ")}within your ${formatBudget(monthlyBudgetUsd)} budget does.`
+			? `${holds} No plan ${sizedOnly(result.unsized, "we can size ")}within your ${formatBudget(monthlyBudgetUsd)} budget does.`
 			: holds,
 		verdict: fit,
 	} satisfies Omit<WeekAnswer, "note">;
@@ -187,7 +209,7 @@ function outlasted(furthest: PlanShort, result: Ranked, inputs: FitInputs) {
 	return {
 		name: furthest.plan.label,
 		price: planPrice(furthest, result, inputs),
-		sentence: `${furthest.plan.label} comes closest to holding your week${sizedOnly(result, " of the plans we can size")}${onBudget(result)}, but runs out ${lastDay(furthest)}.`,
+		sentence: `${furthest.plan.label} comes closest to holding your week${sizedOnly(result.unsized, " of the plans we can size")}${onBudget(result)}, but runs out ${lastDay(furthest)}.`,
 		verdict: furthest,
 	} satisfies Omit<WeekAnswer, "note">;
 }
@@ -207,7 +229,7 @@ function noPlanLine(
 	const plans =
 		monthlyBudgetUsd === null
 			? "we can size"
-			: `${sizedOnly(result, "we can size ")}within your ${formatBudget(monthlyBudgetUsd)} budget`;
+			: `${sizedOnly(result.unsized, "we can size ")}within your ${formatBudget(monthlyBudgetUsd)} budget`;
 	return gaps.some(({ gap }) => gap === "effort")
 		? `No plan ${plans} runs ${named} ${effortPhrase(effort)}.`
 		: `No plan ${plans} includes ${named}.`;
@@ -215,7 +237,7 @@ function noPlanLine(
 
 /** The answer when paying per token costs less than every plan that fits. */
 function perTokenAnswer(result: Ranked) {
-	const sentence = `Paying per token costs less than any plan ${sizedOnly(result, "we can size ")}that holds your week. ${perTokenAgainst(result)}`;
+	const sentence = `Paying per token costs less than any plan ${sizedOnly(result.unsizedAtAnyPrice, "we can size ")}that holds your week. ${perTokenAgainst(result)}`;
 	return {
 		name: "Pay per token",
 		price: {
@@ -302,6 +324,8 @@ function unpricedLine(
 	{ effort }: FitInputs,
 	benchmarkName: string,
 ): string {
+	if (result.families.length === 0)
+		return "This week has no price, because no plan here runs a flagship model. Pick the models you use instead.";
 	const names = LIST.format(result.families.map((f) => familyName(f.family)));
 	const cost = result.families.some((f) => f.lacks === "effort")
 		? `${effortAdjective(effort)} cost`

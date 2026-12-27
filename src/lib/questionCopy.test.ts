@@ -9,24 +9,18 @@ import {
 } from "./questionCopy";
 
 const opus = familyId("claude-opus-5-6");
-const fable = familyId("claude-fable-5-2");
-const astra = familyId("gpt-6-3-astra");
 
 describe("the words of the question", () => {
 	it("name up to three models, then count the rest", () => {
-		const chosen = { any: false };
-		expect(modelsPhrase({ ...chosen, models: [opus] })).toBe("Opus 5.6");
-		expect(modelsPhrase({ ...chosen, models: [opus, fable] })).toBe(
-			"Opus 5.6 and Fable 5.2",
-		);
-		expect(modelsPhrase({ ...chosen, models: [opus, fable, astra] })).toBe(
-			"Opus 5.6, Fable 5.2, and GPT-6.3 Astra",
-		);
 		const four = FRONTIER_FAMILIES.slice(0, 4);
-		const [first, second] = four.map(familyName);
-		expect(modelsPhrase({ ...chosen, models: four })).toBe(
-			`${first}, ${second} and 2 more models`,
-		);
+		const [first, second, third] = four.map(familyName);
+		function named(count: number) {
+			return modelsPhrase({ any: false, models: four.slice(0, count) });
+		}
+		expect(named(1)).toBe(first);
+		expect(named(2)).toBe(`${first} and ${second}`);
+		expect(named(3)).toBe(`${first}, ${second}, and ${third}`);
+		expect(named(4)).toBe(`${first}, ${second} and 2 more models`);
 	});
 
 	it("say any flagship over the models picked before it", () => {

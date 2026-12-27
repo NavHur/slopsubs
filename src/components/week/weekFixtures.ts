@@ -2,44 +2,71 @@
 
 import { fireEvent, screen } from "@testing-library/react";
 import type { FamilyId, Plan } from "#/domain/model";
+import {
+	COVERED_FAMILIES,
+	familyName,
+	FRONTIER_FAMILIES,
+} from "#/lib/families";
+import { ANY_FAMILIES, defaultFamily } from "#/lib/fit";
 import { requireValue } from "#/lib/requireValue";
-import { familyId, planId, testPlan } from "../testPlan";
+import { planId, testPlan } from "../testPlan";
 
-export const opus = familyId("claude-opus-5-6");
-export const fable = familyId("claude-fable-5-2");
+/** The model of a week that names none, whichever the data has. */
+export const usual = defaultFamily(COVERED_FAMILIES);
+/** Another, which only the largest plan here runs. */
+export const rarer = requireValue(
+	FRONTIER_FAMILIES.find((f) => f !== usual && !ANY_FAMILIES.includes(f)),
+	"a second model",
+);
+/** Their names on the page. */
+export const USUAL = familyName(usual);
+export const RARER = familyName(rarer);
+
+/** What every plan here runs: the usual model, and one for "any flagship"
+ * while the usual one isn't a flagship. */
+const [flagship = usual] = ANY_FAMILIES;
+const run = ANY_FAMILIES.includes(usual) ? [usual] : [usual, flagship];
 
 /** A cap somebody estimated, in API-priced dollars a week for each model. */
-export function estimated(caps: Record<FamilyId, number>) {
+export function estimated(weeklyCaps: Record<FamilyId, number>) {
 	return {
 		by: "Reporter",
 		url: "https://example.com/report",
 		basis: "Reported multiple",
-		weeklyCapApiUsdByFamily: caps,
+		weeklyCapApiUsdByFamily: weeklyCaps,
 	};
 }
 
-function sized(label: string, overrides: Partial<Plan>): Plan {
-	return testPlan({ id: planId(label.toLowerCase()), label, ...overrides });
+/** A plan with an estimated cap of so many dollars a week. */
+function sized(
+	label: string,
+	weeklyUsd: number,
+	overrides: Partial<Plan> = {},
+): Plan {
+	return testPlan({
+		id: planId(label.toLowerCase()),
+		label,
+		families: run,
+		reportedCap: estimated(caps(weeklyUsd)),
+		...overrides,
+	});
 }
 
-/** $20 a month: about $500 a week of Opus. */
-export const small = sized("Small", {
-	families: [opus],
-	reportedCap: estimated({ [opus]: 500 }),
-});
+function caps(weeklyUsd: number): Record<FamilyId, number> {
+	return Object.fromEntries(run.map((family) => [family, weeklyUsd]));
+}
 
-/** $50 a month: about $1,000 a week of Opus. */
-export const medium = sized("Medium", {
-	monthlyPriceUsd: 50,
-	families: [opus],
-	reportedCap: estimated({ [opus]: 1000 }),
-});
+/** $20 a month: about $500 a week of the usual model. */
+export const small = sized("Small", 500);
 
-/** $100 a month: about $2,000 a week of Opus, or $1,000 of Fable. */
-export const large = sized("Large", {
+/** $50 a month: about $1,000 a week of it. */
+export const medium = sized("Medium", 1000, { monthlyPriceUsd: 50 });
+
+/** $100 a month: about $2,000 a week of it, or $1,000 of the rarer one. */
+export const large = sized("Large", 2000, {
 	monthlyPriceUsd: 100,
-	families: [opus, fable],
-	reportedCap: estimated({ [opus]: 2000, [fable]: 1000 }),
+	families: [...run, rarer],
+	reportedCap: estimated({ ...caps(2000), [rarer]: 1000 }),
 });
 
 export const PLANS = [large, small, medium];

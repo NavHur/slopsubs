@@ -15,6 +15,7 @@ import {
 	small,
 	sonnet,
 } from "#/domain/recommend-test-fixtures";
+import { familyName } from "./families";
 import { type FitSearch, fitInputs, fitWorkload } from "./fit";
 import { formatShare, showInChartsLabel, weekAnswer } from "./weekCopy";
 import { BENCHMARK, said } from "./weekCopyFixtures";
@@ -87,7 +88,7 @@ describe("the answer when a week is too big for every plan", () => {
 describe("the answer when no plan can be weighed", () => {
 	it("says none includes the week's models", () => {
 		expect(answer({ models: [fable] }, [pro]).sentence).toBe(
-			"No plan we can size includes Fable 5.2.",
+			`No plan we can size includes ${familyName(fable)}.`,
 		);
 		const huge = { models: [fable, opus], amount: 50_000 };
 		expect(answer({ ...huge, budget: 20 }).sentence).toBe(
@@ -99,7 +100,7 @@ describe("the answer when no plan can be weighed", () => {
 		const capped = { ...pro, maxEffortByFamily: { [opus]: "medium" as const } };
 		const week = { unit: "tasks", amount: 10 } as const;
 		expect(answer(week, [capped]).sentence).toBe(
-			"No plan we can size runs Opus 5.5 at high effort.",
+			`No plan we can size runs ${familyName(opus)} at high effort.`,
 		);
 		expect(answer({ ...week, models: [opus, sonnet] }, [capped]).sentence).toBe(
 			"No plan we can size runs these models at high effort.",
@@ -206,8 +207,7 @@ describe("a week with reasoning off", () => {
 		expect(said(recommend([pro], fitWorkload(inputs)), inputs)).toEqual({
 			name: "No price",
 			label: null,
-			sentence:
-				"This week has no price, because Intelligence Index has no non-reasoning cost for Opus 5.5. Try another effort or benchmark, or set the week at API prices.",
+			sentence: `This week has no price, because Intelligence Index has no non-reasoning cost for ${familyName(opus)}. Try another effort or benchmark, or set the week at API prices.`,
 			note: null,
 		});
 	});

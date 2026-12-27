@@ -7,14 +7,19 @@ import { familyName } from "./families";
 import { ANY_FAMILIES, type FitInputs } from "./fit";
 import { eitherOf } from "./verdictCopy";
 
-/** The plans that run none of the flagships the week could be priced for. */
-function flagshipGaps({ gaps, priced }: Ranked): string[] {
+/** The flagships the week could be priced for, which a plan that is left out
+ * runs none of: "Opus 5.6 or Fable 5.2 at this effort". */
+export function pricedFlagships({ priced }: Ranked): string {
 	const families =
 		priced.length > 0 ? priced.map((p) => p.family) : ANY_FAMILIES;
 	const effort = priced.length > 0 ? " at this effort" : "";
+	return `${eitherOf(families.map(familyName))}${effort}`;
+}
+
+function flagshipGaps(result: Ranked): string[] {
 	return labelled(
-		`Without ${eitherOf(families.map(familyName))}${effort}`,
-		gaps.map((g) => g.plan),
+		`Without ${pricedFlagships(result)}`,
+		result.gaps.map((g) => g.plan),
 	);
 }
 

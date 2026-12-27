@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import type { FitSearch } from "#/lib/fit";
 import { LinkedWeek } from "./LinkedWeekFixture";
-import { amountField, answer, opus, PLANS } from "./weekFixtures";
+import { amountField, answer, usual, PLANS } from "./weekFixtures";
 
 afterEach(cleanup);
 
@@ -26,7 +26,7 @@ describe("the week's slider", () => {
 		mount({ amount: 250 });
 		expect(slider().getAttribute("aria-valuetext")).toBe("$250 a week");
 		cleanup();
-		mount({ models: [opus], unit: "tasks", amount: 40 });
+		mount({ models: [usual], unit: "tasks", amount: 40 });
 		expect(slider().getAttribute("aria-valuetext")).toBe(
 			"40 Intelligence Index tasks a week",
 		);

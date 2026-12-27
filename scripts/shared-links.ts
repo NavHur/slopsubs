@@ -1,11 +1,18 @@
 // The shared links check-shared-links opens, and what each must show.
 
+import plans from "../src/data/plans.json" with { type: "json" };
+
 const PIN = "cost-vs-score.claude-max-20x.claude-fable-5-2-high";
 const WEEK = '{"models":["claude-fable-5-2"],"unit":"tasks","amount":40}';
 
 /** Long plan and model names beside a cost range, too wide for one line. */
 const LONG_NAMES_SEARCH =
 	'?plans=["google-ai-pro-deal-4-99","ollama-max"]&benchmark=terminalbench-4-1&chart=ranked-cost';
+
+/** Whether the pages ask to count promotions: only while some plan has one. */
+const ASKS_ABOUT_PROMOS = plans.some((plan) =>
+	Object.values(plan.promotionByFamily).some((promo) => promo.usageFactor),
+);
 
 /** Phone views whose ranked-cost rows wrap, so a wider reading could move them. */
 export const WRAPPED_ROWS = [
@@ -121,7 +128,7 @@ export const LINKS: SharedLink[] = [
 		page: "plans",
 		search: "?chart=tradeoffs&promos=false",
 		shows: "table tbody th",
-		controls: { "Count promo pricing": false },
+		controls: ASKS_ABOUT_PROMOS ? { "Count promo pricing": false } : {},
 	},
 	{
 		search: `?pin=${PIN}&chart=cost-vs-score`,

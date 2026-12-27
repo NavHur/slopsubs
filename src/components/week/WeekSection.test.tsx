@@ -8,16 +8,17 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { FitSearch } from "#/lib/fit";
-import { testPlan } from "../testPlan";
+import { familyId, testPlan } from "../testPlan";
 import { LinkedWeek } from "./LinkedWeekFixture";
 import {
 	amountField,
 	answer,
 	boxTitle,
-	fable,
+	rarer,
 	large,
-	opus,
+	usual,
 	PLANS,
+	RARER,
 	shelved,
 	small,
 	spoken,
@@ -56,11 +57,11 @@ describe("the week a page opens on", () => {
 	});
 
 	it("is the link's own when it has one", () => {
-		expect(answerTo({ models: [fable], amount: 500 })).toBe(
+		expect(answerTo({ models: [rarer], amount: 500 })).toBe(
 			"Large holds your week, with about 50% to spare.",
 		);
 		expect(amountField().value).toBe("500");
-		expect(screen.getByRole("button", { name: "Fable 5.2" })).toBeTruthy();
+		expect(screen.getByRole("button", { name: RARER })).toBeTruthy();
 	});
 });
 
@@ -93,8 +94,8 @@ describe("the answer to a week", () => {
 	});
 
 	it("says why a week has no price, and shows nothing worked out from one", () => {
-		expect(answerTo({ models: [opus], unit: "tasks", effort: "none" })).toMatch(
-			/^This week has no price, because Intelligence Index has no /,
+		expect(answerTo({ models: [familyId("unlisted")], unit: "tasks" })).toMatch(
+			/^This week has no price, because Intelligence Index has no cost for unlisted\./,
 		);
 		expect(boxTitle()).toBe("No price");
 		expect(screen.queryByRole("slider")).toBeNull();
@@ -120,15 +121,16 @@ describe("the announced answer", () => {
 	});
 });
 
-/** $40 a month and a cap the vendor printed: about $350 a week of Opus. */
+/** $40 a month and a cap the vendor printed: about $350 a week of the usual
+ * model. */
 const published = testPlan({
 	label: "Published",
 	monthlyPriceUsd: 40,
-	families: [opus],
+	families: [usual],
 	publishedAllowance: {
 		url: "https://example.com/allowance",
 		basis: "The pricing page",
-		apiUsdPerMonthByFamily: { [opus]: 1500 },
+		apiUsdPerMonthByFamily: { [usual]: 1500 },
 	},
 });
 
@@ -161,20 +163,20 @@ function reasons(): string[] {
 
 describe("the plans left out", () => {
 	it("are listed with the reason for each", () => {
-		const uncapped = testPlan({ label: "Uncapped", families: [fable] });
+		const uncapped = testPlan({ label: "Uncapped", families: [rarer] });
 		// Large is over the budget too, but the answer names it.
 		const dearer = testPlan({
 			label: "Dearer",
 			monthlyPriceUsd: 500,
-			families: [fable],
+			families: [rarer],
 		});
-		answerTo({ models: [fable], amount: 100, budget: 60 }, [
+		answerTo({ models: [rarer], amount: 100, budget: 60 }, [
 			...PLANS,
 			uncapped,
 			dearer,
 		]);
 		expect(reasons()).toEqual([
-			"Without Fable 5.2: Test (2 plans).",
+			`Without ${RARER}: Test (2 plans).`,
 			"With no known cap yet: Uncapped.",
 			"Over your budget: Dearer.",
 		]);
@@ -188,12 +190,12 @@ describe("the plans left out", () => {
 	});
 
 	it("are all that is said of a week that no plan's box is drawn for", () => {
-		answerTo({ models: [fable], amount: 100 }, [small]);
+		answerTo({ models: [rarer], amount: 100 }, [small]);
 		expect(boxTitle()).toBe("No plan");
 		expect(
 			screen.getByRole("heading", { name: "No box to put on a shelf" }),
 		).toBeTruthy();
-		expect(reasons()).toEqual(["Without Fable 5.2: Small."]);
+		expect(reasons()).toEqual([`Without ${RARER}: Small.`]);
 	});
 
 	it("say what the star on a price means", () => {

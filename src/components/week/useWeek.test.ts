@@ -6,7 +6,7 @@ import type { FitSearch } from "#/lib/fit";
 import { requireValue } from "#/lib/requireValue";
 import { useWeek, type WeekHandle } from "./useWeek";
 import type { WeekPatch } from "./useWeekFit";
-import { opus } from "./weekFixtures";
+import { usual } from "./weekFixtures";
 
 afterEach(cleanup);
 
@@ -23,7 +23,7 @@ function mount(fit: FitSearch) {
 
 describe("the benchmark, chosen in the charts", () => {
 	it("leaves a week in dollars as it was", () => {
-		const { onChange, chooseBenchmark } = mount({ models: [opus] });
+		const { onChange, chooseBenchmark } = mount({ models: [usual] });
 		act(() => chooseBenchmark("omniscience"));
 		expect(onChange).toHaveBeenCalledExactlyOnceWith({
 			benchmark: "omniscience",
@@ -31,7 +31,7 @@ describe("the benchmark, chosen in the charts", () => {
 	});
 
 	it("counts a week of tasks again, as the question's own unit does", () => {
-		const week: FitSearch = { models: [opus], unit: "tasks", amount: 100 };
+		const week: FitSearch = { models: [usual], unit: "tasks", amount: 100 };
 		const [charts, question] = [mount(week), mount(week)];
 		act(() => charts.chooseBenchmark("omniscience"));
 		act(() => question.result.current.measureIn("omniscience"));

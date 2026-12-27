@@ -57,7 +57,7 @@ function Pack({ box: { verdict, side, red } }: { box: ShelfBox }) {
 
 /** Why the answer's box is marked. */
 const ANSWER_MARK = {
-	fits: "The cheapest that holds it",
+	fits: "The cheapest box that holds it",
 	short: "Comes closest to holding it",
 } satisfies Record<PlanVerdict["kind"], string>;
 

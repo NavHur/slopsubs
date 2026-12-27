@@ -11,7 +11,8 @@ import {
 import type { PlanValue } from "#/domain/value";
 import { familyName } from "./families";
 import { formatBudget, formatCost } from "./format";
-import { onBudget, sizedOnly } from "./weekCopy";
+import { pricedFlagships } from "./leftOut";
+import { cheaperUnsized, onBudget, sizedOnly } from "./weekCopy";
 
 /** What to do about a plan already paid for, and why. */
 export type OwnPlanAdvice = {
@@ -55,7 +56,10 @@ function besidePrice({ usd }: Cheapest, { monthlyPriceUsd }: Plan): string {
 function whileItHolds({ plan }: PlanFit, result: Ranked): OwnPlanAdvice {
 	const cheapest = cheapestOf(result);
 	if (!cheapest || cheapest.usd >= plan.monthlyPriceUsd)
-		return { call: "Keep it.", reason: "Nothing cheaper holds your week." };
+		return {
+			call: "Keep it.",
+			reason: `Nothing cheaper ${sizedOnly(cheaperUnsized(result, plan), "that we can size ")}holds your week.`,
+		};
 	if (plan.monthlyPriceUsd - cheapest.usd < CENT)
 		return {
 			call: "Keep it.",
@@ -81,7 +85,7 @@ function onceItRunsOut(own: PlanShort, result: Ranked): OwnPlanAdvice {
 /** Every plan is too small: it stays if none on the same budget holds more. */
 function whenNothingHolds(own: PlanShort, result: Ranked): OwnPlanAdvice {
 	const { short, monthlyBudgetUsd: budget } = result;
-	const none = `No plan ${sizedOnly(result, "we can size ")}holds this week`;
+	const none = `No plan ${sizedOnly(result.unsizedAtAnyPrice, "we can size ")}holds this week`;
 	if (budget !== null && own.plan.monthlyPriceUsd > budget)
 		return {
 			call: null,
@@ -99,19 +103,32 @@ function whenNothingHolds(own: PlanShort, result: Ranked): OwnPlanAdvice {
 			};
 }
 
+/** The model the plan lacks: a chosen one, or every flagship that the week has
+ * a price for. */
+function lackedModel(
+	{ family, gap }: PlanGap,
+	any: boolean,
+	result: Ranked,
+): string {
+	if (!any)
+		return `${familyName(family)}${gap === "effort" ? " at this effort" : ""}`;
+	return result.priced.length > 0
+		? pricedFlagships(result)
+		: "a flagship model";
+}
+
 /** The plan lacks a model, or doesn't run it at the week's effort. */
 function whatItLacks(
-	{ plan, family, gap }: PlanGap,
+	own: PlanGap,
 	any: boolean,
 	result: Ranked,
 ): OwnPlanAdvice {
-	const model = any ? "a flagship model" : familyName(family);
-	const lacks = `It doesn't run ${model}${gap === "effort" ? " at this effort" : ""}`;
+	const lacks = `It doesn't run ${lackedModel(own, any, result)}`;
 	const cheapest = cheapestOf(result);
 	if (!cheapest) return { call: null, reason: `${lacks}.` };
 	return {
 		call: "Switch.",
-		reason: `${lacks}. ${cheapest.name} ${cheapest.covers} your week, ${besidePrice(cheapest, plan)}.`,
+		reason: `${lacks}. ${cheapest.name} ${cheapest.covers} your week, ${besidePrice(cheapest, own.plan)}.`,
 	};
 }
 

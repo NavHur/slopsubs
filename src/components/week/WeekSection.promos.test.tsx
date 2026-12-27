@@ -8,10 +8,10 @@ import { LinkedWeek } from "./LinkedWeekFixture";
 import {
 	answer,
 	answerSection,
-	fable,
+	rarer,
 	large,
 	medium,
-	opus,
+	usual,
 	shelfButton,
 	shelved,
 	small,
@@ -20,7 +20,7 @@ import {
 
 afterEach(cleanup);
 
-function promoted(plan: Plan, family: FamilyId = opus): Plan {
+function promoted(plan: Plan, family: FamilyId = usual): Plan {
 	return { ...plan, promotionByFamily: { [family]: TEST_PROMO } };
 }
 
@@ -39,7 +39,7 @@ it("counts a promotion in the answer, and says it ends", () => {
 it("marks the boxes that a promotion makes larger, and explains it inside", () => {
 	mount([small, promoted(medium), large], { amount: 250 });
 	expect(shelved()).toEqual([
-		"$20 a month, Small, About 50% to spare, The cheapest that holds it",
+		"$20 a month, Small, About 50% to spare, The cheapest box that holds it",
 		"$50 a month, Medium, About 88% to spare, Promo until Jan 3",
 		"$100 a month, Large, About 88% to spare",
 	]);
@@ -50,7 +50,7 @@ it("marks the boxes that a promotion makes larger, and explains it inside", () =
 });
 
 it("says nothing of a promotion on a model the week doesn't use", () => {
-	mount([small, promoted(large, fable)], { amount: 250 });
+	mount([small, promoted(large, rarer)], { amount: 250 });
 	expect(document.body.textContent).not.toContain("Promo until");
 });
 

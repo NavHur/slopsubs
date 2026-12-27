@@ -16,7 +16,9 @@ import {
 	reported,
 	tasks,
 } from "#/domain/recommend-test-fixtures";
+import { familyId } from "#/domain/test-ids";
 import { planValue } from "#/domain/value";
+import { familyName } from "./families";
 import { fitInputs, fitWorkload, planValues } from "./fit";
 import { ownPlanAdvice } from "./ownPlan";
 
@@ -54,6 +56,20 @@ function siteAdvice(amount: number) {
 describe("a plan that holds the week", () => {
 	it("is kept when nothing cheaper does", () => {
 		expect(advice(pro, apiUsd(250, [opus]))).toBe(
+			"Keep it. Nothing cheaper holds your week.",
+		);
+	});
+
+	it("is kept with a word on a cheaper plan that can't be sized", () => {
+		const week = apiUsd(250, [opus]);
+		const unsized = plan("unsized", { monthlyPriceUsd: 8 });
+		const narrowed =
+			"Keep it. Nothing cheaper that we can size holds your week.";
+		expect(advice(pro, week, [unsized])).toBe(narrowed);
+		const tight = { ...week, monthlyBudgetUsd: 5 };
+		expect(advice(pro, tight, [unsized])).toBe(narrowed);
+		const dearer = { ...unsized, monthlyPriceUsd: 80 };
+		expect(advice(pro, week, [dearer])).toBe(
 			"Keep it. Nothing cheaper holds your week.",
 		);
 	});
@@ -130,7 +146,7 @@ describe("a plan that is too small for the week", () => {
 describe("a plan that can't be weighed", () => {
 	it("gives way when it doesn't run the week's model", () => {
 		expect(advice(pro, apiUsd(100, [fable]))).toBe(
-			"Switch. It doesn't run Fable 5.2. max holds your week, for $80 a month more.",
+			`Switch. It doesn't run ${familyName(fable)}. max holds your week, for $80 a month more.`,
 		);
 	});
 
@@ -140,13 +156,26 @@ describe("a plan that can't be weighed", () => {
 			maxEffortByFamily: { [opus]: "medium" },
 		});
 		expect(advice(slow, tasks(100, [opus]))).toBe(
-			"Switch. It doesn't run Opus 5.5 at this effort. pro holds your week, at the same price.",
+			`Switch. It doesn't run ${familyName(opus)} at this effort. pro holds your week, at the same price.`,
+		);
+	});
+
+	it("gives way when it runs none of the flagships the week has a price for", () => {
+		const other = familyId("unpriced");
+		const own = plan("own", { families: [other] });
+		const models = { kind: "any" as const, families: [opus, other] };
+		expect(advice(own, { ...tasks(100, []), models })).toBe(
+			`Switch. It doesn't run ${familyName(opus)} at this effort. pro holds your week, at the same price.`,
+		);
+		const flagship = { kind: "any" as const, families: [opus] };
+		expect(advice(own, { ...apiUsd(100, []), models: flagship })).toBe(
+			"Switch. It doesn't run a flagship model. pro holds your week, at the same price.",
 		);
 	});
 
 	it("says only what it lacks when nothing holds the week", () => {
 		expect(advice(pro, apiUsd(5000, [fable]))).toBe(
-			"It doesn't run Fable 5.2.",
+			`It doesn't run ${familyName(fable)}.`,
 		);
 	});
 

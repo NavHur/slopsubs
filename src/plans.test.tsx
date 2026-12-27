@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vite-plus/test";
+import { COVERED_FAMILIES } from "./lib/families";
 import type { FitSearch } from "./lib/fit";
 import { requireValue } from "./lib/requireValue";
 import { getRouter } from "./router";
@@ -41,7 +42,9 @@ function markedUnder(size: string): string[] {
 		.getAllByRole("row")
 		.flatMap((row) => {
 			const cell = row.children.item(column);
-			const marked = cell?.textContent.includes("the cheapest that holds it");
+			const marked = cell?.textContent.includes(
+				"the cheapest box that holds it",
+			);
 			return marked ? [requireValue(row.children.item(0), "a row's head")] : [];
 		})
 		.map((head) => head.textContent);
@@ -83,7 +86,8 @@ describe("the page with every plan", () => {
 	});
 
 	it("says why a week with no price has no table", async () => {
-		const models: FitSearch["models"] = ["claude-opus-5-6"];
+		// Among all the models, some were never run with reasoning off.
+		const models = [...COVERED_FAMILIES];
 		await open("/plans", { models, unit: "tasks", effort: "none" });
 		expect(screen.getByText(/^This week has no price, because /)).toBeTruthy();
 		expect(screen.queryByRole("table")).toBeNull();

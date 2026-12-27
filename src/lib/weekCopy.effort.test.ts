@@ -9,6 +9,7 @@ import {
 	tasks,
 } from "#/domain/recommend-test-fixtures";
 import { familyId } from "#/domain/test-ids";
+import { familyName } from "./families";
 import { fitInputs } from "./fit";
 import { said } from "./weekCopyFixtures";
 
@@ -32,22 +33,20 @@ function note(families: FamilyId[]) {
 }
 
 describe("a week of a model with only one effort", () => {
+	const alone = `${familyName(step)} has only one effort, so its tasks are priced at that.`;
+
 	it("says its tasks aren't priced at the effort in the question", () => {
-		expect(note([step])).toMatch(
-			/ Step 5 has only one effort, so its tasks are priced at that\.$/,
-		);
+		expect(note([step])).toContain(alone);
 	});
 
 	it("names only that model beside one priced at the effort", () => {
-		expect(note([step, opus])).toMatch(
-			/ Step 5 has only one effort, so its tasks are priced at that\.$/,
-		);
+		expect(note([step, opus])).toContain(alone);
 		expect(note([opus])).not.toContain("only one effort");
 	});
 
 	it("names each of them", () => {
-		expect(note([step, kimi])).toMatch(
-			/ Step 5 and Kimi K2\.7 Code have only one effort each, so their tasks are priced at that\.$/,
+		expect(note([step, kimi])).toContain(
+			`${familyName(step)} and ${familyName(kimi)} have only one effort each, so their tasks are priced at that.`,
 		);
 	});
 
@@ -57,28 +56,26 @@ describe("a week of a model with only one effort", () => {
 	});
 });
 
+/** What is said of 50 tasks a week at low effort that have no price. */
+function answer(over: Partial<Unpriced>) {
+	const result: Unpriced = {
+		kind: "unpriced",
+		families: [],
+		priced: [],
+		workingEfforts: [],
+		...over,
+	};
+	return said(result, fitInputs({ unit: "tasks", amount: 50, effort: "low" }));
+}
+
 describe("a week that can't be priced", () => {
-	const inputs = fitInputs({ unit: "tasks", amount: 50, effort: "low" });
-
-	function answer(over: Partial<Unpriced>) {
-		const result: Unpriced = {
-			kind: "unpriced",
-			families: [],
-			priced: [],
-			workingEfforts: [],
-			...over,
-		};
-		return said(result, inputs);
-	}
-
 	it("doesn't suggest another effort for a model with no cost at all", () => {
 		expect(
 			answer({ families: [{ family: kimi, lacks: "cost" }] }),
 		).toMatchObject({
 			name: "No price",
 			label: null,
-			sentence:
-				"This week has no price, because Intelligence Index has no cost for Kimi K2.7 Code. Try another benchmark, or set the week at API prices.",
+			sentence: `This week has no price, because Intelligence Index has no cost for ${familyName(kimi)}. Try another benchmark, or set the week at API prices.`,
 		});
 	});
 
@@ -88,7 +85,13 @@ describe("a week that can't be priced", () => {
 			{ family: glm, lacks: "effort" as const },
 		];
 		expect(answer({ families }).sentence).toBe(
-			"This week has no price, because Intelligence Index has no low-effort cost for Kimi K2.7 Code and GLM-5.4. Try another benchmark, or set the week at API prices.",
+			`This week has no price, because Intelligence Index has no low-effort cost for ${familyName(kimi)} and ${familyName(glm)}. Try another benchmark, or set the week at API prices.`,
+		);
+	});
+
+	it("says so when that is because no plan runs a flagship", () => {
+		expect(answer({ families: [] }).sentence).toBe(
+			"This week has no price, because no plan here runs a flagship model. Pick the models you use instead.",
 		);
 	});
 

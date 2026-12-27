@@ -128,7 +128,9 @@ function Gauge({
 			style={style}
 		>
 			<span className={cn(marked && "plank px-1.5")}>{roomWords(verdict)}</span>
-			{marked && <span className="sr-only">, the cheapest that holds it</span>}
+			{marked && (
+				<span className="sr-only">, the cheapest box that holds it</span>
+			)}
 		</span>
 	);
 }
