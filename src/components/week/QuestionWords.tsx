@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import type { FocusEventHandler, Ref } from "react";
 import { REASONING_LEVELS, type ReasoningLevel } from "#/domain/enums";
 import { BENCHMARK_GROUPS } from "#/lib/benchmarks";
@@ -14,6 +15,11 @@ import type { NumberText } from "./useNumberText";
 
 const NO_BUDGET = "none";
 const OTHER_BUDGET = "other";
+
+/** Spaces about as wide as this many digits. */
+function gap(digits: number): string {
+	return "\u00A0".repeat(3 * digits);
+}
 
 /** The week's models, which open the list of them under the question. */
 export function ModelsWord({
@@ -45,7 +51,7 @@ export function ModelsWord({
 export function AmountField({
 	dollars,
 	label,
-	field: { text, invalid, onInput },
+	field: { text, knownLength, invalid, onInput },
 	errorId,
 	...events
 }: {
@@ -61,9 +67,13 @@ export function AmountField({
 		<label className="group/word handle inline-flex max-w-full min-w-0 has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-fg">
 			{dollars && "$"}
 			<span className="grid min-w-0 grid-cols-[minmax(0,auto)] tabular-nums *:[grid-area:1/1]">
-				{/* Unseen, it makes the field as wide as the digits over it. */}
-				<span aria-hidden="true" className="invisible overflow-hidden">
-					{text || "0"}
+				{/* Unseen, it makes the field as wide as its digits. With none told, it
+				    is an underlined gap, two digits longer than the last text told. */}
+				<span
+					aria-hidden="true"
+					className={cn("overflow-hidden", text && "invisible")}
+				>
+					{text || gap(knownLength + 2)}
 				</span>
 				<input
 					{...events}

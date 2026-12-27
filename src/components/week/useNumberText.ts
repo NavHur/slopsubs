@@ -5,6 +5,8 @@ import { type FieldEntry, parseEntry } from "#/lib/numberEntry";
  * typing in it does. */
 export type NumberText = {
 	text: string;
+	/** How long the text was when the browser last told it. */
+	knownLength: number;
 	invalid: boolean;
 	/** For each edit. React's `onChange` skips one that leaves the value empty,
 	 * as when text with no number in it is cleared. */
@@ -15,7 +17,14 @@ export type NumberText = {
 
 /** The field as `value` alone fills it. */
 function typedAs(value: number | null) {
-	return { text: value === null ? "" : String(value), invalid: false };
+	const text = value === null ? "" : String(value);
+	return { text, knownLength: text.length, invalid: false };
+}
+
+/** How long the field's text is, or was before it stopped being a number: the
+ * browser won't tell text such as "15e". */
+function lengthOf({ value, validity }: HTMLInputElement, before: number) {
+	return validity.badInput ? before : value.length;
 }
 
 function says(entry: FieldEntry, value: number | null): boolean {
@@ -44,20 +53,24 @@ export function useNumberText({
 	onNumber: (value: number | null) => void;
 	clears?: boolean;
 }): NumberText {
-	const [{ text, invalid }, setTyped] = useState(() => typedAs(value));
+	const [typed, setTyped] = useState(() => typedAs(value));
 	const [seen, setSeen] = useState(value);
 	if (value !== seen) {
 		setSeen(value);
-		if (!says(parseEntry(text), value)) setTyped(typedAs(value));
+		if (!says(parseEntry(typed.text), value)) setTyped(typedAs(value));
 	}
 	function onInput({ currentTarget }: InputEvent<HTMLInputElement>) {
-		const { value: typed, validity } = currentTarget;
-		const next = reported(parseEntry(typed, validity.badInput), clears);
-		setTyped({ text: typed, invalid: next === undefined });
+		const { value: text, validity } = currentTarget;
+		const next = reported(parseEntry(text, validity.badInput), clears);
+		setTyped({
+			text,
+			knownLength: lengthOf(currentTarget, typed.knownLength),
+			invalid: next === undefined,
+		});
 		if (next !== undefined) onNumber(next);
 	}
 	function reset() {
 		setTyped(typedAs(value));
 	}
-	return { text, invalid, onInput, reset };
+	return { ...typed, onInput, reset };
 }
