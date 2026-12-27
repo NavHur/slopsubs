@@ -83,7 +83,7 @@ The page answers first and proves later.
 
 1. **The box** holds the plan's name, the week's words and the slider. Every underlined word changes the week.
 2. **The band it stands on** gives the price and says how the week fits. It says that the opening week is an example, and how visitors find the size of their own. Then come the two words about money: the budget and the plan the visitor pays for already, with whether to keep it.
-3. **The shelves** hold every plan with a known cap, cheapest first. Then come the plans left out, with the reason.
+3. **The shelves** hold every plan with a known cap, cheapest first. With a budget set, they leave out the plans over it, except the answer and the plan the visitor pays for. Then come the plans left out, with the reason.
 4. **The charts** stand on the ground, one open at a time.
 5. **The sources** close the page.
 
@@ -117,7 +117,7 @@ The chart's line colors are in `src/lib/families.ts`, one per model. Color is th
 - **Extra Condensed at 1000**, its heaviest, sets names, prices and headings (`display`).
 - **Condensed from 500 to 800** sets everything else.
 
-A plan's name is as large as its box is wide and tall: one line on a wide screen, two on a phone, split where the longer part comes out shortest. A long price shrinks to fit its label. `src/lib/typeWidths.ts` holds the letters' widths, so both are right in the prerendered page and a plan added tomorrow needs no setting of its own.
+A plan's name is as large as its box is wide and tall: one line on a wide screen, two on a phone, split where the longer part comes out shortest. A long price shrinks to fit its label. Its cents are small and raised, and an amount with more decimals stays whole, because raised digits read as cents. `src/lib/typeWidths.ts` holds the letters' widths, so both are right in the prerendered page and a plan added tomorrow needs no setting of its own.
 
 No text is smaller than 15 px. Figures in columns use tabular numbers.
 
