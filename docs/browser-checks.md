@@ -83,6 +83,7 @@ It builds first, serves `dist/client` (or opens `--origin URL`), and uses the
 page at a desktop and a phone size, in the dark theme:
 
 - the strip and the amount both change the answer, and the week reaches the URL;
+- wherever the strip's handle stands, no word on the strip is cut;
 - a point pins and closes from the keyboard;
 - Escape in the plan list closes only the list, keeps the pinned point, and
   gives focus back to the word that opened it;

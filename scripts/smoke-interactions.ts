@@ -58,6 +58,50 @@ export const week = Effect.fnUntraced(function* (page: Page) {
 	yield* checkEqual(yield* answer(page), opening);
 });
 
+/** The words in these that show only in part. A press misses what is clipped, so
+ * a cut word has one end within reach. */
+function cutWords(spans: Element[]) {
+	return spans.flatMap((span) =>
+		Array.from(span.childNodes)
+			.filter((node) => node instanceof Text)
+			.filter((word) => {
+				const range = document.createRange();
+				range.selectNodeContents(word);
+				const { left, right, top, height } = range.getBoundingClientRect();
+				const [start, end] = [left + 1, right - 1].map((x) =>
+					document.elementsFromPoint(x, top + height / 2).includes(span),
+				);
+				return start !== end;
+			})
+			.map((word) => word.data),
+	);
+}
+
+/** Wherever the handle stands, each word on the strip is whole or out of sight.
+ * On the smallest budget most blocks are hollow, and one keeps its words even
+ * with the handle in it. */
+export const stripWords = Effect.fnUntraced(function* (page: Page) {
+	yield* browserOperation("Choose the smallest budget", () =>
+		page
+			.getByRole("combobox", { name: "Monthly budget" })
+			.selectOption({ index: 1 }),
+	);
+	yield* browserOperation("Move the week to its smallest", () =>
+		page.getByRole("slider").press("Home"),
+	);
+	const spans = page.locator("div:has(> .strip-range) span");
+	yield* checkTrue((yield* countOf(spans)) > 0, "The strip has no words");
+	for (let percent = 0; percent <= 100; percent++) {
+		const cut = yield* browserRead(
+			Schema.Array(Schema.String),
+			"Look for cut words",
+			() => spans.evaluateAll(cutWords),
+		);
+		yield* checkEqual(`${percent}%: ${cut.join("; ")}`, `${percent}%: `);
+		yield* press(page, "ArrowRight");
+	}
+});
+
 function detailsCloser(page: Page) {
 	return page.getByRole("button", { name: "Close details" });
 }
