@@ -161,6 +161,13 @@ describe("another budget", () => {
 		);
 	});
 
+	it("keeps a blank field open when the focus leaves with the window", () => {
+		mount({ amount: 800 });
+		choose("Monthly budget", "for up to another amount");
+		fireEvent.blur(screen.getByRole("spinbutton", { name: MONTHLY }));
+		expect(budgetField()?.value).toBe("");
+	});
+
 	it("opens a link's own amount in the field, until another is chosen", async () => {
 		mount({ amount: 800, budget: 5 });
 		expect(budgetField()?.value).toBe("5");

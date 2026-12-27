@@ -40,7 +40,8 @@ function focusOnMount(field: HTMLInputElement | null) {
 	field?.focus();
 }
 
-/** Left blank, it goes back to any budget once the visitor moves on. */
+/** Left blank, it goes back to any budget once another control takes the focus.
+ * It stays when the focus leaves with the window, or as a phone's menu shuts. */
 function BudgetField({ entry }: { entry: BudgetEntry }) {
 	return (
 		<AmountField
@@ -49,8 +50,9 @@ function BudgetField({ entry }: { entry: BudgetEntry }) {
 			field={entry.field}
 			errorId={entry.errorId}
 			ref={entry.asked ? focusOnMount : undefined}
-			onBlur={({ target: { value, validity } }) => {
-				if (value === "" && !validity.badInput) entry.close();
+			onBlur={({ target: { value, validity }, relatedTarget }) => {
+				const blank = value === "" && !validity.badInput;
+				if (blank && relatedTarget) entry.close();
 			}}
 		/>
 	);
