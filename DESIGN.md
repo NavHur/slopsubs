@@ -87,7 +87,7 @@ The page answers first and proves later.
 4. **The charts** stand on the ground, one open at a time.
 5. **The sources** close the page.
 
-`/plans` is the same shelves as a table: a row for each plan, with its box once for each of ten round sizes of week, up to the first that no box holds. The week's words head it, and that week is a column of its own. A round size within 1% of it makes way for it. The table leaves the budget out, because that page has no word for it.
+`/plans` is the same shelves as a table: a row for each plan, with its box once for each of ten round sizes of week, up to the first that no box holds. The week's words head it, and that week is a column of its own. A round size within 1% of it makes way for it. Every column is the visitor's own ranking, scaled to that size of week, so the table and the front page can't disagree. The table leaves the budget out, because that page has no word for it.
 
 ## Color
 
@@ -170,7 +170,7 @@ A screen reader hears the week and its answer once the week holds still. `Announ
 
 ## When something doesn't load
 
-A shared link's view stays hidden until it is drawn. If its scripts haven't come after 10 seconds, the example week shows, with a note that this isn't the link's own. Without JavaScript, a note says the page can only show the example.
+A shared link's view stays hidden until it is drawn, and so does the header's link to the other page, which would lose that view until then. If its scripts haven't come after 10 seconds, the example week shows, with a note that this isn't the link's own. Without JavaScript, a note says the page can only show the example.
 
 ## Words
 

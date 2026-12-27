@@ -29,9 +29,9 @@
 **Week**: The work a visitor holds the plans against: which model families, how much of it, at which effort, and on which budget. The amount is in API-priced dollars or in benchmark tasks. The page opens on an example week. A plan **holds** a week that its weekly cap pays for.
 _Avoid_: Usage (that is what a plan's gauge shows), typical week (nobody has measured one)
 
-**Weeks covered**: How many weeks like the visitor's a plan's weekly cap pays for. At one or more the plan lasts the week. Under one it runs out, on the day that share of the week ends when the work is spread evenly from Monday.
+**Weeks covered**: How many weeks like the visitor's a plan's weekly cap pays for, with any bundled API credit. At one or more the plan lasts the week. Under one it runs out, on the day that share of the week ends when the work is spread evenly from Monday.
 
-**Box**: How the page draws a plan: a square whose area is the plan's weekly cap for the week's models, with the week in it in red. All boxes share one scale.
+**Box**: How the page draws a plan: a square whose area is what the plan covers of the week's models: its weekly cap, with any bundled API credit. The week is in it in red. All boxes share one scale.
 
 **Own plan**: The plan the visitor says they pay for. The page marks its box and says whether to keep it or switch.
 _Avoid_: Checked plan (one ticked for the charts)
