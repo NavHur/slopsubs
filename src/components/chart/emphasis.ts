@@ -133,7 +133,8 @@ export function emphasisOf(
 	return {
 		isShown,
 		preview: shownPreview(state.points),
-		besideHold,
+		/** The point with the keyboard's focus. */
+		focused: state.points.focused,
 		model: (id: FamilyId) =>
 			modelEmphasis(state.models.pinned.includes(id), faded(id)),
 		series: (series: Series) =>

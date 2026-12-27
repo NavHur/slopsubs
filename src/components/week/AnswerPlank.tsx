@@ -47,7 +47,7 @@ function AnswerWords({
 }
 
 /** Cents after a price's dollars, and the star that may follow them. */
-const PRICE = /^(\$[\d,]+)(?:\.(\d\d))?(\*?)$/;
+const PRICE = /^(\$[\d,]+)(?:\.(\d+))?(\*?)$/;
 
 function PriceLabel({
 	price: { amount, period, rate },

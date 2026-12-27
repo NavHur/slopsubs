@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { familyId } from "#/domain/test-ids";
 import { useChartFocus } from "./chartFocus";
 import { ModelTag } from "./ChartNames";
-import { TAG_NAME_PX } from "./geometry";
+import { modelNamingFor, TAG_NAME_PX } from "./geometry";
 import { useRovingFocus } from "./rovingFocus";
 
 afterEach(cleanup);
@@ -51,6 +51,13 @@ describe("ModelTag", () => {
 
 	it("holds a long name to the column beside the plot", () => {
 		expect(heldLength("Nemotron 3 Ultra 550B A55B")).toBe(`${TAG_NAME_PX}`);
+	});
+
+	it("leaves a name that would need less than 15px to the legend", () => {
+		expect(modelNamingFor(960, true, ["GPT"], 400)).toBe("tags");
+		expect(modelNamingFor(960, true, ["GPT", "W".repeat(24)], 400)).toBe(
+			"legend",
+		);
 	});
 
 	it("leaves a short name at its own length", () => {

@@ -165,7 +165,7 @@ function RankedPlans({
 	const pick = chartPick(result, inputs);
 	return (
 		<Shelves
-			plans={shelvedPlans(result, verdict)}
+			plans={shelvedPlans(result, verdict, inputs.have)}
 			answer={verdict}
 			have={inputs.have}
 			any={inputs.any}

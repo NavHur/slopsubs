@@ -57,6 +57,23 @@ describe("the boxes on the shelves", () => {
 	});
 });
 
+describe("the plan paid for", () => {
+	it("keeps its box and its mark when it is over the budget", () => {
+		mount({ amount: 800, budget: 30, have: large.id });
+		expect(shelved()[2]).toContain("Large, ");
+		expect(shelved()[2]).toContain("You pay for this");
+	});
+});
+
+describe("a week's smallest price", () => {
+	it("raises every digit after the point, as cents are", () => {
+		mount({ amount: 0.000001 });
+		const price = document.querySelector(".price");
+		expect(price?.textContent).toMatch(/^\$0\d+$/);
+		expect(price?.querySelector("small")?.textContent).toMatch(/^0{3,}\d+$/);
+	});
+});
+
 describe("a pressed box", () => {
 	it("shows what its size rests on, one at a time", () => {
 		mount({ amount: 800 });

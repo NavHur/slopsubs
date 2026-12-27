@@ -54,16 +54,18 @@ function labelled(prefix: string, plans: readonly Plan[]): string[] {
 /** The plans the answer doesn't weigh, a line for each reason. */
 export function leftOut(
 	result: Ranked,
-	{ any }: Pick<FitInputs, "any">,
+	{ any, have }: Pick<FitInputs, "any"> & Partial<Pick<FitInputs, "have">>,
 ): string[] {
 	const { apiCheaper, fits, cheapestOverBudget, overBudget } = result;
 	const answered = !apiCheaper && fits.length === 0 && cheapestOverBudget?.plan;
+	// The visitor's own plan has its box whatever the budget, once it is sized.
+	const own = result.reaches.find(({ plan }) => plan.id === have)?.plan;
 	return [
 		...(any ? flagshipGaps(result) : gapLines(result.gaps)),
 		...labelled("With no known cap yet", result.unsized),
 		...labelled(
 			"Over your budget",
-			overBudget.filter((plan) => plan !== answered),
+			overBudget.filter((plan) => plan !== answered && plan !== own),
 		),
 	];
 }

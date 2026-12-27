@@ -10,7 +10,7 @@ import {
 } from "#/domain/recommend";
 import type { PlanValue } from "#/domain/value";
 import { familyName } from "./families";
-import { formatBudget, formatCost } from "./format";
+import { formatBudget, formatPrice } from "./format";
 import { pricedFlagships } from "./leftOut";
 import { cheaperUnsized, onBudget, sizedOnly } from "./weekCopy";
 
@@ -21,8 +21,11 @@ export type OwnPlanAdvice = {
 	reason: string;
 };
 
-/** Prices less than this apart are the same to whoever pays them. */
-const CENT = 0.01;
+/** How far one amount is above another, in cents. Prices are whole cents, so
+ * rounding away the float noise keeps 5 and 4.99 a cent apart. */
+function centsAbove(usd: number, other: number): number {
+	return Number(((usd - other) * 100).toFixed(6));
+}
 
 /** The way to cover the week that costs least, and what it costs. */
 type Cheapest = { name: string; covers: string; usd: number };
@@ -47,9 +50,9 @@ function cheapestOf({
 
 /** "$79.01 a month less", beside what the plan costs. */
 function besidePrice({ usd }: Cheapest, { monthlyPriceUsd }: Plan): string {
-	const more = usd - monthlyPriceUsd;
-	if (Math.abs(more) < CENT) return "at the same price";
-	return `for ${formatCost(Math.abs(more))} a month ${more > 0 ? "more" : "less"}`;
+	const cents = centsAbove(usd, monthlyPriceUsd);
+	if (Math.abs(cents) < 1) return "at the same price";
+	return `for ${formatPrice(Math.abs(cents) / 100)} a month ${cents > 0 ? "more" : "less"}`;
 }
 
 /** The week fits: the plan stays unless something cheaper covers it too. */
@@ -60,7 +63,7 @@ function whileItHolds({ plan }: PlanFit, result: Ranked): OwnPlanAdvice {
 			call: "Keep it.",
 			reason: `Nothing cheaper ${sizedOnly(cheaperUnsized(result, plan), "that we can size ")}holds your week.`,
 		};
-	if (plan.monthlyPriceUsd - cheapest.usd < CENT)
+	if (centsAbove(plan.monthlyPriceUsd, cheapest.usd) < 1)
 		return {
 			call: "Keep it.",
 			reason: `${cheapest.name} would save you less than a cent a month.`,

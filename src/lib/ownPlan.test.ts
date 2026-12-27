@@ -143,6 +143,27 @@ describe("a plan that is too small for the week", () => {
 	});
 });
 
+describe("the difference in price", () => {
+	const caps = reported({ [opus]: 2000 });
+	const five = plan("five", { monthlyPriceUsd: 5, reportedCap: caps });
+	const cheaper = { ...five, ...plan("cheaper", { monthlyPriceUsd: 4.99 }) };
+
+	it("is told when it is a whole cent", () => {
+		const twin = { ...cheaper, reportedCap: caps };
+		expect(advice(five, apiUsd(1000, [opus]), [twin])).toBe(
+			"Switch. cheaper holds your week too, for $0.01 a month less.",
+		);
+	});
+
+	it("keeps its cents from $100 up", () => {
+		const own = plan("dear", { monthlyPriceUsd: 200, reportedCap: caps });
+		const twin = { ...five, monthlyPriceUsd: 3.9 };
+		expect(advice(own, apiUsd(1000, [opus]), [twin])).toBe(
+			"Switch. five holds your week too, for $196.10 a month less.",
+		);
+	});
+});
+
 describe("a plan that can't be weighed", () => {
 	it("gives way when it doesn't run the week's model", () => {
 		expect(advice(pro, apiUsd(100, [fable]))).toBe(

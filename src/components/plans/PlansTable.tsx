@@ -32,7 +32,7 @@ export function PlansTable({
 	children: (column: SizeColumn) => ReactNode;
 }) {
 	return (
-		<table className="sizes">
+		<table className="sizes tabular-nums">
 			<caption className="sr-only">
 				How much of each plan&apos;s box a week takes, by the size of the week
 			</caption>

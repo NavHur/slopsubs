@@ -35,16 +35,20 @@ export type ChartSelection = {
 	hiddenReasoning: readonly ReasoningLevel[];
 };
 
-/** The pick for a week; null when no plan fits, so there is nothing to show. */
+/** The pick for a week; null when no plan fits, so there is nothing to show. A
+ * week that only plans over the budget hold picks the answer among them. */
 export function chartPick(
 	result: Recommendation,
 	{ any, effort }: Pick<FitInputs, "any" | "effort">,
 ): ChartPick | null {
-	if (result.kind !== "ranked" || result.fits.length === 0) return null;
-	const charted = result.fits.slice(0, MAX_CHARTED_FITS);
+	if (result.kind !== "ranked") return null;
+	const { cheapestOverBudget: over } = result;
+	const holding = result.fits.length > 0 || !over ? result.fits : [over];
+	if (holding.length === 0) return null;
+	const charted = holding.slice(0, MAX_CHARTED_FITS);
 	return {
 		plans: charted.map((fit) => fit.plan.id),
-		fitCount: result.fits.length,
+		fitCount: holding.length,
 		families: [...new Set(charted.flatMap((fit) => fit.families))],
 		keepsOthers: any,
 		effort: result.priced.some((p) => p.effort === effort) ? effort : null,

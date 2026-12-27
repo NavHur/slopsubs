@@ -46,15 +46,15 @@ export function ModelsWord({
 	);
 }
 
-/** What an amount's field looks like: a word in its sentence, or the week's
- * own figure, as large as a price. */
-function amountLook(large: boolean, letters: number) {
+/** An amount's field as a word in its sentence. */
+const inlineAmountLook = { className: "handle", style: undefined };
+
+/** The week's own figure, as large as a price. */
+function displayAmountLook(letters: number) {
 	const style: CSSProperties & Record<"--digits", number> = {
 		"--digits": Math.max(1, letters),
 	};
-	return large
-		? { className: "amount display", style }
-		: { className: "handle", style: undefined };
+	return { className: "amount display", style };
 }
 
 type FieldProps = {
@@ -77,10 +77,9 @@ export function AmountField({
 	large?: boolean;
 }) {
 	const { text, knownLength } = field.field;
-	const { className, style } = amountLook(
-		large,
-		(text.length || knownLength) + Number(dollars),
-	);
+	const { className, style } = large
+		? displayAmountLook((text.length || knownLength) + Number(dollars))
+		: inlineAmountLook;
 	return (
 		<label
 			style={style}

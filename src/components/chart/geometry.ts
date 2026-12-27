@@ -6,6 +6,7 @@ import {
 } from "d3-scale";
 import type { ValuePoint } from "#/domain/value";
 import type { PointMarker } from "#/lib/series";
+import { boldEms } from "#/lib/typeWidths";
 import type { Size } from "#/lib/useElementSize";
 
 export const LABEL_GAP = 22;
@@ -19,13 +20,19 @@ export function isCompact(width: number): boolean {
 
 export type ModelNaming = "tags" | "legend";
 
+export const TAG_FONT_PX = 17;
+/** The least size any of the page's text is set in. */
+const MIN_FONT_PX = 15;
+
 export function modelNamingFor(
 	width: number,
 	labels: boolean,
-	modelCount: number,
+	names: readonly string[],
 	tagHeight: number,
 ): ModelNaming {
-	const fits = (modelCount - 1) * LABEL_GAP <= tagHeight;
+	const fits =
+		(names.length - 1) * LABEL_GAP <= tagHeight &&
+		names.every((name) => boldEms(name) * MIN_FONT_PX <= TAG_NAME_PX);
 	return labels && !isCompact(width) && fits ? "tags" : "legend";
 }
 

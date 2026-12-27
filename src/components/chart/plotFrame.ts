@@ -20,7 +20,7 @@ export function usePlotFrame(
 	const modelNaming = modelNamingFor(
 		size.width,
 		labels,
-		models.length,
+		models.map((model) => model.name),
 		tagHeight(size.width),
 	);
 	return {

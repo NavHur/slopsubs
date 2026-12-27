@@ -15,6 +15,7 @@ import {
 	reported,
 } from "#/domain/recommend-test-fixtures";
 import { fitInputs, fitWorkload, planValues } from "./fit";
+import { leftOut } from "./leftOut";
 import {
 	packShelves,
 	promotedUntil,
@@ -39,7 +40,7 @@ function weighed(plans: readonly Plan[], week: number, budget?: number) {
 }
 
 function verdictsOn(plans: readonly Plan[], week: number) {
-	return shelvedPlans(weighed(plans, week), null);
+	return shelvedPlans(weighed(plans, week), null, null);
 }
 
 describe("the plans on the shelves", () => {
@@ -53,12 +54,35 @@ describe("the plans on the shelves", () => {
 
 	it("include the answer when it is over the budget, and only once", () => {
 		const over = weighed([max, pro], 1000, 30);
-		expect(idsOf(shelvedPlans(over, over.cheapestOverBudget))).toEqual([
+		expect(idsOf(shelvedPlans(over, over.cheapestOverBudget, null))).toEqual([
 			"pro",
 			"max",
 		]);
 		const within = weighed([max, pro], 250);
-		expect(idsOf(shelvedPlans(within, within.fits[0]))).toEqual(["pro", "max"]);
+		expect(idsOf(shelvedPlans(within, within.fits[0], null))).toEqual([
+			"pro",
+			"max",
+		]);
+	});
+});
+
+describe("the visitor's own plan over the budget", () => {
+	it("is on the shelves, with what the rest of its week costs", () => {
+		const own = shelvedPlans(weighed([max, pro], 1000, 30), null, max.id);
+		expect(idsOf(own)).toEqual(["pro", "max"]);
+		const short = shelvedPlans(weighed([max, pro], 5000, 30), null, max.id);
+		const [, dear] = short;
+		if (dear.kind !== "short") throw new Error("expected max to run out");
+		// 70% of $5,000 a week over a month, less the plan's $100 of credit.
+		expect(dear.restUsdPerMonth).toBeCloseTo(15_066.67, 1);
+	});
+
+	it("isn't listed as left out", () => {
+		const result = weighed([max, pro], 250, 30);
+		expect(leftOut(result, { any: false, have: max.id })).toEqual([]);
+		expect(leftOut(result, { any: false, have: null })).toEqual([
+			"Over your budget: max.",
+		]);
 	});
 });
 
@@ -95,7 +119,7 @@ describe("the shelves", () => {
 			recommendPlans({ plans: planValues(true), points, workload }),
 		),
 	);
-	const boxes = shelfBoxes(shelvedPlans(site, null));
+	const boxes = shelfBoxes(shelvedPlans(site, null, null));
 	const shelves = packShelves(boxes);
 
 	it("hold every box once, in order", () => {

@@ -3,10 +3,8 @@ import type { ModelGroup } from "#/lib/series";
 import { boldEms } from "#/lib/typeWidths";
 import type { ChartFocus } from "./chartFocus";
 import { FocusablePoint } from "./FocusablePoint";
-import { isCompact, TAG_NAME_PX } from "./geometry";
+import { isCompact, TAG_FONT_PX, TAG_NAME_PX } from "./geometry";
 import { type RovingItemProps, useRovingFocus } from "./rovingFocus";
-
-const TAG_FONT_PX = 17;
 
 /** Hover or focus previews the model; click, Enter or Space pins it. */
 export function ModelTag({

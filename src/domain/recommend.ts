@@ -208,7 +208,7 @@ function unsizedIn(verdicts: readonly Verdict[]): Plan[] {
 }
 
 /** The plan's verdict with the cost of the days it leaves uncovered. */
-function withRest(verdict: RunsOut, apiUsdPerMonth: number): PlanShort {
+export function withRest(verdict: RunsOut, apiUsdPerMonth: number): PlanShort {
 	const uncovered = Math.max(0, 1 - verdict.weeks);
 	return { ...verdict, restUsdPerMonth: uncovered * apiUsdPerMonth };
 }

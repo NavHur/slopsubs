@@ -1,6 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
-import type { RankedRecommendation as Ranked } from "#/domain/recommend";
+import type {
+	RankedRecommendation as Ranked,
+	Recommendation,
+} from "#/domain/recommend";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { type FitInputs, OPENING_FIT, planValues } from "#/lib/fit";
 import { formatCount, formatShortCost } from "#/lib/format";
@@ -50,8 +53,32 @@ export function PlansSection(props: PlansProps) {
 			{result.kind === "ranked" && result.reaches.length > 0 ? (
 				<SizedPlans {...props} result={result} inputs={inputs} />
 			) : (
-				<p className="wrap mt-6 text-24md font-bold">{sentence}</p>
+				<Unsized result={result} inputs={inputs} sentence={sentence} />
 			)}
+		</div>
+	);
+}
+
+/** A week that no plan can be sized for, or that has no price, and the plans
+ * left out of it. */
+function Unsized({
+	result,
+	inputs,
+	sentence,
+}: {
+	result: Recommendation;
+	inputs: FitInputs;
+	sentence: string;
+}) {
+	const notes = result.kind === "ranked" ? leftOut(result, inputs) : [];
+	return (
+		<div className="wrap mt-6">
+			<p className="text-24md font-bold">{sentence}</p>
+			{notes.map((note) => (
+				<p key={note} className="mt-1 max-w-[76ch] text-17md lg:text-18md">
+					{note}
+				</p>
+			))}
 		</div>
 	);
 }

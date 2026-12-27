@@ -2,14 +2,7 @@ import type { ReactNode } from "react";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { formatDay } from "#/lib/format";
 import { SOURCES_ID } from "./page/anchors";
-
-function SourceLink({ href, children }: { href: string; children: ReactNode }) {
-	return (
-		<a href={href} target="_blank" rel="noreferrer" className="action">
-			{children}
-		</a>
-	);
-}
+import { SourceLink } from "./PlanSources";
 
 /** Where the benchmark scores and plan caps come from, and when a refresh last
  * changed any of the site's data (one that changes nothing keeps the old date). */

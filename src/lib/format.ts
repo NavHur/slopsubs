@@ -1,10 +1,15 @@
 import { printedScore, SCORE_DECIMALS } from "#/domain/rounding";
 
+/** Two significant digits, never in exponent form. */
+const smallFormat = new Intl.NumberFormat("en-US", {
+	maximumSignificantDigits: 2,
+});
+
 /** Dollar amounts with enough precision to tell sub-cent tasks apart. */
 export function formatUsd(value: number): string {
 	if (value >= 100) return `$${Math.round(value).toLocaleString("en-US")}`;
 	if (value >= 1) return `$${Number(value.toFixed(2))}`;
-	return `$${Number(value.toPrecision(2))}`;
+	return `$${smallFormat.format(Number(value.toPrecision(2)))}`;
 }
 
 /** An amount in a sentence keeps both its cents: "$5.2" reads "$5.20". */

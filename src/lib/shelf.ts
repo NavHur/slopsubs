@@ -1,5 +1,8 @@
 import { byPrice } from "#/domain/pay-off";
-import type { RankedRecommendation as Ranked } from "#/domain/recommend";
+import {
+	type RankedRecommendation as Ranked,
+	withRest,
+} from "#/domain/recommend";
 import { usagePromotionsOn } from "#/domain/value";
 import { formatDay, formatPrice } from "./format";
 import { eitherOf, type PlanVerdict } from "./verdictCopy";
@@ -16,15 +19,21 @@ export type ShelfBox = {
 /** The boxes that share a shelf, and how much of its width each needs. */
 export type Shelf = { boxes: ShelfBox[]; needs: number[] };
 
-/** Every plan to compare, cheapest first: the ones within the budget, and the
- * answer when it is over it. */
+/** Every plan to compare, cheapest first: the ones within the budget, and,
+ * when they are over it, the answer and the visitor's own. */
 export function shelvedPlans(
-	{ fits, short }: Ranked,
+	{ fits, short, reaches, apiUsdPerMonth }: Ranked,
 	answer: PlanVerdict | null,
+	have: string | null,
 ): PlanVerdict[] {
-	const plans = [...fits, ...short];
-	const left = answer && !plans.some(({ plan }) => plan.id === answer.plan.id);
-	return [...plans, ...(left ? [answer] : [])].sort(byPrice);
+	const plans: PlanVerdict[] = [...fits, ...short];
+	const own = reaches.find(({ plan }) => plan.id === have);
+	const sized =
+		own?.kind === "short" ? withRest(own, apiUsdPerMonth) : (own ?? null);
+	for (const extra of [answer, sized])
+		if (extra && !plans.some(({ plan }) => plan.id === extra.plan.id))
+			plans.push(extra);
+	return [...plans].sort(byPrice);
 }
 
 /** Boxes at one scale, by area. As the week grows they hold still, and the red
@@ -105,9 +114,13 @@ type Spread = {
 };
 
 function spreadOf(dollars: number, plans: readonly PlanVerdict[]): Spread {
-	const bySize = [...plans].sort((a, b) => a.weeks - b.weeks);
-	const ends = [bySize[0], bySize[bySize.length - 1]];
-	const [least, most] = ends;
+	let [least] = plans;
+	let most = least;
+	for (const plan of plans) {
+		if (plan.weeks < least.weeks) least = plan;
+		if (plan.weeks >= most.weeks) most = plan;
+	}
+	const ends = [least, most];
 	const prices = [...ends]
 		.sort(byPrice)
 		.map(({ plan }) => formatPrice(plan.monthlyPriceUsd));

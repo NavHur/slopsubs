@@ -19,6 +19,7 @@ import {
 	formatPrice,
 	formatShortCost,
 	formatTokens,
+	formatUsd,
 	formatUsdTo,
 	ratioFactor,
 	formatBudget,
@@ -33,6 +34,17 @@ describe("ratioFactor", () => {
 	it("is the same when it rounds to 1.0×", () => {
 		expect(ratioFactor(1.02).same).toBe(true);
 		expect(ratioFactor(0.98).same).toBe(true);
+	});
+});
+
+describe("formatUsd", () => {
+	it("writes the smallest amounts as plain decimals", () => {
+		expect([8.7e-11, 4.3e-6, 0.00002, 0.999].map(formatUsd)).toEqual([
+			"$0.000000000087",
+			"$0.0000043",
+			"$0.00002",
+			"$1",
+		]);
 	});
 });
 

@@ -125,6 +125,19 @@ describe("a point's card, while the keyboard is in it", () => {
 	});
 });
 
+describe("a hovered point's preview", () => {
+	it("docks away from the point that has the keyboard's focus", async () => {
+		const user = setup();
+		fireEvent.mouseEnter(pointButton(cheap));
+		const away = detailsLeft();
+		fireEvent.mouseLeave(pointButton(cheap));
+		await user.tab();
+		pointButton(other).focus();
+		fireEvent.mouseEnter(pointButton(cheap));
+		expect(detailsLeft()).toBeLessThan(away);
+	});
+});
+
 describe("a held comparison's card", () => {
 	it("docks away from the point the keyboard moves on to", async () => {
 		const user = setup();

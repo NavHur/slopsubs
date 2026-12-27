@@ -96,7 +96,7 @@ The tokens live in `src/styles.css`. Each color has one job.
 - **Ground** is the page, white by day and near black at night.
 - **Ink** is text, edges and shelves.
 - **Box** is a plan's cap, and **flap** the open top of the answer's box.
-- **Week** is the visitor's work, and nothing else is red.
+- **Week** is the visitor's work. Nothing else is red but a worse figure in a comparison, which also says so in words.
 - **Band** is what the answer stands on, the charts' names and the sources. It is dark in both themes.
 - **Label** is what hangs on a band: a price, or the open chart's name. It is white in both themes.
 - **Grid** divides things and carries no meaning, so it may be faint.

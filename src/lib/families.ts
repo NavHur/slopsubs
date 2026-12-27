@@ -5,7 +5,7 @@ import type { FamilyId, Frontier } from "#/domain/model";
  * The charts' colors, handed to the covered models in order and then again
  * from the first. Each is 4.6:1 or more on the charts' ground in both themes,
  * so a model's name can be set in it. None is near the week's red, which on
- * this page only ever means the week.
+ * this page means only the week, or a worse figure in a comparison.
  */
 export const MODEL_COLORS = [
 	"light-dark(#1a0e10, #ffffff)",

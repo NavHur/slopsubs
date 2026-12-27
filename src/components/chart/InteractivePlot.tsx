@@ -183,16 +183,16 @@ function ShownPointDetails({
 	);
 }
 
-/** Where a card docks: clear of the point it is about, or of the one the
- * keyboard has moved on to from a held comparison. */
+/** Where a card docks: clear of the point with the keyboard's focus, so its
+ * ring shows, or else of the point it is about. */
 function dockOf(
 	{ point, selected }: ShownDetails,
-	{ besideHold }: ChartFocus,
+	{ focused }: ChartFocus,
 	{ width, height, insets, place }: PlotGeometry,
 ): Dock {
 	const weighed = [point, selected].filter((p) => p !== null);
 	return {
-		at: placeOf(besideHold ?? point, place),
+		at: placeOf(focused ?? point, place),
 		avoid: weighed.map((p) => placeOf(p, place)),
 		plot: insetRect({ width, height }, insets),
 		bounds: { width, height },

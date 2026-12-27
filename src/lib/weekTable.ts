@@ -43,7 +43,8 @@ function roundSize(place: number): number {
 	return Math.floor([1, 2.5, 5][place % 3] * 10 ** Math.floor(place / 3));
 }
 
-/** Round sizes of week, up to the first that the largest box doesn't hold. */
+/** Ten round sizes of week, the last the first above the largest box, or 1,000
+ * if that is larger. */
 export function weekSizes(largest: number): number[] {
 	let end = SIZES - 1;
 	while (roundSize(end) <= largest) end++;
