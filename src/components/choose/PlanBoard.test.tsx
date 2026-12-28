@@ -158,6 +158,15 @@ describe("the plans that can run the week", () => {
 		expect(document.activeElement).toBe(list.querySelector(".toggles .toggle"));
 	});
 
+	it("join the paid-for plan, which stays", async () => {
+		const week = { among: [rarer], amount: 100, have: small.id };
+		const onWrite = mount(week, { plans, compared: [small.id] });
+		await userEvent.click(button(RUN_IT));
+		const kept = [large.id, huge.id, small.id];
+		expect(onWrite).toHaveBeenLastCalledWith({ plans: kept });
+		expect(findButton(RUN_IT)).toBeNull();
+	});
+
 	it("are offered while every plan can run it too", () => {
 		mount({ amount: 250 }, { plans, compared: [small.id] });
 		expect(screen.getByText(/^Compare the other/)).toBeTruthy();

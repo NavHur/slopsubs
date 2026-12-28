@@ -32,7 +32,7 @@ export function PlanBoard({
 	const entry = useBudgetEntry(budget, (next) => week.change({ budget: next }));
 	const plans = useMemo(() => values.map(({ plan }) => plan), [values]);
 	const brands = useMemo(() => brandsOf(plans), [plans]);
-	const lacks = planLacks(result);
+	const lacks = planLacks(result, values, budget);
 	const star = starNote(plans);
 	return (
 		<>
@@ -46,6 +46,7 @@ export function PlanBoard({
 				note={thinEdgeNote(lacks)}
 				others={plansToCompare(plans, lacks)}
 				choice={choice}
+				paid={week.inputs.have}
 			/>
 			{brands.map((brand) => (
 				<BrandPlans
@@ -82,19 +83,32 @@ function WhoPicks({ choice }: { choice: Comparison["choice"] }) {
 	);
 }
 
+/** These plans, and the paid-for one if it is compared already. */
+function keepingPaid(
+	plans: readonly PlanId[],
+	compared: readonly PlanId[],
+	paid: string | null,
+): readonly PlanId[] {
+	const own = compared.find((id) => id === paid);
+	return own && !plans.includes(own) ? [...plans, own] : plans;
+}
+
 /** What a thin edge means, and all the other plans at one press while they are
- * few. That button goes once they are picked, so it leaves the focus on the
- * list's first. */
+ * few, beside the paid-for one if it is compared. That button goes once they
+ * are picked, so it leaves the focus on the list's first. */
 function ThinEdges({
 	note,
 	others,
 	choice,
+	paid,
 }: {
 	note: string | null;
 	others: readonly PlanId[];
 	choice: Comparison["choice"];
+	paid: string | null;
 }) {
-	const isOffered = others.length > 0 && !sameMembers(others, choice.ids);
+	const next = keepingPaid(others, choice.ids, paid);
+	const isOffered = others.length > 0 && !sameMembers(next, choice.ids);
 	if (note === null && !isOffered) return null;
 	return (
 		<div className="flex flex-wrap items-center gap-x-2.5 pt-2.5">
@@ -105,7 +119,7 @@ function ThinEdges({
 					onClick={({ currentTarget }) => {
 						const board = currentTarget.closest("section, dialog");
 						board?.querySelector<HTMLElement>(".toggles .toggle")?.focus();
-						choice.pick(others);
+						choice.pick(next);
 					}}
 					className="action min-h-6"
 				>
