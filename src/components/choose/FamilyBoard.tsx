@@ -1,6 +1,6 @@
 import { type RefObject, useId, useRef, useState } from "react";
 import type { FamilyId } from "#/domain/model";
-import { familyName, FRONTIER_FAMILIES } from "#/lib/families";
+import { familyName, FRONTIER_FAMILIES, goesBy } from "#/lib/families";
 import {
 	ANY_FAMILIES,
 	modelsFound,
@@ -9,6 +9,7 @@ import {
 	MORE_FIT_FAMILIES,
 	sharedPatch,
 } from "#/lib/fit";
+import { modelsPhrase } from "#/lib/questionCopy";
 import { sameMembers } from "#/lib/selections";
 import type { Comparison } from "../page/useComparison";
 import { Announced } from "../week/Announced";
@@ -108,10 +109,22 @@ function ModelLists({ comparison }: BoardProps) {
 	);
 }
 
-/** The older models by name, and a field that finds any model. */
+/** What a search says beside the buttons it leaves: which of the newest models
+ * go by its words, since those stand above the field, or that none does. */
+function searchNote(words: string, found: number): string {
+	if (words.trim() === "") return "";
+	const above = FRONTIER_FAMILIES.filter((family) => goesBy(family, words));
+	if (above.length > 0)
+		return `${modelsPhrase(above)} ${above.length > 1 ? "are" : "is"} listed above.`;
+	return found === 0 ? "No model goes by that name." : "";
+}
+
+/** The older models by name, and a field that finds one of them. */
 function MoreModels({ id, comparison }: BoardProps & { id: string }) {
 	const [words, setWords] = useState("");
 	const found = modelsFound(words);
+	const count = found.length > 0 ? `${found.length} found. ` : "";
+	const note = searchNote(words, found.length);
 	return (
 		<fieldset id={id} aria-label="More models">
 			<label className="flex items-center gap-2.5 pb-2.5 font-bold">
@@ -126,8 +139,8 @@ function MoreModels({ id, comparison }: BoardProps & { id: string }) {
 			<div className="toggles">
 				<ModelToggles families={found} comparison={comparison} />
 			</div>
-			{found.length === 0 && <p>No other model goes by that name.</p>}
-			<Announced text={words && `${found.length} found.`} />
+			{note && <p className="pt-2">{note}</p>}
+			<Announced text={words && count + note} />
 		</fieldset>
 	);
 }

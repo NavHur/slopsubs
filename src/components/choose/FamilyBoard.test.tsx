@@ -179,18 +179,21 @@ describe("the field that finds a model", () => {
 		expect(pickedModels()).toContain(name);
 	});
 
-	it("leaves out the newest ones, which stand above it", async () => {
+	it("names the newest ones that it means, which stand above it", async () => {
 		mount({ among: [usual] });
 		const list = await find(RARER);
 		expect(list.queryByRole("button", { name: RARER })).toBeNull();
+		const [note] = list.getAllByText(/ listed above\.$/);
+		expect(spoken(note)).toContain(RARER);
 	});
 
 	it("says when there is none", async () => {
 		mount({ among: [usual] });
 		const list = await find("no such model");
 		expect(list.queryAllByRole("button")).toEqual([]);
-		expect(list.getByText("No other model goes by that name.")).toBeTruthy();
-		await waitFor(() => expect(list.getByText("0 found.")).toBeTruthy());
+		const none = "No model goes by that name.";
+		expect(list.getAllByText(none)).toHaveLength(1);
+		await waitFor(() => expect(list.getAllByText(none)).toHaveLength(2));
 	});
 });
 
