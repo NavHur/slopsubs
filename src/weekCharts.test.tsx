@@ -3,6 +3,8 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 import { spoken } from "./components/week/weekFixtures";
+import { leaderboards } from "./data";
+import { hasCost } from "./domain/cost";
 import { familyId } from "./domain/test-ids";
 import { COVERED_FAMILIES, familyName } from "./lib/families";
 import { requireValue } from "./lib/requireValue";
@@ -30,9 +32,15 @@ function press(name: string | RegExp) {
 	return userEvent.click(screen.getByRole("button", { name }));
 }
 
-// Skipped once a refresh retires one of the models that these cases name.
+// Skipped once a refresh retires a model that these cases name, or leaves it
+// without a cost on the benchmark that the charts open with.
 const IDS = ["gpt-6-3-astra", "claude-opus-5-6", "gpt-6-luna", "gemini-4-neon"];
-const HAS_MODELS = IDS.every((id) => COVERED_FAMILIES.includes(familyId(id)));
+const COSTED = new Set(
+	leaderboards.intelligence.models.filter(hasCost).map((row) => row.family),
+);
+const HAS_MODELS = IDS.map(familyId).every(
+	(id) => COVERED_FAMILIES.includes(id) && COSTED.has(id),
+);
 
 describe.skipIf(!HAS_MODELS)("the charts under the week", () => {
 	it("draw the compared plans and the week's models", async () => {
