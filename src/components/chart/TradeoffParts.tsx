@@ -1,12 +1,16 @@
-import type { FamilyId } from "#/domain/model";
+import { use } from "react";
 import type { BenchmarkView } from "#/lib/benchmarks";
-import { familyColor, familyName } from "#/lib/families";
+import { familyName } from "#/lib/families";
 import { formatDuration, formatUsd } from "#/lib/format";
-import { API_DASH } from "#/lib/series";
+import { ModelColorContext } from "./chartColors";
 import type { ChartFocus } from "./chartFocus";
 import { FocusablePoint } from "./FocusablePoint";
+import { pointKey } from "./focusState";
 import { markerPath } from "./geometry";
+import { LINE_STYLE } from "./lineStyle";
 import { AXIS_IDS, type AxisId } from "./plotSpace";
+import { capNotes } from "./pointPricing";
+import { PointTarget } from "./PointTarget";
 import { PricingMarker } from "./PricingMarker";
 import { FLOOR_TITLE } from "./sceneLabels";
 import {
@@ -29,10 +33,10 @@ export function SceneFrame({ scene }: { scene: TradeoffScene }) {
 					<line key={key} {...line} />
 				))}
 				{scene.wallGrid.map(({ key, ...line }) => (
-					<line key={key} {...line} strokeDasharray="2 6" />
+					<line key={key} {...line} />
 				))}
 			</g>
-			<g className="stroke-subtle" strokeWidth={1.5}>
+			<g className="stroke-fg" strokeWidth={2}>
 				{Object.entries(scene.axes).map(([id, line]) => (
 					<line key={id} {...line} />
 				))}
@@ -66,7 +70,7 @@ export function SceneLabels({
 			strokeLinejoin="round"
 			paintOrder="stroke"
 		>
-			<g className="fill-muted text-12md tabular-nums">
+			<g className="fill-muted text-14md tabular-nums">
 				{scene.tickLabels.map((label) => (
 					<text
 						key={label.key}
@@ -95,7 +99,7 @@ function SceneTitles({
 		return title ? [{ id, title }] : [];
 	});
 	return (
-		<g className="fill-subtle text-12md font-medium">
+		<g className="fill-fg text-14md font-bold">
 			{titles.map(({ id, title }) => (
 				<text
 					key={id}
@@ -113,12 +117,6 @@ function SceneTitles({
 			))}
 		</g>
 	);
-}
-
-/** The model's colour pushed toward the text's: darker on a light page,
- * lighter on a dark one, so the options worth weighing stand off the grid. */
-function strongColor(family: FamilyId): string {
-	return `color-mix(in oklab, ${familyColor(family)} 75%, var(--color-fg))`;
 }
 
 /**
@@ -143,33 +141,36 @@ export function EffortLines({
 
 function EffortLine({ step, focus }: { step: EffortStep; focus: ChartFocus }) {
 	const { family, worthWeighing } = step;
-	const { footing, lineWidth } = step.pricing;
+	const colorOf = use(ModelColorContext);
 	return (
 		<line
 			x1={step.x1}
 			y1={step.y1}
 			x2={step.x2}
 			y2={step.y2}
-			stroke={worthWeighing ? strongColor(family) : familyColor(family)}
-			strokeWidth={worthWeighing ? lineWidth + 0.5 : lineWidth}
-			strokeDasharray={footing === "api" ? API_DASH : undefined}
+			stroke={colorOf(family)}
+			{...LINE_STYLE[step.pricing.footing]}
 			opacity={focus.effortLine(family, worthWeighing)}
 			className="transition-opacity"
 		/>
 	);
 }
 
-/** Touch-sized target around each point's marker. */
-const HIT_RADIUS_PX = 12;
-
 function pointLabel(
 	{ point, pricing, worthWeighing }: ScenePoint,
 	view: BenchmarkView,
 ) {
 	const { benchmark } = point;
-	const measures = `${formatUsd(point.costPerTaskUsd)} per task, ${formatDuration(point.secondsPerTask)} per task, ${view.scoreLabel} ${view.formatScore(point.score)}`;
-	const verdict = worthWeighing ? "" : ", beaten by another option";
-	return `${familyName(benchmark.family)}, ${benchmark.effortLabel}, ${pricing.label}, ${measures}${verdict}`;
+	return [
+		familyName(benchmark.family),
+		benchmark.effortLabel,
+		pricing.label,
+		`${formatUsd(point.costPerTaskUsd)} per task`,
+		`${formatDuration(point.secondsPerTask)} per task`,
+		`${view.scoreLabel} ${view.formatScore(point.score)}`,
+		...capNotes(point),
+		...(worthWeighing ? [] : ["beaten by another option"]),
+	].join(", ");
 }
 
 /**
@@ -189,8 +190,7 @@ export function TradeoffPoint({
 	view: BenchmarkView;
 }) {
 	const { point, pricing, at, worthWeighing } = scenePoint;
-	const { family } = point.benchmark;
-	const color = worthWeighing ? strongColor(family) : familyColor(family);
+	const color = use(ModelColorContext)(point.benchmark.family);
 	const restingRadius = MARKER_RADIUS_PX[worthWeighing ? "worth" : "beaten"];
 	const radius = focus.isShown(point) ? MARKER_RADIUS_PX.active : restingRadius;
 	return (
@@ -209,12 +209,11 @@ export function TradeoffPoint({
 				// A press on a point picks it rather than starting a turn.
 				onPointerDown={(event) => event.stopPropagation()}
 			>
-				<circle cx={at.x} cy={at.y} r={HIT_RADIUS_PX} fill="transparent" />
+				<PointTarget id={pointKey(point)} x={at.x} y={at.y} />
 				<PricingMarker
 					d={markerPath(pricing.marker, at.x, at.y, radius)}
 					footing={pricing.footing}
 					stroke={color}
-					className="group-focus-visible:stroke-fg"
 				/>
 			</FocusablePoint>
 		</g>
@@ -243,6 +242,7 @@ function DropLine({
 			x2={floor.x}
 			y2={floor.y}
 			stroke={color}
+			strokeWidth={1.5}
 			strokeOpacity={worthWeighing ? 0.4 : 0.25}
 			pointerEvents="none"
 		/>

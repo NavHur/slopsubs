@@ -75,6 +75,15 @@ export function optionButton(series: Series<TimedPoint>, p: TimedPoint) {
 	});
 }
 
+/** Whether the shown point's card is placed over the plot. */
+export function cardFloats() {
+	const card = screen
+		.getByRole("table")
+		.closest<HTMLElement>("[data-point-card]");
+	if (!card) throw new Error("Missing details");
+	return card.style.left !== "";
+}
+
 export function detailsLeft() {
 	const card = screen
 		.getByRole("table")

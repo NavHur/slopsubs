@@ -2,6 +2,7 @@ import type { NonEmptyReadonlyArray } from "effect/Array";
 import { useMemo } from "react";
 import { linePoints } from "#/domain/value";
 import { groupByModel, type Series } from "#/lib/series";
+import { isMeasured } from "#/lib/useElementSize";
 import { modelNamingFor } from "./geometry";
 import { useChartRef } from "./useChartRef";
 
@@ -23,7 +24,16 @@ export function usePlotFrame(
 		models.length,
 		tagHeight(size.width),
 	);
-	return { ref, element, size, modelNaming, models, points, series };
+	return {
+		ref,
+		element,
+		size,
+		measured: isMeasured(size),
+		modelNaming,
+		models,
+		points,
+		series,
+	};
 }
 
 export type PlotFrame = ReturnType<typeof usePlotFrame>;

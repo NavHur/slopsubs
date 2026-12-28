@@ -5,37 +5,32 @@ import { FOOTING_LABEL } from "./footingLabel";
 import { markerPath } from "./geometry";
 import { MARKER_STROKE_PX, PricingMarker } from "./PricingMarker";
 
-/**
- * A dot filled to show its footing, over the page background so a line
- * beneath it stays hidden. `className` styles its outline.
- */
+/** A dot filled to show its footing, over the page background so a line
+ * beneath it stays hidden. */
 export function FootingDot({
 	footing,
 	cx,
 	cy,
 	r,
 	color,
-	className,
 }: {
 	footing: Footing;
 	cx: number;
 	cy: number;
 	r: number;
 	color: string;
-	className?: string;
 }) {
 	return (
 		<PricingMarker
 			d={markerPath("circle", cx, cy, r)}
 			footing={footing}
 			stroke={color}
-			className={className}
 		/>
 	);
 }
 
 /** Key dot diameter in pixels, including the stroke. */
-const KEY_DOT_PX = 10;
+const KEY_DOT_PX = 14;
 
 /** The dot for one footing, sized for text, with nothing beside it. */
 export function FootingMark({ footing }: { footing: Footing }) {
@@ -69,12 +64,12 @@ export function FootingKey({
 	return (
 		<div
 			className={cn(
-				"flex flex-wrap items-center gap-x-4 text-12md text-muted",
+				"flex flex-wrap items-center gap-x-5 text-15md font-bold",
 				className,
 			)}
 		>
 			{footings.map((footing) => (
-				<span key={footing} className="flex items-center gap-1.5">
+				<span key={footing} className="flex items-center gap-2">
 					<FootingMark footing={footing} />
 					{FOOTING_LABEL[footing]}
 				</span>

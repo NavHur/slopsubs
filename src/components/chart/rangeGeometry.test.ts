@@ -1,7 +1,12 @@
 import { scaleLog } from "d3-scale";
 import { describe, expect, it } from "vite-plus/test";
 import { formatCount } from "#/lib/format";
-import { rangeLayout, rangeScale, rangeTicks } from "./rangeGeometry";
+import {
+	COLUMN_GAP_PX,
+	rangeLayout,
+	rangeScale,
+	rangeTicks,
+} from "./rangeGeometry";
 
 describe("rangeLayout", () => {
 	it("stacks label and value above the track on phones", () => {
@@ -11,7 +16,7 @@ describe("rangeLayout", () => {
 	it("gives the track what the label and value columns leave", () => {
 		expect(rangeLayout(1000)).toMatchObject({
 			compact: false,
-			trackWidth: 1000 - 210 - 120 - 24,
+			trackWidth: 1000 - 290 - 170 - 2 * COLUMN_GAP_PX,
 		});
 	});
 });
@@ -24,14 +29,14 @@ describe("rangeTicks", () => {
 	});
 
 	it("thins to powers of ten on a narrow track", () => {
-		expect(rangeTicks(rangeScale([1, 10_000], 300))).toEqual([
+		expect(rangeTicks(rangeScale([1, 10_000], 400))).toEqual([
 			1, 10, 100, 1000, 10_000,
 		]);
 	});
 
 	it("skips powers of ten when even those crowd", () => {
-		// 184px of track fits three labels across seven decades.
-		expect(rangeTicks(rangeScale([1, 1_000_000], 200))).toEqual([
+		// 224px of track fits three labels across seven decades.
+		expect(rangeTicks(rangeScale([1, 1_000_000], 240))).toEqual([
 			1, 1000, 1_000_000,
 		]);
 	});
@@ -67,7 +72,7 @@ describe("rangeTicks, narrow domains", () => {
 		// 3 * 10 ** -1 is 0.30000000000000004, the domain's own lower bound.
 		const x = scaleLog()
 			.domain([3 * 10 ** -1, 1000])
-			.range([0, 448]);
+			.range([0, 600]);
 		expect(rangeTicks(x)).toEqual([0.3, 1, 3, 10, 30, 100, 300, 1000]);
 	});
 });

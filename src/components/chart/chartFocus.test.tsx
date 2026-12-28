@@ -133,7 +133,6 @@ describe("useChartFocus, model labels", () => {
 			pinned: false,
 			faded: true,
 			tagOpacity: 0.25,
-			legendOpacity: 0.4,
 		});
 	});
 

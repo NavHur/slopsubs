@@ -11,13 +11,9 @@ import { type FocusState, pointKey } from "./focusState";
 const FADED_OPACITY = { value: 0.15, tradeoff: 0.12 } as const;
 /** An option another is no worse than on every measure and better than on one. */
 const BEATEN_OPACITY = 0.25;
-/**
- * A faded model's swatch, logo and leader line, on its tag beside the plot
- * and its entry in the legend below. Its name recolours instead, since it
- * stays a button and must keep 4.5:1.
- */
+/** A faded model's leader line. Its name recolours instead, since it stays a
+ * button and must keep 4.5:1. */
 const FADED_TAG_OPACITY = 0.25;
-const FADED_LEGEND_OPACITY = 0.4;
 
 /**
  * The point whose details show and whether they stay open: it is pinned, or
@@ -81,10 +77,9 @@ export const NOTHING_RESTING: RestingEmphasis = { lit: new Set(), models: [] };
 /** How a model's tag and legend entry draw. */
 export type ModelEmphasis = {
 	pinned: boolean;
-	/** Its name draws in the subtle text colour. */
+	/** Its name draws in the muted text colour. */
 	faded: boolean;
 	tagOpacity: number;
-	legendOpacity: number;
 };
 
 /**
@@ -150,13 +145,7 @@ export function emphasisOf(
 export type Emphasis = ReturnType<typeof emphasisOf>;
 
 function modelEmphasis(pinned: boolean, faded: boolean): ModelEmphasis {
-	if (!faded) return { pinned, faded, tagOpacity: 1, legendOpacity: 1 };
-	return {
-		pinned,
-		faded,
-		tagOpacity: FADED_TAG_OPACITY,
-		legendOpacity: FADED_LEGEND_OPACITY,
-	};
+	return { pinned, faded, tagOpacity: faded ? FADED_TAG_OPACITY : 1 };
 }
 
 function litModels(

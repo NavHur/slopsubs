@@ -33,6 +33,9 @@ export function familyColor(family: FamilyId): string {
 	return (lab ? LAB_COLORS.get(lab) : undefined) ?? FALLBACK_COLOR;
 }
 
+/** The color a model's name, lines and points take on every chart. */
+export type ModelColor = (family: FamilyId) => string;
+
 /** "Claude Opus 5.5" → "Opus 5.5", like the vendor's own shorthand. */
 export function familyName(family: FamilyId): string {
 	const name = firstOfFamily.get(family)?.name ?? family;

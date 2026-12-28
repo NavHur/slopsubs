@@ -50,7 +50,7 @@ function optionButtons() {
 	return screen
 		.getAllByRole("button")
 		.filter((b) => b.tagName.toLowerCase() === "g")
-		.filter((b) => !b.hasAttribute("aria-pressed"));
+		.filter((b) => !b.getAttribute("aria-label")?.startsWith("Highlight "));
 }
 
 function familyOf(button: Element) {
@@ -97,9 +97,11 @@ function pinByTag(family: FamilyId) {
 	expect(tag(family).getAttribute("aria-pressed")).toBe("true");
 }
 
-/** A faded tag dims its logo and leader but keeps its name readable. */
+/** A faded tag dims its leader but keeps its name readable. */
 function expectFadedTag(family: FamilyId) {
-	expect(tag(family).querySelector("g")?.getAttribute("opacity")).toBe("0.25");
+	expect(tag(family).querySelector("line")?.getAttribute("opacity")).toBe(
+		"0.25",
+	);
 	const name = tag(family).querySelector("text");
 	expect(name).toBeTruthy();
 	expect(

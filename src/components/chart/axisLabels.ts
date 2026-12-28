@@ -3,7 +3,7 @@ import type { AxisScale, ChartLayout, XScale } from "./geometry";
 import type { Rect } from "./rects";
 
 /** Narrowest clear space between neighbouring x-axis tick labels. */
-export const MIN_TICK_LABEL_GAP_PX = 12;
+export const MIN_TICK_LABEL_GAP_PX = 8;
 
 /**
  * Mantissas of the log ticks within each decade, densest first: 1-2-5, then
@@ -84,16 +84,16 @@ function labelsFit(ticks: readonly number[], x: XScale): boolean {
  * leans on it too; it overestimates prose, so the note errs short.
  */
 export function textWidth(text: string) {
-	return text.length * 7;
+	return text.length * 8.2;
 }
-export const TITLE_ROW_RISE_PX = 12;
-export const TICK_LABEL_HEIGHT_PX = 16;
-/** Height of the axis text above its baseline; tracks the 12px axis font. */
-export const TICK_LABEL_ASCENT_PX = 12;
+export const TITLE_ROW_RISE_PX = 14;
+export const TICK_LABEL_HEIGHT_PX = 18;
+/** Height of the axis text above its baseline; tracks the 14px axis font. */
+export const TICK_LABEL_ASCENT_PX = 14;
 /** Baseline of the x-axis tick labels below the plot. */
-export const X_TICK_LABEL_DROP_PX = 22;
+export const X_TICK_LABEL_DROP_PX = 24;
 /** Gap between the y-axis tick labels and the plot. */
-export const Y_TICK_LABEL_GAP_PX = 12;
+export const Y_TICK_LABEL_GAP_PX = 10;
 
 /** Horizontal extent of an x-axis tick label centred on its tick. */
 function xTickLabelSpan(label: string, centerX: number) {

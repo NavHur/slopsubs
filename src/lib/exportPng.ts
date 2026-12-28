@@ -147,7 +147,9 @@ function createHost() {
 	const host = document.createElement("div");
 	host.inert = true;
 	host.setAttribute("aria-hidden", "true");
-	host.className = "flex flex-col bg-bg text-fg";
+	// An image holds no links, and nothing that only a screen reader says.
+	host.className =
+		"flex flex-col bg-bg text-fg [&_.sr-only]:hidden [&_a]:hidden";
 	Object.assign(host.style, {
 		position: "fixed",
 		top: "0",

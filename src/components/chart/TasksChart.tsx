@@ -1,18 +1,21 @@
+import { use } from "react";
+import { PlanSource, PlanSources, SourceRow } from "#/components/PlanSources";
 import type { PlanTasks, TaskRow } from "#/domain/ranges";
 import {
 	usagePromotionsOn,
 	unsampledNote,
 	type WeeklyAllowance,
 } from "#/domain/value";
-import { familyName } from "#/lib/families";
+import { familyName, type ModelColor } from "#/lib/families";
 import { capFooting } from "#/lib/footing";
 import {
 	formatCapShare,
+	formatCost,
 	formatCount,
 	formatDay,
 	formatFasterFill,
-	formatUsd,
 } from "#/lib/format";
+import { ModelColorContext } from "./chartColors";
 import { RangeChart } from "./RangeChart";
 import {
 	modelRow,
@@ -33,9 +36,9 @@ function capSource(allowance: WeeklyAllowance): string {
 		case "estimated":
 			return `${allowance.source}. ${unsampledNote(allowance.by)}`;
 		case "published":
-			return `${allowance.source}, averaged over the weeks of a month`;
+			return `${allowance.source}, averaged over the weeks of a month.`;
 		case "measured":
-			return "Measured from our own usage samples";
+			return "Measured from our own usage samples.";
 		default:
 			return allowance satisfies never;
 	}
@@ -49,7 +52,7 @@ function capSource(allowance: WeeklyAllowance): string {
 function capText({ capApiUsd, basis, fillsFaster }: WeeklyAllowance): string {
 	if (basis === "published") return "each model's monthly allowance, per week";
 	const fullest = capApiUsd * (fillsFaster?.times ?? 1);
-	return `${formatUsd(fullest)} a week at API prices`;
+	return `${formatCost(fullest)} a week at API prices`;
 }
 
 /** A sentence per model that fills the plan's cap faster than its fullest
@@ -73,6 +76,21 @@ function promotionNotes({ plan, rows }: PlanHeadingProps): string[] {
 	);
 }
 
+/** Links to what the heading says of the plan's price, cap and promotions. */
+function PlanLinks({ plan, rows }: PlanHeadingProps) {
+	const families = rows.map((row) => row.family);
+	return (
+		<SourceRow className="mt-1 text-14md">
+			<PlanSources plan={plan} basis={rows[0].allowance.basis} />
+			{usagePromotionsOn(plan, families).map((promotion) => (
+				<PlanSource key={promotion.url} plan={plan} href={promotion.url}>
+					Promo source
+				</PlanSource>
+			))}
+		</SourceRow>
+	);
+}
+
 type PlanHeadingProps = {
 	plan: PlanTasks["plan"];
 	rows: Readonly<PlanTasks["rows"]>;
@@ -87,37 +105,42 @@ function PlanHeading({ plan, rows }: PlanHeadingProps) {
 	];
 	return (
 		<>
-			<p className="flex flex-wrap items-baseline gap-x-2">
-				<span className="font-medium">{plan.label}</span>
-				<span className="text-muted">{capText(allowance)}</span>
-				<span className="rounded-sm border border-line px-1 text-11md text-subtle">
-					{`${allowance.basis} cap`}
-				</span>
+			<p className="flex flex-wrap items-baseline gap-x-3 text-16md">
+				<b className="text-20md">{plan.label}</b>
+				<span>{capText(allowance)}</span>
+				<b className="font-bold">{`${allowance.basis} cap`}</b>
 			</p>
-			<p className="mt-0.5 text-12md text-subtle [overflow-wrap:anywhere]">
+			<p className="mt-0.5 max-w-[110ch] text-14md text-muted [overflow-wrap:anywhere]">
 				{notes.join(" ")}
 			</p>
+			<PlanLinks plan={plan} rows={rows} />
 		</>
 	);
 }
 
-function taskRow(row: TaskRow): RangeRow {
+function taskRow(row: TaskRow, colorOf: ModelColor): RangeRow {
 	const { allowance } = row;
-	return modelRow(row, {
-		note: formatCapShare(allowance.share),
-		footing: capFooting[allowance.basis],
-	});
+	return modelRow(
+		row,
+		{
+			note: formatCapShare(allowance.share),
+			footing: capFooting[allowance.basis],
+		},
+		colorOf,
+	);
 }
 
-function planGroup({ plan, rows }: PlanTasks): RangeGroup {
+function planGroup({ plan, rows }: PlanTasks, colorOf: ModelColor): RangeGroup {
 	return {
 		id: plan.id,
 		heading: <PlanHeading plan={plan} rows={rows} />,
-		rows: rows.map(taskRow),
+		rows: rows.map((row) => taskRow(row, colorOf)),
 	};
 }
 
 /** Tasks each selected plan's weekly cap pays for, a group per plan. */
 export function TasksChart({ plans }: { plans: readonly PlanTasks[] }) {
-	return <RangeChart groups={plans.map(planGroup)} units={TASK_UNITS} />;
+	const colorOf = use(ModelColorContext);
+	const groups = plans.map((plan) => planGroup(plan, colorOf));
+	return <RangeChart groups={groups} units={TASK_UNITS} />;
 }

@@ -1,13 +1,12 @@
 import { cn } from "cn";
-import { familyLabId } from "#/lib/families";
+import { nameFit } from "#/lib/nameFit";
 import type { ModelGroup } from "#/lib/series";
-import { ProviderLogo } from "../ProviderLogo";
 import type { ChartFocus } from "./chartFocus";
-import { ColorDot } from "./ColorDot";
 import { FocusablePoint } from "./FocusablePoint";
+import { isCompact, TAG_NAME_PX } from "./geometry";
 import { type RovingItemProps, useRovingFocus } from "./rovingFocus";
 
-const TAG_LOGO_SIZE = 14;
+const TAG_FONT_PX = 15;
 
 /** Hover or focus previews the model; click, Enter or Space pins it. */
 export function ModelTag({
@@ -24,10 +23,10 @@ export function ModelTag({
 	/** Its place among the chart's tags, one roving group. */
 	roving: RovingItemProps;
 }) {
-	const emphasis = focus.model(model.id);
+	const { pinned, faded, tagOpacity } = focus.model(model.id);
 	return (
 		<FocusablePoint
-			aria-pressed={emphasis.pinned}
+			aria-pressed={pinned}
 			aria-label={`Highlight ${model.name}`}
 			{...focus.modelTarget(model.id)}
 			roving={roving}
@@ -35,53 +34,52 @@ export function ModelTag({
 			onPointerDown={(event) => event.stopPropagation()}
 			style={{ color: model.color }}
 		>
-			<TagContent model={model} from={from} at={at} emphasis={emphasis} />
+			<line
+				x1={from[0] + 9}
+				y1={from[1]}
+				x2={at[0] - 6}
+				y2={at[1]}
+				className="stroke-grid transition-opacity"
+				strokeWidth={2}
+				opacity={tagOpacity}
+				// It crosses other models' points, which stay theirs to press.
+				pointerEvents="none"
+			/>
+			<TagName name={model.name} at={at} faded={faded} />
 		</FocusablePoint>
 	);
 }
 
-/** The tag's leader, logo and name. */
-function TagContent({
-	model,
-	from,
+/** The tag's name in its model's colour, narrowed when it is long. */
+function TagName({
+	name,
 	at,
-	emphasis,
+	faded,
 }: {
-	model: Pick<ModelGroup, "id" | "name">;
-	from: [number, number];
+	name: string;
 	at: [number, number];
-	emphasis: ReturnType<ChartFocus["model"]>;
+	faded: boolean;
 }) {
-	const { faded, tagOpacity } = emphasis;
+	const { stretch, size } = nameFit(name, TAG_NAME_PX / TAG_FONT_PX);
+	const narrowed = stretch < 100;
 	return (
-		<>
-			<g opacity={tagOpacity} className="transition-opacity">
-				<line
-					x1={from[0] + 6}
-					y1={from[1]}
-					x2={at[0] - 6}
-					y2={at[1]}
-					className="stroke-grid"
-				/>
-				<ProviderLogo
-					lab={familyLabId(model.id)}
-					x={at[0]}
-					y={at[1] - TAG_LOGO_SIZE / 2}
-					size={TAG_LOGO_SIZE}
-				/>
-			</g>
-			<text
-				x={at[0] + TAG_LOGO_SIZE + 5}
-				y={at[1]}
-				dy="0.32em"
-				className={cn(
-					"text-13md font-medium transition-colors group-focus-visible:underline",
-					faded ? "fill-subtle" : "fill-fg",
-				)}
-			>
-				{model.name}
-			</text>
-		</>
+		<text
+			x={at[0]}
+			y={at[1]}
+			dy="0.32em"
+			textLength={narrowed ? TAG_NAME_PX : undefined}
+			lengthAdjust="spacingAndGlyphs"
+			style={{
+				fontSize: TAG_FONT_PX * size,
+				fontStretch: `${narrowed ? stretch : 100}%`,
+			}}
+			className={cn(
+				"font-black transition-colors group-focus-visible:underline",
+				faded ? "fill-muted" : "fill-current",
+			)}
+		>
+			{name}
+		</text>
 	);
 }
 
@@ -93,7 +91,10 @@ export function ModelLegend({
 	models,
 	focus,
 	hintId,
+	width,
 }: {
+	/** The chart's own, which lays the columns out, not the window's. */
+	width: number;
 	models: readonly ModelGroup[];
 	focus: ChartFocus;
 	hintId: string;
@@ -104,7 +105,10 @@ export function ModelLegend({
 			aria-label="Models"
 			aria-describedby={hintId}
 			data-model-legend=""
-			className="mt-3 grid grid-cols-2 gap-x-3 gap-y-0.5 text-14md font-medium"
+			className={cn(
+				"mt-3 grid gap-x-3 text-16md font-black",
+				isCompact(width) ? "grid-cols-2" : "grid-cols-3",
+			)}
 		>
 			{models.map((model) => (
 				<li key={model.id} className="min-w-0">
@@ -124,30 +128,17 @@ function LegendButton({
 	focus: ChartFocus;
 	roving: RovingItemProps;
 }) {
-	const { pinned, faded, legendOpacity } = focus.model(model.id);
+	const { pinned, faded } = focus.model(model.id);
 	return (
 		<button
 			{...roving}
 			type="button"
 			aria-pressed={pinned}
 			onClick={() => focus.toggleModel(model.id)}
-			className="flex min-h-8 w-full items-center gap-2 text-left"
+			style={{ color: faded ? "var(--muted)" : model.color }}
+			className="min-h-9 w-full cursor-pointer text-left leading-tight [overflow-wrap:anywhere] transition-colors aria-pressed:underline pointer-coarse:min-h-11"
 		>
-			<span
-				className="flex items-center gap-2 transition-opacity"
-				style={{ opacity: legendOpacity }}
-			>
-				<ColorDot color={model.color} />
-				<ProviderLogo lab={familyLabId(model.id)} />
-			</span>
-			<span
-				className={cn(
-					"truncate transition-colors",
-					faded ? "text-subtle" : "text-fg",
-				)}
-			>
-				{model.name}
-			</span>
+			{model.name}
 		</button>
 	);
 }

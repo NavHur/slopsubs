@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { FamilyId } from "#/domain/model";
 import type { EffortValue } from "#/domain/ranges";
-import { familyColor, familyName } from "#/lib/families";
+import { familyName, type ModelColor } from "#/lib/families";
 import type { Footing } from "#/lib/footing";
 
 /** One effort's figure on a row. */
@@ -28,12 +28,13 @@ export function modelRow(
 		efforts,
 	}: { lineKey: string; family: FamilyId; efforts: EffortValue[] },
 	{ note, footing }: Pick<RangeRow, "note" | "footing">,
+	colorOf: ModelColor,
 ): RangeRow {
 	return {
 		id: lineKey,
 		label: familyName(family),
 		note,
-		color: familyColor(family),
+		color: colorOf(family),
 		footing,
 		dots: efforts.map(({ benchmark, value }) => ({
 			id: benchmark.id,

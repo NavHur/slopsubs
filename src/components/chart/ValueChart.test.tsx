@@ -6,7 +6,13 @@ import { familyName } from "#/lib/families";
 import { pointOpacities, lineOpacities, tagOpacities } from "./markupOpacity";
 import { stubChartSize } from "./stubChartSize";
 import { ValueChart } from "./ValueChart";
-import { point, benchmark, drawnThrough, apiPoint } from "./valueFixtures";
+import {
+	point,
+	benchmark,
+	drawnThrough,
+	apiPoint,
+	onPlan,
+} from "./valueFixtures";
 
 const size = { width: 960, height: 620 };
 beforeEach(() => stubChartSize(size));
@@ -54,12 +60,12 @@ function expectFrontierOnly(
 }
 
 describe("ValueChart", () => {
-	it("keeps intermediate log prices on a narrow phone", () => {
+	it("prices every power of ten on a narrow phone", () => {
 		size.width = 345;
 		const html = chart([apiPoint(0, 30, 0.014), apiPoint(1, 50, 7.2)]);
 		expect(
 			[...html.matchAll(/>(\$[\d.]+)</g)].map((match) => match[1]),
-		).toEqual(["$0.01", "$0.03", "$0.1", "$0.3", "$1", "$3", "$10"]);
+		).toEqual(["$0.01", "$0.1", "$1", "$10"]);
 	});
 	it.each([390, 960])("names the model and benchmark at width %s", (width) => {
 		size.width = width;
@@ -67,6 +73,12 @@ describe("ValueChart", () => {
 		expect(html).toContain(`data-chart-width="${width}"`);
 		expect(html).toContain("Effective cost per task versus Intelligence index");
 		expect(html).toContain(familyName(point.benchmark.family));
+	});
+	it("says in a plan point's name that its cap is an estimate", () => {
+		expect(chart([onPlan(point)])).toMatch(
+			/aria-label="[^"]*effective cost per task[^"]*, estimated cap/,
+		);
+		expect(chart([point])).not.toContain("estimated cap");
 	});
 });
 

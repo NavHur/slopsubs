@@ -2,7 +2,7 @@ import { useId } from "react";
 import type { Footing } from "#/lib/footing";
 
 /** Stroke width of the marker outline. */
-export const MARKER_STROKE_PX = 1.5;
+export const MARKER_STROKE_PX = 2;
 
 /**
  * A pricing's point marker, filled to show its footing. An estimated cap clips
@@ -12,12 +12,10 @@ export function PricingMarker({
 	d,
 	footing,
 	stroke,
-	className,
 }: {
 	d: string;
 	footing: Footing;
 	stroke: string;
-	className?: string;
 }) {
 	const id = useId();
 	return (
@@ -28,18 +26,20 @@ export function PricingMarker({
 				fill={{ estimated: "none", api: "var(--bg)", plan: stroke }[footing]}
 				stroke={stroke}
 				strokeWidth={MARKER_STROKE_PX}
-				className={className}
 			/>
 		</>
 	);
 }
 
-/** Fills the left half of `d` over a page-coloured backing; `id` names the clip. */
+/**
+ * Fills the left half of `d` over a page-coloured backing; `id` names the
+ * clip. It ends in a slant, as an estimated plan's name does in the week.
+ */
 function HalfFill({ id, d, fill }: { id: string; d: string; fill: string }) {
 	return (
 		<>
 			<clipPath id={id} clipPathUnits="objectBoundingBox">
-				<rect width={0.5} height={1} />
+				<path d="M0 0H0.7L0.3 1H0Z" />
 			</clipPath>
 			<path d={d} fill="var(--bg)" />
 			<path d={d} fill={fill} clipPath={`url(#${id})`} />

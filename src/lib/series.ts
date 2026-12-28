@@ -1,12 +1,12 @@
 import type { FamilyId, Plan, PlanId } from "#/domain/model";
 import { type TimedPoint, timedPoints } from "#/domain/tradeoffs";
 import type { ValueLine, ValuePoint, WeeklyAllowance } from "#/domain/value";
-import { familyColor, familyName } from "#/lib/families";
+import { familyColor, familyName, type ModelColor } from "#/lib/families";
 import { capFooting, type Footing } from "./footing";
 
 /**
  * Point shapes for subscription plans, handed out in the order the checked
- * plans that draw a line come. The circle is API's alone, on a dashed line,
+ * plans that draw a line come. The circle is API's alone, on a dotted line,
  * so no plan shares it.
  * ceiling: plans past the fifth reuse shapes; add more if people often
  * compare that many at once.
@@ -30,8 +30,6 @@ export type PricingStyle = {
 	label: string;
 	footing: Footing;
 	marker: PointMarker;
-	/** Stroke width of the pricing's line, and of its key swatch. */
-	lineWidth: number;
 };
 
 /** One line on the chart: a model under one pricing, styled as the page
@@ -57,15 +55,11 @@ export type ModelGroup = {
 	series: [Series, ...Series[]];
 };
 
-/** Dash pattern of API lines, which keep a hollow marker. */
-export const API_DASH = "3 4";
-
 const API_STYLE: PricingStyle = {
 	id: "api",
 	label: "API",
 	footing: "api",
 	marker: "circle",
-	lineWidth: 1.25,
 };
 
 /** Hands each plan the next marker the first time it is asked for one, so the
@@ -83,14 +77,16 @@ function planStyles(): (
 			label: plan.label,
 			footing: capFooting[basis],
 			marker: PLAN_MARKERS[styles.size % PLAN_MARKERS.length],
-			lineWidth: 2,
 		};
 		styles.set(plan.id, style);
 		return style;
 	};
 }
 
-export function buildSeries(lines: readonly ValueLine[]): Series[] {
+export function buildSeries(
+	lines: readonly ValueLine[],
+	colorOf: ModelColor = familyColor,
+): Series[] {
 	const planStyle = planStyles();
 	return lines.map(({ key, family, pricing, points }) => {
 		const style =
@@ -102,7 +98,7 @@ export function buildSeries(lines: readonly ValueLine[]): Series[] {
 			points,
 			label: `${familyName(family)} · ${style.label}`,
 			modelId: family,
-			color: familyColor(family),
+			color: colorOf(family),
 			pricing: style,
 		};
 	});

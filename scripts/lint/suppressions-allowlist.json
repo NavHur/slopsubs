@@ -30,12 +30,6 @@
 		"expires": "2027-06-30"
 	},
 	{
-		"file": "src/lib/useElementSize.ts",
-		"directive": "react-doctor-disable-next-line react-doctor/effect-needs-cleanup",
-		"reason": "False positive: a React 19 ref callback returns its own cleanup, which runs on detach; the rule only looks for useEffect.",
-		"expires": "2027-06-30"
-	},
-	{
 		"file": "src/components/RootDocument.tsx",
 		"directive": "oxlint-disable-next-line react/no-danger",
 		"reason": "Static script, no user input.",

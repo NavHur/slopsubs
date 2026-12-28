@@ -40,7 +40,7 @@ function seriesAs(footing: Footing) {
 	return { ...built, pricing: { ...built.pricing, footing, marker } };
 }
 
-/** The shown point keeps its footing's fill, and API lines their dashes. */
+/** The shown point keeps its footing's fill, and API lines their dots. */
 function expectFootingMarker(
 	view: ReturnType<typeof render>,
 	series: ReturnType<typeof seriesAs>,
@@ -49,22 +49,20 @@ function expectFootingMarker(
 	const html = view.container.innerHTML;
 	const button = view.getByRole("button");
 	expect(html).toContain(
-		`d="${markerPath(series.pricing.marker, x(1), y(40), 6)}"`,
+		`d="${markerPath(series.pricing.marker, x(1), y(40), 8)}"`,
 	);
 	expect(button.querySelector("path[stroke]")?.getAttribute("fill")).toBe(
 		{ api: "var(--bg)", plan: series.color, estimated: "none" }[footing],
 	);
 	expectHalfFill(button, footing === "estimated" ? series.color : null);
-	expect(html.includes('stroke-dasharray="3 4"')).toBe(footing === "api");
+	expect(html.includes("stroke-dasharray")).toBe(footing === "api");
 }
 
 /** An estimated marker's half fill of `color`; none for the other footings. */
 function expectHalfFill(button: Element, color: string | null) {
 	const half = button.querySelector("path[clip-path]");
 	expect(half?.getAttribute("fill") ?? null).toBe(color);
-	expect(button.querySelector("rect")?.getAttribute("width") ?? null).toBe(
-		color && "0.5",
-	);
+	expect(button.querySelectorAll("clipPath")).toHaveLength(color ? 1 : 0);
 }
 
 describe("SeriesLine", () => {

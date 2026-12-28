@@ -6,8 +6,8 @@ import type { Plan } from "#/domain/model";
 import { familyId, planId } from "#/domain/test-ids";
 import type { ValuePoint, WeeklyAllowance } from "#/domain/value";
 import { BENCHMARK_VIEWS, type BenchmarkView } from "#/lib/benchmarks";
-import { familyColor } from "#/lib/families";
-import { PointTooltip } from "./PointTooltip";
+import { familyColor, familyName } from "#/lib/families";
+import { PointDetails } from "./PointDetails";
 
 const opus = familyId("claude-opus-5-5");
 
@@ -56,17 +56,15 @@ const plan: Plan = {
 	promotionByFamily: {},
 };
 
-function tooltipHtml(
+function detailsHtml(
 	view: BenchmarkView,
 	shown: ValuePoint = point,
 	selected: ValuePoint | null = null,
 ) {
 	return renderToStaticMarkup(
-		<PointTooltip
-			shown={{ point: shown, at: { x: 0, y: 0 } }}
-			selected={selected && { point: selected, at: { x: 0, y: 0 } }}
-			plot={{ left: 56, top: 28, width: 564, height: 520 }}
-			bounds={{ width: 800, height: 600 }}
+		<PointDetails
+			point={shown}
+			selected={selected}
 			pinned={false}
 			onClose={vi.fn<() => void>()}
 			compare={{ armed: false, toggle: vi.fn<() => void>() }}
@@ -75,12 +73,12 @@ function tooltipHtml(
 	);
 }
 
-function tooltipText(
+function detailsText(
 	view: BenchmarkView,
 	shown: ValuePoint = point,
 	selected: ValuePoint | null = null,
 ) {
-	return tooltipHtml(view, shown, selected).replace(/<[^>]+>/g, " ");
+	return detailsHtml(view, shown, selected).replace(/<[^>]+>/g, " ");
 }
 
 function onUltra(
@@ -115,18 +113,18 @@ const cheaper: ValuePoint = {
 		secondsPerTask: 355.7,
 	},
 };
-/** The card's text for `point` compared with `cheaper`. */
-function comparisonText() {
-	return tooltipText(BENCHMARK_VIEWS.intelligence, point, cheaper).replace(
+/** The card's text for a point compared with `cheaper`. */
+function comparisonText(compared: ValuePoint = point) {
+	return detailsText(BENCHMARK_VIEWS.intelligence, compared, cheaper).replace(
 		/\s+/g,
 		" ",
 	);
 }
 
-describe("point tooltip", () => {
+describe("a point's details", () => {
 	it("shows per-task metrics in the same table format as a comparison", () => {
 		const document = new DOMParser().parseFromString(
-			tooltipHtml(BENCHMARK_VIEWS.intelligence),
+			detailsHtml(BENCHMARK_VIEWS.intelligence),
 			"text/html",
 		);
 		const table = document.querySelector("table");
@@ -150,7 +148,7 @@ describe("point tooltip", () => {
 	});
 
 	it("labels a plan point's cost as Effective cost", () => {
-		const text = tooltipText(BENCHMARK_VIEWS.intelligence, onUltra(1)).replace(
+		const text = detailsText(BENCHMARK_VIEWS.intelligence, onUltra(1)).replace(
 			/\s+/g,
 			" ",
 		);
@@ -159,41 +157,41 @@ describe("point tooltip", () => {
 	});
 
 	it("names FrontierCode's token count as output tokens", () => {
-		const text = tooltipText(BENCHMARK_VIEWS.frontiercode).replace(/\s+/g, " ");
+		const text = detailsText(BENCHMARK_VIEWS.frontiercode).replace(/\s+/g, " ");
 		expect(text).toContain("Per task");
 		expect(text).toContain("Output tokens 202K");
 		expect(text).not.toContain("Output tokens per task");
 	});
 });
 
-describe("point tooltip", () => {
+describe("a point's details", () => {
 	it("leaves out the time where the benchmark did not time the task", () => {
 		const untimed = {
 			...point,
 			benchmark: { ...point.benchmark, secondsPerTask: null },
 		};
-		expect(tooltipText(BENCHMARK_VIEWS.intelligence, untimed)).not.toContain(
+		expect(detailsText(BENCHMARK_VIEWS.intelligence, untimed)).not.toContain(
 			"Time",
 		);
 	});
 });
 
-describe("point tooltip", () => {
+describe("a point's details", () => {
 	it("says when the plan holds the model to part of its weekly cap", () => {
-		expect(tooltipText(BENCHMARK_VIEWS.intelligence, onUltra(0.5))).toMatch(
+		expect(detailsText(BENCHMARK_VIEWS.intelligence, onUltra(0.5))).toMatch(
 			/Up to half the weekly cap/,
 		);
 	});
 
 	it("says how much faster the model fills the cap than the plan's fullest model", () => {
 		const fable = onUltra(0.5, { times: 2.43, than: opus });
-		expect(tooltipText(BENCHMARK_VIEWS.intelligence, fable)).toMatch(
+		expect(detailsText(BENCHMARK_VIEWS.intelligence, fable)).toMatch(
 			/Fills the cap 2\.4× faster than Opus 5\.5/,
 		);
 	});
 
 	it("leaves out the cap note when the model may use the whole cap", () => {
-		expect(tooltipText(BENCHMARK_VIEWS.intelligence, onUltra(1))).not.toMatch(
+		expect(detailsText(BENCHMARK_VIEWS.intelligence, onUltra(1))).not.toMatch(
 			/weekly cap/,
 		);
 	});
@@ -216,28 +214,33 @@ describe("point tooltip", () => {
 				valueMultiple: 1.5,
 			},
 		};
-		expect(tooltipText(BENCHMARK_VIEWS.intelligence, onCopilot)).toContain(
+		expect(detailsText(BENCHMARK_VIEWS.intelligence, onCopilot)).toContain(
 			"Credit plan: $15 of usage at list price for $10",
 		);
-		expect(tooltipText(BENCHMARK_VIEWS.intelligence, onUltra(1))).not.toContain(
+		expect(detailsText(BENCHMARK_VIEWS.intelligence, onUltra(1))).not.toContain(
 			"Credit plan",
 		);
 	});
 });
 
-describe("point tooltip", () => {
-	it("uses the brand colour only for the model's dot, never its name", () => {
-		const html = tooltipHtml(BENCHMARK_VIEWS.intelligence);
-		const brand = familyColor(opus);
-		const dot = html.match(
-			/<svg aria-hidden="true"[^>]*><circle[^>]*fill="([^"]*)"/,
+describe("a point's details", () => {
+	it("names the model in the colour of its line", () => {
+		expect(detailsHtml(BENCHMARK_VIEWS.intelligence)).toContain(
+			`style="color:${familyColor(opus)}">${familyName(opus)}</b>`,
 		);
-		expect(dot?.[1]).toBe(brand);
-		expect(html.split(brand)).toHaveLength(2);
+	});
+
+	it("says after the plan's name how its cap is known", () => {
+		expect(detailsText(BENCHMARK_VIEWS.intelligence, onUltra(1))).toContain(
+			"max · Max 20x, estimated cap",
+		);
+		expect(comparisonText(onUltra(1))).toContain(
+			"Compared: Opus 5.5 max · Max 20x, estimated cap",
+		);
 	});
 });
 
-describe("point tooltip", () => {
+describe("a point's details", () => {
 	describe("compared with a selected point", () => {
 		it("keeps the hovered point's usual header", () => {
 			expect(comparisonText()).toMatch(
@@ -257,7 +260,7 @@ describe("point tooltip", () => {
 	});
 });
 
-describe("point tooltip", () => {
+describe("a point's details", () => {
 	describe("compared with a selected point", () => {
 		it("says which way a cost or time moved instead of a bare ratio", () => {
 			expect(comparisonText()).toMatch(/Cost \$3\.21 \$12\.82 4\.0× pricier/);
@@ -269,7 +272,7 @@ describe("point tooltip", () => {
 		});
 
 		it("leaves out the plan note and source to stay on the table", () => {
-			const text = tooltipText(
+			const text = detailsText(
 				BENCHMARK_VIEWS.intelligence,
 				onUltra(1),
 				cheaper,
@@ -280,7 +283,7 @@ describe("point tooltip", () => {
 
 		it("calls figures that round to the same multiple the same", () => {
 			const twin = { ...cheaper, costPerTaskUsd: 3.25 };
-			const html = tooltipText(BENCHMARK_VIEWS.intelligence, twin, cheaper);
+			const html = detailsText(BENCHMARK_VIEWS.intelligence, twin, cheaper);
 			expect(html.replace(/\s+/g, " ")).toMatch(/\$3\.21 \$3\.25 Same/);
 		});
 	});
@@ -288,11 +291,9 @@ describe("point tooltip", () => {
 
 function pinnedCard(selected: ValuePoint | null, toggle = vi.fn<() => void>()) {
 	return render(
-		<PointTooltip
-			shown={{ point, at: { x: 0, y: 0 } }}
-			selected={selected && { point: selected, at: { x: 0, y: 0 } }}
-			plot={{ left: 56, top: 28, width: 564, height: 520 }}
-			bounds={{ width: 800, height: 600 }}
+		<PointDetails
+			point={point}
+			selected={selected}
 			pinned
 			onClose={vi.fn<() => void>()}
 			compare={{ armed: false, toggle }}

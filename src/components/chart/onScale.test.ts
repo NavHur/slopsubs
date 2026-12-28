@@ -149,8 +149,8 @@ describe("runsWithin", () => {
 
 describe("offScaleNote", () => {
 	it("says it in full where there is room, and shorter where there is not", () => {
-		expect(offScaleNote(600)).toBe("API prices continue off scale →");
-		expect(offScaleNote(180)).toBe("API prices off scale →");
+		expect(offScaleNote(600)).toBe("API prices continue past this edge");
+		expect(offScaleNote(200)).toBe("API prices off scale");
 		expect(offScaleNote(40)).toBeUndefined();
 	});
 });

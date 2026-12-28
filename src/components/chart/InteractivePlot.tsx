@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from "react";
+import { type ReactNode, type RefObject, useId, useRef } from "react";
 import { linePoints, type ValuePoint } from "#/domain/value";
 import type { BenchmarkView } from "#/lib/benchmarks";
 import { spreadLabels } from "#/lib/chart";
@@ -10,11 +10,13 @@ import {
 } from "./chartFocus";
 import { ModelLegend, ModelTag } from "./ChartNames";
 import { pointKey } from "./focusState";
-import { LABEL_GAP } from "./geometry";
+import { isCompact, LABEL_GAP, TAG_COLUMN_GAP_PX } from "./geometry";
 import { LabelledGroupSvg } from "./LabelledGroupSvg";
+import { PlottedPoints, type Spot } from "./nearestArea";
 import type { PlotFrame } from "./plotFrame";
-import { type AnchoredPoint, PointTooltip } from "./PointTooltip";
-import { type Insets, insetRect, type Point, type Rect } from "./rects";
+import { PointDetails } from "./PointDetails";
+import { PointTooltip } from "./PointTooltip";
+import { type Insets, insetRect, type Point } from "./rects";
 import { useRovingFocus } from "./rovingFocus";
 import { RovingHint } from "./RovingHint";
 
@@ -27,9 +29,6 @@ export type PlotGeometry = {
 	/** Where the chart draws a point of its series. */
 	place: (point: ValuePoint) => Point | undefined;
 };
-
-/** Gap between the plot's right edge and the model tags (px). */
-const TAG_COLUMN_GAP_PX = 24;
 
 type InteractivePlotProps = {
 	frame: PlotFrame;
@@ -48,83 +47,142 @@ type InteractivePlotProps = {
  * A plot the visitor singles models and points out on. The chart hands over
  * its styled series, where it draws each point, its SVG root and its marks;
  * this adds the model tags or legend, and the details of the shown point,
- * weighed against the pinned one, docked beside them. The points, and the
- * tags or legend, are each a named group the keyboard enters once.
+ * weighed against the pinned one. The points, and the tags or legend, are
+ * each a named group the keyboard enters once.
  */
 export function InteractivePlot({
-	frame: { element, modelNaming, models, points },
+	frame: { element, measured, modelNaming, models, points },
 	resting,
 	geometry,
 	view,
 	renderSvg,
 	children,
 }: InteractivePlotProps) {
-	const focus = useChartFocus(element, points, resting);
+	const card = useRef<HTMLDivElement>(null);
+	const focus = useChartFocus(element, points, resting, () => revealSoon(card));
 	const pointsHintId = useId();
 	const modelsHintId = useId();
-	const plot = insetRect(geometry, geometry.insets);
 	return (
 		<>
 			{renderSvg(
 				<>
-					<LabelledGroupSvg
-						aria-label="Points"
-						aria-describedby={pointsHintId}
-						className="overflow-visible"
+					<PlotMarks
+						placed={measured ? spotsOf(points, geometry.place) : null}
+						hintId={pointsHintId}
 					>
 						{children(focus)}
-					</LabelledGroupSvg>
+					</PlotMarks>
 					{modelNaming === "tags" && (
 						<ModelTags
 							models={models}
-							place={geometry.place}
-							plot={plot}
+							geometry={geometry}
 							focus={focus}
 							hintId={modelsHintId}
 						/>
 					)}
 				</>,
 			)}
-			<RovingHint id={pointsHintId} items="points" />
-			<RovingHint id={modelsHintId} items="models" />
-			{focus.details && (
-				<ShownPointDetails
-					details={focus.details}
-					focus={focus}
-					geometry={geometry}
-					view={view}
-				/>
-			)}
+			<RovingHints pointsId={pointsHintId} modelsId={modelsHintId} />
+			<ShownPointDetails
+				cardUnderPlot={card}
+				focus={focus}
+				geometry={geometry}
+				view={view}
+			/>
 			{modelNaming === "legend" && (
-				<ModelLegend models={models} focus={focus} hintId={modelsHintId} />
+				<ModelLegend
+					models={models}
+					focus={focus}
+					hintId={modelsHintId}
+					width={geometry.width}
+				/>
 			)}
 		</>
 	);
 }
 
-/** The shown point's card, docked in the plot. */
+/** Tells how to move through each of the plot's groups. */
+function RovingHints({
+	pointsId,
+	modelsId,
+}: {
+	pointsId: string;
+	modelsId: string;
+}) {
+	return (
+		<>
+			<RovingHint id={pointsId} items="points" />
+			<RovingHint id={modelsId} items="models" />
+		</>
+	);
+}
+
+function spotsOf(
+	points: readonly ValuePoint[],
+	place: PlotGeometry["place"],
+): Spot[] {
+	return points.map((point) => ({
+		id: pointKey(point),
+		...placeOf(point, place),
+	}));
+}
+
+/** The chart's marks. Only the areas round its points take presses, so a line
+ * or marker drawn over a point never keeps one from it. */
+function PlotMarks({
+	placed,
+	hintId,
+	children,
+}: {
+	/** Where the points are, once the plot is measured. */
+	placed: readonly Spot[] | null;
+	/** Tells how to move through the points. */
+	hintId: string;
+	children: ReactNode;
+}) {
+	return (
+		<PlottedPoints value={placed}>
+			<LabelledGroupSvg
+				aria-label="Points"
+				aria-describedby={hintId}
+				className="pointer-events-none overflow-visible"
+			>
+				{children}
+			</LabelledGroupSvg>
+		</PlottedPoints>
+	);
+}
+
+/** Scrolls as far as it takes to see the card that a press opens under the
+ * plot, once it is drawn. A pin that a link brings leaves the page where the
+ * link landed. */
+function revealSoon(card: RefObject<HTMLElement | null>) {
+	requestAnimationFrame(() =>
+		card.current?.scrollIntoView({ block: "nearest" }),
+	);
+}
+
+/** The shown point's card: docked in the plot, or, on a phone, whose plot it
+ * would all but cover, under it while a point is pinned. */
 function ShownPointDetails({
-	details,
+	cardUnderPlot,
 	focus,
 	geometry,
 	view,
 }: {
-	details: NonNullable<ChartFocus["details"]>;
+	cardUnderPlot: RefObject<HTMLDivElement | null>;
 	focus: ChartFocus;
 	geometry: PlotGeometry;
 	view: BenchmarkView;
 }) {
-	const bounds = { width: geometry.width, height: geometry.height };
-	function anchored(point: ValuePoint) {
-		return anchorOf(point, geometry.place);
-	}
-	return (
-		<PointTooltip
-			shown={anchored(details.point)}
-			selected={details.selected && anchored(details.selected)}
-			plot={insetRect(bounds, geometry.insets)}
-			bounds={bounds}
-			pinned={details.pinned}
+	if (!focus.details) return null;
+	const { point, selected, pinned } = focus.details;
+	const { width, height, insets, place } = geometry;
+	const contents = (
+		<PointDetails
+			point={point}
+			selected={selected}
+			pinned={pinned}
 			onClose={focus.closeDetails}
 			compare={{
 				armed: focus.comparingNext,
@@ -133,26 +191,51 @@ function ShownPointDetails({
 			view={view}
 		/>
 	);
+	if (isCompact(width) && (pinned || selected))
+		return <CardUnderPlot ref={cardUnderPlot}>{contents}</CardUnderPlot>;
+	return (
+		<PointTooltip
+			at={placeOf(point, place)}
+			avoid={selected && placeOf(selected, place)}
+			plot={insetRect(geometry, insets)}
+			bounds={{ width, height }}
+		>
+			{contents}
+		</PointTooltip>
+	);
+}
+
+function CardUnderPlot({
+	ref,
+	children,
+}: {
+	ref: RefObject<HTMLDivElement | null>;
+	children: ReactNode;
+}) {
+	return (
+		<div
+			ref={ref}
+			data-point-card=""
+			className="mt-3 scroll-mb-4 border-y-2 border-fg pt-1 pb-3 text-14md leading-[1.45]"
+		>
+			{children}
+		</div>
+	);
 }
 
 /**
- * The point where the chart draws it. Focus shows only points of the series,
- * and a chart places each one it draws, so a miss is a bug.
+ * Where the chart draws the point. Focus shows only points of the series, and
+ * a chart places each one it draws, so a miss is a bug.
  */
-function anchorOf(
-	point: ValuePoint,
-	place: PlotGeometry["place"],
-): AnchoredPoint {
+function placeOf(point: ValuePoint, place: PlotGeometry["place"]): Point {
 	const at = place(point);
 	if (!at) throw new Error(`The chart does not place ${pointKey(point)}`);
-	return { point, at };
+	return at;
 }
 
 /** Where a model's line ends for its tag: its point drawn furthest right. */
 function tagAnchor(model: ModelGroup, place: PlotGeometry["place"]): Point {
-	const placed = linePoints(model.series).map(
-		(point) => anchorOf(point, place).at,
-	);
+	const placed = linePoints(model.series).map((point) => placeOf(point, place));
 	let [furthest] = placed;
 	for (const at of placed) if (at.x > furthest.x) furthest = at;
 	return furthest;
@@ -164,21 +247,20 @@ function tagAnchor(model: ModelGroup, place: PlotGeometry["place"]): Point {
  */
 function ModelTags({
 	models,
-	place,
-	plot,
+	geometry,
 	focus,
 	hintId,
 }: {
 	models: readonly ModelGroup[];
-	place: PlotGeometry["place"];
-	plot: Rect;
+	geometry: PlotGeometry;
 	focus: ChartFocus;
 	hintId: string;
 }) {
+	const plot = insetRect(geometry, geometry.insets);
 	const x = plot.left + plot.width + TAG_COLUMN_GAP_PX;
 	const spread = spreadLabels({
 		anchors: models.map((model) => {
-			const end = tagAnchor(model, place);
+			const end = tagAnchor(model, geometry.place);
 			return { id: model.id, anchorY: end.y, model, end };
 		}),
 		gap: LABEL_GAP,

@@ -9,8 +9,13 @@ import type { PointMarker } from "#/lib/series";
 import type { Size } from "#/lib/useElementSize";
 
 export const LABEL_GAP = 22;
-/** Below this width model tags leave the plot for a legend underneath. */
 const COMPACT_WIDTH = 640;
+
+/** Whether a chart this wide is drawn for a phone: a squarer plot, with what
+ * would sit in it on a wide one underneath. */
+export function isCompact(width: number): boolean {
+	return width < COMPACT_WIDTH;
+}
 
 export type ModelNaming = "tags" | "legend";
 
@@ -21,7 +26,7 @@ export function modelNamingFor(
 	tagHeight: number,
 ): ModelNaming {
 	const fits = (modelCount - 1) * LABEL_GAP <= tagHeight;
-	return labels && width >= COMPACT_WIDTH && fits ? "tags" : "legend";
+	return labels && !isCompact(width) && fits ? "tags" : "legend";
 }
 
 export type ChartLayout = {
@@ -33,7 +38,7 @@ export type ChartLayout = {
 
 /** Shortest plot worth drawing when the chart fills its container. */
 export const MIN_FILL_HEIGHT = 420;
-const WIDE_MARGIN = { top: 28, bottom: 52, left: 56 };
+const WIDE_MARGIN = { top: 34, bottom: 60, left: 56 };
 // Measuring the legend itself would let its height switch tags back on.
 export function valueTagHeight() {
 	return MIN_FILL_HEIGHT - WIDE_MARGIN.top - WIDE_MARGIN.bottom;
@@ -43,8 +48,12 @@ export const DEFAULT_HEIGHT = 620;
 const COMPACT_MIN_HEIGHT = 360;
 const COMPACT_MAX_HEIGHT = 480;
 const COMPACT_HEIGHT_RATIO = 1.15;
+/** Gap between a wide plot's right edge and the model tags beside it (px). */
+export const TAG_COLUMN_GAP_PX = 24;
+/** The longest a model's name runs in its tag (px). */
+export const TAG_NAME_PX = 174;
 /** Right margin holding the model tags beside a wide plot. */
-export const LABEL_COLUMN_PX = 180;
+export const LABEL_COLUMN_PX = TAG_COLUMN_GAP_PX + TAG_NAME_PX;
 /** Right margin without tags: room for half the last x-axis tick label. */
 const PLOT_EDGE_PX = 24;
 export const compactRightPx = {
@@ -64,7 +73,7 @@ export function chartLayout(
 	modelNaming: ModelNaming,
 	compactRight = compactRightPx.log,
 ): ChartLayout {
-	if (width < COMPACT_WIDTH) {
+	if (isCompact(width)) {
 		return {
 			height: Math.round(
 				Math.min(
@@ -73,10 +82,10 @@ export function chartLayout(
 				),
 			),
 			margin: {
-				top: 28,
+				top: 34,
 				right: compactRight,
-				bottom: 48,
-				left: 36,
+				bottom: 56,
+				left: 44,
 			},
 			compact: true,
 		};

@@ -6,7 +6,14 @@ import {
 	screen,
 	within,
 } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vite-plus/test";
 import { plans } from "#/data";
 import type { TimedPoint } from "#/domain/tradeoffs";
 import { linePoints, type ValuePoint } from "#/domain/value";
@@ -21,11 +28,13 @@ import {
 	tradeoffChart,
 	pointButton,
 	optionButton,
+	cardFloats,
 	detailsLeft,
 	markerX,
 	leaderStart,
 	pinnable,
 } from "./interactiveFixtures";
+import { pressArea, takeEachOthersRoom } from "./pressAreaFixtures";
 import { VIEW_PRESETS } from "./projection";
 import { stubChartSize } from "./stubChartSize";
 
@@ -125,6 +134,9 @@ describe("InteractivePlot, naming models", () => {
 	);
 });
 
+/** How far past its unrounded point a tag's leader starts. */
+const LEADER_GAP_PX = 9;
+
 describe("InteractivePlot, naming models", () => {
 	const timedNames = timedModelNames();
 	const names = [familyName(apiPoint(0, 40, 1).benchmark.family)];
@@ -134,9 +146,9 @@ describe("InteractivePlot, naming models", () => {
 		const cheap = apiPoint(0, 40, 1);
 		const pricier = apiPoint(0, 35, 3, "-pricier");
 		render(valueChart([pricier, cheap]));
-		// Value markers round to tenths. Leaders start 6px beyond the unrounded point.
+		// Value markers round to tenths.
 		expect(leaderStart(names[0])).toBeCloseTo(
-			markerX(pointButton(pricier)) + 6,
+			markerX(pointButton(pricier)) + LEADER_GAP_PX,
 			1,
 		);
 	});
@@ -148,13 +160,66 @@ describe("InteractivePlot, naming models", () => {
 			tradeoffChart(lines, VIEW_PRESETS["cost-score"]),
 		);
 		const before = markerXs(lines);
-		expect(leaderStart(timedNames[0])).toBeCloseTo(Math.max(...before) + 6, 1);
+		expect(leaderStart(timedNames[0])).toBeCloseTo(
+			Math.max(...before) + LEADER_GAP_PX,
+			1,
+		);
 		rerender(tradeoffChart(lines, { yaw: 90, pitch: 0 }));
 		const after = markerXs(lines);
 		expect(after.indexOf(Math.max(...after))).not.toBe(
 			before.indexOf(Math.max(...before)),
 		);
-		expect(leaderStart(timedNames[0])).toBeCloseTo(Math.max(...after) + 6, 1);
+		expect(leaderStart(timedNames[0])).toBeCloseTo(
+			Math.max(...after) + LEADER_GAP_PX,
+			1,
+		);
+	});
+});
+
+/** The scrolls to a card since the test began. */
+function watchScrolls() {
+	const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+	const scrolls = vi.fn<(top: Element) => void>();
+	scroll.mockImplementation(function scrolled(this: Element) {
+		scrolls(this);
+	});
+	return scrolls;
+}
+
+describe("InteractivePlot, pressing crowded points", () => {
+	it("gives a press to the nearest of them", () => {
+		render(tradeoffChart(timedSeries));
+		const targets = screen
+			.getAllByRole("button", { name: /per task/ })
+			.map(pressArea);
+		expect(targets.length).toBeGreaterThan(20);
+		expect(targets.some(({ corners }) => corners.length !== 4)).toBe(true);
+		expect(takeEachOthersRoom(targets)).toBe(false);
+	});
+});
+
+describe("InteractivePlot, details on a phone", () => {
+	const [hovered, pressed] = [apiPoint(0, 60, 0.5), apiPoint(1, 20, 8)];
+	afterEach(() => vi.restoreAllMocks());
+
+	it("float over the plot until a point is pinned, then sit under it", () => {
+		size.width = 390;
+		render(valueChart([hovered, pressed]));
+		fireEvent.mouseEnter(pointButton(hovered));
+		expect(cardFloats()).toBe(true);
+		fireEvent.click(pointButton(pressed));
+		expect(cardFloats()).toBe(false);
+	});
+
+	it("come into view after a press", async () => {
+		size.width = 390;
+		const scrolls = watchScrolls();
+		render(valueChart([hovered, pressed]));
+		fireEvent.click(pointButton(pressed));
+		await vi.waitFor(() => expect(scrolls).toHaveBeenCalledOnce());
+		expect(scrolls.mock.lastCall?.[0].contains(screen.getByRole("table"))).toBe(
+			true,
+		);
 	});
 });
 
@@ -202,4 +267,14 @@ describe("InteractivePlot, details", () => {
 		rendered.rerender(tradeoffChart([kept, ...others]));
 		expect(screen.queryByRole("table")).toBeNull();
 	});
+});
+
+it.each([
+	[390, "grid-cols-2"],
+	[960, "grid-cols-3"],
+])("lays a %i pixel chart's model list in %s", (width, columns) => {
+	size.width = width;
+	const { value } = everyModelCharts();
+	render(valueChart(linePoints(value.drawn)));
+	expect(screen.getByRole("list").classList).toContain(columns);
 });

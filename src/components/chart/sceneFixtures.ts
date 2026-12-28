@@ -53,7 +53,6 @@ export function line(
 			label: "API",
 			footing: "api",
 			marker: "circle",
-			lineWidth: 1.25,
 		},
 	};
 }

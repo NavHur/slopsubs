@@ -7,6 +7,16 @@ const tooltip = { width: 256, height: 180 };
 const comparison = { width: 448, height: 200 };
 const desktop = { width: 960, height: 620 };
 const desktopPlot = insetRect(desktop, chartLayout(desktop, "tags").margin);
+/** How far inside a corner of the plot the card docks (px). */
+const INSET_PX = 8;
+const topLeft = {
+	left: desktopPlot.left + INSET_PX,
+	top: desktopPlot.top + INSET_PX,
+};
+const bottomRight = {
+	left: desktopPlot.left + desktopPlot.width - INSET_PX - tooltip.width,
+	top: desktopPlot.top + desktopPlot.height - INSET_PX - tooltip.height,
+};
 const phone = { width: 398, height: 457 };
 const phonePlot = insetRect(phone, chartLayout(phone, "legend").margin);
 
@@ -35,14 +45,8 @@ describe("tooltipPlacement, plot corners", () => {
 			plot: desktopPlot,
 			bounds: desktop,
 		});
-		expect(placement).toEqual({ left: 516, top: 380 });
 		// Clears both the right model label column and the x-axis margin.
-		expect(placement.left + tooltip.width).toBeLessThan(
-			desktopPlot.left + desktopPlot.width,
-		);
-		expect(placement.top + tooltip.height).toBeLessThan(
-			desktopPlot.top + desktopPlot.height,
-		);
+		expect(placement).toEqual(bottomRight);
 	});
 
 	it("moves to the plot's top-left corner for points in the bottom-right quadrant", () => {
@@ -52,7 +56,7 @@ describe("tooltipPlacement, plot corners", () => {
 			plot: desktopPlot,
 			bounds: desktop,
 		});
-		expect(placement).toEqual({ left: 64, top: 36 });
+		expect(placement).toEqual(topLeft);
 	});
 });
 
@@ -66,7 +70,7 @@ describe("tooltipPlacement, comparing", () => {
 			plot: desktopPlot,
 			bounds: desktop,
 		});
-		expect(placement).toEqual({ left: 64, top: 36 });
+		expect(placement).toEqual(topLeft);
 		expect(coversPoint(placement, comparison, anchor)).toBe(false);
 	});
 
@@ -80,7 +84,7 @@ describe("tooltipPlacement, comparing", () => {
 			plot: desktopPlot,
 			bounds: desktop,
 		});
-		expect(placement).toEqual({ left: 64, top: 36 });
+		expect(placement).toEqual(topLeft);
 		expect(coversPoint(placement, comparison, hovered)).toBe(false);
 		expect(coversPoint(placement, comparison, pinned)).toBe(false);
 	});
@@ -95,7 +99,7 @@ describe("tooltipPlacement, comparing", () => {
 			plot: desktopPlot,
 			bounds: desktop,
 		});
-		expect(placement).toEqual({ left: 64, top: 36 });
+		expect(placement).toEqual(topLeft);
 		expect(coversPoint(placement, comparison, hovered)).toBe(false);
 	});
 });

@@ -6,7 +6,7 @@ import type { BenchmarkPoint, Plan } from "#/domain/model";
 import { tasksPerWeek } from "#/domain/ranges";
 import { familyId, planId } from "#/domain/test-ids";
 import { valueLines } from "#/domain/value";
-import { familyColor } from "#/lib/families";
+import { familyColor, familyName } from "#/lib/families";
 import { TasksChart } from "./TasksChart";
 
 const opus = familyId("claude-opus-5-5");
@@ -81,6 +81,8 @@ describe("TasksChart", () => {
 		const html = markup({ ...plan, promotionByFamily: { [opus]: promotion } });
 		expect(html).toContain("$100 a week at API prices");
 		expect(html).toContain("2× promo until Jan 3, 2027: Usage counts half.");
+		expect(html).toContain('href="https://example.com/holiday"');
+		expect(markup()).toContain(`href="${plan.sourceUrl}"`);
 		expect(markup()).not.toContain("promo");
 	});
 
@@ -120,7 +122,7 @@ describe("TasksChart", () => {
 			{ ...benchmark, id: "fable-low", family: fable, name: "Fable" },
 		]);
 		expect(html).toContain("$50 a week at API prices");
-		expect(html).toContain("· half the weekly cap<");
+		expect(html).toContain(">half the weekly cap<");
 		expect(html).toContain(
 			"Not measured by us yet. Fable 5.2 fills it 2.5× faster than Opus 5.5.",
 		);
@@ -147,13 +149,9 @@ describe("TasksChart", () => {
 		expect(html).toMatch(/aria-label="[^"]*Opus[^"]*Estimated cap"/);
 	});
 
-	it("names each model in the text colour, its brand on an SVG dot the PNG export draws", () => {
-		const html = markup();
-		const brand = familyColor(opus);
-		expect(html).not.toContain(`style="color:${brand}`);
-		const dot = html.match(
-			/<svg aria-hidden="true"[^>]*><circle[^>]*fill="([^"]*)"/,
+	it("names each model in the colour of its row", () => {
+		expect(markup()).toContain(
+			`style="color:${familyColor(opus)}">${familyName(opus)}</b>`,
 		);
-		expect(dot?.[1]).toBe(brand);
 	});
 });

@@ -2,22 +2,22 @@ import { textWidth, xTickLabelBox } from "./axisLabels";
 import type { ChartLayout } from "./geometry";
 import { type Box, clampSpan, overlaps, type Rect } from "./rects";
 
-/** A point's value shown on an axis, in a pill over the tick labels. */
+/** A point's value shown on an axis, in a block over the tick labels. */
 export type AxisReadout = Rect & { text: string };
 export type AxisReadouts = {
 	x: AxisReadout;
 	y: AxisReadout;
-	/** The point's position in the chart, which the pills sit level with. */
+	/** The point's position in the chart, which the readouts sit level with. */
 	at: { x: number; y: number };
 };
 
-const READOUT_PAD_PX = 10;
-const READOUT_HEIGHT_PX = 18;
+const READOUT_PAD_PX = 14;
+const READOUT_HEIGHT_PX = 22;
 /** Gap between a y-axis readout and the plot. */
 const Y_READOUT_GAP_PX = 4;
 
 /**
- * Pills for a point's value on each axis: the y one beside the plot level
+ * Readouts for a point's value on each axis: the y one beside the plot level
  * with the point, the x one in the tick row under it, both inside the chart.
  */
 export function axisReadouts(
@@ -55,7 +55,7 @@ export function axisReadouts(
 
 const HORIZONTAL = { start: "left", size: "width" } as const;
 const VERTICAL = { start: "top", size: "height" } as const;
-/** Clear space left between two pills pushed apart; matches `overlaps`. */
+/** Clear space left between two readouts pushed apart; matches `overlaps`. */
 const PILL_GAP_PX = 2;
 
 type Axis = typeof HORIZONTAL | typeof VERTICAL;
@@ -69,7 +69,7 @@ function nearestTo(target: number, starts: number[]) {
 }
 
 /**
- * Where `moved` goes to clear every pill in `blockers` along `axis`: the
+ * Where `moved` goes to clear every readout in `blockers` along `axis`: the
  * nearest start beside a blocker that stays in [0, max] and hits none, else
  * the nearest in-bounds one, else as near as fits.
  */
@@ -94,7 +94,7 @@ function clearStart(
 	return nearestTo(moved[start], pool);
 }
 
-/** `moved`, shifted along `axis` off any `fixed` pill it hits or kept as is. */
+/** `moved`, shifted along `axis` off any `fixed` readout it hits or kept as is. */
 function clearPill(
 	fixed: AxisReadout[],
 	moved: AxisReadout,
@@ -108,8 +108,8 @@ function clearPill(
 }
 
 /**
- * `moved`'s pills nudged off every pill of `fixed` where they collide, y
- * pills vertically and x pills horizontally, by the least that clears them
+ * `moved`'s readouts nudged off every one of `fixed` where they collide, the y
+ * one vertically and the x one horizontally, by the least that clears them
  * and keeps them in `bounds`. The guides stay at the true values.
  */
 export function separateReadouts(

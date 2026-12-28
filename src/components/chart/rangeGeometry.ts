@@ -2,13 +2,13 @@ import { type ScaleLogarithmic, scaleLog } from "d3-scale";
 
 /** Below this width a row's label and value sit above its track. */
 const COMPACT_WIDTH = 640;
-const LABEL_COLUMN_PX = 210;
-const VALUE_COLUMN_PX = 120;
-export const COLUMN_GAP_PX = 12;
+const LABEL_COLUMN_PX = 290;
+const VALUE_COLUMN_PX = 170;
+export const COLUMN_GAP_PX = 16;
 /** Keeps the end dots whole inside the track. */
 const DOT_INSET_PX = 8;
 /** Narrowest spacing between tick labels. */
-const MIN_TICK_SPACING_PX = 56;
+const MIN_TICK_SPACING_PX = 72;
 /** Room around the extreme values, as a factor on the log scale. */
 const DOMAIN_PADDING = 1.25;
 
