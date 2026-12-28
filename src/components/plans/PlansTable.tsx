@@ -72,7 +72,7 @@ function OtherRows({
 	comparison: { week },
 }: TableProps) {
 	return (
-		<PlanGroup title="Every other plan" size={others.length}>
+		<PlanGroup title="Other plans" size={others.length}>
 			{others.map((sized) => (
 				<SizedRow
 					key={sized.plan.id}

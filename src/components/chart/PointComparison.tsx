@@ -21,7 +21,7 @@ const TONE_CLASS = {
 	same: "text-muted",
 } as const;
 
-export const ROW_LABEL_CLASS = "pt-1 text-left font-normal text-muted";
+export const ROW_LABEL_CLASS = "pt-1 text-left font-medium text-muted";
 export const FIGURE_CLASS =
 	"pt-1 pl-2 text-right font-bold whitespace-nowrap max-xs:pl-1";
 
@@ -49,7 +49,7 @@ function PerTaskHead({ heads }: { heads: ReactNode }) {
 	return (
 		<thead>
 			<tr className="border-b-2 border-grid align-bottom">
-				<th scope="col" className="pb-1 text-left font-normal text-muted">
+				<th scope="col" className="pb-1 text-left font-medium text-muted">
 					Per task
 				</th>
 				{heads}
@@ -167,7 +167,7 @@ function ModelHead({ point, side }: { point: ValuePoint; side: string }) {
 	const { benchmark } = point;
 	const detail = `${benchmark.effortLabel} · ${pricedOn(point, "API")}`;
 	return (
-		<th scope="col" className="pb-1 pl-2 text-right font-normal max-xs:pl-1">
+		<th scope="col" className="pb-1 pl-2 text-right font-medium max-xs:pl-1">
 			<span className="sr-only">{side}: </span>
 			<b
 				className="block leading-tight break-words"

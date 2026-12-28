@@ -390,7 +390,7 @@ body {
     }
 
     .gauge {
-      font-size: min(18px, 1.6cqw);
+      font-size: clamp(15px, 1.6cqw, 18px);
     }
   }
 

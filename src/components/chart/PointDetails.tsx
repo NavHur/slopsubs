@@ -232,7 +232,7 @@ function PointMetrics({
 	return (
 		<PerTaskTable
 			heads={
-				<th scope="col" className="pb-1 text-right font-normal">
+				<th scope="col" className="pb-1 text-right font-medium">
 					<span className="sr-only">Value</span>
 				</th>
 			}
