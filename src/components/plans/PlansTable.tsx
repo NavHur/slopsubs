@@ -23,8 +23,8 @@ const SHOWN = {
 
 type TableProps = { table: WeekTable; comparison: Comparison };
 
-/** Every plan's box as the week grows: a row for each plan, the compared ones
- * first, and a column for each size of week, whose cheapest box is marked. */
+/** The plans' boxes as the week grows: a row for each listed plan, the compared
+ * ones first, and a column for each size of week, whose cheapest box is marked. */
 export function PlansTable({
 	table,
 	comparison,

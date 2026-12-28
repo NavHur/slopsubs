@@ -138,7 +138,7 @@ function planGroup({ plan, rows }: PlanTasks, colorOf: ModelColor): RangeGroup {
 	};
 }
 
-/** Tasks each selected plan's weekly cap pays for, a group per plan. */
+/** Tasks each compared plan's weekly cap pays for, a group per plan. */
 export function TasksChart({ plans }: { plans: readonly PlanTasks[] }) {
 	const colorOf = use(ModelColorContext);
 	const groups = plans.map((plan) => planGroup(plan, colorOf));

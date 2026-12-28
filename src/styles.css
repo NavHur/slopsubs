@@ -450,7 +450,6 @@ html:has(dialog:modal) {
   }
 
   button[aria-pressed="true"],
-  [role="tab"][aria-selected="true"],
   a.label,
   .sizes .plank {
     forced-color-adjust: none;

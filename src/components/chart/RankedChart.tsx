@@ -32,7 +32,7 @@ function costRow(row: CostRow, colorOf: ModelColor): RangeRow {
 	);
 }
 
-/** Every model on every selected plan, and those models at API prices, cheapest first. */
+/** Every model on every compared plan, and those models at API prices, cheapest first. */
 export function RankedChart({ rows }: { rows: readonly CostRow[] }) {
 	const colorOf = use(ModelColorContext);
 	const ranked = rows.map((row) => costRow(row, colorOf));
