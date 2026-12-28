@@ -122,6 +122,17 @@ it("names a promotion behind a size in a week with no price", () => {
 	expect(facts.at(-1)).toBe("2× the usual size until Jan 3");
 });
 
+it("keeps apart two offers that multiply usage alike", () => {
+	const later = { ...TEST_PROMO, endsOn: "2027-01-10" };
+	const promotionByFamily = { [opus]: TEST_PROMO, [sonnet]: later };
+	const two = { ...pro, promotionByFamily };
+	const { facts } = columnOf(two, { among: [opus, sonnet] });
+	expect(facts.slice(-2)).toEqual([
+		`2× the usual size on ${familyName(opus)} until Jan 3`,
+		`2× the usual size on ${familyName(sonnet)} until Jan 10`,
+	]);
+});
+
 describe("the work a column holds of a week counted otherwise", () => {
 	it("is in tasks, and says which model they ran on", () => {
 		// Opus costs $2 a task, Fable $5: max holds more tasks of Opus.

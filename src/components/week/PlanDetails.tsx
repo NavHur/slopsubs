@@ -77,7 +77,7 @@ export function PlanPromotions({
 }
 
 /** The reported boosts an estimated or measured cap counts, for the models
- * this week uses. */
+ * behind the figures shown. */
 function BoostNotes({ verdict: { plan, basis, families } }: { verdict: Size }) {
 	return families.map((family) => {
 		const boost =

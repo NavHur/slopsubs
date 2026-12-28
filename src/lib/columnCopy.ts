@@ -2,6 +2,7 @@
 // week, how much work it holds, and what that work costs on it.
 
 import type { FamilyId, Plan } from "#/domain/model";
+import { offerIdentity } from "#/domain/offer-identity";
 import { weeksCovered } from "#/domain/planFit";
 import type {
 	PlanGap,
@@ -151,25 +152,23 @@ function rate(
 	};
 }
 
-/** That a promotion makes the plan larger than usual, and until when. It names
- * the models it is on where it isn't on all of those shown. */
+/** That each promotion makes the plan larger than usual, and until when. It
+ * names the models it is on where it isn't on all of those shown. */
 function boosts(plan: Plan, families: readonly FamilyId[]): Fact[] {
-	return usagePromotionsOn(plan, families)
-		.slice(0, 1)
-		.map(({ usageFactor, endsOn }) => {
-			const on = families.filter((family) =>
-				usagePromotionsOn(plan, [family]).some(
-					(each) => each.usageFactor === usageFactor,
-				),
-			);
-			const which =
-				on.length < families.length ? ` on ${modelsPhrase(on)}` : "";
-			return {
-				before: "",
-				figure: `${usageFactor}× the usual size`,
-				after: `${which} until ${formatShortDay(endsOn)}`,
-			};
-		});
+	return usagePromotionsOn(plan, families).map((promotion) => {
+		const offer = offerIdentity(promotion);
+		const on = families.filter((family) =>
+			usagePromotionsOn(plan, [family]).some(
+				(each) => offerIdentity(each) === offer,
+			),
+		);
+		const which = on.length < families.length ? ` on ${modelsPhrase(on)}` : "";
+		return {
+			before: "",
+			figure: `${promotion.usageFactor}× the usual size`,
+			after: `${which} until ${formatShortDay(promotion.endsOn)}`,
+		};
+	});
 }
 
 /** The picked models that the plan has a size for. */

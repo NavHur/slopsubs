@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
 	fable,
+	max,
 	opus,
 	plan,
 	pro,
@@ -105,8 +106,7 @@ describe("a title over plans that can't all be weighed", () => {
 
 	it("says when the only plan that holds it is over the budget", () => {
 		const fit = { amount: 200, budget: 5 };
-		const other = plan("other", { families: [fable] });
-		expect(said(fit, { plans: [pro, other], compared: [other] }).note).toBe(
+		expect(said(fit, { plans: [pro, max], compared: [max] }).note).toBe(
 			"pro holds it for $20 a month, over your $5 budget.",
 		);
 	});
