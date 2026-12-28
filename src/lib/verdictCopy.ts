@@ -2,10 +2,10 @@ import type { Plan } from "#/domain/model";
 import type { CapBasis, PlanFit, PlanShort } from "#/domain/recommend";
 import { unsampledNote, usagePromotionsOn } from "#/domain/value";
 import { familyName } from "./families";
-import { formatCost, formatPrice } from "./format";
+import { formatCost, formatPrice, formatShortDay } from "./format";
 import { requireValue } from "./requireValue";
 
-export const DAYS = [
+const DAYS = [
 	"Monday",
 	"Tuesday",
 	"Wednesday",
@@ -17,11 +17,6 @@ export const DAYS = [
 
 const LIST = new Intl.ListFormat("en-US", { type: "conjunction" });
 const EITHER = new Intl.ListFormat("en-US", { type: "disjunction" });
-
-/** "Opus 5.6, Fable 5.2, or Gemini 4 Neon". */
-export function eitherOf(names: Iterable<string>): string {
-	return EITHER.format(names);
-}
 
 /** A plan that holds the week, or the part of it a smaller one does. */
 export type PlanVerdict = PlanFit | PlanShort;
@@ -39,7 +34,7 @@ export function starNote(plans: readonly Plan[]): string | null {
 	const sources = new Set(plans.map((plan) => plan.confidence));
 	sources.delete("primary");
 	return sources.size > 0
-		? `*\u00A0The price comes from ${eitherOf(sources)} sources.`
+		? `*\u00A0The price comes from ${EITHER.format(sources)} sources.`
 		: null;
 }
 
@@ -95,18 +90,13 @@ export const CAP_LABEL = {
 	measured: "Measured cap",
 } satisfies Record<CapBasis, string>;
 
-/** The same about the plan's box, whose size is its cap. */
-export const SIZE_LABEL = {
-	estimated: "This box's size is an estimate",
-	published: "This box's size is the vendor's own figure",
-	measured: "This box's size is measured",
-} satisfies Record<CapBasis, string>;
-
-/** What a verdict rests on, short enough to hear after it: "Estimated cap.
- * Includes promo pricing." */
-export function verdictBasis({ plan, families, basis }: PlanVerdict): string {
-	const promoted = usagePromotionsOn(plan, families).length > 0;
-	return `${CAP_LABEL[basis]}.${promoted ? " Includes promo pricing." : ""}`;
+/** "Promo until Jan 3", for a plan whose size a promotion raises. */
+export function promotedUntil({
+	plan,
+	families,
+}: Pick<PlanVerdict, "plan" | "families">): string | null {
+	const [promotion] = usagePromotionsOn(plan, families);
+	return promotion ? `Promo until ${formatShortDay(promotion.endsOn)}` : null;
 }
 
 /** Where a plan's cap comes from, in whole sentences. */
@@ -130,11 +120,15 @@ export function capOrigin(
 	}
 }
 
-/** What a plan's figures rest on besides its cap, one sentence each. */
-export function verdictNotes(verdict: PlanVerdict, any: boolean): string[] {
+/** What a plan's figures rest on besides its cap, one sentence each.
+ * `pickedModel`: whether the plan ran the week on one of several models. */
+export function verdictNotes(
+	verdict: PlanVerdict,
+	pickedModel: boolean,
+): string[] {
 	const ran = LIST.format(verdict.families.map(familyName));
 	return [
-		...(any ? [`Worked out on ${ran}.`] : []),
+		...(pickedModel ? [`Worked out on ${ran}.`] : []),
 		...(verdict.kind === "short" ? shortNotes(verdict) : []),
 		...creditNotes(verdict),
 	];
@@ -163,6 +157,6 @@ function shortNotes(verdict: PlanShort): string[] {
 }
 
 /** What a plan that runs out leaves to pay for, without a full stop. */
-export function restOfWeek({ basis, restUsdPerMonth }: PlanShort): string {
+function restOfWeek({ basis, restUsdPerMonth }: PlanShort): string {
 	return `The rest would cost ${aboutIf(basis)}${formatCost(restUsdPerMonth)} a month at API prices`;
 }

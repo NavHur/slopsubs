@@ -10,8 +10,9 @@ import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import type { exportChartPng } from "#/lib/chart-export";
 import { familyName } from "#/lib/families";
 import { formatUsd } from "#/lib/format";
-import { type PagePlot, pagePlot } from "#/lib/pagePlot";
+import type { PagePlot } from "#/lib/pagePlot";
 import { parseViewSearch, type ViewSearch } from "#/lib/view";
+import { viewPlot } from "#/lib/viewPlotFixture";
 import type { PinLink } from "./chart/pinLink";
 import { testFrame } from "./chartFrameFixture";
 import { ChartServicesContext } from "./chartServices";
@@ -28,7 +29,7 @@ const camera = { linked: undefined, write: vi.fn<() => void>() };
 
 /** What the page plots for a link's search, on its benchmark. */
 function plotOf(search: Partial<ViewSearch>) {
-	return pagePlot(parseViewSearch(search));
+	return viewPlot(parseViewSearch(search));
 }
 
 /** The timed lines the plot's trade-off chart draws. */
@@ -50,7 +51,7 @@ function timedOf({ charts }: PagePlot): TimedPoint[] {
 /** The section as the page renders it on a benchmark. */
 function markup(benchmark: BenchmarkId) {
 	const view = parseViewSearch({ benchmark });
-	const plot = pagePlot(view);
+	const plot = viewPlot(view);
 	return renderToStaticMarkup(
 		<ChartServicesContext value={services}>
 			<TradeoffSection

@@ -24,7 +24,9 @@ import {
 	planValues,
 } from "./fit";
 import { formatCost } from "./format";
-import { weekAnswer } from "./weekCopy";
+import { lineupColumns } from "./lineup";
+import { headline } from "./lineupCopy";
+import { requireValue } from "./requireValue";
 import {
 	type ColumnRoom,
 	roomWords,
@@ -41,15 +43,18 @@ function resultOf(inputs: FitInputs): Ranked {
 	return ranked(Effect.runSync(recommendPlans({ plans, points, workload })));
 }
 
-/** The site's own table around a week. */
+const ALONE = { compared: [], showsApi: true };
+
+/** The site's own table around a week, with nothing compared. */
 function tableAround(inputs: FitInputs) {
-	return weekTable(inputs, resultOf(inputs));
+	return weekTable(inputs, resultOf(inputs), ALONE);
 }
 
 /** The visitor's own column of a table of these plans, for a week of Opus. */
-function ownColumn(compared: Plan[], amount: number) {
-	const result = ranked(recommend(compared, apiUsd(amount, [opus])));
-	return weekTable({ amount }, result).columns.find(({ own }) => own);
+function ownColumn(all: Plan[], amount: number, choice = ALONE) {
+	const inputs = fitInputs({ among: [opus], amount });
+	const result = ranked(recommend(all, fitWorkload(inputs)));
+	return weekTable(inputs, result, choice).columns.find(({ own }) => own);
 }
 
 /** The sizes on screen, with the week's own, where there is only this much
@@ -60,12 +65,18 @@ function shownIn(rooms: readonly ColumnRoom[], own: number): number[] {
 		.map(({ amount }) => amount);
 }
 
-/** What the front page answers a week with: a plan, paying per token, or null
- * when no plan holds it. */
-function frontPageAnswer(week: FitInputs): string | null {
-	const { name, verdict } = weekAnswer(resultOf(week), week, "Index");
-	if (name === "Pay per token") return "api";
-	return verdict?.kind === "fits" ? verdict.plan.id : null;
+/** What the front page answers a week with when it compares every plan: one of
+ * them, paying per token, or null when no plan within the budget holds it. */
+function frontPageAnswer(inputs: FitInputs): string | null {
+	const result = resultOf(inputs);
+	const columns = lineupColumns(
+		plans.map(({ plan: each }) => each),
+		result,
+	);
+	const page = { columns, inputs, showsApi: true, benchmarkName: "Index" };
+	const { named } = headline(result, page);
+	const isHeld = result.fits.some((fit) => fit.plan.id === named);
+	return named === "api" || isHeld ? named : null;
 }
 
 describe("weekSizes", () => {
@@ -111,33 +122,49 @@ describe("sizesWith", () => {
 	});
 });
 
-describe("the site's plans against every size of week", () => {
-	const inputs = fitInputs({ any: true, amount: 600, budget: 5 });
-	const { columns, plans: rows } = tableAround(inputs);
+const inputs = fitInputs({ any: true, amount: 600 });
+const { columns, others: rows } = tableAround(inputs);
 
+describe("the plans in the table", () => {
 	it("are the ones with a known cap, cheapest first", () => {
-		const { reaches } = resultOf(inputs);
-		expect(rows).toHaveLength(reaches.length);
+		expect(rows).toHaveLength(resultOf(inputs).reaches.length);
 		const prices = rows.map(({ plan: { monthlyPriceUsd } }) => monthlyPriceUsd);
 		expect(prices).toEqual(prices.toSorted((a, b) => a - b));
 	});
 
+	it("are within the budget, but for the one already paid for", () => {
+		const own = requireValue(rows.at(-1), "the dearest plan").plan.id;
+		const { others } = tableAround({ ...inputs, budget: 20, have: own });
+		const dearer = others.filter((row) => row.plan.monthlyPriceUsd > 20);
+		expect(dearer.map((row) => row.plan.id)).toEqual([own]);
+		expect(others.length).toBeGreaterThan(1);
+	});
+
+	it("aren't the compared ones, which have rows of their own", () => {
+		const [first, ...others] = rows;
+		const result = resultOf(inputs);
+		const compared = lineupColumns([first.plan], result);
+		const table = weekTable(inputs, result, { ...ALONE, compared });
+		expect(table.others).toEqual(others);
+		expect(table.columns).toEqual(columns);
+	});
+});
+
+describe("the site's plans against every size of week", () => {
 	it.each([
-		inputs,
+		{ ...inputs, budget: 50 },
+		{ ...inputs, amount: 1, budget: 4 },
 		fitInputs({ any: true, unit: "tasks", amount: 40 }),
 		fitInputs({ models: [...ANY_FAMILIES], amount: 90 }),
-	])(
-		"are marked as the front page answers that week, on any budget (%#)",
-		(week) => {
-			const table = tableAround(week);
-			const marks = table.columns.map(({ cheapest }) => cheapest);
-			const answers = table.columns.map(({ amount }) =>
-				frontPageAnswer({ ...week, amount, budget: null }),
-			);
-			expect(marks).toEqual(answers);
-			expect(marks.at(-1)).toBeNull();
-		},
-	);
+	])("are marked as the front page answers that week (%#)", (week) => {
+		const table = tableAround(week);
+		const marks = table.columns.map(({ cheapest }) => cheapest);
+		const answers = table.columns.map(({ amount }) =>
+			frontPageAnswer({ ...week, amount }),
+		);
+		expect(marks).toEqual(answers);
+		expect(marks.at(-1)).toBeNull();
+	});
 
 	it("hold as much of a week of any size as the front page says", () => {
 		for (const { amount, ownWeeks } of columns) {
@@ -152,6 +179,12 @@ describe("the site's plans against every size of week", () => {
 });
 
 describe("what a week costs per token, in the table", () => {
+	it("isn't marked when the visitor doesn't compare it", () => {
+		expect(ownColumn([pro], 1)?.cheapest).toBe("api");
+		const plansOnly = { ...ALONE, showsApi: false };
+		expect(ownColumn([pro], 1, plansOnly)?.cheapest).toBe(pro.id);
+	});
+
 	it("is over a month, and short enough for a column", () => {
 		const week = fitInputs({ any: true, unit: "tasks", amount: 40 });
 		const own = tableAround(week).columns.find((column) => column.own);

@@ -4,7 +4,7 @@ import {
 	useEffect,
 	useState,
 } from "react";
-import type { RankedRecommendation as Ranked } from "#/domain/recommend";
+import type { Recommendation } from "#/domain/recommend";
 import type { FitInputs } from "#/lib/fit";
 import { formatWeek } from "#/lib/weekCopy";
 import {
@@ -45,6 +45,9 @@ function useHeldScale() {
 	return { held, hold: setHeld };
 }
 
+/** What the slider goes by for a week without a price: no plan's size. */
+const NOTHING_SIZED = { reaches: [], apiUsdPerMonth: 0 };
+
 /** How much work is in the week, with a mark wherever the answer changes. */
 export function AmountSlider({
 	result,
@@ -52,14 +55,18 @@ export function AmountSlider({
 	benchmarkName,
 	onAmount,
 }: {
-	result: Ranked;
+	result: Recommendation;
 	inputs: FitInputs;
 	benchmarkName: string;
 	onAmount: (amount: number) => void;
 }) {
 	const { amount, unit } = inputs;
 	const { held, hold } = useHeldScale();
-	const { scale, changes } = weekSlider(result, amount, held);
+	const { scale, changes } = weekSlider(
+		result.kind === "ranked" ? result : NOTHING_SIZED,
+		amount,
+		held,
+	);
 	const touch = useTouchHold((place) => onAmount(amountAt(scale, place, unit)));
 	function onKeyDown(event: KeyboardEvent) {
 		const steps = KEY_STEPS.get(event.key);

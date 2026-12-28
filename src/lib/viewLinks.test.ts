@@ -142,25 +142,27 @@ describe("where a link opens the page", () => {
 	});
 });
 
+/** The params that a link to this view has. */
+function paramsOf(search: Parameters<typeof view>[0]): string[] {
+	return Object.entries(linkSearch(view(search)))
+		.filter(([, value]) => value !== undefined)
+		.map(([param]) => param)
+		.toSorted();
+}
+
 describe("a link to another page of the site", () => {
+	const week = { any: true, amount: 640 };
+
 	it("is a bare path for the default view", () => {
 		expect(linkSearch(view({}))).toEqual({});
 	});
 
-	it("opens the same view, naming only what isn't the default", () => {
-		const parsed = view({
-			benchmark: "omniscience",
-			promos: false,
-			fit: { any: true, amount: 640 },
-			pin: `tradeoffs.${onPlan}`,
-		});
-		const search = linkSearch(parsed);
-		expect(Object.keys(search).toSorted()).toEqual([
-			"benchmark",
-			"fit",
-			"pin",
-			"promos",
-		]);
-		expect(view(search)).toEqual(parsed);
+	it("names only what isn't the default", () => {
+		expect(paramsOf({ fit: week, promos: false })).toEqual(["fit", "promos"]);
+	});
+
+	it("says that the week picks, where a link that sets the charts wouldn't", () => {
+		const charts = { plans: "auto", scale: "linear", fit: week };
+		expect(paramsOf(charts)).toEqual(["families", "fit", "plans", "scale"]);
 	});
 });

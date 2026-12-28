@@ -35,16 +35,20 @@ export function familyName(family: FamilyId): string {
 	return name.replace(/^Claude /, "");
 }
 
-export function familyLab(family: FamilyId): string {
-	return firstOfFamily.get(family)?.labName ?? "";
+function lettersAndDigits(text: string): string {
+	return text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 }
 
-/** Whether a "Find models" query names the family or its lab. */
-export function familyMatches(family: FamilyId, query: string): boolean {
-	const needle = query.trim().toLowerCase();
-	const model = firstOfFamily.get(family);
-	const haystack = [family, model?.name, model?.labName].join(" ");
-	return haystack.toLowerCase().includes(needle);
+/** Whether a name has a word in it, however either is spaced or hyphenated:
+ * "GPT-6.3" has "gpt6". */
+function hasWord(name: string, word: string): boolean {
+	return lettersAndDigits(name).includes(lettersAndDigits(word));
+}
+
+/** Whether each of these words is in the model's full name or its lab's. */
+export function goesBy(family: FamilyId, words: string): boolean {
+	const { name = family, labName = "" } = firstOfFamily.get(family) ?? {};
+	return words.split(/\s+/).every((word) => hasWord(labName + name, word));
 }
 
 const FRONTIER: readonly string[] = Object.keys(frontier);
@@ -98,11 +102,6 @@ export function modelColors(shown: readonly FamilyId[]): ModelColor {
 }
 
 type FrontierTier = Frontier[string]["tier"];
-export const FRONTIER_TIERS: readonly FrontierTier[] = [
-	"Small",
-	"Medium",
-	"Large",
-];
 
 export function frontierTier(family: FamilyId): FrontierTier | null {
 	return frontier[family]?.tier ?? null;

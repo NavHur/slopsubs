@@ -1,4 +1,5 @@
 import { getRouteApi } from "@tanstack/react-router";
+import { useCallback } from "react";
 import type { PinLink } from "#/components/chart/pinLink";
 import { useRenderedView } from "./sharedLink";
 import {
@@ -13,12 +14,15 @@ const Route = getRouteApi("/");
 /** Patches the page's search params in place: no history entry, no scroll. */
 export function useViewUpdate() {
 	const navigate = Route.useNavigate();
-	return (patch: Partial<ViewSearch>) =>
-		navigate({
-			search: (prev) => ({ ...prev, ...patch }),
-			replace: true,
-			resetScroll: false,
-		});
+	return useCallback(
+		(patch: Partial<ViewSearch>) =>
+			navigate({
+				search: (prev) => ({ ...prev, ...patch }),
+				replace: true,
+				resetScroll: false,
+			}),
+		[navigate],
+	);
 }
 
 export function useLinkedPins(chart: PinnableChart): PinLink {

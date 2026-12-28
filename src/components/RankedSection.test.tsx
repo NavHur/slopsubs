@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import type { CostRow } from "#/domain/ranges";
 import type { exportChartPng } from "#/lib/chart-export";
 import { familyName } from "#/lib/families";
-import { pagePlot } from "#/lib/pagePlot";
 import { parseViewSearch } from "#/lib/view";
+import { viewPlot } from "#/lib/viewPlotFixture";
 import type { PinLink } from "./chart/pinLink";
 import { testFrame } from "./chartFrameFixture";
 import { ChartServicesContext } from "./chartServices";
@@ -21,7 +21,7 @@ const services = {
 /** The default page's ranked rows, API prices on, and the section's markup. */
 function ranked() {
 	const view = parseViewSearch({ api: true });
-	const page = pagePlot(view);
+	const page = viewPlot(view);
 	const plot = page.charts["ranked-cost"];
 	if (plot.kind === "empty") throw new Error(plot.reason);
 	const html = renderToStaticMarkup(

@@ -5,7 +5,7 @@ import { familyColor, familyName, type ModelColor } from "#/lib/families";
 import { capFooting, type Footing } from "./footing";
 
 /**
- * Point shapes for subscription plans, handed out in the order the checked
+ * Point shapes for subscription plans, handed out in the order the compared
  * plans that draw a line come. The circle is API's alone, on a dotted line,
  * so no plan shares it.
  * ceiling: plans past the fifth reuse shapes; add more if people often

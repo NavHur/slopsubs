@@ -1,28 +1,69 @@
 import type { BenchmarkId } from "#/domain/enums";
-import type { Effort } from "#/domain/model";
+import type { Effort, FamilyId } from "#/domain/model";
+import type { PlanGap, RankedRecommendation } from "#/domain/recommend";
 import { BENCHMARK_VIEWS } from "./benchmarks";
 import { familyName } from "./families";
-import type { FitInputs } from "./fit";
+import { type FitInputs, runsOnAny } from "./fit";
 import { formatBudget } from "./format";
 import type { WeekUnit } from "./weekUnit";
 
 const LIST = new Intl.ListFormat("en-US", { type: "conjunction" });
-/** The most models the question names before it counts the rest. */
+const EITHER = new Intl.ListFormat("en-US", { type: "disjunction" });
+/** The most models a sentence names before it counts the rest. */
 const MAX_NAMED_MODELS = 3;
 
 /** Budgets to choose from, near the prices plans are sold at. */
 export const BUDGETS: readonly number[] = [10, 20, 30, 50, 100, 200, 300, 500];
 
-/** The week's models: "any flagship model", "Opus 5.6 and Fable 5.2". */
-export function modelsPhrase({
-	any,
-	models,
-}: Pick<FitInputs, "any" | "models">): string {
-	if (any) return "any flagship model";
+/** Models by name: "Opus 5.6 and Fable 5.2", "Opus 5.6, Fable 5.2 and 7 more
+ * models". */
+export function modelsPhrase(models: readonly FamilyId[]): string {
 	const names = models.map(familyName);
 	return names.length <= MAX_NAMED_MODELS
 		? LIST.format(names)
 		: `${names.slice(0, 2).join(", ")} and ${names.length - 2} more models`;
+}
+
+/** The picked models of which a plan runs none. A week of tasks counts only
+ * those with a cost, so it names them when some have none. */
+function anyOfThem(
+	{ priced }: Pick<RankedRecommendation, "priced">,
+	models: readonly FamilyId[],
+): string {
+	if (priced.length === 0 || priced.length === models.length)
+		return "any of your models";
+	return priced.length <= MAX_NAMED_MODELS
+		? EITHER.format(priced.map(({ family }) => familyName(family)))
+		: "any of your models that have a cost";
+}
+
+/** What a plan that can't run the week lacks: "Fable 5.2", "any of your models
+ * at this effort". */
+export function lackedModels(
+	{ family, gap }: Pick<PlanGap, "family" | "gap">,
+	result: Pick<RankedRecommendation, "priced">,
+	inputs: Pick<FitInputs, "models" | "split">,
+): string {
+	const lacked = runsOnAny(inputs)
+		? anyOfThem(result, inputs.models)
+		: familyName(family);
+	return gap === "effort" ? `${lacked} at this effort` : lacked;
+}
+
+/** Which of the week's models a plan runs that have no cost to weigh it by:
+ * "Gemini 4 Neon has no cost at this effort". */
+export function uncostedModels(
+	{ plan }: Pick<PlanGap, "plan">,
+	{ unpriced }: Pick<RankedRecommendation, "unpriced">,
+): string {
+	const runs = new Set(plan.families);
+	const own = unpriced.filter(({ family }) => runs.has(family));
+	const isEffort = own.some(({ lacks }) => lacks === "effort");
+	return [
+		modelsPhrase(own.map(({ family }) => family)),
+		own.length > 1 ? "have" : "has",
+		`no cost ${isEffort ? "at this effort" : "on this benchmark"}`,
+	].join(" ");
 }
 
 /** What the week is counted in: "at API prices", "Intelligence Index tasks". */
@@ -49,9 +90,9 @@ export function effortPhrase(effort: Effort): string {
 	return `at ${effortName(effort)} effort`;
 }
 
-/** The most the plan may cost: "for up to $50 a month". */
+/** The most a plan may cost: "Up to $50 a month". */
 export function budgetPhrase(budget: number | null): string {
 	return budget === null
-		? "on any budget"
-		: `for up to ${formatBudget(budget)} a month`;
+		? "Any price"
+		: `Up to ${formatBudget(budget)} a month`;
 }

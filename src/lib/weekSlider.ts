@@ -71,7 +71,7 @@ export function steppedAmount(
 /** The slider for a recommendation, and the places on it where the answer
  * changes. It keeps the `held` scale, while one is given. */
 export function weekSlider(
-	{ reaches, apiUsdPerMonth }: Ranked,
+	{ reaches, apiUsdPerMonth }: Pick<Ranked, "reaches" | "apiUsdPerMonth">,
 	amount: number,
 	held: SliderScale | null = null,
 ) {

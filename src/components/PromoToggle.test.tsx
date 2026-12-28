@@ -4,8 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { plans } from "#/data";
 import type { Plan } from "#/domain/model";
-import { pagePlot } from "#/lib/pagePlot";
 import { parseViewSearch } from "#/lib/view";
+import { viewPlot } from "#/lib/viewPlotFixture";
 import { fixturePlans, promotedPlans, TEST_PROMO } from "./promoFixture";
 import { PromoToggle } from "./PromoToggle";
 
@@ -14,7 +14,7 @@ afterEach(cleanup);
 /** The plan's best tasks a week, with promo pricing on or off. */
 function mostTasks(plan: Plan, promos: boolean): number {
 	const view = parseViewSearch({ plans: [plan.id], promos });
-	const chart = pagePlot(view, fixturePlans(promos)).charts["tasks-per-week"];
+	const chart = viewPlot(view, fixturePlans(promos)).charts["tasks-per-week"];
 	if (chart.kind !== "draws") throw new Error(chart.reason);
 	return Math.max(
 		...chart.drawn[0].rows.flatMap((row) => row.efforts.map((e) => e.value)),

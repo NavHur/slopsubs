@@ -17,7 +17,7 @@ import { leaderboards, plans } from "#/data";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import type { exportChartPng } from "#/lib/chart-export";
 import { COVERED_FAMILIES, familyName } from "#/lib/families";
-import { type ChartPlot, type PagePlot, pagePlot } from "#/lib/pagePlot";
+import type { ChartPlot, PagePlot } from "#/lib/pagePlot";
 import {
 	CHART_NAMES,
 	type LinkedPins,
@@ -26,6 +26,7 @@ import {
 	parseViewSearch,
 	type ViewSearch,
 } from "#/lib/view";
+import { viewPlot } from "#/lib/viewPlotFixture";
 import type { PinLink } from "./chart/pinLink";
 import { testFrame } from "./chartFrameFixture";
 import type { ChartFrame, ChartSection } from "./ChartSection";
@@ -149,7 +150,7 @@ function mount(
 	overrides: Partial<ChartFrame> = {},
 ) {
 	const view = parseViewSearch(search);
-	const plot = pagePlot(view, fixturePlans(view.promos));
+	const plot = viewPlot(view, fixturePlans(view.promos));
 	const frame = testFrame(plot, view, overrides);
 	const { container } = render(section(plot, frame), {
 		wrapper: WithServices,
@@ -279,7 +280,7 @@ function pinnedSection() {
 	function on(search: Partial<ViewSearch>) {
 		const view = parseViewSearch(search);
 		useLinkedPins.mockReturnValue({ ...pins, onChange });
-		const plot = pagePlot(view, fixturePlans(view.promos));
+		const plot = viewPlot(view, fixturePlans(view.promos));
 		return value.section(plot, testFrame(plot, view));
 	}
 	return { on, pins: () => pins, emptyOn: value.emptyOn };

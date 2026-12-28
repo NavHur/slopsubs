@@ -1,37 +1,28 @@
-import type { Plan } from "#/domain/model";
+import type { Plan, PlanId } from "#/domain/model";
 import type {
 	PlanGap,
 	RankedRecommendation as Ranked,
 } from "#/domain/recommend";
-import { familyName } from "./families";
-import { ANY_FAMILIES, type FitInputs } from "./fit";
-import { eitherOf } from "./verdictCopy";
+import type { FitInputs } from "./fit";
+import { lackedModels } from "./questionCopy";
 
-/** The flagships the week could be priced for, which a plan that is left out
- * runs none of: "Opus 5.6 or Fable 5.2 at this effort". */
-export function pricedFlagships({ priced }: Ranked): string {
-	const families =
-		priced.length > 0 ? priced.map((p) => p.family) : ANY_FAMILIES;
-	const effort = priced.length > 0 ? " at this effort" : "";
-	return `${eitherOf(families.map(familyName))}${effort}`;
-}
-
-function flagshipGaps(result: Ranked): string[] {
-	return labelled(
-		`Without ${pricedFlagships(result)}`,
-		result.gaps.map((g) => g.plan),
+/** The plans that can't be weighed on the week, a line for each reason. */
+function gapLines(
+	gaps: readonly PlanGap[],
+	result: Ranked,
+	inputs: Pick<FitInputs, "models" | "split">,
+): string[] {
+	const byReason = Map.groupBy(gaps, (gap) =>
+		gap.gap === "cost"
+			? "With no cost for their models at this effort"
+			: `Without ${lackedModels(gap, result, inputs)}`,
 	);
-}
-
-function gapLines(gaps: readonly PlanGap[]): string[] {
-	const byReason = Map.groupBy(gaps, (g) => `${g.gap}:${g.family}`);
-	return [...byReason.values()].map((group) => {
-		const { family, gap } = group[0];
-		const plans = planList(group.map((g) => g.plan));
-		return gap === "model"
-			? `Without ${familyName(family)}: ${plans}.`
-			: `Without ${familyName(family)} at this effort: ${plans}.`;
-	});
+	return [...byReason].flatMap(([reason, group]) =>
+		labelled(
+			reason,
+			group.map(({ plan }) => plan),
+		),
+	);
 }
 
 /**
@@ -51,21 +42,23 @@ function labelled(prefix: string, plans: readonly Plan[]): string[] {
 	return plans.length > 0 ? [`${prefix}: ${planList(plans)}.`] : [];
 }
 
-/** The plans the answer doesn't weigh, a line for each reason. */
+/** The plans that aren't listed, a line for each reason. */
 export function leftOut(
 	result: Ranked,
-	{ any, have }: Pick<FitInputs, "any"> & Partial<Pick<FitInputs, "have">>,
+	inputs: Pick<FitInputs, "models" | "split">,
+	listed: readonly Plan[] = [],
 ): string[] {
-	const { apiCheaper, fits, cheapestOverBudget, overBudget } = result;
-	const answered = !apiCheaper && fits.length === 0 && cheapestOverBudget?.plan;
-	// The visitor's own plan has its box whatever the budget, once it is sized.
-	const own = result.reaches.find(({ plan }) => plan.id === have)?.plan;
+	const ids = new Set<PlanId>(listed.map(({ id }) => id));
+	function isLeftOut({ id }: Plan): boolean {
+		return !ids.has(id);
+	}
 	return [
-		...(any ? flagshipGaps(result) : gapLines(result.gaps)),
-		...labelled("With no known cap yet", result.unsized),
-		...labelled(
-			"Over your budget",
-			overBudget.filter((plan) => plan !== answered && plan !== own),
+		...gapLines(
+			result.gaps.filter(({ plan }) => isLeftOut(plan)),
+			result,
+			inputs,
 		),
+		...labelled("With no known cap yet", result.unsized.filter(isLeftOut)),
+		...labelled("Over your budget", result.overBudget.filter(isLeftOut)),
 	];
 }

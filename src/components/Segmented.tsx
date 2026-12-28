@@ -20,7 +20,6 @@ export function Segmented<T extends string>({
 					label={option.label}
 					on={option.value === value}
 					onClick={() => onChange(option.value)}
-					compact
 					className="-ml-[3px]"
 				/>
 			))}

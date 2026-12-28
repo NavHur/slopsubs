@@ -1,0 +1,607 @@
+/* The page's frame and the choices in it: the week, the models that run it, and
+   the plans to compare. From 64rem on, which ListDialog.tsx repeats, they stand
+   in a rail beside the page. Narrower, the week lies on top of the page, and a
+   bar that stays at the bottom opens the lists. */
+
+@layer components {
+	.page {
+		--bar: calc(59px + env(safe-area-inset-bottom, 0px));
+		padding-bottom: var(--bar);
+	}
+
+	.page > main {
+		container: out / inline-size;
+		overflow-x: clip;
+	}
+
+	.page-header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		padding: 8px var(--gutter);
+	}
+
+	/* In sight only while it has the focus. */
+	.skip-link {
+		position: absolute;
+		z-index: 20;
+		top: 0;
+		left: 0;
+		padding: 14px 20px;
+		font-size: 20px;
+		font-weight: 800;
+		translate: 0 -110%;
+
+		&:focus {
+			translate: none;
+		}
+	}
+
+	.site-name {
+		font-size: 32px;
+	}
+
+	.page-links {
+		display: flex;
+		gap: 14px;
+		font-size: 18px;
+	}
+
+	.rail > .board {
+		display: none;
+	}
+
+	.week-board {
+		padding: 12px var(--gutter) 8px;
+	}
+
+	/* The week's size, and beside it what it counts, for which the size leaves
+	   `--beside`, the gap included. */
+	.week-line {
+		--most: 72px;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: 10px 12px;
+		container-type: inline-size;
+	}
+
+	/* A field as wide as its digits, `--ems` with the dollar sign. A long one
+	   shrinks to fit, then takes the line for itself, and then scrolls. */
+	.amount {
+		display: inline-flex;
+		flex: none;
+		align-items: baseline;
+		max-width: 100%;
+		border-bottom: 5px solid;
+		font-size: max(
+			24px,
+			min(var(--most), (100cqw - var(--beside)) / var(--ems))
+		);
+		font-variant-numeric: tabular-nums;
+		line-height: 0.93;
+		cursor: text;
+
+		&:has(:focus-visible) {
+			outline: 4px solid var(--fg);
+			outline-offset: 3px;
+		}
+	}
+
+	.amount-digits {
+		display: inline-grid;
+		overflow: hidden;
+
+		& > * {
+			grid-area: 1 / 1;
+		}
+	}
+
+	/* A field is taller than its digits, unless it is told how tall to be. */
+	.amount input {
+		width: 0;
+		min-width: 100%;
+		height: 0.93em;
+		outline: none;
+	}
+
+	.week-unit {
+		display: flex;
+		flex: 1 1 calc(var(--beside) - 12px);
+		flex-direction: column;
+		align-items: start;
+		gap: 4px;
+		min-width: 0;
+		font-size: 19px;
+		font-weight: 800;
+		line-height: 1.15;
+	}
+
+	/* The week's slider, whose thumb is as tall as a finger is wide. */
+	.amount-range {
+		display: block;
+		width: 100%;
+		height: 48px;
+		margin: 0;
+		appearance: none;
+		background: none;
+		cursor: ew-resize;
+		outline-offset: -1px;
+	}
+
+	.amount-range::-webkit-slider-runnable-track {
+		height: 6px;
+		background: var(--fg);
+	}
+
+	.amount-range::-moz-range-track {
+		height: 6px;
+		background: var(--fg);
+	}
+
+	.amount-range::-webkit-slider-thumb {
+		appearance: none;
+		width: 26px;
+		height: 44px;
+		margin-top: -19px;
+		border: 4px solid var(--fg);
+		border-radius: 0;
+		background: var(--ground);
+	}
+
+	.amount-range::-moz-range-thumb {
+		box-sizing: border-box;
+		width: 26px;
+		height: 44px;
+		border: 4px solid var(--fg);
+		border-radius: 0;
+		background: var(--ground);
+	}
+
+	/* Where another plan becomes the answer, under the middle of the thumb. */
+	.amount-tick {
+		position: absolute;
+		top: 50%;
+		left: calc(13px + var(--at) * (100% - 26px));
+		width: 3px;
+		height: 22px;
+		background: var(--fg);
+		translate: -50% -50%;
+	}
+
+	.board {
+		padding: 14px 20px 18px;
+	}
+
+	.board.band {
+		padding-bottom: 28px;
+	}
+
+	.board-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 4px 12px;
+	}
+
+	/* Who picks the plans, or what the models do, and a way to start anew. */
+	.board-state {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 10px;
+		min-height: 42px;
+		padding-top: 8px;
+		line-height: 1.2;
+
+		& > p {
+			flex: 1 1 100px;
+		}
+
+		& > .toggle {
+			flex: none;
+		}
+
+		& > .action {
+			min-height: 24px;
+			margin-left: auto;
+		}
+	}
+
+	/* One or the other, so with one edge between them. */
+	.toggle-pair {
+		display: flex;
+		flex-wrap: wrap;
+		padding: 3px 0 0 3px;
+
+		& > .toggle {
+			margin: -3px 0 0 -3px;
+		}
+	}
+
+	.brand {
+		padding-top: 11px;
+
+		& > h3 {
+			padding-bottom: 4px;
+			font-size: 17px;
+			line-height: 1.2;
+		}
+	}
+
+	.toggles {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		min-width: 0;
+	}
+
+	/* A plan or a model that is picked or not: an edge, or filled. */
+	.toggle {
+		min-height: 34px;
+		border: 3px solid;
+		padding: 1px 9px 2px;
+		font-size: 17px;
+		font-weight: 800;
+		line-height: 1.1;
+		cursor: pointer;
+
+		/* A tapped button would keep it until the next tap. */
+		@media (hover: hover) {
+			&:hover {
+				text-decoration: underline 2px;
+				text-underline-offset: 3px;
+			}
+		}
+
+		&[data-thin]:not([aria-pressed="true"]) {
+			border-width: 1px;
+			padding: 3px 11px 4px;
+			color: var(--muted);
+		}
+
+		&[aria-pressed="true"] {
+			border-color: var(--ink);
+			background: var(--ink);
+			color: var(--ground);
+		}
+
+		.band &[aria-pressed="true"] {
+			border-color: var(--picked);
+			background: var(--picked);
+			color: var(--on-picked);
+		}
+	}
+
+	/* A native select that looks like the toggles beside it. */
+	.boxed-select {
+		position: relative;
+		display: inline-flex;
+		min-width: 0;
+		max-width: 100%;
+
+		&::after {
+			content: "";
+			position: absolute;
+			top: 50%;
+			right: 10px;
+			width: 12px;
+			height: 8px;
+			background: currentcolor;
+			clip-path: polygon(0 0, 100% 0, 50% 100%);
+			pointer-events: none;
+			translate: 0 -50%;
+		}
+
+		& > select {
+			min-width: 0;
+			min-height: 34px;
+			appearance: none;
+			border: 3px solid;
+			padding: 1px 28px 2px 9px;
+			font-size: 17px;
+			font-weight: 800;
+			line-height: 1.1;
+			text-overflow: ellipsis;
+			cursor: pointer;
+		}
+
+		/* The list opens in the system's colors, not in the region's. */
+		& :is(option, optgroup) {
+			background: Canvas;
+			color: CanvasText;
+		}
+	}
+
+	/* The same as a word in a sentence, in the size of its letters. */
+	.boxed-word {
+		position: relative;
+		display: inline-block;
+		max-width: 100%;
+		border: max(3px, 0.07em) solid;
+		padding: 0.03em 0.86em 0.09em 0.2em;
+		line-height: 1;
+
+		&::after {
+			content: "";
+			position: absolute;
+			top: 50%;
+			right: 0.24em;
+			width: 0.42em;
+			height: 0.28em;
+			background: currentcolor;
+			clip-path: polygon(0 0, 100% 0, 50% 100%);
+			translate: 0 -50%;
+		}
+
+		&:has(:focus-visible) {
+			outline: 4px solid var(--fg);
+			outline-offset: 3px;
+		}
+
+		& > select {
+			position: absolute;
+			z-index: 1;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			font-size: 18px;
+			opacity: 0;
+			cursor: pointer;
+		}
+	}
+
+	/* A field for a number or a name. */
+	.entry-box {
+		min-height: 34px;
+		border: 3px solid;
+		padding-inline: 8px;
+		font-size: 17px;
+
+		/* In the ink of the words, and with room for a finger. */
+		&::-webkit-search-cancel-button {
+			width: 28px;
+			height: 28px;
+			margin-right: -6px;
+			appearance: none;
+			background: currentcolor;
+			mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='m9 9 10 10m0-10L9 19' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E");
+			cursor: pointer;
+		}
+	}
+
+	.solid {
+		min-height: 48px;
+		border: 3px solid transparent;
+		padding-inline: 22px;
+		font-size: 20px;
+		font-weight: 800;
+		cursor: pointer;
+
+		@media (hover: hover) {
+			&:hover {
+				text-decoration: underline 2px;
+				text-underline-offset: 4px;
+			}
+		}
+	}
+
+	.list-bar {
+		position: fixed;
+		z-index: 5;
+		inset: auto 0 0;
+		display: flex;
+		gap: 3px;
+		border-top: 3px solid var(--ground);
+		background: var(--ground);
+
+		& > .solid {
+			flex: 1 1 0;
+			min-width: 0;
+			min-height: calc(var(--bar) - 3px);
+			padding: 0 4px env(safe-area-inset-bottom, 0px);
+			font-size: min(20px, 5.3vw);
+		}
+	}
+
+	/* How many are picked. */
+	.count {
+		display: inline-block;
+		min-width: 30px;
+		margin-left: 6px;
+		padding-inline: 6px;
+		background: var(--picked);
+		color: var(--on-picked);
+	}
+
+	@media (pointer: coarse) {
+		.toggle,
+		.boxed-select > select,
+		.entry-box,
+		.board .action {
+			min-height: 44px;
+		}
+	}
+
+	/* A list over a phone's whole screen, with larger buttons for a finger. */
+	.list-dialog {
+		width: 100%;
+		max-width: none;
+		height: 100%;
+		max-height: none;
+		padding: 0 16px 40px;
+		overscroll-behavior: contain;
+
+		& .toggles {
+			gap: 8px;
+		}
+
+		& :is(.toggle, .boxed-select > select, .entry-box) {
+			min-height: 48px;
+			font-size: 19px;
+		}
+
+		& .action {
+			min-height: 48px;
+		}
+
+		& .toggle {
+			padding-inline: 13px;
+
+			&[data-thin]:not([aria-pressed="true"]) {
+				padding-inline: 15px;
+			}
+		}
+
+		/* Both halves in one line on the narrowest phone too. */
+		& .toggle-pair > .toggle {
+			padding-inline: min(13px, 2.8vw);
+		}
+
+		& .brand > h3 {
+			font-size: 19px;
+		}
+	}
+
+	.list-dialog-head {
+		position: sticky;
+		z-index: 1;
+		top: 0;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding-block: 12px;
+		background: var(--bg);
+	}
+}
+
+@media (width < 64rem) {
+	/* What takes the focus stays clear of the bar. */
+	html {
+		scroll-padding-bottom: 72px;
+	}
+}
+
+@media (width >= 64rem) {
+	.page {
+		--name: 62px;
+		display: grid;
+		grid-template: auto auto 1fr / 372px minmax(0, 1fr);
+		align-items: start;
+		min-height: 100svh;
+		padding-bottom: 0;
+	}
+
+	.page-header {
+		display: contents;
+	}
+
+	/* The name and the rail under it stay for the whole page. */
+	.site-name,
+	.rail {
+		position: sticky;
+		grid-area: 1 / 1 / -1 / auto;
+		background: var(--band);
+	}
+
+	.site-name {
+		--fg: #ffffff;
+		top: 0;
+		display: flex;
+		align-items: center;
+		height: var(--name);
+		padding-inline: 20px;
+		font-size: 40px;
+		color: var(--fg);
+		outline-offset: -7px;
+	}
+
+	.rail {
+		top: var(--name);
+		height: calc(100svh - var(--name));
+		margin-top: var(--name);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-color: #ffffff var(--band);
+		scrollbar-width: thin;
+	}
+
+	.rail > .board {
+		display: block;
+	}
+
+	.week-board {
+		padding: 16px 20px 0;
+	}
+
+	.week-line {
+		--most: 92px;
+	}
+
+	.week-board .amount-range {
+		margin-block: 6px 2px;
+	}
+
+	.list-bar {
+		display: none;
+	}
+
+	.page-links {
+		grid-area: 1 / 2;
+		justify-content: end;
+		gap: 26px;
+		padding: 8px var(--gutter) 0;
+	}
+
+	.page > main {
+		grid-area: 2 / 2;
+	}
+
+	.page > footer {
+		grid-area: 3 / 2;
+		align-self: stretch;
+	}
+}
+
+@media (forced-colors: active) {
+	.toggle[aria-pressed="true"],
+	.band .toggle[aria-pressed="true"] {
+		border-color: Highlight;
+	}
+
+	/* No plates behind these: they would cover the line under the digits and
+	   the edge round the word. */
+	.amount,
+	.boxed-word {
+		forced-color-adjust: none;
+		border-color: CanvasText;
+		outline-color: CanvasText;
+		color: CanvasText;
+	}
+
+	.amount-tick,
+	:is(.boxed-select, .boxed-word)::after,
+	.entry-box::-webkit-search-cancel-button {
+		forced-color-adjust: none;
+		background: CanvasText;
+	}
+
+	.amount-range::-webkit-slider-runnable-track {
+		forced-color-adjust: none;
+		background: CanvasText;
+	}
+
+	.amount-range::-webkit-slider-thumb {
+		forced-color-adjust: none;
+		border-color: Canvas;
+		background: Highlight;
+	}
+
+	.amount-range::-moz-range-thumb {
+		forced-color-adjust: none;
+		border-color: Canvas;
+		background: Highlight;
+	}
+}

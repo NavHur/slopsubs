@@ -2,13 +2,13 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import type { FitSearch } from "#/lib/fit";
-import { LinkedWeek } from "./LinkedWeekFixture";
-import { amountField, answer, usual, PLANS } from "./weekFixtures";
+import { LinkedComparison } from "../page/LinkedComparisonFixture";
+import { amountField, PLANS, title, usual } from "./weekFixtures";
 
 afterEach(cleanup);
 
 function mount(fit: FitSearch) {
-	render(<LinkedWeek plans={PLANS} fit={fit} />);
+	render(<LinkedComparison plans={PLANS} fit={fit} />);
 }
 
 function slider() {
@@ -49,7 +49,14 @@ describe("the week's slider", () => {
 		mount({ amount: 250 });
 		dragTo(0);
 		expect(amountField().value).toBe("1");
-		expect(answer()).toContain("Paying per token costs less");
+		expect(title()).toContain("Paying per token is cheapest");
+	});
+
+	it("still moves the amount while no model is picked", () => {
+		mount({ among: [], amount: 250 });
+		expect(title()).toBe("Pick a model.");
+		fireEvent.keyDown(slider(), { key: "ArrowRight" });
+		expect(amountField().value).toBe("270");
 	});
 
 	it("holds its scale under a drag, then settles around the new week", () => {

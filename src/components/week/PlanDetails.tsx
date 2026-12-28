@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import type { ReactNode } from "react";
 import { FootingMark } from "#/components/chart/FootingDot";
 import { PlanSource, PlanSources, SourceRow } from "#/components/PlanSources";
 import { offerIdentity } from "#/domain/offer-identity";
@@ -15,28 +15,26 @@ import {
 /** What a plan's figures rest on: its cap, boosts and sources. */
 export function PlanDetails({
 	verdict,
-	any,
-	className,
+	pickedModel,
+	children,
 }: {
 	verdict: PlanVerdict;
-	/** Whether the plan's model was picked for it, by "Any flagship". */
-	any: boolean;
-	className?: string;
+	/** Whether the plan ran the week on one of several models. */
+	pickedModel: boolean;
+	/** What else is known of it, before its sources. */
+	children?: ReactNode;
 }) {
+	const notes = verdictNotes(verdict, pickedModel);
 	return (
-		<div
-			className={cn(
-				"flex max-w-[76ch] flex-col gap-1.5 text-18md leading-[1.35]",
-				className,
-			)}
-		>
+		<>
 			<CapLine verdict={verdict} />
-			<p>{verdictNotes(verdict, any).join(" ")}</p>
+			{notes.length > 0 && <p>{notes.join(" ")}</p>}
+			{children}
 			<BoostNotes verdict={verdict} />
 			<SourceRow>
 				<PlanSources plan={verdict.plan} basis={verdict.basis} />
 			</SourceRow>
-		</div>
+		</>
 	);
 }
 

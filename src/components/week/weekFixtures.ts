@@ -69,6 +69,14 @@ export const large = sized("Large", 2000, {
 	reportedCap: estimated({ ...caps(2000), [rarer]: 1000 }),
 });
 
+/** $200 a month: about $4,000 a week of it, or $2,000 of the rarer one. */
+export const huge = sized("Huge", 4000, {
+	monthlyPriceUsd: 200,
+	families: [...run, rarer],
+	reportedCap: estimated({ ...caps(4000), [rarer]: 2000 }),
+});
+
+/** As many as the page compares by itself, so it picks them all. */
 export const PLANS = [large, small, medium];
 
 /** What a screen reader says for an element: its text less the hidden parts. */
@@ -80,46 +88,64 @@ export function spoken(element: Element): string {
 	return copy.textContent.replace(/\s+/g, " ").trim();
 }
 
-/** What the answer's box is called: "Small holds your week". */
-export function boxTitle(): string {
+/** What the page says of the compared plans: its title. */
+export function title(): string {
 	return spoken(screen.getByRole("heading", { level: 1 }));
 }
 
-/** The week, its answer's box and the words under them. */
-export function answerSection(): HTMLElement {
-	const heading = screen.getByRole("heading", { level: 1 });
-	return requireValue(heading.closest("section"), "the answer's section");
-}
-
-/** The whole answer, in the sentence under its box. */
+/** The title and every line under it. */
 export function answer(): string {
-	const sentence = answerSection().querySelector(".band p:not(.label)");
-	return spoken(requireValue(sentence, "the answer's sentence"));
+	const lines = document.querySelectorAll(".answer > :is(h1, p)");
+	return [...lines].map(spoken).join(" ");
 }
 
-function shelfButtons(): HTMLButtonElement[] {
-	return [...document.querySelectorAll<HTMLButtonElement>("li > button")];
+/** The compared plans left to right, and what stands beside them. */
+export function columnNames(): string[] {
+	return [...document.querySelectorAll(".column h2")].map(spoken);
 }
 
-/** The plans on the shelves in order, as each one's button is read out. */
-export function shelved(): string[] {
-	return shelfButtons().map(spoken);
-}
-
-export function shelfButton(plan: string): HTMLButtonElement {
-	const button = shelfButtons().find((each) =>
-		spoken(each).includes(` a month, ${plan}, `),
+/** What is compared under this name, from its box to its buttons. */
+export function column(name: string): HTMLElement {
+	const heading = [...document.querySelectorAll(".column h2")].find(
+		(each) => spoken(each) === name,
 	);
-	return requireValue(button, `the box of ${plan}`);
+	return requireValue(heading?.closest("li"), `the column of ${name}`);
 }
 
-/** Picks an option of one of the sentence's words. */
+/** How a compared plan does on the week. */
+export function verdict(name: string): string {
+	const line = column(name).querySelector(".column-verdict");
+	return spoken(requireValue(line, `the verdict on ${name}`));
+}
+
+/** The name of whatever the title gives the price of. */
+export function namedColumn(): string | undefined {
+	return columnNames().find((name) =>
+		column(name).querySelector(".price-tag.label"),
+	);
+}
+
+/** Picks an option of a select. */
 export function choose(name: string, option: string): void {
 	const select = screen.getByRole("combobox", { name });
 	const { value } = screen.getByRole<HTMLOptionElement>("option", {
 		name: option,
 	});
 	fireEvent.change(select, { target: { value } });
+}
+
+/** A button by what it says; null while there is none. */
+export function findButton(name: string): HTMLButtonElement | null {
+	const buttons = [...document.querySelectorAll("button")];
+	return buttons.find((each) => spoken(each) === name) ?? null;
+}
+
+export function button(name: string): HTMLButtonElement {
+	return requireValue(findButton(name), `the button ${name}`);
+}
+
+export function isPressed(name: string): boolean {
+	return button(name).getAttribute("aria-pressed") === "true";
 }
 
 export function amountField(): HTMLInputElement {

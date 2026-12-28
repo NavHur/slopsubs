@@ -8,10 +8,10 @@ import {
 	capOrigin,
 	lastDay,
 	markedPrice,
+	promotedUntil,
 	shareCovered,
 	starNote,
 	toSpare,
-	verdictBasis,
 	verdictNotes,
 	weekEnd,
 } from "./verdictCopy";
@@ -170,30 +170,20 @@ describe("the API credit that comes with a plan", () => {
 	});
 });
 
-describe("what a verdict rests on, in a few words", () => {
-	it("is how its cap is known", () => {
-		expect(verdictBasis(fit())).toBe("Estimated cap.");
-		expect(verdictBasis(short({ basis: "published" }))).toBe("Published cap.");
-	});
-
-	it("adds a promotion that raises the cap of a model it ran", () => {
-		const promoted = testPlan({
-			promotionByFamily: {
-				[opus]: {
-					summary: "Double usage",
-					endsOn: "2027-01-03",
-					url: "https://example.com/promo",
-					usageFactor: 2,
-				},
+it("says until when a promotion raises the cap of a model a plan ran", () => {
+	const promoted = testPlan({
+		promotionByFamily: {
+			[opus]: {
+				summary: "Double usage",
+				endsOn: "2027-01-03",
+				url: "https://example.com/promo",
+				usageFactor: 2,
 			},
-		});
-		expect(verdictBasis(fit({ plan: promoted }))).toBe(
-			"Estimated cap. Includes promo pricing.",
-		);
-		expect(verdictBasis(fit({ plan: promoted, families: [fable] }))).toBe(
-			"Estimated cap.",
-		);
+		},
 	});
+	expect(promotedUntil(fit({ plan: promoted }))).toBe("Promo until Jan 3");
+	expect(promotedUntil(fit({ plan: promoted, families: [fable] }))).toBeNull();
+	expect(promotedUntil(fit())).toBeNull();
 });
 
 describe("where a cap comes from", () => {

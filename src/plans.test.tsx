@@ -39,11 +39,40 @@ async function follow(link: string, words: string): Promise<void> {
 	await waitFor(() => expect(title()).toContain(words));
 }
 
+function skipLink(place: string): HTMLElement {
+	return screen.getByRole("link", { name: `Skip to the ${place}` });
+}
+
+describe.each(["/", "/plans"])("the start of %s", (page) => {
+	it("leads past the choices to what the page compares", async () => {
+		await openPage(page, { any: true, amount: 250 });
+		const heading = screen.getByRole("heading", { level: 1 });
+		const link = skipLink("comparison");
+		expect(link.getAttribute("href")).toBe(`#${heading.id}`);
+		// Only what can take the focus is a place to go on from.
+		expect(heading.tabIndex).toBe(-1);
+	});
+
+	it.each([
+		["models", "Models"],
+		["plans", "Plans"],
+	])(
+		"leads to the list of %s, which the address leaves out",
+		async (place, name) => {
+			const router = await openPage(page, { any: true, amount: 250 });
+			await userEvent.click(skipLink(place));
+			const list = screen.getByRole("heading", { name });
+			expect(document.activeElement).toBe(list);
+			expect(router.state.location.hash).toBe("");
+		},
+	);
+});
+
 describe("the page with every plan", () => {
 	it("marks the plan that the front page answers the same week with", async () => {
 		const fit = { any: true, amount: 640 };
 		await openPage("/", fit);
-		const plan = title().replace(" holds your week", "");
+		const [plan] = title().split(" holds your week");
 		cleanup();
 		await openPage("/plans", fit);
 		const [marked, ...others] = markedUnder("your week");
@@ -92,7 +121,7 @@ describe("what the page with every plan says of a week's price", () => {
 		// Among all the models, some were never run with reasoning off.
 		const models = [...COVERED_FAMILIES];
 		await openPage("/plans", { models, unit: "tasks", effort: "none" });
-		expect(screen.getByText(/^This week has no price, because /)).toBeTruthy();
+		expect(screen.getByText(/^This week has no price\. /)).toBeTruthy();
 		expect(screen.queryByRole("table")).toBeNull();
 	});
 });

@@ -1,46 +1,100 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeAll, expect, it } from "vite-plus/test";
+import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { spoken } from "./components/week/weekFixtures";
+import { familyId } from "./domain/test-ids";
+import { familyName } from "./lib/families";
+import { requireValue } from "./lib/requireValue";
 import { loadBothPages, openPage } from "./pageFixtures";
 
 beforeAll(loadBothPages);
 afterEach(cleanup);
 
-it("puts the week's cheapest plans in the charts, then jumps to them", async () => {
-	// Four plans fit, so the button caps its pick at three.
-	const fit = { models: ["gpt-6-3-astra"], amount: 50 };
-	const user = userEvent.setup();
-	const router = await openPage("/", fit, "api=false");
-	await user.click(
-		screen.getByRole("button", {
-			name: "Chart the 3 cheapest that hold the week",
-		}),
+// A data refresh may rename these.
+const ASTRA = familyName(familyId("gpt-6-3-astra"));
+const OPUS = familyName(familyId("claude-opus-5-6"));
+const LUNA = familyName(familyId("gpt-6-luna"));
+const NEON = familyName(familyId("gemini-4-neon"));
+
+/** What the open chart draws, as its own sentence has it. */
+function sentence(): string {
+	const charts = screen.getByRole("region", { name: "Charts" });
+	const said = [...charts.querySelectorAll("p")].map(spoken);
+	return requireValue(
+		said.find((line) => line.startsWith("What one ")),
+		"the chart's sentence",
 	);
-	await waitFor(() =>
-		expect(router.state.location.search).toMatchObject({
-			plans: ["chatgpt-plus", "chatgpt-pro-100", "chatgpt-pro-200"],
-			families: ["gpt-6-3-astra"],
-			api: true,
-			fit,
-			chart: "cost-vs-score",
-		}),
-	);
-	expect(document.activeElement).toBe(
-		screen.getByRole("heading", { name: "Cost vs score" }),
-	);
+}
+
+function press(name: string | RegExp) {
+	return userEvent.click(screen.getByRole("button", { name }));
+}
+
+describe("the charts under the week", () => {
+	it("draw the compared plans and the week's models", async () => {
+		const fit = { among: ["gpt-6-3-astra"], amount: 50 };
+		await openPage("/", fit, 'plans=["chatgpt-plus"]&families=auto');
+		expect(sentence()).toContain("ChatGPT Plus and at API prices");
+		expect(sentence()).toContain(`how ${ASTRA} scores`);
+		await press(/^Claude Max /);
+		await press(OPUS);
+		expect(sentence()).toContain("2 plans and at API prices");
+		expect(sentence()).toContain("how 2 models score");
+		await press("Pay per token");
+		expect(sentence()).not.toContain("API prices");
+	});
+
+	it("count what has a line, and say why the rest has none", async () => {
+		const fit = { among: ["claude-opus-5-6"], amount: 50 };
+		const picks = 'plans=["claude-max-5x","chatgpt-plus"]&families=auto';
+		await openPage("/", fit, picks);
+		await press(NEON);
+		expect(sentence()).toContain("on Claude Max and at API prices");
+		expect(sentence()).toContain(`how ${OPUS} scores`);
+		for (const line of [
+			"Can't run any picked model: ChatGPT Plus.",
+			`Not in the picked plans: ${NEON}.`,
+		])
+			expect(screen.getByText(line)).toBeTruthy();
+	});
+
+	it("claim no plans or models while nothing has a line", async () => {
+		const fit = { among: ["claude-opus-5-6"], amount: 50 };
+		await openPage("/", fit, 'plans=["chatgpt-plus"]&families=auto');
+		expect(sentence()).toContain("task costs, against how a model scores.");
+		await press(/^Claude Max /);
+		expect(sentence()).toContain(`how ${OPUS} scores.`);
+	});
 });
 
-it("draws the plans it puts in the charts, whatever models those showed", async () => {
-	const user = userEvent.setup();
-	await openPage(
-		"/",
-		{ any: true, amount: 250 },
-		"families=[]&chart=cost-vs-score",
-	);
-	expect(screen.queryByRole("group", { name: "Points" })).toBeNull();
-	await user.click(screen.getByRole("button", { name: /^Chart the /u }));
-	expect(await screen.findByRole("group", { name: "Points" })).toBeTruthy();
+describe("the charts on a link that names other models than its week", () => {
+	const OTHERS =
+		'plans=["claude-max-5x","chatgpt-plus"]&families=["claude-opus-5-6"]';
+	const NOTE = "The link you opened draws other models than your week's.";
+
+	it("draw what an older link names, until told to follow the week", async () => {
+		const fit = { models: ["gpt-6-3-astra"], amount: 50 };
+		await openPage("/", fit, OTHERS);
+		expect(sentence()).toContain(`how ${OPUS} scores`);
+		expect(screen.getByText(NOTE)).toBeTruthy();
+		await press("Draw your week's models");
+		expect(sentence()).toContain(`how ${ASTRA} scores`);
+		expect(screen.queryByText(NOTE)).toBeNull();
+	});
+
+	it("follow the week once the visitor picks a model for it", async () => {
+		const fit = { models: ["gpt-6-3-astra"], amount: 50 };
+		const router = await openPage("/", fit, OTHERS);
+		await press(LUNA);
+		await waitFor(() =>
+			expect(router.state.location.search.fit?.among).toHaveLength(2),
+		);
+		const { families, fit: week } = router.state.location.search;
+		expect(families).toBe("auto");
+		expect(week?.amount).toBe(50);
+		expect(sentence()).toContain("how 2 models score");
+	});
 });
 
 it("says once why the 3D chart draws nothing, and not how to turn it", async () => {

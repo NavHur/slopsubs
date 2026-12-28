@@ -6,12 +6,11 @@ import {
 	type PlanShort,
 	type RankedRecommendation as Ranked,
 	recommendPlans,
-	type Workload,
 } from "#/domain/recommend";
 import type { PlanValue } from "#/domain/value";
-import { familyName } from "./families";
+import { type FitInputs, fitWorkload } from "./fit";
 import { formatBudget, formatPrice } from "./format";
-import { pricedFlagships } from "./leftOut";
+import { lackedModels, uncostedModels } from "./questionCopy";
 import { cheaperUnsized, onBudget, sizedOnly } from "./weekCopy";
 
 /** What to do about a plan already paid for, and why. */
@@ -106,27 +105,21 @@ function whenNothingHolds(own: PlanShort, result: Ranked): OwnPlanAdvice {
 			};
 }
 
-/** The model the plan lacks: a chosen one, or every flagship that the week has
- * a price for. */
-function lackedModel(
-	{ family, gap }: PlanGap,
-	any: boolean,
-	result: Ranked,
-): string {
-	if (!any)
-		return `${familyName(family)}${gap === "effort" ? " at this effort" : ""}`;
-	return result.priced.length > 0
-		? pricedFlagships(result)
-		: "a flagship model";
-}
+const CANT_SAY = "so we can't say whether it holds your week.";
 
-/** The plan lacks a model, or doesn't run it at the week's effort. */
+/** The plan lacks a model, doesn't run it at the week's effort, or runs one
+ * that nobody has a cost for. */
 function whatItLacks(
 	own: PlanGap,
-	any: boolean,
+	inputs: FitInputs,
 	result: Ranked,
 ): OwnPlanAdvice {
-	const lacks = `It doesn't run ${lackedModel(own, any, result)}`;
+	if (own.gap === "cost")
+		return {
+			call: null,
+			reason: `${uncostedModels(own, result)}, ${CANT_SAY}`,
+		};
+	const lacks = `It doesn't run ${lackedModels(own, result, inputs)}`;
 	const cheapest = cheapestOf(result);
 	if (!cheapest) return { call: null, reason: `${lacks}.` };
 	return {
@@ -139,12 +132,12 @@ function whatItLacks(
 export function ownPlanAdvice({
 	own,
 	points,
-	workload,
+	inputs,
 	result,
 }: {
 	own: PlanValue;
 	points: readonly BenchmarkPoint[];
-	workload: Workload;
+	inputs: FitInputs;
 	/** The recommendation for the same week. */
 	result: Ranked;
 }): OwnPlanAdvice {
@@ -153,7 +146,7 @@ export function ownPlanAdvice({
 		recommendPlans({
 			plans: [own],
 			points,
-			workload: { ...workload, monthlyBudgetUsd: null },
+			workload: fitWorkload({ ...inputs, budget: null }),
 		}),
 	);
 	const [fit, short, gap] =
@@ -162,10 +155,6 @@ export function ownPlanAdvice({
 			: [];
 	if (fit) return whileItHolds(fit, result);
 	if (short) return onceItRunsOut(short, result);
-	if (gap) return whatItLacks(gap, workload.models.kind === "any", result);
-	return {
-		call: null,
-		reason:
-			"Its weekly cap isn't known yet, so we can't say whether it holds your week.",
-	};
+	if (gap) return whatItLacks(gap, inputs, result);
+	return { call: null, reason: `Its weekly cap isn't known yet, ${CANT_SAY}` };
 }

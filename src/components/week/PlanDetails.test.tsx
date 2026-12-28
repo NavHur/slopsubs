@@ -51,17 +51,21 @@ describe("the sources of a plan's figures", () => {
 	it.each(["estimated", "measured"] as const)(
 		"are its price, its %s cap and the boost the week uses",
 		(basis) => {
-			render(<PlanDetails verdict={fit(boosted(), basis)} any={false} />);
+			render(
+				<PlanDetails verdict={fit(boosted(), basis)} pickedModel={false} />,
+			);
 			expect(links()).toEqual([BOOST, PRICING, CAP]);
 			expect(screen.getByText(/^Three times the usage\./)).toBeTruthy();
 		},
 	);
 
 	it("leave out a boost on a published cap, or on another model", () => {
-		render(<PlanDetails verdict={fit(boosted(), "published")} any={false} />);
+		render(
+			<PlanDetails verdict={fit(boosted(), "published")} pickedModel={false} />,
+		);
 		expect(links()).not.toContainEqual(BOOST);
 		cleanup();
-		render(<PlanDetails verdict={fit(boosted(rarer))} any={false} />);
+		render(<PlanDetails verdict={fit(boosted(rarer))} pickedModel={false} />);
 		expect(links()).not.toContainEqual(BOOST);
 	});
 
@@ -69,7 +73,7 @@ describe("the sources of a plan's figures", () => {
 		const plan = testPlan({
 			reportedCap: { ...estimated({ [usual]: 30 }), url: PRICING[1] },
 		});
-		render(<PlanDetails verdict={fit(plan)} any={false} />);
+		render(<PlanDetails verdict={fit(plan)} pickedModel={false} />);
 		expect(links()).toEqual([
 			["Test Plan: Pricing and cap source", PRICING[1]],
 		]);
@@ -81,7 +85,7 @@ it.each([
 	["published", "Published cap."],
 	["measured", "Measured cap."],
 ] as const)("marks an %s cap as the charts do", (basis, label) => {
-	render(<PlanDetails verdict={fit(boosted(), basis)} any={false} />);
+	render(<PlanDetails verdict={fit(boosted(), basis)} pickedModel={false} />);
 	const mark = screen.getByText(label).parentElement?.querySelector("svg");
 	// Half filled only for an estimate; the other two are solid.
 	expect(Boolean(mark?.querySelector("[clip-path]"))).toBe(

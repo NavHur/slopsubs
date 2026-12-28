@@ -1,76 +1,55 @@
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
-import type {
-	RankedRecommendation as Ranked,
-	Recommendation,
-} from "#/domain/recommend";
-import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
-import { type FitInputs, OPENING_FIT, planValues } from "#/lib/fit";
+import type { RankedRecommendation as Ranked } from "#/domain/recommend";
+import { type FitInputs, OPENING_FIT } from "#/lib/fit";
 import { formatCount, formatShortCost } from "#/lib/format";
 import { leftOut } from "#/lib/leftOut";
 import { starNote } from "#/lib/verdictCopy";
 import { linkSearch, type ViewSearch } from "#/lib/view";
-import { formatWeek, onlyEffortNote, weekAnswer } from "#/lib/weekCopy";
+import {
+	formatWeek,
+	noPlanLine,
+	onlyEffortNote,
+	uncountedNote,
+} from "#/lib/weekCopy";
 import { type SizeColumn, weekTable } from "#/lib/weekTable";
+import type { Comparison } from "../page/useComparison";
 import { PromoToggle } from "../PromoToggle";
 import { Announced } from "../week/Announced";
-import { useWeek } from "../week/useWeek";
-import { useWeekResult } from "../week/useWeekResult";
-import { WeekEditor } from "../week/WeekEditor";
-import { WeekHelp } from "../week/WeekHelp";
 import { PlansTable } from "./PlansTable";
 
-type PlansProps = {
-	view: ViewSearch;
-	onChange: (patch: Partial<ViewSearch>) => void;
-};
+type PlansProps = { view: ViewSearch; comparison: Comparison };
 
-/** The visitor's week, on the red, over every plan against every size of it.
- * Their budget is out of sight here, so it doesn't count. */
-export function PlansSection(props: PlansProps) {
-	const { benchmark, promos, fit } = props.view;
-	const plans = planValues(promos);
-	const week = useWeek({ benchmark, fit, onChange: props.onChange });
-	const inputs = useMemo(
-		() => ({ ...week.inputs, budget: null }),
-		[week.inputs],
-	);
-	const result = useWeekResult({ benchmark, plans, inputs });
-	const benchmarkName = BENCHMARK_VIEWS[benchmark].tabLabel;
-	const { sentence } = weekAnswer(result, inputs, benchmarkName);
+/** Every plan against every size of the visitor's week, the compared ones
+ * first. */
+export function PlansSection({ view, comparison }: PlansProps) {
+	const { result, week, benchmarkName, said } = comparison;
 	return (
-		<div className="pt-6 lg:pt-8">
-			<WeekEditor
-				week={week}
-				answer={null}
-				result={result}
-				benchmarkName={benchmarkName}
+		<>
+			<Announced
+				text={`${formatWeek(week.inputs, benchmarkName)}. ${said.title} ${said.note}`}
 			/>
-			<div className="wrap pt-3 text-18md leading-[1.35]">
-				<WeekHelp week={week} />
-			</div>
-			<Announced text={`${formatWeek(inputs, benchmarkName)}. ${sentence}`} />
 			{result.kind === "ranked" && result.reaches.length > 0 ? (
-				<SizedPlans {...props} result={result} inputs={inputs} />
+				<SizedPlans view={view} comparison={comparison} result={result} />
 			) : (
-				<Unsized result={result} inputs={inputs} sentence={sentence} />
+				<Unsized comparison={comparison} />
 			)}
-		</div>
+		</>
 	);
 }
 
 /** A week that no plan can be sized for, or that has no price, and the plans
  * left out of it. */
 function Unsized({
-	result,
-	inputs,
-	sentence,
+	comparison: { result, week, said },
 }: {
-	result: Recommendation;
-	inputs: FitInputs;
-	sentence: string;
+	comparison: Comparison;
 }) {
-	const notes = result.kind === "ranked" ? leftOut(result, inputs) : [];
+	const { inputs } = week;
+	const [sentence, notes] =
+		result.kind === "ranked"
+			? [noPlanLine(result, inputs), leftOut(result, inputs)]
+			: [`${said.title} ${said.note}`, []];
 	return (
 		<div className="wrap flex flex-col gap-1.5 pt-6 pb-16 text-17md leading-[1.35] lg:text-18md">
 			<p className="text-24md font-bold">{sentence}</p>
@@ -85,28 +64,31 @@ function Unsized({
 
 function SizedPlans({
 	view,
-	onChange,
+	comparison,
 	result,
-	inputs,
-}: PlansProps & { result: Ranked; inputs: FitInputs }) {
-	const table = useMemo(() => weekTable(inputs, result), [inputs, result]);
+}: PlansProps & { result: Ranked }) {
+	const { api, benchmarkName, columns, promos, countPromos } = comparison;
+	const { inputs } = comparison.week;
+	const table = useMemo(
+		() => weekTable(inputs, result, { compared: columns, showsApi: api }),
+		[inputs, result, columns, api],
+	);
+	const listed = [...columns, ...table.others].map(({ plan }) => plan);
 	const notes = [
 		onlyEffortNote(result),
-		...leftOut(result, inputs),
-		starNote(table.plans.map(({ plan }) => plan)),
+		uncountedNote(result, inputs, benchmarkName),
+		...leftOut(result, inputs, listed),
+		starNote(listed),
 	];
 	return (
-		<div className="wrap @container">
-			<PlansTable table={table} have={inputs.have}>
+		<div className="wrap sizes-room">
+			<PlansTable table={table} comparison={comparison}>
 				{(column) => (
 					<SizeLink view={view} column={column} unit={inputs.unit} />
 				)}
 			</PlansTable>
 			<div className="flex max-w-[76ch] flex-col gap-1.5 pt-6 pb-16 text-17md leading-[1.35] lg:text-18md">
-				<PromoToggle
-					promos={view.promos}
-					onChange={(promos) => onChange({ promos })}
-				/>
+				<PromoToggle promos={promos} onChange={countPromos} />
 				{notes.map((note) => note && <p key={note}>{note}</p>)}
 			</div>
 		</div>
@@ -130,7 +112,7 @@ function SizeLink({
 			<Link
 				to="/"
 				search={{ ...linkSearch(view), fit, chart: undefined, pin: undefined }}
-				className="inline-block min-h-6 display text-20md underline decoration-2 underline-offset-4 hover:decoration-4 sm:text-24md lg:text-28md"
+				className="size-link display"
 			>
 				{dollars ? formatShortCost(amount) : formatCount(amount)}
 				<span className="sr-only">

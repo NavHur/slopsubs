@@ -4,9 +4,9 @@ import type { TimedPoint } from "#/domain/tradeoffs";
 import type { ValuePoint } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
-import { pagePlot } from "#/lib/pagePlot";
 import type { Series } from "#/lib/series";
 import { parseViewSearch } from "#/lib/view";
+import { viewPlot } from "#/lib/viewPlotFixture";
 import { type Angles, VIEW_PRESETS } from "./projection";
 import { TradeoffChart } from "./TradeoffChart";
 import { ValueChart } from "./ValueChart";
@@ -29,7 +29,7 @@ export function valueChart(points: readonly ValuePoint[], labels = true) {
 }
 
 /** The page's default trade-off lines. */
-export const tradeoffs = pagePlot(parseViewSearch({})).charts.tradeoffs;
+export const tradeoffs = viewPlot(parseViewSearch({})).charts.tradeoffs;
 if (tradeoffs.kind === "empty") throw new Error(tradeoffs.reason);
 export const timedSeries = tradeoffs.drawn;
 

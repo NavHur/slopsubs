@@ -17,6 +17,7 @@ import { PinLinkContext } from "./chart/pinLink";
 import { ChartServicesContext } from "./chartServices";
 import { CopyLinkButton } from "./CopyLinkButton";
 import { DownloadPngButton } from "./DownloadPngButton";
+import { EffortFilter } from "./EffortFilter";
 
 /** What the page hands every chart's section, whatever the chart draws. */
 export type ChartFrame = {
@@ -24,9 +25,9 @@ export type ChartFrame = {
 	pricings: readonly PricingStyle[];
 	view: ChartView;
 	onViewChange: (patch: Partial<ChartView>) => void;
-	/** Says what the chart shows; its underlined words change it. */
+	/** Says what the chart shows. */
 	sentence: ReactNode;
-	/** The picked models it can't draw, and why. */
+	/** The compared models it can't draw, and why. */
 	undrawn: readonly string[];
 };
 
@@ -66,7 +67,7 @@ type SectionProps<C extends PinnableChart> = {
 	id: C;
 	/** What the chart draws, or why it draws nothing; see pagePlot. */
 	plot: ChartPlot<DrawnItem[C]>;
-	frame: Pick<ChartFrame, "sentence" | "undrawn">;
+	frame: Omit<ChartFrame, "pricings">;
 	/** What changes how the chart is drawn or priced. */
 	options: ReactNode;
 	/** The chart and its key, for what its plot holds. */
@@ -101,7 +102,7 @@ function ChartActions({
 	onDownload: (() => ChartExport) | null;
 }) {
 	return (
-		<div className="flex flex-wrap gap-x-7 sm:ml-auto">
+		<div className="flex flex-wrap gap-x-7">
 			<CopyLinkButton link={link} />
 			<DownloadPngButton onDownload={onDownload} />
 		</div>
@@ -111,7 +112,7 @@ function ChartActions({
 function PinnedSection<C extends PinnableChart>({
 	id,
 	plot,
-	frame: { sentence, undrawn },
+	frame: { sentence, undrawn, view, onViewChange },
 	options,
 	renderChart,
 	png,
@@ -125,12 +126,13 @@ function PinnedSection<C extends PinnableChart>({
 	return (
 		<section id={id} aria-labelledby={titleId} className="min-w-0">
 			{/* The open tab says it on screen. */}
-			<h2 id={titleId} tabIndex={-1} className="sr-only">
+			<h2 id={titleId} className="sr-only">
 				{CHART_NAMES[id]}
 			</h2>
 			{sentence}
 			<div className="mt-3 mb-4 flex flex-wrap items-center gap-x-4 sm:gap-x-7">
 				{options}
+				<EffortFilter view={view} onViewChange={onViewChange} />
 				<ChartActions
 					link={() => chartLink(location.href, id)}
 					onDownload={downloadHandler(plot, png, exportChartPng, colorOf)}

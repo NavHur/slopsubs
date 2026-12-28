@@ -18,8 +18,8 @@ import {
 import { plans } from "#/data";
 import { linePoints, type ValuePoint } from "#/domain/value";
 import { COVERED_FAMILIES, familyName } from "#/lib/families";
-import { pagePlot } from "#/lib/pagePlot";
 import { parseViewSearch } from "#/lib/view";
+import { viewPlot } from "#/lib/viewPlotFixture";
 import {
 	view,
 	apiPoint,
@@ -46,7 +46,7 @@ const pricier = apiPoint(0, 50, 3, "-pricier");
 const other = apiPoint(1, 30, 2);
 
 function planPoint() {
-	const chart = pagePlot(
+	const chart = viewPlot(
 		parseViewSearch({
 			plans: plans.map((p) => p.id),
 			families: COVERED_FAMILIES,
