@@ -74,9 +74,15 @@
 		--flaps: 0px;
 		--move: 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 		position: relative;
+		display: flex;
 		grid-area: 1 / 1;
+		flex-direction: column;
+		justify-content: flex-end;
 		align-self: end;
+		/* Room for the week too where it runs over the box that its name is in. */
+		min-height: max(var(--box-height), var(--week-height));
 		margin-top: calc(var(--flap) + 14px);
+		transition: min-height var(--move);
 		container-type: inline-size;
 	}
 
@@ -184,7 +190,7 @@
 		line-height: 0.82;
 
 		& > small {
-			font-size: 0.5em;
+			font-size: max(15px, 0.5em);
 			vertical-align: 0.66em;
 		}
 	}

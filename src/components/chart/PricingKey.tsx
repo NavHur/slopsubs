@@ -7,7 +7,7 @@ import { PricingMarker } from "./PricingMarker";
 const SWATCH = { width: 40, height: 18 };
 
 /** A short line with its point marker, drawn the way the chart draws the pricing. */
-export function PricingSwatch({ pricing }: { pricing: PricingStyle }) {
+function PricingSwatch({ pricing }: { pricing: PricingStyle }) {
 	const { width, height } = SWATCH;
 	const middle = height / 2;
 	return (

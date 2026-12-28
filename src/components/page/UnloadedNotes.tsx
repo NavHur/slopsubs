@@ -6,7 +6,7 @@ export function UnloadedNotes() {
 	return (
 		<>
 			<output
-				className={`link-failed label border-t-(length:--plank) border-ink ${NOTE}`}
+				className={`link-failed label border-t-(length:--edge) border-ink ${NOTE}`}
 			>
 				This link didn&apos;t load all the way, so the page shows its example
 				week. Reload it to try again.

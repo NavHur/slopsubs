@@ -390,7 +390,7 @@ body {
     }
 
     .gauge {
-      font-size: min(18px, 1.6cqw);
+      font-size: clamp(15px, 1.6cqw, 18px);
     }
   }
 
@@ -450,7 +450,6 @@ html:has(dialog:modal) {
   }
 
   button[aria-pressed="true"],
-  [role="tab"][aria-selected="true"],
   a.label,
   .sizes .plank {
     forced-color-adjust: none;

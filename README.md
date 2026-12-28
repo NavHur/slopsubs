@@ -62,7 +62,7 @@ whose printed value (to the tenth) changed, cost, tokens or time per task that
 moved over 1.5×, frontier entries, model names and labs, and models AA added
 or dropped, led by any offer or promotion that ends within a week. A line
 under the lists names what they leave to the diff. When nothing but fetch dates moved, it puts the files back, so
-the footer's "Data as of" date is when the data last changed.
+the date in the footer is when the data last changed.
 `--allow-score-drift` and `--allow-missing-cost` pass through to
 `import-benchmarks`, and `--summary <file.md>` saves the summary.
 
@@ -235,9 +235,9 @@ License (`src/fonts/OFL.txt`). `scripts/cut-font.py` makes both files in
 `src/fonts` from the published ones: it keeps the weights and the characters the
 page prints. A character outside that set comes from a system font.
 
-`src/lib/typeWidths.ts` holds how wide the letters are, so a plan's name is as
-large as its box from the first paint. Work the widths out again after changing
-either font.
+`src/lib/typeWidths.ts` holds how wide the letters are, so the plans' names and
+prices fit their columns from the first paint. Work the widths out again after
+changing either font.
 
 `src/fonts.css` also defines a fallback for each width, a local Arial (or a
 metric twin) sized to it, so text barely moves when the web font swaps in.

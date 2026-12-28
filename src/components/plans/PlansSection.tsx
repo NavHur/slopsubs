@@ -20,8 +20,9 @@ import { PlansTable } from "./PlansTable";
 
 type PlansProps = { view: ViewSearch; comparison: Comparison };
 
-/** Every plan against every size of the visitor's week, the compared ones
- * first. */
+/** The plans against a range of sizes of week, the visitor's own among them,
+ * the compared ones first, and under them the names of those that this week
+ * leaves out. */
 export function PlansSection({ view, comparison }: PlansProps) {
 	const { result, week, benchmarkName, said } = comparison;
 	return (

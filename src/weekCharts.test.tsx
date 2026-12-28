@@ -4,10 +4,12 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 import { spoken } from "./components/week/weekFixtures";
 import { familyId } from "./domain/test-ids";
+import { costEveryRun } from "./lib/costFixtures";
 import { COVERED_FAMILIES, familyName } from "./lib/families";
 import { requireValue } from "./lib/requireValue";
 import { loadBothPages, openPage } from "./pageFixtures";
 
+beforeAll(costEveryRun);
 beforeAll(loadBothPages);
 afterEach(cleanup);
 
@@ -26,13 +28,18 @@ function sentence(): string {
 	);
 }
 
-function press(name: string | RegExp) {
-	return userEvent.click(screen.getByRole("button", { name }));
+/** Presses a button, opening the longer list of models for one that a refresh
+ * has moved there. */
+async function press(name: string | RegExp) {
+	if (!screen.queryByRole("button", { name })) await press(/ more models$/);
+	await userEvent.click(screen.getByRole("button", { name }));
 }
 
-// Skipped once a refresh retires one of the models that these cases name.
+// Skipped once a refresh retires a model that these cases name.
 const IDS = ["gpt-6-3-astra", "claude-opus-5-6", "gpt-6-luna", "gemini-4-neon"];
-const HAS_MODELS = IDS.every((id) => COVERED_FAMILIES.includes(familyId(id)));
+const HAS_MODELS = IDS.map(familyId).every((id) =>
+	COVERED_FAMILIES.includes(id),
+);
 
 describe.skipIf(!HAS_MODELS)("the charts under the week", () => {
 	it("draw the compared plans and the week's models", async () => {

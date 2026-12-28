@@ -302,7 +302,8 @@ it("forgets pinned models and point details once its chart empties and draws aga
 });
 
 it("mentions no promotion when only regular points have times", () => {
-	// Time only GPT, whatever the live data times; Claude alone is promoted.
+	// Every model costs something and only GPT has times, whatever the live
+	// data says. Claude alone is promoted.
 	const board = leaderboards.intelligence;
 	const live = board.models;
 	onTestFinished(() => {
@@ -311,6 +312,7 @@ it("mentions no promotion when only regular points have times", () => {
 	Object.assign(board, {
 		models: live.map((model) =>
 			Struct.assign(model, {
+				costPerTaskUsd: 1,
 				secondsPerTask: model.lab === "anthropic" ? null : 60,
 			}),
 		),

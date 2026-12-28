@@ -64,7 +64,7 @@ describe("the table of every plan", () => {
 		expect(rowHeads()).toEqual([
 			"Compared plans",
 			`$100 Large${ESTIMATED}`,
-			"Every other plan",
+			"Other plans",
 			`$20 Small${ESTIMATED}`,
 			`$50 Medium${ESTIMATED}You pay for this`,
 			"Pay per token, a month",

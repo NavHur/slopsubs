@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { leaderboards } from "#/data";
+import { hasCost } from "#/domain/cost";
 import type { FitSearch } from "#/lib/fit";
 import { LinkedComparison } from "../page/LinkedComparisonFixture";
 import type { ComparedView } from "../page/useComparison";
@@ -63,9 +64,12 @@ describe("the week's amount", () => {
 const UNIT = "What the week is measured in";
 const EFFORT = "Reasoning effort";
 
-/** A data refresh may leave the usual model without a cost for its tasks. */
-const isCosted = leaderboards.intelligence.models.some(
-	(model) => model.family === usual && model.costPerTaskUsd !== null,
+/** A data refresh may leave the usual model without a cost for its tasks at an
+ * effort these cases choose. */
+const isCosted = ["high", "low"].every((effort) =>
+	leaderboards.intelligence.models.some(
+		(run) => run.family === usual && run.effort === effort && hasCost(run),
+	),
 );
 
 describe.skipIf(!isCosted)("what the week is measured in", () => {

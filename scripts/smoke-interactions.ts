@@ -65,20 +65,41 @@ function spilled(blocks: Element[]) {
 		.map((block) => block.textContent);
 }
 
-/** Whatever the week's size, the title, the names in the boxes and the prices
- * keep to their places. */
+/** The plans whose box, or the week over it, rises out of its column and covers
+ * the answer. */
+function risen(columns: Element[]) {
+	return columns.flatMap((column) => {
+		const { top } = column.getBoundingClientRect();
+		const parts = [...column.querySelectorAll(".stage-box, .stage-week")];
+		return parts.some((part) => part.getBoundingClientRect().top < top - 1)
+			? [`${column.querySelector("h2")?.textContent} covers the answer`]
+			: [];
+	});
+}
+
+const outOfPlace = Effect.fnUntraced(function* (page: Page) {
+	const wide = yield* browserRead(
+		Schema.Array(Schema.String),
+		"Measure the names and prices",
+		() => page.locator("h1, .stage-name, .price").evaluateAll(spilled),
+	);
+	const tall = yield* browserRead(
+		Schema.Array(Schema.String),
+		"Measure the boxes",
+		() => page.locator(".column").evaluateAll(risen),
+	);
+	return [...wide, ...tall].join("; ");
+});
+
+/** Whatever the week's size, the title, the boxes, the names in them and the
+ * prices keep to their places. */
 export const answersFit = Effect.fnUntraced(function* (page: Page) {
 	const slider = page.getByRole("slider");
 	const answers = new Set<string>();
 	for (const key of ["Home", ...Array<string>(10).fill("PageUp")]) {
 		yield* browserOperation("Move the slider", () => slider.press(key));
 		answers.add(yield* answer(page));
-		const wide = yield* browserRead(
-			Schema.Array(Schema.String),
-			"Measure the names and prices",
-			() => page.locator("h1, .stage-name, .price").evaluateAll(spilled),
-		);
-		yield* checkEqual(wide.join("; "), "");
+		yield* checkEqual(yield* outOfPlace(page), "");
 	}
 	yield* checkTrue(answers.size > 1, "One plan answers every size of week");
 });
