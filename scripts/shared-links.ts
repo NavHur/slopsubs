@@ -38,11 +38,45 @@ export function pathOf({ page = "", search }: SharedLink): string {
 }
 
 export const LINKS: SharedLink[] = [
-	{ search: "", benchmark: "Intelligence Index", shows: "#cost-vs-score" },
+	{
+		search: "",
+		benchmark: "Intelligence Index",
+		shows: "#cost-vs-score",
+		controls: { "Pick for me": true },
+	},
+	{
+		// The front page as its address reads once it is open.
+		search:
+			"?benchmark=intelligence&scale=log&pareto=false&api=true&promos=true&labels=true&plans=auto&families=auto",
+		benchmark: "Intelligence Index",
+		shows: "#cost-vs-score",
+		controls: { "Pick for me": true },
+	},
+	{
+		search:
+			'?plans=["claude-max-5x","copilot-max"]&families=auto&fit={"among":["claude-opus-5-6"],"amount":900}',
+		benchmark: "Intelligence Index",
+		shows: 'input[aria-label="Dollars a week"][value="900"]',
+		controls: { "Pick for me": false, "Opus 5.6": true },
+	},
+	{
+		// Named when a week and the charts could differ: both stay as they were.
+		search: `?plans=["chatgpt-pro-100"]&families=["gpt-6-3-astra"]&fit=${WEEK}`,
+		benchmark: "Intelligence Index",
+		shows: '#cost-vs-score [role="button"][aria-label*="GPT-6.3 Astra"]',
+		controls: { "Pick for me": false, "Fable 5.2": true },
+	},
 	{
 		search: "?benchmark=omniscience",
 		benchmark: "Omniscience",
 		shows: "#cost-vs-score",
+	},
+	{
+		// Without a week, it is about the plans that the charts drew.
+		search: "?promos=false",
+		benchmark: "Intelligence Index",
+		shows: "#cost-vs-score",
+		controls: { "Pick for me": false },
 	},
 	{
 		search: "?scale=linear&pareto=true",
@@ -128,7 +162,7 @@ export const LINKS: SharedLink[] = [
 		page: "plans",
 		search: "?chart=tradeoffs&promos=false",
 		shows: "table tbody th",
-		controls: ASKS_ABOUT_PROMOS ? { "Count promo pricing": false } : {},
+		controls: ASKS_ABOUT_PROMOS ? { "Count usage promotions": false } : {},
 	},
 	{
 		search: `?pin=${PIN}&chart=cost-vs-score`,
