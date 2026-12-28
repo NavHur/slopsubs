@@ -72,7 +72,7 @@ afterEach(() => {
 });
 
 const { tabLabel } = BENCHMARK_VIEWS.intelligence;
-const PROMO_NOTE = "Includes promo pricing.";
+const PROMO_NOTE = "Includes usage promotions.";
 
 function first<T>(plot: ChartPlot<T>) {
 	if (plot.kind !== "draws") throw new Error(plot.reason);
@@ -229,7 +229,7 @@ it.each(SECTIONS)(
 		expect(screen.getByText(PROMO_NOTE)).toBeTruthy();
 		fireEvent.click(downloadButton());
 		const [[png]] = services.exportChartPng.mock.calls;
-		expect(png.title).toBe(`${entry.title} (promo pricing)`);
+		expect(png.title).toBe(`${entry.title} (with usage promotions)`);
 	},
 );
 
@@ -301,7 +301,7 @@ it("forgets pinned models and point details once its chart empties and draws aga
 	openPointDetails();
 });
 
-it("omits promo pricing when only regular points have times", () => {
+it("mentions no promotion when only regular points have times", () => {
 	// Time only GPT, whatever the live data times; Claude alone is promoted.
 	const board = leaderboards.intelligence;
 	const live = board.models;

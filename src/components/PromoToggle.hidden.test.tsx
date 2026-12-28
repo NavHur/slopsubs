@@ -9,7 +9,7 @@ function unpromoted(plan: Plan): Plan {
 	return Struct.assign(plan, { promotionByFamily: {} });
 }
 
-it("hides promo pricing when no plan has a usage promotion", () => {
+it("hides the checkbox when no plan has a usage promotion", () => {
 	expect(
 		renderToStaticMarkup(
 			<PromoToggle

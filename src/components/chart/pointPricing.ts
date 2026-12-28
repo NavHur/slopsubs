@@ -14,5 +14,5 @@ export function capNotes({ benchmark, pricing }: ValuePoint): string[] {
 	if (pricing.kind === "api") return [];
 	const { plan, allowance } = pricing;
 	const promoted = usagePromotionsOn(plan, [benchmark.family]).length > 0;
-	return [`${allowance.basis} cap`, ...(promoted ? ["promo pricing"] : [])];
+	return [`${allowance.basis} cap`, ...(promoted ? ["usage promotion"] : [])];
 }

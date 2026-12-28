@@ -34,7 +34,7 @@ export type ChartFrame = {
 /** The PNG, its title saying when its figures count a promotion: the image
  * leaves the page, and the note that says so. */
 function promoTitled(png: ChartPng): ChartPng {
-	return { ...png, title: `${png.title} (promo pricing)` };
+	return { ...png, title: `${png.title} (with usage promotions)` };
 }
 
 function downloadHandler<T>(
@@ -147,7 +147,7 @@ function PinnedSection<C extends PinnableChart>({
 			)}
 			<div className="mt-5 flex max-w-[72ch] flex-col gap-2 text-17md leading-snug text-muted">
 				{plot.kind === "draws" && plot.promoted && (
-					<p className="font-bold">Includes promo pricing.</p>
+					<p className="font-bold">Includes usage promotions.</p>
 				)}
 				{undrawn.map((line) => (
 					<p key={line}>{line}</p>
