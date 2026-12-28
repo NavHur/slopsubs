@@ -12,13 +12,18 @@ bun run profile-page --out profile.json
 It builds the site unminified, so component and function names survive (React
 stays in production mode). At a desktop and a phone size it drags the week's
 slider from one end to the other, the one gesture that redraws the page as fast
-as a finger moves. Then it hovers a dozen points on each chart. It reports:
+as a finger moves. At the desktop size it then hovers up to a dozen points on each
+chart. It reports:
 
 - which components rendered, counted through the React DevTools hook, and how
-  often the page read layout (`getBoundingClientRect`, `getComputedStyle`). A
-  chart among the components a drag renders is a regression;
-- script time over the drag under 4x CPU throttling, split into React's render
-  and commit work and the page's layout reads, the median of three runs.
+  often the page read layout (`getBoundingClientRect`, `getComputedStyle`). This
+  drag compares two fixed plans, so a chart among the components it renders is a
+  regression;
+- script time over a drag of the page as it opens, under 4x CPU throttling, and
+  how much of it is React's render and commit work and how much the page's
+  layout reads, the median of three runs. The two overlap where React's work
+  reads the layout. There the page picks the plans, so the charts redraw where a
+  larger week changes its picks.
 
 The unminified build replaces `dist/`; build again before deploying.
 
@@ -40,7 +45,8 @@ It fails on:
 - a view left hidden, the wrong benchmark, or a page that scrolls sideways;
 - a link to a chart that does not open that chart with the charts at the top of
   the window, or any other link that does not open at the top of the page;
-- a `chart`, `pin` or `vs` the URL loses;
+- a view unlike the one that `scripts/shared-links.ts` expects of the link;
+- a `chart`, `pin`, `vs` or `camera` the URL loses;
 - a view that shows before slow scripts have run. This case holds the scripts
   back for 3 s: a bundle that is slow or never loads keeps the view hidden for
   10 s, and then the default view shows with a note that it isn't the link's
@@ -65,9 +71,10 @@ widest change chip) and a spread of other pairs at 320px, 360px, 390px and
 desktop widths, and fails if a figure or chip breaks over two lines or the table
 spills out of its card. At desktop width it also pins a point whose card covers
 another point, and fails unless hovering the covered point still previews it
-while the card's link and close button stay clickable. Then it opens the plan
-list and its "Not yet measured" part, and fails if any link or summary there is
-under 24px tall. Phones narrower than 320px are out of scope.
+while the card's link and close button stay clickable. Then, still at that width,
+it opens the longer list of models and what the boxes' sizes rest on, and fails
+if a button, link or select in the rail, or on and under the boxes, is under 24px
+tall. Phones narrower than 320px are out of scope.
 
 ## Complexity Smoke
 
@@ -83,18 +90,21 @@ It builds first, serves `dist/client` (or opens `--origin URL`), and uses the
 page at a desktop and a phone size, in the dark theme:
 
 - the slider and the amount both change the answer, and the week reaches the URL;
-- whatever the week's size, the answer's name fits its box and the price its label;
-- a box on the shelves shows what its size rests on, and hides it again;
+- at eleven sizes of week, the title and every plan's name and price fit their
+  place;
+- a press on a plan compares it, a second takes it out, and the plan keeps the
+  focus;
+- taking the first box out, and then the last, moves the focus to the same button
+  of the box beside it;
 - "Every plan" opens that page with the focus on its title, and a size of week
   there leads back to its answer;
 - a point pins from the keyboard, and closing its card gives it the focus back;
-- Escape in the plan list closes only the list, keeps the pinned point, and
-  gives focus back to the word that opened it;
+- Escape in a phone's list of plans closes only the list, keeps the pinned
+  point, and gives the focus back to the button that opened it;
 - each chart's tab opens it and names it in the URL, and a press at the center of
   any of its points reaches that point;
-- charting the week's plans from the keyboard puts the focus ring round the
-  chart's sentence;
-- with every plan and model on the chart, the last model's name can be pressed;
+- with every plan and model on the cost chart, the last model's name can be
+  pressed;
 - the 3D chart's axis labels carry the halo that keeps them legible;
 - each chart downloads its image from the keyboard, the same one at both sizes,
   with none of the chart's links in it, and the button keeps the focus.
