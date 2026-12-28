@@ -13,8 +13,8 @@ it("hides promo pricing when no plan has a usage promotion", () => {
 	expect(
 		renderToStaticMarkup(
 			<PromoToggle
-				view={{ promos: true }}
-				onViewChange={vi.fn<() => void>()}
+				promos
+				onChange={vi.fn<() => void>()}
 				plans={plans.map(unpromoted)}
 			/>,
 		),

@@ -1,7 +1,7 @@
 import type { PricingStyle } from "#/lib/series";
 import type { ChartView } from "#/lib/view";
 import { PricingRow } from "./PricingRow";
-import { PromoToggle } from "./PromoToggle";
+import { PromoRow } from "./PromoRow";
 
 export type PricingView = Pick<ChartView, "api" | "promos">;
 
@@ -19,7 +19,7 @@ export function PricingGroup({
 		<div className="mb-3">
 			<h3 className="mb-1 text-12md font-medium text-subtle">Pricing</h3>
 			<ApiRow view={view} onViewChange={onViewChange} apiStyle={apiStyle} />
-			<PromoToggle view={view} onViewChange={onViewChange} />
+			<PromoRow view={view} onViewChange={onViewChange} />
 		</div>
 	);
 }

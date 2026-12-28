@@ -95,18 +95,13 @@ export type StripSegment = {
 	overBudget: boolean;
 };
 
-/** Where a run's words go: a part of it, and the end of that they stand at. */
-type LabelRoom = { from: number; to: number; side: "start" | "end" };
-
-/** The part of a run that has room for its words: all of it, or the wider side
- * of the week's `handle` where that is in the run. */
-export function labelRoom(
-	{ from, to }: { from: number; to: number },
+/** The side of the week's `handle` a run's words stand on: the one with more
+ * of the run. */
+export function labelSide(
+	{ from, to }: Pick<StripSegment, "from" | "to">,
 	handle: number,
-): LabelRoom {
-	if (handle < from || handle > to) return { from, to, side: "end" };
-	if (handle - from > to - handle) return { from, to: handle, side: "start" };
-	return { from: handle, to, side: "end" };
+): "start" | "end" {
+	return handle - from > to - handle ? "start" : "end";
 }
 
 /**
