@@ -1,18 +1,24 @@
-// Times a wheel pass on the built page with Chrome's CPU profiler, splitting
-// script time into React's work and layout reads (see README, Profiling).
+// Times a drag along the week's strip on the built page with Chrome's CPU
+// profiler, splitting script time into React's work and layout reads.
 
 import { Effect, Schema, Struct } from "effect";
 import type { Browser, Page } from "playwright-core";
 import { requireValue } from "../src/lib/requireValue.ts";
-import { BrowserCheckError, browserOperation } from "./effects/browser.ts";
-import { uncountedProbe } from "./page-probe.ts";
-import { openPage, pointAtGutter, type ViewportName } from "./page-session.ts";
+import {
+	BrowserCheckError,
+	browserOperation,
+	type BrowserOperationError,
+	browserRead,
+} from "./effects/browser.ts";
+import { openPage, type ViewportName } from "./page-session.ts";
 
 export const CPU_SLOWDOWN = 4;
 /** Timed passes per viewport; the report keeps each figure's median. */
-const TIMED_RUNS = 5;
-/** Time between wheel steps, long enough for a throttled commit. */
-const STEP_MS = 150;
+const TIMED_RUNS = 3;
+/** How many moves take the handle from one end of the strip to the other. */
+export const DRAG_STEPS = 60;
+/** Time between moves, long enough for a throttled commit. */
+const STEP_MS = 50;
 const SAMPLING_INTERVAL_US = 100;
 /** Samples spent outside script. */
 const NOT_SCRIPT = new Set(["(idle)", "(program)"]);
@@ -115,34 +121,55 @@ const startProfiler = Effect.fnUntraced(function* (page: Page) {
 	return cdp;
 });
 
-const replayWheel = Effect.fnUntraced(function* (
-	page: Page,
-	wheel: readonly number[],
-) {
-	for (const delta of wheel) {
-		yield* browserOperation("wheel", () => page.mouse.wheel(0, delta));
-		yield* browserOperation("waitForTimeout", () =>
-			page.waitForTimeout(STEP_MS),
-		);
-	}
+const StripBox = Schema.Struct({
+	x: Schema.Finite,
+	y: Schema.Finite,
+	width: Schema.Finite,
+	height: Schema.Finite,
 });
 
-/**
- * Profiles wheel deltas with layout reads and scroll events counted,
- * but render counting disabled. Steps
- * wait on the clock alone: evaluating script in the page would be profiled.
- */
-const timedScroll = Effect.fnUntraced(function* (
+/** Where the strip that sizes the week is on screen. */
+export function stripBox(page: Page) {
+	return browserRead(StripBox, "Find the week's strip", () =>
+		page.getByRole("slider").boundingBox(),
+	);
+}
+
+/** Drags the week from its smallest to its largest, with `pause` after each
+ * move. Every plan's name redraws on the way. */
+export const dragStrip = Effect.fnUntraced(function* (
+	page: Page,
+	{ x, y, width, height }: typeof StripBox.Type,
+	pause: () => Effect.Effect<void, BrowserOperationError>,
+) {
+	const middle = y + height / 2;
+	yield* browserOperation("Press the handle", async () => {
+		await page.mouse.move(x + 1, middle);
+		await page.mouse.down();
+	});
+	for (let step = 1; step <= DRAG_STEPS; step++) {
+		yield* browserOperation("Drag the handle", () =>
+			page.mouse.move(x + (width * step) / DRAG_STEPS, middle),
+		);
+		yield* pause();
+	}
+	yield* browserOperation("Let the handle go", () => page.mouse.up());
+});
+
+/** One profiled drag. Its moves wait on the clock alone, since a script run in
+ * the page would be profiled too. */
+const timedDrag = Effect.fnUntraced(function* (
 	browser: Browser,
 	origin: string,
 	viewport: ViewportName,
-	wheel: readonly number[],
 ) {
-	const page = yield* openPage(browser, origin, viewport, uncountedProbe);
+	const page = yield* openPage(browser, { url: origin, viewport });
+	const strip = yield* stripBox(page);
 	const cdp = yield* startProfiler(page);
-	yield* pointAtGutter(page, viewport);
 	yield* browserOperation("send", () => cdp.send("Profiler.start"));
-	yield* replayWheel(page, wheel);
+	yield* dragStrip(page, strip, () =>
+		browserOperation("waitForTimeout", () => page.waitForTimeout(STEP_MS)),
+	);
 	const { profile } = yield* browserOperation("send", () =>
 		cdp.send("Profiler.stop"),
 	);
@@ -156,15 +183,14 @@ function median(values: readonly number[]) {
 }
 
 /** Each figure's median over TIMED_RUNS fresh pages, and every run's value. */
-export const scrollTimings = Effect.fnUntraced(function* (
+export const dragTimings = Effect.fnUntraced(function* (
 	browser: Browser,
 	origin: string,
 	viewport: ViewportName,
-	wheel: readonly number[],
 ) {
 	const runs: Split[] = [];
 	for (let i = 0; i < TIMED_RUNS; i++) {
-		runs.push(yield* timedScroll(browser, origin, viewport, wheel));
+		runs.push(yield* timedDrag(browser, origin, viewport));
 	}
 	const names = Struct.keys(requireValue(runs[0], "first timed run"));
 	return Object.fromEntries(

@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
-import { split as splitEffect } from "./scroll-timing.ts";
+import { split as splitEffect } from "./drag-timing.ts";
 
 function split(raw: Parameters<typeof splitEffect>[0]) {
 	return Effect.runSync(splitEffect(raw));

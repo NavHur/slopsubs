@@ -1,4 +1,7 @@
-slopsubs: subscription value per task
+slopsubs: which AI plan covers your week
+
+[`PRODUCT.md`](PRODUCT.md) says who it is for, and [`DESIGN.md`](DESIGN.md) what
+its colors, type and shapes mean.
 
 # Getting Started
 
@@ -209,11 +212,10 @@ are generated, not hand-made:
 bun run render-brand-images
 ```
 
-It builds the site first, so the card always matches the current source.
-
-The card is the chart's own "Download PNG" export of the default view, fitted
-onto 1200x630. The icon is `public/favicon.svg` drawn full bleed, since iOS
-rounds its corners itself. The script needs Chromium for `playwright-core`
+The card is `scripts/brand/card.html`, set in the site's own font. It names no
+plan and no price, since the scheduled data refresh could not redraw it. The
+icon is `public/favicon.svg` drawn full bleed, since iOS rounds its corners
+itself. The script needs Chromium for `playwright-core`
 (`bunx playwright-core install chromium`).
 
 ## Browser Checks
@@ -225,15 +227,22 @@ link and comparison fit checks, refactor screenshots, and paint metrics.
 
 This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
 
-### DM Sans Fallback
+### Anybody
 
-`src/styles.css` defines "DM Sans Fallback", a local Arial (or a metric twin)
-sized to DM Sans, so text barely moves when the web font swaps in.
-`size-adjust` is DM Sans's width divided by Arial's over the page's own text
-at each element's weight, measured at 1000px so hinting cannot round it. The
-overrides are DM Sans's ascent (992) and descent (310) per 1000 units, divided
-by `size-adjust`. Android ships none of these fonts, so there the text first
-paints in unadjusted Roboto and still shifts at the swap.
+The site is set in [Anybody](https://github.com/Etcetera-Type-Co/Anybody), under
+the SIL Open Font License (`src/fonts/OFL.txt`). `scripts/cut-font.py` makes
+`src/fonts/anybody-basic.woff2` from the published file: it keeps the characters
+the page prints and redraws a few signs that were too small to read in a list. A
+character outside that set comes from a system font.
+
+`src/styles.css` also defines "Anybody Fallback", a local Arial (or a metric
+twin) sized to Anybody, so text barely moves when the web font swaps in. There
+is one face for each range of weights the page uses. `size-adjust` is Anybody's
+width divided by Arial's over the page's own text at those weights, measured at
+1000px so hinting cannot round it. The overrides are Anybody's ascent (795) and
+descent (240) per 1000 units, divided by `size-adjust`. Android ships none of
+these fonts, so there the text first paints in unadjusted Roboto and still
+shifts at the swap.
 
 ## Linting & Formatting
 

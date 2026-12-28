@@ -5,7 +5,6 @@ export type ProbeStats = {
 	commits: number;
 	/** Renders per component name, mounts included. */
 	renders: Record<string, number>;
-	scrollEvents: number;
 	/** Calls to getBoundingClientRect, each a possible forced layout. */
 	rectReads: number;
 	/** Calls to getComputedStyle, each a possible forced style recalc. */
@@ -37,7 +36,6 @@ function zeroed(): ProbeStats {
 	return {
 		commits: 0,
 		renders: {},
-		scrollEvents: 0,
 		rectReads: 0,
 		styleReads: 0,
 	};
@@ -68,7 +66,7 @@ function patchLayoutReads(stats: ProbeStats) {
 	};
 }
 
-/** Counts layout reads and scroll events, and exposes `window.renderProbe`. */
+/** Counts layout reads, and exposes `window.renderProbe`. */
 function installInstrumentation() {
 	const stats = zeroed();
 	function reset() {
@@ -76,10 +74,6 @@ function installInstrumentation() {
 	}
 	window.renderProbe = { stats, reset };
 	patchLayoutReads(stats);
-	window.addEventListener("scroll", () => stats.scrollEvents++, {
-		capture: true,
-		passive: true,
-	});
 }
 
 /** The component's name, from the type React keeps on its fiber. */
@@ -135,28 +129,21 @@ function installRenderCounter() {
 /** An init script for `addInitScript`. */
 export type ProbeScript = { content: string };
 
-/** Any function, to serialize it. */
-type Serializable = (...args: never[]) => void;
-
-/** Declares each helper, then calls each setup, as soon as the script loads. */
-function scriptOf(
-	helpers: readonly Serializable[],
-	setups: readonly (() => void)[],
-): ProbeScript {
-	const declared = helpers.map((fn) => fn.toString()).join("\n");
-	const called = setups.map((fn) => `(${fn.toString()})();`).join("\n");
-	return { content: `${declared}\n${called}` };
+/** Declares each helper, then runs each setup, as soon as the script loads. */
+function probeSource() {
+	const helpers = [
+		zeroed,
+		patchLayoutReads,
+		fiberName,
+		renderedIn,
+		countFibers,
+	];
+	const setups = [installInstrumentation, installRenderCounter];
+	return [
+		...helpers.map((fn) => fn.toString()),
+		...setups.map((fn) => `(${fn.toString()})();`),
+	].join("\n");
 }
 
-const LAYOUT_HELPERS = [zeroed, patchLayoutReads];
-
-/** Init script for a page whose probe counts renders. */
-export const countedProbe = scriptOf(
-	[...LAYOUT_HELPERS, fiberName, renderedIn, countFibers],
-	[installInstrumentation, installRenderCounter],
-);
-
-/** Init script for a page that only counts layout reads and scrolls. */
-export const uncountedProbe = scriptOf(LAYOUT_HELPERS, [
-	installInstrumentation,
-]);
+/** Init script for a page whose probe counts renders and layout reads. */
+export const countedProbe: ProbeScript = { content: probeSource() };

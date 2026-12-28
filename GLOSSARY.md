@@ -16,9 +16,9 @@
 
 **Plan line**: The cost-against-score line a checked plan draws for one model family, at that plan's effective cost per task. A plan draws no line for a family it lists if its cap for that family is unmeasured, or if none of the efforts it serves are shown.
 
-**API line**: The cost-against-score line a model family draws at pay-per-token list prices. It is the baseline every value multiple is measured against. It is dashed, and its markers are hollow: on every chart a hollow marker means an API price and nothing else, and a plan's figure on an estimated cap is half filled.
+**API line**: The cost-against-score line a model family draws at pay-per-token list prices. It is the baseline every value multiple is measured against. It is dotted, and its markers are hollow: on every chart a hollow marker means an API price and nothing else, and a plan's figure on an estimated cap is half filled.
 
-**Page plot**: Everything the page's charts draw for one view of the URL: the checked plans and shown families, their plan lines and API lines, the tasks-per-week and ranked-cost rows, and how each pricing is drawn. Each chart's entry either holds what it draws or says why it is empty, never both. Every chart and the side panel read the same one.
+**Page plot**: Everything the page's charts draw for one view of the URL: the checked plans and shown families, their plan lines and API lines, the tasks-per-week and ranked-cost rows, and how each pricing is drawn. Each chart's entry either holds what it draws or says why it is empty, never both. Every chart and the plan list read the same one.
 
 **Plan value**: What a plan is worth for each model family it lists: that family's weekly allowance and its value multiple, worked out from the plan's measured samples or published figures. Samples set the size of a cap; how fast each model fills it relative to the others still comes from the reported caps, where there are any.
 
@@ -26,7 +26,15 @@
 
 **Served effort**: A reasoning effort at or above any minimum and at or below any maximum the plan sets for a model family. Plan lines and plan fit count only served efforts.
 
-**Priced effort**: The reasoning effort a model's tasks are costed at in the plan quiz: the one the visitor chose, or the model's only effort when it has no named ones. A week in API dollars has none.
+**Week**: The work a visitor holds the plans against: which model families, how much of it, at which effort, and on which budget. The amount is in API-priced dollars or in benchmark tasks. The page opens on an example week.
+_Avoid_: Usage (that is what a plan's gauge shows), typical week (nobody has measured one)
+
+**Weeks covered**: How many weeks like the visitor's a plan's weekly cap pays for. At one or more the plan lasts the week. Under one it runs out, on the day that share of the week ends when the work is spread evenly from Monday.
+
+**Price ladder**: What covers a week for the least money at every size of week: paying per token until the first plan pays off, then each plan up to its cap, then nothing.
+_Avoid_: Tier ladder (one vendor's tiers)
+
+**Priced effort**: The reasoning effort a model's tasks are costed at when the week is counted in tasks: the one the visitor chose, or the model's only effort when it has no named ones. A week in API dollars has none.
 
 **Pay per token**: Buying model use at API list prices instead of through a plan. In the UI, the toggle that shows API lines.
 
@@ -36,7 +44,7 @@
 
 **Usage promotion**: A promotion that multiplies a plan's regular caps, such as Claude's 2x holiday usage. The data keeps the regular caps beside it, so **promo pricing** can leave it out. Bundled API credit is not multiplied.
 
-**Promo pricing**: Valuing plans with their usage promotions counted. In the UI, the toggle that switches every chart, the plan list and the plan quiz between promotional and regular usage. On by default.
+**Promo pricing**: Valuing plans with their usage promotions counted. In the UI, the checkbox that switches the week, every chart and the plan list between promotional and regular usage. On by default.
 
 **Eval**: One of the Artificial Analysis benchmarks that make up its Intelligence Index, such as AA-Briefcase or Terminal-Bench 4.1. Each model at one effort gets a score per eval.
 _Avoid_: Benchmark (that word also covers the Intelligence Index itself and FrontierCode)
