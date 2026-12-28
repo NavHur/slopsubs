@@ -8,7 +8,8 @@ import { costMissing, lackedModels } from "./questionCopy";
 
 /** Why a plan's models have no cost, naming where only if it is so for all. */
 function noCost({ plan }: PlanGap, { unpriced }: Ranked): string {
-	const own = unpriced.filter(({ family }) => plan.families.includes(family));
+	const runs = new Set(plan.families);
+	const own = unpriced.filter(({ family }) => runs.has(family));
 	const [where, ...others] = new Set(own.map(costMissing));
 	const reason = "With no cost for their models";
 	return where && others.length === 0 ? `${reason} ${where}` : reason;

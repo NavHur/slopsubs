@@ -234,8 +234,9 @@ export function modelToAdd(
 			plan.families.find((family) => families.has(family)) ?? plan.families[0]
 		);
 	if (!isUnweighed(column)) return null;
+	const picked = new Set(models);
 	const another = plan.families.find(
-		(family) => families.has(family) && !models.includes(family),
+		(family) => families.has(family) && !picked.has(family),
 	);
 	return another ?? null;
 }
