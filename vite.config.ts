@@ -136,6 +136,9 @@ const config = defineConfig({
 				prerender: {
 					enabled: true,
 					crawlLinks: true,
+					// The host serves /plans from plans.html, but would send it on to
+					// /plans/ if it were plans/index.html.
+					autoSubfolderIndex: false,
 					filter: ({ path }) => !path.includes("?"),
 				},
 			}),

@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import type { FocusEventHandler, Ref } from "react";
+import type { CSSProperties, FocusEventHandler, Ref } from "react";
 import { REASONING_LEVELS, type ReasoningLevel } from "#/domain/enums";
 import { BENCHMARK_GROUPS } from "#/lib/benchmarks";
 import { ENTRY_RANGE } from "#/lib/numberEntry";
@@ -21,7 +21,7 @@ function gap(digits: number): string {
 	return "\u00A0".repeat(3 * digits);
 }
 
-/** The week's models, which open the list of them under the question. */
+/** The week's models, which open the list of them under the box. */
 export function ModelsWord({
 	text,
 	open,
@@ -46,51 +46,85 @@ export function ModelsWord({
 	);
 }
 
-/** An amount typed straight into the sentence, in a field as wide as its digits
- * until the line has no more room. */
-export function AmountField({
-	dollars,
-	label,
-	field: { text, knownLength, invalid, onInput },
-	errorId,
-	...events
-}: {
-	/** Whether the amount is dollars rather than tasks. */
-	dollars: boolean;
+/** An amount's field as a word in its sentence. */
+const inlineAmountLook = { className: "handle", style: undefined };
+
+/** The week's own figure, as large as a price. */
+function displayAmountLook(letters: number) {
+	const style: CSSProperties & Record<"--digits", number> = {
+		"--digits": Math.max(1, letters),
+	};
+	return { className: "amount display", style };
+}
+
+type FieldProps = {
 	label: string;
 	field: NumberText;
 	errorId: string;
 	ref?: Ref<HTMLInputElement>;
 	onBlur?: FocusEventHandler<HTMLInputElement>;
+};
+
+/** An amount typed straight into the sentence, in a field as wide as its digits
+ * until the line has no more room. */
+export function AmountField({
+	dollars,
+	large = false,
+	...field
+}: FieldProps & {
+	/** Whether the amount is dollars rather than tasks. */
+	dollars: boolean;
+	large?: boolean;
 }) {
+	const { text, knownLength } = field.field;
+	const { className, style } = large
+		? displayAmountLook((text.length || knownLength) + Number(dollars))
+		: inlineAmountLook;
 	return (
-		<label className="group/word handle inline-flex max-w-full min-w-0 has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-fg">
+		<label
+			style={style}
+			className={cn(
+				"inline-flex max-w-full min-w-0 shrink-0 md:shrink has-focus-visible:outline-4 has-focus-visible:outline-offset-4 has-focus-visible:outline-fg",
+				className,
+			)}
+		>
 			{dollars && "$"}
-			<span className="grid min-w-0 grid-cols-[minmax(0,auto)] tabular-nums *:[grid-area:1/1]">
-				{/* Unseen, it makes the field as wide as its digits. With none told, it
-				    is an underlined gap, two digits longer than the last text told. */}
-				<span
-					aria-hidden="true"
-					className={cn("overflow-hidden", text && "invisible")}
-				>
-					{text || gap(knownLength + 2)}
-				</span>
-				<input
-					{...events}
-					type="number"
-					inputMode="decimal"
-					min={ENTRY_RANGE.minimum}
-					max={ENTRY_RANGE.maximum}
-					step="any"
-					aria-label={label}
-					aria-invalid={invalid || undefined}
-					aria-describedby={invalid ? errorId : undefined}
-					value={text}
-					onInput={onInput}
-					className="handle no-spin w-0 min-w-full bg-transparent outline-none group-hover/word:decoration-[0.2em]"
-				/>
-			</span>
+			<NumberInput {...field} />
 		</label>
+	);
+}
+
+function NumberInput({
+	label,
+	field: { text, knownLength, invalid, onInput },
+	errorId,
+	...events
+}: FieldProps) {
+	return (
+		<span className="grid min-w-0 grid-cols-[minmax(0,auto)] tabular-nums *:[grid-area:1/1]">
+			{/* Unseen, it makes the field as wide as its digits. With none told, it
+			    is an underlined gap, two digits longer than the last text told. */}
+			<span
+				aria-hidden="true"
+				className={cn("overflow-hidden", text && "invisible")}
+			>
+				{text || gap(knownLength + 2)}
+			</span>
+			<input
+				{...events}
+				type="number"
+				inputMode="decimal"
+				min={ENTRY_RANGE.minimum}
+				max={ENTRY_RANGE.maximum}
+				step="any"
+				aria-label={label}
+				aria-invalid={invalid || undefined}
+				aria-describedby={invalid ? errorId : undefined}
+				value={text}
+				onInput={onInput}
+				className="no-spin w-0 min-w-full bg-transparent [text-decoration:inherit] outline-none"
+			/>
+		</span>
 	);
 }
 
@@ -161,11 +195,11 @@ export function EffortSelect({
 }
 
 /** How the budget's word reads: the choice itself, or the words that lead into
- * the field for another amount, which carries the question mark. */
+ * the field for another amount, which ends the sentence. */
 function budgetWord(budget: number | null, other: boolean) {
 	if (other) return { text: "for up to", end: "", value: OTHER_BUDGET };
 	const value = budget === null ? NO_BUDGET : String(budget);
-	return { text: budgetPhrase(budget), end: "?", value };
+	return { text: budgetPhrase(budget), end: ".", value };
 }
 
 /** The most the plan may cost: one of the amounts on offer, or another, typed

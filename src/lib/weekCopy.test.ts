@@ -15,9 +15,10 @@ import {
 	small,
 	sonnet,
 } from "#/domain/recommend-test-fixtures";
+import { familyName } from "./families";
 import { type FitSearch, fitInputs, fitWorkload } from "./fit";
-import { formatShare, showInChartsLabel } from "./weekCopy";
-import { said } from "./weekCopyFixtures";
+import { formatShare, showInChartsLabel, weekAnswer } from "./weekCopy";
+import { BENCHMARK, said } from "./weekCopyFixtures";
 
 /** A week of Opus unless it names other models, and what the page says of it
  * when these are all the plans there are. */
@@ -27,17 +28,19 @@ function answer(fit: FitSearch, plans = [pro, max]) {
 	return { inputs, result, ...said(result, inputs) };
 }
 
-describe("the answer when a plan covers the week", () => {
+describe("the answer when a plan holds the week", () => {
 	it("is the cheapest one, with what it leaves", () => {
 		expect(answer({ amount: 200 })).toMatchObject({
-			headline: "pro covers it for $20 a month, with about 33% to spare.",
-			note: "Paying per token would cost $867 a month. It would cost less if your week fell to $4.61.",
+			name: "pro",
+			label: "$20 a month",
+			sentence: "pro holds your week, with about 33% to spare.",
+			note: "Paying per token would cost $867 a month. It would be the cheaper way only if your week fell to $4.61.",
 		});
 	});
 
 	it.each([50, 1])("names it over a $%s budget no plan is within", (budget) => {
-		expect(answer({ amount: 500, budget }).headline).toBe(
-			`max covers it for $100 a month, with about 67% to spare. No plan within your $${budget} budget does.`,
+		expect(answer({ amount: 500, budget }).sentence).toBe(
+			`max holds your week, with about 67% to spare. No plan within your $${budget} budget does.`,
 		);
 	});
 
@@ -46,45 +49,49 @@ describe("the answer when a plan covers the week", () => {
 			monthlyPriceUsd: 199.99,
 			reportedCap: reported({ [opus]: 900 }),
 		});
-		expect(answer({ amount: 500, budget: 199.5 }, [nearly]).headline).toBe(
-			"nearly covers it for $199.99 a month, with about 44% to spare. No plan within your $199.50 budget does.",
-		);
+		expect(answer({ amount: 500, budget: 199.5 }, [nearly])).toMatchObject({
+			label: "$199.99 a month",
+			sentence:
+				"nearly holds your week, with about 44% to spare. No plan within your $199.50 budget does.",
+		});
 	});
 });
 
 describe("the answer when a week is too big for every plan", () => {
-	it("names the one that gets furthest, how far, and the rest's price", () => {
+	it("names the one that comes closest, how far, and the rest's price", () => {
 		// Max's $1,500 a week and $23 of credit are 30% of $5,000.
 		expect(answer({ amount: 5000 })).toMatchObject({
-			headline:
-				"max gets furthest, for $100\u00A0a\u00A0month, and still runs out around Wednesday.",
-			note: "It covers about 30% of the week. The rest would cost about $15,067 a month at API prices, and the whole week $21,667.",
+			name: "max",
+			label: "$100 a month",
+			sentence:
+				"max comes closest to holding your week, but runs out around Wednesday.",
+			note: "It holds about 30% of the week. The rest would cost about $15,067 a month at API prices, and the whole week $21,667.",
 		});
 	});
 
 	it("names the one that does on the budget", () => {
 		expect(answer({ amount: 5000, budget: 20 })).toMatchObject({
-			headline:
-				"pro gets furthest on your $20 budget, for $20\u00A0a\u00A0month, and still runs out around Monday.",
-			note: "It covers about 6% of the week. The rest would cost about $20,367 a month at API prices, and the whole week $21,667.",
+			sentence:
+				"pro comes closest to holding your week on your $20 budget, but runs out around Monday.",
+			note: "It holds about 6% of the week. The rest would cost about $20,367 a month at API prices, and the whole week $21,667.",
 		});
 	});
 
 	it("explains the star on that plan's price", () => {
 		const secondhand = { ...pro, confidence: "secondary" as const };
-		const { headline, note } = answer({ amount: 5000 }, [secondhand]);
-		expect(headline).toContain("for $20*\u00A0a\u00A0month");
+		const { label, note } = answer({ amount: 5000 }, [secondhand]);
+		expect(label).toBe("$20* a month");
 		expect(note).toContain("*");
 	});
 });
 
 describe("the answer when no plan can be weighed", () => {
 	it("says none includes the week's models", () => {
-		expect(answer({ models: [fable] }, [pro]).headline).toBe(
-			"No plan we can size includes Fable 5.2.",
+		expect(answer({ models: [fable] }, [pro]).sentence).toBe(
+			`No plan we can size includes ${familyName(fable)}.`,
 		);
 		const huge = { models: [fable, opus], amount: 50_000 };
-		expect(answer({ ...huge, budget: 20 }).headline).toBe(
+		expect(answer({ ...huge, budget: 20 }).sentence).toBe(
 			"No plan within your $20 budget includes these models.",
 		);
 	});
@@ -92,10 +99,10 @@ describe("the answer when no plan can be weighed", () => {
 	it("says none runs them at the effort when that is what is missing", () => {
 		const capped = { ...pro, maxEffortByFamily: { [opus]: "medium" as const } };
 		const week = { unit: "tasks", amount: 10 } as const;
-		expect(answer(week, [capped]).headline).toBe(
-			"No plan we can size runs Opus 5.5 at high effort.",
+		expect(answer(week, [capped]).sentence).toBe(
+			`No plan we can size runs ${familyName(opus)} at high effort.`,
 		);
-		expect(answer({ ...week, models: [opus, sonnet] }, [capped]).headline).toBe(
+		expect(answer({ ...week, models: [opus, sonnet] }, [capped]).sentence).toBe(
 			"No plan we can size runs these models at high effort.",
 		);
 	});
@@ -103,24 +110,28 @@ describe("the answer when no plan can be weighed", () => {
 
 describe("the answer when paying per token is cheaper", () => {
 	it("says so when it fits a budget no plan does", () => {
-		const { result, headline } = answer({ amount: 0.9, budget: 4 });
+		const { result, ...words } = answer({ amount: 0.9, budget: 4 });
 		expect(result.fits).toEqual([]);
-		expect(headline).toBe(
-			"Pay per token costs $3.90 a month, less than any plan that covers it. That is within your $4 budget.",
-		);
+		expect(words).toMatchObject({
+			name: "Pay per token",
+			label: "$3.90 a month at API prices",
+			sentence:
+				"Paying per token costs less than any plan that holds your week. That is within your $4 budget.",
+		});
 	});
 
 	it("says so when it still tops the budget", () => {
-		expect(answer({ amount: 1, budget: 4 }).headline).toBe(
-			"Pay per token costs $4.33 a month, less than any plan that covers it. That is still over your $4 budget.",
+		expect(answer({ amount: 1, budget: 4 }).sentence).toBe(
+			"Paying per token costs less than any plan that holds your week. That is still over your $4 budget.",
 		);
 	});
 
 	it("keeps the cents of the plan it is compared against", () => {
 		const dear = { ...pro, monthlyPriceUsd: 199.99 };
 		expect(answer({ amount: 1 }, [dear])).toMatchObject({
-			headline:
-				"Pay per token costs $4.33 a month, less than any plan that covers it. The cheapest, pro, is $199.99.",
+			label: "$4.33 a month at API prices",
+			sentence:
+				"Paying per token costs less than any plan that holds your week. The cheapest, pro, is $199.99.",
 			note: "A plan starts to pay off above $46.15 a week.",
 		});
 	});
@@ -135,7 +146,7 @@ function counted(amount: number) {
 	return answer({ unit: "tasks", amount }, LADDER);
 }
 
-/** Whether a plan covers that week for no more than paying per token. */
+/** Whether a plan holds that week for no more than paying per token. */
 function planWinsAt(amount: number) {
 	const { result } = counted(amount);
 	return result.fits.length > 0 && !result.apiCheaper;
@@ -151,9 +162,9 @@ function crossing(amount: number) {
 describe("the quoted crossing", () => {
 	it.each([
 		["a light week, to where the first plan pays off", 1, 1.15],
-		["a week the small plan covers, from there", 2.5, 1.15],
+		["a week the small plan holds, from there", 2.5, 1.15],
 		["a week too big for it, to where the big plan does", 4, 4.62],
-		["a week the big plan covers, from there", 20, 4.62],
+		["a week the big plan holds, from there", 20, 4.62],
 	])("is the nearest one: %s", (_, amount, expected) => {
 		expect(crossing(amount)).toBeCloseTo(expected, 2);
 	});
@@ -173,13 +184,13 @@ describe("the quoted crossing", () => {
 
 	it("agrees with the answer above it", () => {
 		const [light, heavy] = [counted(4), counted(20)];
-		expect(light.headline).toMatch(/^Pay per token costs /);
+		expect(light.name).toBe("Pay per token");
 		expect(light.note).toBe(
 			"The next plan starts to pay off above 4.6 Intelligence Index tasks a week.",
 		);
-		expect(heavy.headline).toMatch(/^big covers it for \$40 a month/);
+		expect(heavy).toMatchObject({ name: "big", label: "$40 a month" });
 		expect(heavy.note).toBe(
-			"Paying per token would cost $173 a month. It would cost less if your week fell to 4.6 Intelligence Index tasks.",
+			"Paying per token would cost $173 a month. It would be the cheaper way only if your week fell to 4.6 Intelligence Index tasks.",
 		);
 	});
 });
@@ -194,8 +205,9 @@ describe("a week with reasoning off", () => {
 
 	it("won't price a model the benchmark only ran with it on", () => {
 		expect(said(recommend([pro], fitWorkload(inputs)), inputs)).toEqual({
-			headline:
-				"No price for this week, because Intelligence Index has no non-reasoning cost for Opus 5.5. Try another effort or benchmark, or set the week at API prices.",
+			name: "No price",
+			label: null,
+			sentence: `This week has no price, because Intelligence Index has no non-reasoning cost for ${familyName(opus)}. Try another effort or benchmark, or set the week at API prices.`,
 			note: null,
 		});
 	});
@@ -220,15 +232,15 @@ function chartAction(plans: readonly Plan[], fitCount: number, shown = false) {
 	return showInChartsLabel(pick, shown);
 }
 
-describe("the action that charts the plans that cover the week", () => {
+describe("the action that charts the plans that hold the week", () => {
 	it("says how many go in, and that they are the cheapest of more", () => {
 		expect(chartAction([pro, big, max], 4)).toBe(
-			"Chart the 3 cheapest that cover the week",
+			"Chart the 3 cheapest that hold the week",
 		);
 		expect(chartAction([pro, max], 2)).toBe(
-			"Chart the 2 plans that cover the week",
+			"Chart the 2 plans that hold the week",
 		);
-		expect(chartAction([max], 1)).toBe("Chart the plan that covers the week");
+		expect(chartAction([max], 1)).toBe("Chart the plan that holds the week");
 	});
 
 	it("only leads to the charts once they show them", () => {
@@ -276,11 +288,31 @@ describe("where no plan wins on a smaller week", () => {
 	});
 });
 
-it("explains the star on a price only the strip shows", () => {
-	const secondhand = { ...max, confidence: "secondary" as const };
-	expect(answer({ amount: 200, budget: 30 }, [pro, secondhand]).note).toContain(
-		"*",
-	);
+/** The rate on the price label of the answer to that week. */
+function rate(fit: FitSearch, plans = [pro, max]) {
+	const { inputs, result } = answer(fit, plans);
+	return weekAnswer(result, inputs, BENCHMARK).price?.rate;
+}
+
+describe("what work costs in a box used in full", () => {
+	it("is for each $100 of work, whatever the size of the week", () => {
+		// Pro holds $300 a week, which is $1,300 a month, for $20.
+		const each = { cost: "about $1.54", each: "$100 of work" };
+		expect(rate({ amount: 200 })).toEqual(each);
+		expect(rate({ amount: 50 })).toEqual(each);
+	});
+
+	it("is for each task when the week is counted in them", () => {
+		// The small plan holds 3 tasks a week, which is 13 a month, for $10.
+		expect(rate({ unit: "tasks", amount: 2.5 }, LADDER)).toEqual({
+			cost: "about $0.77",
+			each: "task",
+		});
+	});
+
+	it("isn't given for paying per token", () => {
+		expect(rate({ amount: 1 })).toBeNull();
+	});
 });
 
 it("names the x-high effort in words when it has no price", () => {
@@ -291,6 +323,6 @@ it("names the x-high effort in words when it has no price", () => {
 		effort: "xhigh",
 	});
 	expect(
-		said(recommend([pro], fitWorkload(inputs)), inputs).headline,
+		said(recommend([pro], fitWorkload(inputs)), inputs).sentence,
 	).toContain("no x-high-effort cost");
 });

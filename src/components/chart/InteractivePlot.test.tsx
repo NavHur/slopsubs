@@ -33,6 +33,8 @@ import {
 	markerX,
 	leaderStart,
 	pinnable,
+	shownCard,
+	watchScrolls,
 } from "./interactiveFixtures";
 import { pressArea, takeEachOthersRoom } from "./pressAreaFixtures";
 import { VIEW_PRESETS } from "./projection";
@@ -176,16 +178,6 @@ describe("InteractivePlot, naming models", () => {
 	});
 });
 
-/** The scrolls to a card since the test began. */
-function watchScrolls() {
-	const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
-	const scrolls = vi.fn<(top: Element) => void>();
-	scroll.mockImplementation(function scrolled(this: Element) {
-		scrolls(this);
-	});
-	return scrolls;
-}
-
 describe("InteractivePlot, pressing crowded points", () => {
 	it("gives a press to the nearest of them", () => {
 		render(tradeoffChart(timedSeries));
@@ -216,9 +208,8 @@ describe("InteractivePlot, details on a phone", () => {
 		const scrolls = watchScrolls();
 		render(valueChart([hovered, pressed]));
 		fireEvent.click(pointButton(pressed));
-		await vi.waitFor(() => expect(scrolls).toHaveBeenCalledOnce());
-		expect(scrolls.mock.lastCall?.[0].contains(screen.getByRole("table"))).toBe(
-			true,
+		await vi.waitFor(() =>
+			expect(scrolls).toHaveBeenLastCalledWith(shownCard()),
 		);
 	});
 });

@@ -5,7 +5,7 @@ import type { Plan } from "#/domain/model";
 import type { CapBasis, PlanFit } from "#/domain/recommend";
 import { testPlan } from "../testPlan";
 import { PlanDetails, PlanPromotions } from "./PlanDetails";
-import { estimated, fable, opus } from "./weekFixtures";
+import { estimated, rarer, usual } from "./weekFixtures";
 
 afterEach(cleanup);
 
@@ -13,10 +13,9 @@ function fit(plan: Plan, basis: CapBasis = "estimated"): PlanFit {
 	return {
 		kind: "fits",
 		plan,
-		families: [opus],
+		families: [usual],
 		basis,
 		weeks: 2,
-		capUse: 0.5,
 		creditUsdPerMonth: 0,
 	};
 }
@@ -32,10 +31,10 @@ const CAP = ["Test Plan: Cap source", "https://example.com/report"];
 const BOOST = ["Test Plan: Boost source", "https://example.com/boost"];
 
 /** A plan whose estimated cap counts a boost on each of its models. */
-function boosted(family = opus): Plan {
+function boosted(family = usual): Plan {
 	return testPlan({
 		reportedCap: {
-			...estimated({ [opus]: 30, [fable]: 10 }),
+			...estimated({ [usual]: 30, [rarer]: 10 }),
 			boostByFamily: {
 				[family]: { factor: 3, url: BOOST[1], note: "Three times the usage" },
 			},
@@ -43,7 +42,7 @@ function boosted(family = opus): Plan {
 		publishedAllowance: {
 			url: "https://example.com/allowance",
 			basis: "The pricing page",
-			apiUsdPerMonthByFamily: { [opus]: 100 },
+			apiUsdPerMonthByFamily: { [usual]: 100 },
 		},
 	});
 }
@@ -62,13 +61,13 @@ describe("the sources of a plan's figures", () => {
 		render(<PlanDetails verdict={fit(boosted(), "published")} any={false} />);
 		expect(links()).not.toContainEqual(BOOST);
 		cleanup();
-		render(<PlanDetails verdict={fit(boosted(fable))} any={false} />);
+		render(<PlanDetails verdict={fit(boosted(rarer))} any={false} />);
 		expect(links()).not.toContainEqual(BOOST);
 	});
 
 	it("are one link when the price and the cap share a page", () => {
 		const plan = testPlan({
-			reportedCap: { ...estimated({ [opus]: 30 }), url: PRICING[1] },
+			reportedCap: { ...estimated({ [usual]: 30 }), url: PRICING[1] },
 		});
 		render(<PlanDetails verdict={fit(plan)} any={false} />);
 		expect(links()).toEqual([
@@ -93,7 +92,7 @@ it.each([
 describe("a promotion behind a plan's figures", () => {
 	const promoted = testPlan({
 		promotionByFamily: {
-			[opus]: {
+			[usual]: {
 				summary: "Test bills Opus at 50% off",
 				endsOn: "2026-11-30",
 				url: "https://example.com/promo",
@@ -112,7 +111,7 @@ describe("a promotion behind a plan's figures", () => {
 	});
 
 	it("is left out when the plan ran another model", () => {
-		const verdict = { ...fit(promoted), families: [fable] };
+		const verdict = { ...fit(promoted), families: [rarer] };
 		const { container } = render(<PlanPromotions verdict={verdict} />);
 		expect(container.textContent).toBe("");
 	});

@@ -10,10 +10,9 @@ bun run profile-page --out profile.json
 ```
 
 It builds the site unminified, so component and function names survive (React
-stays in production mode). At a desktop and a phone size it drags the week from
-one end of its strip to the other, the one gesture that redraws the page as
-fast as a finger moves. Then it hovers a dozen points on each chart. It
-reports:
+stays in production mode). At a desktop and a phone size it drags the week's
+slider from one end to the other, the one gesture that redraws the page as fast
+as a finger moves. Then it hovers a dozen points on each chart. It reports:
 
 - which components rendered, counted through the React DevTools hook, and how
   often the page read layout (`getBoundingClientRect`, `getComputedStyle`). A
@@ -25,8 +24,8 @@ The unminified build replaces `dist/`; build again before deploying.
 
 ## Shared Links
 
-Every view lives in the URL, but the site is prerendered once, with the
-default view. A link that sets view params hydrates with that default and
+Every view lives in the URL, but each of the site's two pages is prerendered
+once, with the default view. A link that sets view params hydrates with that default and
 draws its own view straight after, hidden until it has, so it neither fails
 hydration nor shifts. To check a set of shared links against the build:
 
@@ -44,8 +43,9 @@ It fails on:
 - a `chart`, `pin` or `vs` the URL loses;
 - a view that shows before slow scripts have run. This case holds the scripts
   back for 3 s: a bundle that is slow or never loads keeps the view hidden for
-  10 s (`src/styles.css`), so a shorter net would flash the default view and
-  shift the layout.
+  10 s, and then the default view shows with a note that it isn't the link's
+  (`src/styles.css`). A shorter wait would flash the default view and shift the
+  layout.
 
 At phone widths it also focuses each cost dot in views with wrapped rows, and
 fails if reading one changes its row's height or if no row in a view wraps. It
@@ -82,17 +82,22 @@ bun run complexity-smoke -- --out /tmp/after --compare /tmp/before
 It builds first, serves `dist/client` (or opens `--origin URL`), and uses the
 page at a desktop and a phone size, in the dark theme:
 
-- the strip and the amount both change the answer, and the week reaches the URL;
-- wherever the strip's handle stands, no word on the strip is cut or under it;
-- a point pins and closes from the keyboard;
+- the slider and the amount both change the answer, and the week reaches the URL;
+- whatever the week's size, the answer's name fits its box and the price its label;
+- a box on the shelves shows what its size rests on, and hides it again;
+- "Every plan" opens that page with the focus on its title, and a size of week
+  there leads back to its answer;
+- a point pins from the keyboard, and closing its card gives it the focus back;
 - Escape in the plan list closes only the list, keeps the pinned point, and
   gives focus back to the word that opened it;
 - each chart's tab opens it and names it in the URL, and a press at the center of
   any of its points reaches that point;
+- charting the week's plans from the keyboard puts the focus ring round the
+  chart's sentence;
 - with every plan and model on the chart, the last model's name can be pressed;
 - the 3D chart's axis labels carry the halo that keeps them legible;
-- each chart downloads its image, the same one at both sizes, with none of the
-  chart's links in it.
+- each chart downloads its image from the keyboard, the same one at both sizes,
+  with none of the chart's links in it, and the button keeps the focus.
 
 With `--compare` it also fails on screenshots or images that differ. `--compare`
 must not be the `--out` directory.

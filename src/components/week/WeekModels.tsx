@@ -19,14 +19,18 @@ type PickerProps = {
 	onChange: (patch: Partial<FitSearch>) => void;
 };
 
-/** Which models the week runs on, and how it splits between them. */
+/** Which models the week runs on, and how it splits between them: a drawer of
+ * the box, between it and the shelf. */
 export function WeekModels({ id, ...picker }: PickerProps & { id: string }) {
 	const { inputs } = picker;
 	return (
-		<div id={id} className="mt-4 mb-2 flex flex-col gap-4">
+		<div
+			id={id}
+			className="week flex flex-col gap-4 border-(length:--edge) border-b-0 border-fg px-3 py-4 text-18md md:px-6"
+		>
 			<ModelOptions {...picker} />
 			{inputs.any ? (
-				<p className="max-w-[100ch] text-15md">
+				<p className="max-w-[100ch]">
 					Each plan is sized on the flagship it covers for longest:{" "}
 					{eitherOf(ANY_FAMILIES.map(familyName))}.
 				</p>
@@ -66,7 +70,7 @@ function ModelOptions({ inputs, onChange }: PickerProps) {
 					aria-expanded={open}
 					aria-controls={open ? moreId : undefined}
 					onClick={() => setOpen(!open)}
-					className="action min-h-11 pr-3 text-15md"
+					className="action min-h-11 pr-3"
 				>
 					{open ? "Fewer models" : "More models"}
 				</button>

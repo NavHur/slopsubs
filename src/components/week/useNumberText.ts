@@ -40,7 +40,7 @@ function reported(entry: FieldEntry, clears: boolean) {
 
 /**
  * A number field's text, kept as typed ("1.", "") while it stands for `value`
- * and replaced when `value` changes from outside, as when the strip is dragged.
+ * and replaced when `value` changes from outside, as when the slider is dragged.
  * Each valid number is reported at once. An empty field reports null if it
  * `clears`; otherwise it is invalid, like text that isn't a number above 0.
  */

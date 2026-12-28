@@ -2,7 +2,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 /** The numbers the page takes, typed or in a link. Any real week is well inside
- * them, and the strip's scale and every sum still work at both ends. */
+ * them, and the slider's scale and every sum still work at both ends. */
 export const ENTRY_RANGE = { minimum: 1e-6, maximum: 1e9 };
 
 const plain = new Intl.NumberFormat("en-US", { maximumFractionDigits: 6 });

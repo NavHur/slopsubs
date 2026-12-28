@@ -80,7 +80,7 @@ function promotionNotes({ plan, rows }: PlanHeadingProps): string[] {
 function PlanLinks({ plan, rows }: PlanHeadingProps) {
 	const families = rows.map((row) => row.family);
 	return (
-		<SourceRow className="mt-1 text-14md">
+		<SourceRow className="mt-1 text-16md">
 			<PlanSources plan={plan} basis={rows[0].allowance.basis} />
 			{usagePromotionsOn(plan, families).map((promotion) => (
 				<PlanSource key={promotion.url} plan={plan} href={promotion.url}>
@@ -105,12 +105,12 @@ function PlanHeading({ plan, rows }: PlanHeadingProps) {
 	];
 	return (
 		<>
-			<p className="flex flex-wrap items-baseline gap-x-3 text-16md">
-				<b className="text-20md">{plan.label}</b>
+			<p className="flex flex-wrap items-baseline gap-x-3 text-18md">
+				<b className="text-22md">{plan.label}</b>
 				<span>{capText(allowance)}</span>
 				<b className="font-bold">{`${allowance.basis} cap`}</b>
 			</p>
-			<p className="mt-0.5 max-w-[110ch] text-14md text-muted [overflow-wrap:anywhere]">
+			<p className="mt-0.5 max-w-[110ch] text-16md text-muted [overflow-wrap:anywhere]">
 				{notes.join(" ")}
 			</p>
 			<PlanLinks plan={plan} rows={rows} />

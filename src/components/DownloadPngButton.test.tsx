@@ -17,6 +17,12 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
+/** Whether presses do nothing while the button can still hold the focus, which
+ * a browser takes off a disabled one. */
+function ignoresPresses(button: HTMLButtonElement) {
+	return !button.disabled && button.getAttribute("aria-disabled") === "true";
+}
+
 describe("DownloadPngButton", () => {
 	it("is offered at phone widths too", () => {
 		render(<DownloadPngButton onDownload={null} />);
@@ -24,7 +30,7 @@ describe("DownloadPngButton", () => {
 		expect(button.className).not.toContain("hidden");
 	});
 
-	it("disables the button while the effect is running and restores it on success", async () => {
+	it("ignores presses while it exports, without dropping the focus", async () => {
 		const pending = Promise.withResolvers<void>();
 		const exportChart = vi.fn<() => ChartExport>(() =>
 			Effect.promise(() => pending.promise),
@@ -34,7 +40,7 @@ describe("DownloadPngButton", () => {
 		const busy = screen.getByRole<HTMLButtonElement>("button", {
 			name: "Exporting…",
 		});
-		expect(busy.disabled).toBe(true);
+		expect(ignoresPresses(busy)).toBe(true);
 		fireEvent.click(busy);
 		expect(exportChart).toHaveBeenCalledOnce();
 		pending.resolve();

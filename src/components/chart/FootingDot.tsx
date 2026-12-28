@@ -64,7 +64,7 @@ export function FootingKey({
 	return (
 		<div
 			className={cn(
-				"flex flex-wrap items-center gap-x-5 text-15md font-bold",
+				"flex flex-wrap items-center gap-x-5 text-17md font-bold",
 				className,
 			)}
 		>

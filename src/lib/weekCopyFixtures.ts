@@ -6,9 +6,10 @@ import { weekAnswer } from "./weekCopy";
 
 export const BENCHMARK = "Intelligence Index";
 
-/** The answer to a week: the whole sentence its name begins, and the note. */
+/** The answer to a week: what its box and its label say, the whole sentence,
+ * and the note. */
 export function said(result: Recommendation, inputs: FitInputs) {
-	const { name, sentence, note } = weekAnswer(result, inputs, BENCHMARK);
-	const { lead, stressed, tail } = sentence;
-	return { headline: `${name} ${lead}${stressed}${tail}`, note };
+	const { name, price, sentence, note } = weekAnswer(result, inputs, BENCHMARK);
+	const label = price && `${price.amount} ${price.period}`;
+	return { name, label, sentence, note };
 }

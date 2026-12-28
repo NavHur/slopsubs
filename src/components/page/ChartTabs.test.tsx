@@ -9,14 +9,16 @@ import {
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vite-plus/test";
+import { leaderboards } from "#/data";
 import { PINNABLE_CHARTS } from "#/lib/pinnable-charts";
 import { CHART_NAMES, type PinnableChart, parseViewSearch } from "#/lib/view";
 import { ChartTabs } from "./ChartTabs";
 
 afterEach(cleanup);
 
-const pin = "cost-vs-score.claude-max-20x.claude-fable-5-2-high";
-const vs = "chatgpt-pro-200.gpt-6-2-sol-xhigh";
+const [first, second] = leaderboards.intelligence.models;
+const pin = `cost-vs-score.claude-max-20x.${first.id}`;
+const vs = `chatgpt-pro-200.${second.id}`;
 
 /** The chart tabs alone, Cost vs score open, on a page opened at `search`. */
 async function renderTabs(search: string) {

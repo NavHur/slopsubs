@@ -6,7 +6,7 @@ import { PlanPrice } from "./PlanRow";
 export function UnmeasuredPlans({ plans }: { plans: readonly Plan[] }) {
 	if (plans.length === 0) return null;
 	return (
-		<details className="text-15md leading-snug">
+		<details className="text-17md leading-snug">
 			<summary className="min-h-11 cursor-pointer py-2.5 font-bold">
 				Not yet measured ({plans.length})
 			</summary>
@@ -31,10 +31,10 @@ function UnmeasuredPlan({ plan }: { plan: Plan }) {
 				{plan.label}
 			</a>{" "}
 			<PlanPrice plan={plan} />
-			<p className="text-14md text-muted">
+			<p className="text-16md text-muted">
 				{plan.families.map(familyName).join(", ")}
 			</p>
-			<details className="text-14md text-muted">
+			<details className="text-16md text-muted">
 				<summary
 					aria-label={`Limits for ${plan.label}`}
 					className="min-h-6 cursor-pointer pointer-coarse:py-2"

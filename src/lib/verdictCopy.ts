@@ -23,7 +23,7 @@ export function eitherOf(names: Iterable<string>): string {
 	return EITHER.format(names);
 }
 
-/** A plan that covers the week, or the part of it a smaller one does. */
+/** A plan that holds the week, or the part of it a smaller one does. */
 export type PlanVerdict = PlanFit | PlanShort;
 
 /** A plan's price, starred when its sources aren't the vendor's own. Wherever
@@ -44,7 +44,7 @@ export function starNote(plans: readonly Plan[]): string | null {
 }
 
 /** "about " before a figure worked out from an estimated cap. */
-function aboutIf(basis: CapBasis): string {
+export function aboutIf(basis: CapBasis): string {
 	return basis === "estimated" ? "about " : "";
 }
 
@@ -53,15 +53,20 @@ function nearly(basis: CapBasis): string {
 	return basis === "estimated" ? "just about" : "almost";
 }
 
+/** The part of a plan's box left over by a week, of which it holds so many. */
+export function roomLeft(weeks: number): number {
+	return 1 - 1 / weeks;
+}
+
 /** What a plan has left when the week is done: "about 63% to spare". */
-export function toSpare({ basis, capUse }: PlanFit): string {
-	const percent = Math.round((1 - capUse) * 100);
+export function toSpare({ basis, weeks }: PlanFit): string {
+	const percent = Math.round(roomLeft(weeks) * 100);
 	if (percent === 0) return `${nearly(basis)} nothing to spare`;
 	if (percent === 100) return `${nearly(basis)} all of it to spare`;
 	return `${aboutIf(basis)}${percent}% to spare`;
 }
 
-/** The part of the week a plan too small for it covers: "about 56% of the
+/** The part of the week a plan too small for it holds: "about 56% of the
  * week". */
 export function shareCovered({ basis, weeks }: PlanShort): string {
 	const percent = Math.round(weeks * 100);
@@ -88,6 +93,13 @@ export const CAP_LABEL = {
 	estimated: "Estimated cap",
 	published: "Published cap",
 	measured: "Measured cap",
+} satisfies Record<CapBasis, string>;
+
+/** The same about the plan's box, whose size is its cap. */
+export const SIZE_LABEL = {
+	estimated: "This box's size is an estimate",
+	published: "This box's size is the vendor's own figure",
+	measured: "This box's size is measured",
 } satisfies Record<CapBasis, string>;
 
 /** What a verdict rests on, short enough to hear after it: "Estimated cap.
@@ -123,24 +135,30 @@ export function verdictNotes(verdict: PlanVerdict, any: boolean): string[] {
 	const ran = LIST.format(verdict.families.map(familyName));
 	return [
 		...(any ? [`Worked out on ${ran}.`] : []),
-		...(verdict.kind === "short" ? shortNotes(verdict) : creditNotes(verdict)),
+		...(verdict.kind === "short" ? shortNotes(verdict) : []),
+		...creditNotes(verdict),
 	];
 }
 
-function creditNotes({ basis, creditUsdPerMonth }: PlanFit): string[] {
-	return creditUsdPerMonth > 0
-		? [
-				`Uses ${aboutIf(basis)}${formatCost(creditUsdPerMonth)} a month of its included API credit.`,
-			]
-		: [];
+/** What a plan's box owes to the API credit that comes with the plan. */
+function creditNotes(verdict: PlanVerdict): string[] {
+	const { basis, plan } = verdict;
+	if (plan.includedApiCreditUsd === 0) return [];
+	const credit = `the ${formatCost(plan.includedApiCreditUsd)} a month of API credit that comes with it`;
+	const used = verdict.kind === "fits" ? verdict.creditUsdPerMonth : 0;
+	return [
+		used > 0
+			? `Uses ${aboutIf(basis)}${formatCost(used)} of ${credit}.`
+			: `The box counts ${credit}.`,
+	];
 }
 
 function shortNotes(verdict: PlanShort): string[] {
 	const { families, binding } = verdict;
-	const covers = `Covers ${shareCovered(verdict)}.`;
+	const holds = `Holds ${shareCovered(verdict)}.`;
 	return [
 		...(families.length > 1 ? [`${familyName(binding)} runs out first.`] : []),
-		`${covers} ${restOfWeek(verdict)}.`,
+		`${holds} ${restOfWeek(verdict)}.`,
 	];
 }
 

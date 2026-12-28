@@ -13,8 +13,6 @@ export type FamilyNeed = {
 export type PlanFitOutcome =
 	| {
 			kind: "fits";
-			/** Share of the weekly cap the week uses, 0 to 1, at its tightest. */
-			capUse: number;
 			/** Bundled API credit the overflow spends each month. */
 			creditUsdPerMonth: number;
 	  }
@@ -37,11 +35,10 @@ export function planFit(
 	plan: Plan,
 	needs: readonly FamilyNeed[],
 ): PlanFitOutcome {
-	const capUse = tightestUse(needs);
-	if (capUse <= 1) return { kind: "fits", capUse, creditUsdPerMonth: 0 };
+	if (tightestUse(needs) <= 1) return { kind: "fits", creditUsdPerMonth: 0 };
 	const overflowUsdPerMonth = weeklyOverflow(needs) * WEEKS_PER_MONTH;
 	if (overflowUsdPerMonth <= plan.includedApiCreditUsd) {
-		return { kind: "fits", capUse: 1, creditUsdPerMonth: overflowUsdPerMonth };
+		return { kind: "fits", creditUsdPerMonth: overflowUsdPerMonth };
 	}
 	return { kind: "short", binding: bindingFamily(needs) };
 }

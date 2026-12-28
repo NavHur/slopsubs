@@ -15,8 +15,10 @@ import {
 } from "#/lib/view";
 import { useViewUpdate } from "#/lib/viewRoute";
 import type { PickerTab } from "../picker/PickerTabs";
+import { ANSWER_ID } from "../week/AnswerBox";
 import type { WeekHandle } from "../week/useWeek";
 import { isReturning, jumpToCharts } from "./scrollToCharts";
+import { useArrivalFocus } from "./useArrivalFocus";
 
 const Route = getRouteApi("/");
 
@@ -55,21 +57,32 @@ function usePageView() {
 		Route.useSearch({ select: (search) => search.camera }),
 		undefined,
 	);
+	const linked = useRenderedView(
+		Route.useSearch({ structuralSharing: true }),
+		DEFAULT_VIEW,
+	);
 	const navigate = useViewUpdate();
 	function update(patch: Partial<ViewSearch>) {
 		navigate(patch).catch((cause: unknown) => reportError(cause));
 	}
-	return { view, chart, camera, update };
+	return { view, linked, chart, camera, update };
 }
 
-export function useValuePage() {
-	const { view, chart, camera, update } = usePageView();
+/** Where the page starts: at the charts when a link from elsewhere names one of
+ * them, and at the week otherwise. */
+function useLanding() {
 	const lands = Route.useSearch({
 		select: (search) => landingChart(search) !== undefined,
 	});
+	const openedInPlace = useArrivalFocus(ANSWER_ID);
 	useSettleLinkedView(() => {
-		if (lands && !isReturning()) jumpToCharts();
+		if (lands && !openedInPlace && !isReturning()) jumpToCharts();
 	});
+}
+
+export function useValuePage() {
+	const { view, linked, chart, camera, update } = usePageView();
+	useLanding();
 	const picker = usePicker();
 	const week = useRef<WeekHandle>(null);
 	const plot = useMemo(() => pagePlot(view), [view]);
@@ -82,6 +95,8 @@ export function useValuePage() {
 	);
 	return {
 		view,
+		/** All of the view, the week and pins too, for the site's own links. */
+		linked,
 		chart,
 		camera,
 		update,

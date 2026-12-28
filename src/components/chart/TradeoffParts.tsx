@@ -4,6 +4,7 @@ import { familyName } from "#/lib/families";
 import { formatDuration, formatUsd } from "#/lib/format";
 import { ModelColorContext } from "./chartColors";
 import type { ChartFocus } from "./chartFocus";
+import { POINT_FADE_CLASS } from "./emphasis";
 import { FocusablePoint } from "./FocusablePoint";
 import { pointKey } from "./focusState";
 import { markerPath } from "./geometry";
@@ -70,7 +71,7 @@ export function SceneLabels({
 			strokeLinejoin="round"
 			paintOrder="stroke"
 		>
-			<g className="fill-muted text-14md tabular-nums">
+			<g className="fill-muted text-16md tabular-nums">
 				{scene.tickLabels.map((label) => (
 					<text
 						key={label.key}
@@ -99,7 +100,7 @@ function SceneTitles({
 		return title ? [{ id, title }] : [];
 	});
 	return (
-		<g className="fill-fg text-14md font-bold">
+		<g className="fill-fg text-16md font-bold">
 			{titles.map(({ id, title }) => (
 				<text
 					key={id}
@@ -196,7 +197,7 @@ export function TradeoffPoint({
 	return (
 		<g
 			opacity={focus.option(point, worthWeighing)}
-			className="transition-opacity"
+			className={POINT_FADE_CLASS}
 		>
 			<DropLine
 				scenePoint={scenePoint}

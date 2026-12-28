@@ -7,6 +7,7 @@ import type {
 	ValueLine,
 	ValuePoint,
 } from "#/domain/value";
+import { familyName } from "./families";
 import {
 	buildSeries,
 	groupByModel,
@@ -157,8 +158,8 @@ describe("buildSeries", () => {
 
 	it("names model and plan on every line", () => {
 		const labels = buildSeries(lines).map((s) => s.label);
-		expect(labels).toContain("Haiku 5.5 · OpenCode Go");
-		expect(labels).toContain("Opus 5.5 · API");
+		expect(labels).toContain(`${familyName(haiku)} · OpenCode Go`);
+		expect(labels).toContain(`${familyName(opus)} · API`);
 	});
 });
 

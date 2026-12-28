@@ -4,6 +4,7 @@ import type { BenchmarkView } from "#/lib/benchmarks";
 import { formatUsd } from "#/lib/format";
 import type { Series } from "#/lib/series";
 import type { ChartFocus } from "./chartFocus";
+import { POINT_FADE_CLASS } from "./emphasis";
 import { FocusablePoint } from "./FocusablePoint";
 import { pointKey } from "./focusState";
 import { type CostScore, markerPath, pathOf, type XScale } from "./geometry";
@@ -75,7 +76,7 @@ export function SeriesLine({
 	const emphasis = focus.series(series);
 	const runs = line ?? [series.points];
 	return (
-		<g opacity={emphasis.opacity} className="transition-opacity">
+		<g opacity={emphasis.opacity} className={POINT_FADE_CLASS}>
 			<g opacity={emphasis.lineOpacity} className="transition-opacity">
 				<path
 					d={runs.map((run) => pathOf(run, x, y)).join("")}
@@ -115,7 +116,7 @@ function SeriesPoints({
 		<g
 			key={p.benchmark.id}
 			opacity={pointOpacity(p)}
-			className="transition-opacity"
+			className={POINT_FADE_CLASS}
 		>
 			<SeriesPoint
 				series={series}

@@ -3,6 +3,7 @@
 
 import { Data, Effect } from "effect";
 import { isArrayNonEmpty } from "effect/Array";
+import { hasCost } from "./cost";
 import { REASONING_LEVELS, type ReasoningLevel } from "./enums";
 import type { BenchmarkPoint, Effort, FamilyId } from "./model";
 import { sumOf } from "./sum";
@@ -168,7 +169,7 @@ function priceAt(
 	const match = own.every((p) => p.effort === "default")
 		? own.at(0)
 		: own.find((p) => p.effort === asked);
-	return match && match.costPerTaskUsd !== null
+	return match && hasCost(match)
 		? { effort: match.effort, costPerTaskUsd: match.costPerTaskUsd }
 		: null;
 }
@@ -177,8 +178,6 @@ function unpricedFamily(
 	family: FamilyId,
 	points: readonly BenchmarkPoint[],
 ): UnpricedFamily {
-	const hasCost = points.some(
-		(p) => p.family === family && p.costPerTaskUsd !== null,
-	);
-	return { family, lacks: hasCost ? "effort" : "cost" };
+	const somePriced = points.some((p) => p.family === family && hasCost(p));
+	return { family, lacks: somePriced ? "effort" : "cost" };
 }

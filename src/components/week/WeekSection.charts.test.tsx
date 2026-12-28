@@ -9,10 +9,10 @@ import { LinkedWeek } from "./LinkedWeekFixture";
 import {
 	answer,
 	estimated,
-	fable,
+	rarer,
 	large,
 	medium,
-	opus,
+	usual,
 	PLANS,
 	small,
 } from "./weekFixtures";
@@ -25,8 +25,8 @@ const FOUR_PLANS = [
 		id: planId("huge"),
 		label: "Huge",
 		monthlyPriceUsd: 200,
-		families: [opus],
-		reportedCap: estimated({ [opus]: 5000 }),
+		families: [usual],
+		reportedCap: estimated({ [usual]: 5000 }),
 	}),
 ];
 
@@ -44,31 +44,34 @@ it("puts the three cheapest plans that fit, and the week's model, in the charts"
 	const onShow = mount({ amount: 250 });
 	await userEvent.click(
 		screen.getByRole("button", {
-			name: "Chart the 3 cheapest that cover the week",
+			name: "Chart the 3 cheapest that hold the week",
 		}),
 	);
 	expect(onShow).toHaveBeenCalledOnce();
 	expect(onShow.mock.lastCall?.[0]).toMatchObject({
 		plans: [small.id, medium.id, large.id],
-		families: [opus],
+		families: [usual],
 	});
 });
 
 it("doesn't count them when every plan that fits goes in", () => {
 	mount({ amount: 1500 });
-	expect(action()?.textContent).toBe("Chart the 2 plans that cover the week");
+	expect(action()?.textContent).toBe("Chart the 2 plans that hold the week");
 });
 
 it("still offers the plans when paying per token is cheaper", () => {
 	mount({ amount: 1 });
-	expect(answer()).toContain("Pay per token costs");
-	expect(action()?.textContent).toBe(
-		"Chart the 3 cheapest that cover the week",
-	);
+	expect(answer()).toContain("Paying per token costs less");
+	expect(action()?.textContent).toBe("Chart the 3 cheapest that hold the week");
+});
+
+it("names the one plan there is", () => {
+	mount({ amount: 250 }, undefined, [small]);
+	expect(action()?.textContent).toBe("Chart the plan that holds the week");
 });
 
 it("is gone when no plan fits", () => {
-	mount({ models: [fable], amount: 5000 });
+	mount({ models: [rarer], amount: 5000 });
 	expect(action()).toBeNull();
 });
 
@@ -77,7 +80,7 @@ it("leads to the charts that already show them", async () => {
 		{ amount: 250 },
 		{
 			plans: [large.id, small.id, medium.id],
-			families: [opus],
+			families: [usual],
 			api: true,
 			hiddenReasoning: [],
 		},

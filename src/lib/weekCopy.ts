@@ -1,14 +1,13 @@
-import { priceLadder } from "#/domain/ladder";
 import type { Effort, Plan } from "#/domain/model";
 import type {
 	PlanFit,
-	PlanGap,
 	PlanShort,
 	RankedRecommendation as Ranked,
 	Recommendation,
 } from "#/domain/recommend";
+import { WEEKS_PER_MONTH } from "#/domain/value";
 import { familyName } from "./families";
-import { ANY_FAMILIES, type FitInputs } from "./fit";
+import type { FitInputs } from "./fit";
 import {
 	costUnder,
 	countUnder,
@@ -19,7 +18,7 @@ import {
 } from "./format";
 import { effortName, effortPhrase } from "./questionCopy";
 import {
-	eitherOf,
+	aboutIf,
 	lastDay,
 	markedPrice,
 	type PlanVerdict,
@@ -33,16 +32,25 @@ import type { ChartPick } from "./weekCharts";
 /** The most fraction digits number formatting takes. */
 const MAX_DECIMALS = 20;
 
-/**
- * The week's answer: a name drawn as far across the week as it lasts, and the
- * sentence the name begins, with the part to stress set apart.
- */
+/** What an answer costs, as the label on its shelf has it. */
+export type AnswerPrice = {
+	/** "$4.99*" */
+	amount: string;
+	/** "a month" */
+	period: string;
+	/** What work costs in a box used in full: "about $0.67" for each "$100 of
+	 * work"; null without a cap. */
+	rate: { cost: string; each: string } | null;
+};
+
+/** The week's answer: the name on the front of its box, its price, and how the
+ * week fits in it. */
 export type WeekAnswer = {
 	/** The plan, or what stands in for one: "Pay per token". */
 	name: string;
-	/** How many weeks like this one it covers. */
-	weeks: number;
-	sentence: { lead: string; stressed: string; tail: string };
+	price: AnswerPrice | null;
+	/** The whole answer: "Claude Pro holds your week, with 63% to spare." */
+	sentence: string;
 	/** How paying per token compares, and what the figures leave unsaid. */
 	note: string | null;
 	/** The plan's verdict; null when the answer isn't a plan. */
@@ -71,6 +79,11 @@ export function formatAmount(
 		: `${formatCount(amount)} ${benchmarkName} tasks`;
 }
 
+/** "$250 a week". */
+export function formatWeek(inputs: FitInputs, benchmarkName: string): string {
+	return `${formatAmount(inputs, inputs.amount, benchmarkName)} a week`;
+}
+
 /** The week's answer: the cheapest way to cover it, or what comes closest. */
 export function weekAnswer(
 	result: Recommendation,
@@ -85,41 +98,34 @@ export function weekAnswer(
 		verdict?.kind === "short"
 			? shortNote(verdict, result)
 			: perTokenNote(result, inputs, benchmarkName),
+		verdict?.kind === "fits" ? unsizedNote(result, verdict) : null,
 		onlyEffortNote(result),
-		starNote(plansPriced(result, verdict)),
+		starNote(plansNamed(result, verdict)),
 	];
 	const note = notes.filter((line) => line !== null).join(" ");
 	return { ...answer, note: note || null };
 }
 
-/** The name and sentence for a week that could be priced. */
+/** The name, price and sentence for a week that could be priced. */
 function rankedAnswer(result: Ranked, inputs: FitInputs) {
 	if (result.apiCheaper) return perTokenAnswer(result);
 	const fit = result.fits.at(0) ?? result.cheapestOverBudget;
-	if (fit) return planAnswer(fit, result);
+	if (fit) return planAnswer(fit, result, inputs);
 	const [furthest] = result.short;
 	return furthest
-		? outlasted(furthest, result)
+		? outlasted(furthest, result, inputs)
 		: noAnswer("No plan", noPlanLine(result, inputs));
 }
 
-/** The plans whose price the answer gives, or only the strip shows: those over
- * the budget have no lane of their own to explain a star on it. */
-function plansPriced(
-	{ apiCheaper, apiUsdPerMonth, fits, reaches, overBudget }: Ranked,
-	verdict: PlanVerdict | null,
-): Plan[] {
-	const priced = apiCheaper ? fits.at(0) : verdict;
-	const unlisted = new Set(overBudget);
-	const inStrip = priceLadder(reaches, apiUsdPerMonth).flatMap(({ plan }) =>
-		plan && unlisted.has(plan) ? [plan] : [],
-	);
-	return priced ? [priced.plan, ...inStrip] : inStrip;
+/** The plan whose price the answer gives. */
+function plansNamed({ apiCheaper, fits }: Ranked, verdict: PlanVerdict | null) {
+	const named = apiCheaper ? fits.at(0) : verdict;
+	return named ? [named.plan] : [];
 }
 
 /** Says when a model's tasks aren't priced at the effort asked for, because it
  * has no named efforts to choose from. */
-function onlyEffortNote({ priced }: Ranked): string | null {
+export function onlyEffortNote({ priced }: Ranked): string | null {
 	const names = priced
 		.filter(({ effort }) => effort === "default")
 		.map(({ family }) => familyName(family));
@@ -129,62 +135,88 @@ function onlyEffortNote({ priced }: Ranked): string | null {
 		: `${LIST.format(names)} have only one effort each, so their tasks are priced at that.`;
 }
 
-function noAnswer(name: string, lead: string): WeekAnswer {
-	return {
-		name,
-		weeks: 0,
-		sentence: { lead, stressed: "", tail: "" },
-		note: null,
-		verdict: null,
-	};
+function noAnswer(name: string, sentence: string): WeekAnswer {
+	return { name, price: null, sentence, note: null, verdict: null };
 }
 
-/** Narrows a claim about every plan to those with a known cap. */
-function sizedOnly({ unsized }: Ranked, words: string): string {
+/** Narrows a claim about plans to those with a known cap, while some of them
+ * have none. */
+export function sizedOnly(unsized: readonly Plan[], words: string): string {
 	return unsized.length > 0 ? words : "";
 }
 
-/** The cheapest plan that covers the week, even when it is over the budget. */
-function planAnswer(fit: PlanFit, result: Ranked) {
+/** The plans with no known cap that cost less than this one. Any of them might
+ * hold the week too. */
+export function cheaperUnsized(
+	{ unsizedAtAnyPrice }: Ranked,
+	{ monthlyPriceUsd }: Plan,
+): Plan[] {
+	return unsizedAtAnyPrice.filter(
+		(plan) => plan.monthlyPriceUsd < monthlyPriceUsd,
+	);
+}
+
+/** Says that a cheaper plan might hold the week as well as the answer does. */
+function unsizedNote(result: Ranked, { plan }: PlanFit): string | null {
+	const cheaper = cheaperUnsized(result, plan);
+	if (cheaper.length === 0) return null;
+	return cheaper.length === 1
+		? `${cheaper[0].label} costs less, but its cap isn't known yet.`
+		: `${cheaper.length} plans cost less, but their caps aren't known yet.`;
+}
+
+/** Narrows a claim about the closest plan to those within the budget. */
+export function onBudget({ monthlyBudgetUsd }: Ranked): string {
+	return monthlyBudgetUsd === null
+		? ""
+		: ` on your ${formatBudget(monthlyBudgetUsd)} budget`;
+}
+
+/** A plan's price, and what work costs on it when its cap is used in full. */
+function planPrice(
+	{ plan, basis, weeks }: PlanVerdict,
+	{ apiUsdPerMonth }: Ranked,
+	{ unit, amount }: FitInputs,
+): AnswerPrice {
+	const [holds, each] =
+		unit === "apiUsd"
+			? [(weeks * apiUsdPerMonth) / 100, "$100 of work"]
+			: [weeks * amount * WEEKS_PER_MONTH, "task"];
+	const cost = `${aboutIf(basis)}${formatCost(plan.monthlyPriceUsd / holds)}`;
+	return {
+		amount: markedPrice(plan),
+		period: "a month",
+		rate: holds > 0 ? { cost, each } : null,
+	};
+}
+
+/** The cheapest plan that holds the week, even when it is over the budget. */
+function planAnswer(fit: PlanFit, result: Ranked, inputs: FitInputs) {
 	const { fits, monthlyBudgetUsd } = result;
+	const holds = `${fit.plan.label} holds your week, with ${toSpare(fit)}.`;
 	const overBudget = fits.length === 0 && monthlyBudgetUsd !== null;
 	return {
 		name: fit.plan.label,
-		weeks: fit.weeks,
-		sentence: {
-			lead: "covers it for ",
-			stressed: `${markedPrice(fit.plan)} a month`,
-			tail: overBudget
-				? `, with ${toSpare(fit)}. No plan ${sizedOnly(result, "we can size ")}within your ${formatBudget(monthlyBudgetUsd)} budget does.`
-				: `, with ${toSpare(fit)}.`,
-		},
+		price: planPrice(fit, result, inputs),
+		sentence: overBudget
+			? `${holds} No plan ${sizedOnly(result.unsized, "we can size ")}within your ${formatBudget(monthlyBudgetUsd)} budget does.`
+			: holds,
 		verdict: fit,
 	} satisfies Omit<WeekAnswer, "note">;
 }
 
-function outlasted(furthest: PlanShort, result: Ranked) {
-	const { monthlyBudgetUsd } = result;
-	const within =
-		monthlyBudgetUsd === null
-			? ""
-			: ` on your ${formatBudget(monthlyBudgetUsd)} budget`;
-	// Kept on one line, like the price the sentence stresses for other weeks.
-	const price = `${markedPrice(furthest.plan)}\u00A0a\u00A0month`;
+function outlasted(furthest: PlanShort, result: Ranked, inputs: FitInputs) {
 	return {
 		name: furthest.plan.label,
-		weeks: furthest.weeks,
-		sentence: {
-			lead: `gets furthest${sizedOnly(result, " of the plans we can size")}${within}, for ${price}, and still runs out `,
-			stressed: lastDay(furthest),
-			tail: ".",
-		},
+		price: planPrice(furthest, result, inputs),
+		sentence: `${furthest.plan.label} comes closest to holding your week${sizedOnly(result.unsized, " of the plans we can size")}${onBudget(result)}, but runs out ${lastDay(furthest)}.`,
 		verdict: furthest,
 	} satisfies Omit<WeekAnswer, "note">;
 }
 
 /** How far the plan that gets furthest goes, and what is left to pay for. */
 function shortNote(furthest: PlanShort, { apiUsdPerMonth }: Ranked): string {
-	return `It covers ${shareCovered(furthest)}. ${restOfWeek(furthest)}, and the whole week ${formatCost(apiUsdPerMonth)}.`;
+	return `It holds ${shareCovered(furthest)}. ${restOfWeek(furthest)}, and the whole week ${formatCost(apiUsdPerMonth)}.`;
 }
 
 function noPlanLine(
@@ -197,22 +229,23 @@ function noPlanLine(
 	const plans =
 		monthlyBudgetUsd === null
 			? "we can size"
-			: `${sizedOnly(result, "we can size ")}within your ${formatBudget(monthlyBudgetUsd)} budget`;
+			: `${sizedOnly(result.unsized, "we can size ")}within your ${formatBudget(monthlyBudgetUsd)} budget`;
 	return gaps.some(({ gap }) => gap === "effort")
-		? `${plans} runs ${named} ${effortPhrase(effort)}.`
-		: `${plans} includes ${named}.`;
+		? `No plan ${plans} runs ${named} ${effortPhrase(effort)}.`
+		: `No plan ${plans} includes ${named}.`;
 }
 
 /** The answer when paying per token costs less than every plan that fits. */
 function perTokenAnswer(result: Ranked) {
+	const sentence = `Paying per token costs less than any plan ${sizedOnly(result.unsizedAtAnyPrice, "we can size ")}that holds your week. ${perTokenAgainst(result)}`;
 	return {
 		name: "Pay per token",
-		weeks: 1,
-		sentence: {
-			lead: "costs ",
-			stressed: `${perTokenCost(result)} a month`,
-			tail: `, less than any plan ${sizedOnly(result, "we can size ")}that covers it. ${perTokenAgainst(result)}`,
+		price: {
+			amount: perTokenCost(result),
+			period: "a month at API prices",
+			rate: null,
 		},
+		sentence: sentence.trim(),
 		verdict: null,
 	} satisfies Omit<WeekAnswer, "note">;
 }
@@ -243,7 +276,7 @@ function perTokenAgainst(result: Ranked): string {
 
 /** A cost printed only as precisely as it takes to stay on the side of the
  * amount beside it that the true cost is on. */
-function costBeside(cost: number, isWithin: (value: number) => boolean) {
+export function costBeside(cost: number, isWithin: (value: number) => boolean) {
 	let printed = formatCost(cost);
 	for (let decimals = 2; decimals <= MAX_DECIMALS; decimals++) {
 		const shown = Number(printed.replace(/[$,]/g, ""));
@@ -270,7 +303,7 @@ function perTokenNote(
 	if (edge === null) return cost;
 	// A week set to the amount as printed must be on the cheaper side.
 	const under = inputs.unit === "apiUsd" ? costUnder : countUnder;
-	return `${cost} It would cost less if your week fell to ${formatAmount(inputs, under(edge), benchmarkName)}.`;
+	return `${cost} It would be the cheaper way only if your week fell to ${formatAmount(inputs, under(edge), benchmarkName)}.`;
 }
 
 /** Where a plan starts to pay off: the next one, when one already does on a
@@ -291,81 +324,27 @@ function unpricedLine(
 	{ effort }: FitInputs,
 	benchmarkName: string,
 ): string {
+	if (result.families.length === 0)
+		return "This week has no price, because no plan here runs a flagship model. Pick the models you use instead.";
 	const names = LIST.format(result.families.map((f) => familyName(f.family)));
 	const cost = result.families.some((f) => f.lacks === "effort")
 		? `${effortAdjective(effort)} cost`
 		: "cost";
 	const change =
 		result.workingEfforts.length > 0 ? "effort or benchmark" : "benchmark";
-	return `for this week, because ${benchmarkName} has no ${cost} for ${names}. Try another ${change}, or set the week at API prices.`;
+	return `This week has no price, because ${benchmarkName} has no ${cost} for ${names}. Try another ${change}, or set the week at API prices.`;
 }
 
-/** The plans that run none of the flagships the week could be priced for. */
-function flagshipGaps({ gaps, priced }: Ranked): string[] {
-	const families =
-		priced.length > 0 ? priced.map((p) => p.family) : ANY_FAMILIES;
-	const effort = priced.length > 0 ? " at this effort" : "";
-	return labelled(
-		`Without ${eitherOf(families.map(familyName))}${effort}`,
-		gaps.map((g) => g.plan),
-	);
-}
-
-function gapLines(gaps: readonly PlanGap[]): string[] {
-	const byReason = Map.groupBy(gaps, (g) => `${g.gap}:${g.family}`);
-	return [...byReason.values()].map((group) => {
-		const { family, gap } = group[0];
-		const plans = planList(group.map((g) => g.plan));
-		return gap === "model"
-			? `Without ${familyName(family)}: ${plans}.`
-			: `Without ${familyName(family)} at this effort: ${plans}.`;
-	});
-}
-
-/**
- * Plans named briefly: a vendor's several plans as "Codex (4 plans)", a lone
- * one by its own label, so a list across every vendor stays readable.
- */
-function planList(plans: readonly Plan[]): string {
-	const byVendor = Map.groupBy(plans, (plan) => plan.vendor);
-	return [...byVendor]
-		.map(([vendor, group]) =>
-			group.length > 1 ? `${vendor} (${group.length} plans)` : group[0].label,
-		)
-		.join(", ");
-}
-
-function labelled(prefix: string, plans: readonly Plan[]): string[] {
-	return plans.length > 0 ? [`${prefix}: ${planList(plans)}.`] : [];
-}
-
-/** The plans the answer doesn't weigh, a line for each reason. */
-export function leftOut(
-	result: Ranked,
-	{ any }: Pick<FitInputs, "any">,
-): string[] {
-	const { apiCheaper, fits, cheapestOverBudget, overBudget } = result;
-	const answered = !apiCheaper && fits.length === 0 && cheapestOverBudget?.plan;
-	return [
-		...(any ? flagshipGaps(result) : gapLines(result.gaps)),
-		...labelled("With no known cap yet", result.unsized),
-		...labelled(
-			"Over your budget",
-			overBudget.filter((plan) => plan !== answered),
-		),
-	];
-}
-
-/** The action that puts the plans that cover the week in the charts, named for
- * the ones that go in: the cheapest few when more of them cover it. */
+/** The action that puts the plans that hold the week in the charts, named for
+ * the ones that go in: the cheapest few when more of them hold it. */
 export function showInChartsLabel(
 	{ plans, fitCount }: ChartPick,
 	shown: boolean,
 ): string {
 	if (shown) return `See ${plans.length > 1 ? "them" : "it"} in the charts`;
 	if (fitCount > plans.length)
-		return `Chart the ${plans.length} cheapest that cover the week`;
+		return `Chart the ${plans.length} cheapest that hold the week`;
 	return fitCount > 1
-		? `Chart the ${fitCount} plans that cover the week`
-		: "Chart the plan that covers the week";
+		? `Chart the ${fitCount} plans that hold the week`
+		: "Chart the plan that holds the week";
 }

@@ -42,7 +42,7 @@ export function PickerTabs({
 			ref={list}
 			role="tablist"
 			aria-label="Plans and models"
-			className="flex gap-6"
+			className="-ml-3 flex self-stretch"
 		>
 			{TABS.map(({ id, label }) => (
 				<Tab
@@ -83,8 +83,8 @@ function Tab({
 			onClick={() => onSelect(id)}
 			onKeyDown={onKeyDown}
 			className={cn(
-				"min-h-13 cursor-pointer text-20md font-black",
-				!open && "hollow",
+				"min-h-13 cursor-pointer px-3 display text-28md",
+				open ? "plank" : "hover:underline",
 			)}
 		>
 			{text}

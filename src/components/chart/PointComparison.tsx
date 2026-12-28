@@ -22,7 +22,8 @@ const TONE_CLASS = {
 } as const;
 
 export const ROW_LABEL_CLASS = "pt-1 text-left font-normal text-muted";
-export const FIGURE_CLASS = "pt-1 pl-2 text-right font-bold whitespace-nowrap";
+export const FIGURE_CLASS =
+	"pt-1 pl-2 text-right font-bold whitespace-nowrap max-xs:pl-1";
 
 /** The "Per task" table both point cards share: its head, divider, and body. */
 export function PerTaskTable({
@@ -35,7 +36,9 @@ export function PerTaskTable({
 	className?: string;
 }) {
 	return (
-		<table className={cn("mt-2 w-full tabular-nums", className)}>
+		<table
+			className={cn("mt-2 w-full tabular-nums max-xs:text-15md", className)}
+		>
 			<PerTaskHead heads={heads} />
 			<tbody>{children}</tbody>
 		</table>
@@ -77,7 +80,6 @@ export function PointComparison({
 	);
 	return (
 		<PerTaskTable
-			className="max-sm:font-stretch-75% max-[22.5rem]:font-stretch-60%"
 			heads={
 				<>
 					<ModelHead point={selected} side="Selected" />
@@ -136,7 +138,7 @@ function ComparisonRow({
 
 function ChangeCell({ change }: { change: Change }) {
 	return (
-		<td className="pt-1 pl-2 text-right">
+		<td className="pt-1 pl-2 text-right max-xs:pl-1">
 			<ChangeChip change={change} />
 		</td>
 	);
@@ -147,7 +149,7 @@ function ChangeChip({ change }: { change: Change }) {
 	return (
 		<span
 			className={cn(
-				"px-1 py-px text-13md leading-tight font-bold whitespace-nowrap",
+				"px-1 py-px text-15md leading-tight font-bold whitespace-nowrap max-xs:px-0.5",
 				TONE_CLASS[tone],
 				CHIP_BACKGROUND[tone],
 			)}
@@ -165,7 +167,7 @@ function ModelHead({ point, side }: { point: ValuePoint; side: string }) {
 	const { benchmark } = point;
 	const detail = `${benchmark.effortLabel} · ${pricedOn(point, "API")}`;
 	return (
-		<th scope="col" className="pb-1 pl-2 text-right font-normal">
+		<th scope="col" className="pb-1 pl-2 text-right font-normal max-xs:pl-1">
 			<span className="sr-only">{side}: </span>
 			<b
 				className="block leading-tight break-words"
@@ -173,7 +175,7 @@ function ModelHead({ point, side }: { point: ValuePoint; side: string }) {
 			>
 				{familyName(benchmark.family)}
 			</b>
-			<span className="block text-13md leading-tight text-muted">{detail}</span>
+			<span className="block text-15md leading-tight text-muted">{detail}</span>
 		</th>
 	);
 }

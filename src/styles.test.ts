@@ -22,25 +22,20 @@ function rgbOf(color: string, theme: Theme): Rgb {
 	return mapRgb([0, 2, 4], (i) => Number.parseInt(hex.slice(i, i + 2), 16));
 }
 
-/** The regions of the page, and the rules whose colors each one takes, the
- * nearest first. */
-const REGIONS = {
-	ground: [":root"],
-	band: [".band", ":root"],
-	paper: [".paper", ":root"],
-} as const;
-type Region = keyof typeof REGIONS;
+/** The rules that each set the colors of a part of the page. */
+const REGIONS = [".ground", ".plank", ".band", ".label", ".boxed", ".week"];
 
 /** What a rule sets a custom property to; undefined when it doesn't. */
 function setIn(rule: string, property: string): string | undefined {
 	const start = css.indexOf(`\n${rule} {`);
+	if (start === -1) throw new Error(`no rule for ${rule}`);
 	const block = css.slice(start, css.indexOf("\n}", start));
 	return block.match(new RegExp(`\\s${property}:\\s*([^;]+);`))?.[1];
 }
 
 /** A custom property's color in a region, followed through any `var()`. */
-function colorIn(region: Region, property: string): string {
-	const value = [...REGIONS[region], "@theme"]
+function colorIn(region: string, property: string): string {
+	const value = [region, ":root", "@theme"]
 		.map((rule) => setIn(rule, property))
 		.find((found) => found !== undefined);
 	if (value === undefined) throw new Error(`${property} isn't set`);
@@ -76,50 +71,27 @@ function chipAlpha(tone: "better" | "worse") {
 const AA = 4.5;
 
 describe.each(THEMES)("the colors of text in %s", (theme) => {
-	const paper = rgbOf(colorIn("paper", "--bg"), theme);
+	const ground = rgbOf(colorIn(".ground", "--bg"), theme);
 
-	it.each([
-		["ground", "--fg"],
-		["ground", "--ink"],
-		["ground", "--muted"],
-		["band", "--fg"],
-		["band", "--ink"],
-		["band", "--muted"],
-		["paper", "--fg"],
-		["paper", "--ink"],
-		["paper", "--muted"],
-	] as const)("read on the %s: %s", (region, property) => {
-		const text = rgbOf(colorIn(region, property), theme);
+	it.each(REGIONS)("read on %s", (region) => {
 		const behind = rgbOf(colorIn(region, "--bg"), theme);
-		expect(contrast(text, behind)).toBeGreaterThanOrEqual(AA);
-	});
-
-	it.each(["ground", "band"] as const)(
-		"read on the stripes of the %s",
-		(region) => {
-			const stripe = rgbOf(colorIn(region, "--color-stripe"), theme);
-			const text = rgbOf(colorIn(region, "--fg"), theme);
-			expect(contrast(text, stripe)).toBeGreaterThanOrEqual(AA);
-		},
-	);
-
-	it("read on lime", () => {
-		const lime = rgbOf(colorIn("ground", "--color-lime"), theme);
-		const ink = rgbOf(colorIn("ground", "--color-on-lime"), theme);
-		expect(contrast(ink, lime)).toBeGreaterThanOrEqual(AA);
+		for (const property of ["--fg", "--muted"]) {
+			const text = rgbOf(colorIn(region, property), theme);
+			expect(contrast(text, behind)).toBeGreaterThanOrEqual(AA);
+		}
 	});
 
 	it.each(["better", "worse"] as const)(
-		"read %s on paper and its tint",
+		"read %s on the ground and its tint",
 		(tone) => {
-			const text = rgbOf(colorIn("paper", `--color-${tone}`), theme);
-			const chip = over(text, chipAlpha(tone), paper);
+			const text = rgbOf(colorIn(".ground", `--color-${tone}`), theme);
+			const chip = over(text, chipAlpha(tone), ground);
 			expect(contrast(text, chip)).toBeGreaterThanOrEqual(AA);
-			expect(contrast(text, paper)).toBeGreaterThanOrEqual(AA);
+			expect(contrast(text, ground)).toBeGreaterThanOrEqual(AA);
 		},
 	);
 
-	it.each(MODEL_COLORS)("read as a model's name on paper: %s", (color) => {
-		expect(contrast(rgbOf(color, theme), paper)).toBeGreaterThanOrEqual(AA);
+	it.each(MODEL_COLORS)("read as a model's name on the ground: %s", (color) => {
+		expect(contrast(rgbOf(color, theme), ground)).toBeGreaterThanOrEqual(AA);
 	});
 });

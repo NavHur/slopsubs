@@ -7,7 +7,9 @@ import {
 	DEFAULT_AMOUNT,
 	type FitInputs,
 	type FitUnit,
+	fitInputs,
 	fitWorkload,
+	OPENING_FIT,
 } from "./fit";
 import { inEntryRange } from "./numberEntry";
 
@@ -63,13 +65,23 @@ function amountIn({ inputs, unit }: MeasuredWeek, to: WeekUnit) {
 	return { unit: toUnit, amount: inEntryRange(amount) } as const;
 }
 
-/** Whether two weeks hold the same work, whatever the budget. */
+/** Whether two weeks hold the same work, whatever is paid for it. */
 function isSameWork(a: MeasuredWeek, b: MeasuredWeek): boolean {
 	const [one, other] = [a, b].map(({ inputs, unit }) => ({
-		inputs: { ...inputs, budget: null },
+		inputs: { ...inputs, budget: null, have: null },
 		unit,
 	}));
 	return Equal.equals(one, other);
+}
+
+const EXAMPLE: MeasuredWeek = {
+	inputs: fitInputs(OPENING_FIT),
+	unit: "apiUsd",
+};
+
+/** Whether a week is still the work that the page opens on. */
+export function isExampleWeek(week: MeasuredWeek): boolean {
+	return isSameWork(week, EXAMPLE);
 }
 
 /**

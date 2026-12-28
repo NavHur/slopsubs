@@ -16,7 +16,9 @@ describe("PageFooter", () => {
 			<PageFooter
 				benchmark={BENCHMARK_VIEWS.frontiercode}
 				fetchedAt="2026-11-10T00:00:00Z"
-			/>,
+			>
+				Each plan names its own.
+			</PageFooter>,
 		);
 		expect(linkTo("Theo's numbers")).toContain("youtube.com");
 		expect(linkTo("mypriors' plan builder")).toContain("mypriors.com");
@@ -36,7 +38,9 @@ describe("PageFooter", () => {
 			<PageFooter
 				benchmark={{ ...frontiercode, costSource }}
 				fetchedAt="2026-11-10T00:00:00Z"
-			/>,
+			>
+				Each plan names its own.
+			</PageFooter>,
 		);
 		expect(linkTo(frontiercode.source.name)).toBe(frontiercode.source.url);
 		expect(linkTo("Cost Source")).toBe("https://example.com/costs");
@@ -47,7 +51,9 @@ describe("PageFooter", () => {
 			<PageFooter
 				benchmark={BENCHMARK_VIEWS.intelligence}
 				fetchedAt="2026-11-10T00:00:00Z"
-			/>,
+			>
+				Each plan names its own.
+			</PageFooter>,
 		);
 		const day = document.querySelector("time");
 		expect(day?.getAttribute("datetime")).toBe("2026-11-10T00:00:00Z");

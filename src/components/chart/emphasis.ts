@@ -1,7 +1,7 @@
 import type { FamilyId } from "#/domain/model";
 import type { ValuePoint } from "#/domain/value";
 import type { Series } from "#/lib/series";
-import { type FocusState, pointKey } from "./focusState";
+import { type FocusState, pointKey, shownPreview } from "./focusState";
 
 /**
  * How far a faded line or point draws on each chart. The 3D chart fades
@@ -15,6 +15,11 @@ const BEATEN_OPACITY = 0.25;
  * button and must keep 4.5:1. */
 const FADED_TAG_OPACITY = 0.25;
 
+/** For a group that fades points. The one with the keyboard's focus never
+ * fades, or the ring round it would too. */
+export const POINT_FADE_CLASS =
+	"transition-opacity has-focus-visible:opacity-100";
+
 /**
  * The point whose details show and whether they stay open: it is pinned, or
  * held against the pin. A held comparison stays visible through previews.
@@ -24,10 +29,6 @@ export type ShownDetails = {
 	pinned: boolean;
 	selected: ValuePoint | null;
 };
-
-function previewPoint(state: FocusState["points"]) {
-	return state.hovered ?? state.focused;
-}
 
 export function shownDetails(
 	{ points: state }: FocusState,
@@ -39,7 +40,7 @@ export function shownDetails(
 			: (points.find((p) => pointKey(p) === key) ?? null);
 	}
 	const pinned = find(state.pinned);
-	const point = find(state.held) ?? previewPoint(state) ?? pinned;
+	const point = find(state.held) ?? shownPreview(state) ?? pinned;
 	if (!point) return null;
 	const key = pointKey(point);
 	const isPinned = key === state.pinned;
@@ -52,7 +53,7 @@ export function shownDetails(
 
 /** The pinned models, then the previewed one if it is not pinned already. */
 function highlightedModels({ models }: FocusState): readonly FamilyId[] {
-	const preview = models.hovered ?? models.focused;
+	const preview = shownPreview(models);
 	if (preview === null || models.pinned.includes(preview)) return models.pinned;
 	return [...models.pinned, preview];
 }
@@ -61,6 +62,11 @@ function shownPointsOf(details: ShownDetails | null) {
 	return details
 		? [details.point, details.selected].filter((p) => p !== null)
 		: [];
+}
+
+/** The point the keyboard has moved on to while a comparison is held. */
+function focusedBesideHold({ held, focused }: FocusState["points"]) {
+	return held === null ? null : focused;
 }
 
 /**
@@ -114,8 +120,8 @@ export function emphasisOf(
 	resting: RestingEmphasis,
 ) {
 	const shown = shownPointsOf(details);
-	if (state.points.held && state.points.focused)
-		shown.push(state.points.focused);
+	const besideHold = focusedBesideHold(state.points);
+	if (besideHold) shown.push(besideHold);
 	const highlighted = highlightedModels(state);
 	const lit = litModels(shown, highlighted, resting.models);
 	function faded(family: FamilyId) {
@@ -126,7 +132,9 @@ export function emphasisOf(
 	}
 	return {
 		isShown,
-		preview: previewPoint(state.points),
+		preview: shownPreview(state.points),
+		/** The point with the keyboard's focus. */
+		focused: state.points.focused,
 		model: (id: FamilyId) =>
 			modelEmphasis(state.models.pinned.includes(id), faded(id)),
 		series: (series: Series) =>

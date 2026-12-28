@@ -1,66 +1,38 @@
-"""Cuts the site's font file from Anybody's.
+"""Cuts the site's two font files from Sofia Sans.
 
-The input is files/anybody-latin-standard-normal.woff2 from the npm package
-@fontsource-variable/anybody. It needs fonttools and brotli:
+The inputs are files/sofia-sans-extra-condensed-latin-wght-normal.woff2 and
+files/sofia-sans-condensed-latin-wght-normal.woff2, from the npm packages
+@fontsource-variable/sofia-sans-extra-condensed and
+@fontsource-variable/sofia-sans-condensed. It needs fonttools and brotli:
 
-    python -I scripts/cut-font.py <input.woff2> src/fonts/anybody-basic.woff2
+    python -I scripts/cut-font.py <extra-condensed.woff2> <condensed.woff2> src/fonts
 """
 
 import sys
+from pathlib import Path
 
 from fontTools.subset import Options, Subsetter
 from fontTools.ttLib import TTFont
-from fontTools.varLib.hvar import add_HVAR
+from fontTools.varLib import instancer
 
-# What the page prints. src/styles.css lists the same characters as the font's
+# What the page prints. src/fonts.css lists the same characters as the fonts'
 # unicode-range, so a character outside them comes from a system font.
 CHARACTERS = [*range(0x20, 0x7F), *map(ord, "\u00a0·×÷–—‘’“”•…−")]
 
-# Anybody draws these half-size, so "Pro+" reads as "Pro". Each grows from its
-# first height (font units) to sit at the second; the star stays where it was.
-SIGN_SCALE = 1.7
-SIGN_HEIGHTS = {
-    "+": (480, 640),
-    "−": (480, 640),
-    "=": (480, 640),
-    "÷": (480, 640),
-    "*": (1533, 1533),
-}
+
+def cut(source, weight, target):
+    """Keeps the page's characters at `weight`, one weight or a (low, high)."""
+    font = instancer.instantiateVariableFont(TTFont(source), {"wght": weight})
+    options = Options()
+    options.layout_features = ["kern", "tnum"]
+    options.hinting = False
+    subsetter = Subsetter(options)
+    subsetter.populate(unicodes=CHARACTERS)
+    subsetter.subset(font)
+    font.flavor = "woff2"
+    font.save(target)
 
 
-def enlarge(font, name, grows_from, sits_at):
-    """Redraws one glyph larger, at every weight and width."""
-    glyph = font["glyf"][name]
-    glyph.coordinates.scale((SIGN_SCALE, SIGN_SCALE))
-    glyph.coordinates.translate((0, sits_at - SIGN_SCALE * grows_from))
-    glyph.coordinates.toInt()
-    glyph.recalcBounds(font["glyf"])
-    advance, _ = font["hmtx"][name]
-    font["hmtx"][name] = (round(advance * SIGN_SCALE), glyph.xMin)
-    for variation in font["gvar"].variations[name]:
-        variation.scaleDeltas(SIGN_SCALE)
-        variation.roundDeltas()
-
-
-source, target = sys.argv[1:]
-font = TTFont(source)
-
-for sign, heights in SIGN_HEIGHTS.items():
-    enlarge(font, font.getBestCmap()[ord(sign)], *heights)
-# The advances at other weights and widths, read again from the new outlines.
-del font["HVAR"]
-add_HVAR(font)
-
-# Anybody's own "×" is a third as wide as its "x", so "12×" reads as "12".
-for table in font["cmap"].tables:
-    if ord("×") in table.cmap:
-        table.cmap[ord("×")] = table.cmap[ord("x")]
-
-options = Options()
-options.layout_features = ["tnum"]
-options.hinting = False
-subsetter = Subsetter(options)
-subsetter.populate(unicodes=CHARACTERS)
-subsetter.subset(font)
-font.flavor = "woff2"
-font.save(target)
+extra_condensed, condensed, folder = sys.argv[1:]
+cut(extra_condensed, 1000, Path(folder) / "sofia-extra-condensed.woff2")
+cut(condensed, (500, 800), Path(folder) / "sofia-condensed.woff2")

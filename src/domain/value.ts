@@ -1,5 +1,6 @@
 import * as Record from "effect/Record";
 import { gaugeCaps, type PlanCapacity, planCapacity } from "./capacity";
+import { hasCost } from "./cost";
 import { EFFORTS, OUR_GAUGE_READINGS } from "./enums";
 import type {
 	BenchmarkPoint,
@@ -312,7 +313,7 @@ export type ValueLine = {
 export function isPlottable(
 	point: BenchmarkPoint,
 ): point is PlottableBenchmark {
-	return point.score !== null && point.costPerTaskUsd !== null;
+	return point.score !== null && hasCost(point);
 }
 
 /** The family's line under `pricing`, or none when no point is shown. */

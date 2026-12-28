@@ -1,22 +1,43 @@
 // The shared links check-shared-links opens, and what each must show.
 
+import plans from "../src/data/plans.json" with { type: "json" };
+
 const PIN = "cost-vs-score.claude-max-20x.claude-fable-5-2-high";
 const WEEK = '{"models":["claude-fable-5-2"],"unit":"tasks","amount":40}';
 
 /** Long plan and model names beside a cost range, too wide for one line. */
-export const LONG_NAMES_SEARCH =
+const LONG_NAMES_SEARCH =
 	'?plans=["google-ai-pro-deal-4-99","ollama-max"]&benchmark=terminalbench-4-1&chart=ranked-cost';
 
-/** Each link, the benchmark it must end on, what it must show, and whether it
- * opens on its chart rather than on the week above the charts. */
-export const LINKS: {
+/** Whether the pages ask to count promotions: only while some plan has one. */
+const ASKS_ABOUT_PROMOS = plans.some((plan) =>
+	Object.values(plan.promotionByFamily).some((promo) => promo.usageFactor),
+);
+
+/** Phone views whose ranked-cost rows wrap, so a wider reading could move them. */
+export const WRAPPED_ROWS = [
+	{ width: 390, search: LONG_NAMES_SEARCH },
+	{ width: 360, search: "?benchmark=omniscience&chart=ranked-cost" },
+];
+
+/** A link, the benchmark its charts must end on, what it must show, and whether
+ * it opens on its chart rather than on the week above the charts. */
+export type SharedLink = {
+	/** The front page without one. */
+	page?: string;
 	search: string;
-	benchmark: string;
+	benchmark?: string;
 	shows: string;
 	onChart?: boolean;
 	/** Controls by their text, and whether each must be on. */
 	controls?: Record<string, boolean>;
-}[] = [
+};
+
+export function pathOf({ page = "", search }: SharedLink): string {
+	return page + search;
+}
+
+export const LINKS: SharedLink[] = [
 	{ search: "", benchmark: "Intelligence Index", shows: "#cost-vs-score" },
 	{
 		search: "?benchmark=omniscience",
@@ -96,6 +117,18 @@ export const LINKS: {
 		search: '?fit={"amount":"lots"}&chart=plan-fit',
 		benchmark: "Intelligence Index",
 		shows: 'input[aria-label="Dollars a week"][value="250"]',
+	},
+	{
+		page: "plans",
+		search: `?fit=${WEEK}`,
+		shows: 'input[aria-label="Tasks a week"][value="40"]',
+	},
+	{
+		// The front page's chart stays in the link, for the way back.
+		page: "plans",
+		search: "?chart=tradeoffs&promos=false",
+		shows: "table tbody th",
+		controls: ASKS_ABOUT_PROMOS ? { "Count promo pricing": false } : {},
 	},
 	{
 		search: `?pin=${PIN}&chart=cost-vs-score`,

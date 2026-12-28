@@ -17,7 +17,9 @@ import {
 	formatIntelligence,
 	formatPercent,
 	formatPrice,
+	formatShortCost,
 	formatTokens,
+	formatUsd,
 	formatUsdTo,
 	ratioFactor,
 	formatBudget,
@@ -32,6 +34,17 @@ describe("ratioFactor", () => {
 	it("is the same when it rounds to 1.0×", () => {
 		expect(ratioFactor(1.02).same).toBe(true);
 		expect(ratioFactor(0.98).same).toBe(true);
+	});
+});
+
+describe("formatUsd", () => {
+	it("writes the smallest amounts as plain decimals", () => {
+		expect([8.7e-11, 4.3e-6, 0.00002, 0.999].map(formatUsd)).toEqual([
+			"$0.000000000087",
+			"$0.0000043",
+			"$0.00002",
+			"$1",
+		]);
 	});
 });
 
@@ -90,6 +103,24 @@ describe("formatCost", () => {
 			"$1.15",
 			"$20",
 			"$1,083",
+		]);
+	});
+});
+
+describe("formatShortCost", () => {
+	it("prints a cost in full until it is long", () => {
+		expect([0.5, 5000, 99_999].map(formatShortCost)).toEqual([
+			"$0.50",
+			"$5,000",
+			"$99,999",
+		]);
+	});
+
+	it("shortens a long cost to three digits", () => {
+		expect([100_000, 123_456, 4.33e9].map(formatShortCost)).toEqual([
+			"$100K",
+			"$123K",
+			"$4.33B",
 		]);
 	});
 });

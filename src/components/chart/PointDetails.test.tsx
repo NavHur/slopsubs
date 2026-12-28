@@ -10,6 +10,7 @@ import { familyColor, familyName } from "#/lib/families";
 import { PointDetails } from "./PointDetails";
 
 const opus = familyId("claude-opus-5-5");
+const name = familyName(opus);
 
 const point: ValuePoint = {
 	lineKey: `${opus}@api`,
@@ -185,8 +186,8 @@ describe("a point's details", () => {
 
 	it("says how much faster the model fills the cap than the plan's fullest model", () => {
 		const fable = onUltra(0.5, { times: 2.43, than: opus });
-		expect(detailsText(BENCHMARK_VIEWS.intelligence, fable)).toMatch(
-			/Fills the cap 2\.4× faster than Opus 5\.5/,
+		expect(detailsText(BENCHMARK_VIEWS.intelligence, fable)).toContain(
+			`Fills the cap 2.4× faster than ${name}`,
 		);
 	});
 
@@ -226,7 +227,7 @@ describe("a point's details", () => {
 describe("a point's details", () => {
 	it("names the model in the colour of its line", () => {
 		expect(detailsHtml(BENCHMARK_VIEWS.intelligence)).toContain(
-			`style="color:${familyColor(opus)}">${familyName(opus)}</b>`,
+			`style="color:${familyColor(opus)}">${name}</b>`,
 		);
 	});
 
@@ -235,7 +236,7 @@ describe("a point's details", () => {
 			"max · Max 20x, estimated cap",
 		);
 		expect(comparisonText(onUltra(1))).toContain(
-			"Compared: Opus 5.5 max · Max 20x, estimated cap",
+			`Compared: ${name} max · Max 20x, estimated cap`,
 		);
 	});
 });
@@ -243,14 +244,13 @@ describe("a point's details", () => {
 describe("a point's details", () => {
 	describe("compared with a selected point", () => {
 		it("keeps the hovered point's usual header", () => {
-			expect(comparisonText()).toMatch(
-				/^ ?Opus 5\.5 max · Pay per token \(API\)/,
-			);
+			const heading = `${name} max · Pay per token (API)`;
+			expect(comparisonText().trimStart().startsWith(heading)).toBe(true);
 		});
 
 		it("heads each column with its point, selected first", () => {
-			expect(comparisonText()).toMatch(
-				/Per task Selected: Opus 5\.5 low · API Compared: Opus 5\.5 max · API Change/,
+			expect(comparisonText()).toContain(
+				`Per task Selected: ${name} low · API Compared: ${name} max · API Change`,
 			);
 		});
 

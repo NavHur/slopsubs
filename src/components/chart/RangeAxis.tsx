@@ -20,7 +20,7 @@ export function RangeAxis({
 }) {
 	return (
 		<div
-			className="grid items-end border-b-2 border-fg pb-1 text-14md"
+			className="grid items-end border-b-2 border-fg pb-1 text-16md"
 			style={{ gridTemplateColumns: layout.columns, columnGap: COLUMN_GAP_PX }}
 		>
 			<b className={cn("font-bold", layout.compact && "col-span-2")}>

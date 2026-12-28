@@ -1,6 +1,6 @@
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import { useRenderedView } from "#/lib/sharedLink";
-import { DEFAULT_VIEW, hiddenReasoning } from "#/lib/view";
+import { DEFAULT_VIEW, hiddenReasoning, linkSearch } from "#/lib/view";
 import { useViewUpdate } from "#/lib/viewRoute";
 import { type ChartPick, pickPatch } from "#/lib/weekCharts";
 import { WeekSection } from "../week/WeekSection";
@@ -40,10 +40,17 @@ export function WeekBlock({ page }: { page: ValuePageState }) {
 			ref={page.week}
 			benchmark={view.benchmark}
 			promos={view.promos}
-			onPromosChange={(promos) => update({ promos })}
 			fit={fit}
 			onChange={update}
 			charts={{ shown, onShow: show }}
-		/>
+		>
+			<Link
+				to="/plans"
+				search={linkSearch(page.linked)}
+				className="action flex min-h-11 items-center text-18md"
+			>
+				See every size of week
+			</Link>
+		</WeekSection>
 	);
 }

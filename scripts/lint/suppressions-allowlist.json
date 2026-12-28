@@ -6,7 +6,7 @@
 		"expires": "2027-06-30"
 	},
 	{
-		"file": "src/components/chart/PointTooltip.tsx",
+		"file": "src/components/chart/PointCard.tsx",
 		"directive": "oxlint-disable-next-line react-hooks/exhaustive-deps",
 		"reason": "Runs after every render on purpose; the size check stops the loop.",
 		"expires": "2027-06-30"

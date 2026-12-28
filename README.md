@@ -1,4 +1,4 @@
-slopsubs: which AI plan covers your week
+slopsubs: which AI plan holds your week
 
 [`PRODUCT.md`](PRODUCT.md) says who it is for, and [`DESIGN.md`](DESIGN.md) what
 its colors, type and shapes mean.
@@ -212,10 +212,10 @@ are generated, not hand-made:
 bun run render-brand-images
 ```
 
-The card is `scripts/brand/card.html`, set in the site's own font. It names no
-plan and no price, since the scheduled data refresh could not redraw it. The
-icon is `public/favicon.svg` drawn full bleed, since iOS rounds its corners
-itself. The script needs Chromium for `playwright-core`
+They are drawn from `card.html` and `touch-icon.html` in `scripts/brand`. The
+card names no plan and no price, since the scheduled data refresh could not
+redraw it. The icon is `public/favicon.svg` on a shelf, clear of the corners
+that iOS rounds off. The script needs Chromium for `playwright-core`
 (`bunx playwright-core install chromium`).
 
 ## Browser Checks
@@ -227,22 +227,26 @@ link and comparison fit checks, refactor screenshots, and paint metrics.
 
 This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
 
-### Anybody
+### Sofia Sans
 
-The site is set in [Anybody](https://github.com/Etcetera-Type-Co/Anybody), under
-the SIL Open Font License (`src/fonts/OFL.txt`). `scripts/cut-font.py` makes
-`src/fonts/anybody-basic.woff2` from the published file: it keeps the characters
-the page prints and redraws a few signs that were too small to read in a list. A
-character outside that set comes from a system font.
+The site is set in two widths of
+[Sofia Sans](https://github.com/lettersoup/Sofia-Sans), under the SIL Open Font
+License (`src/fonts/OFL.txt`). `scripts/cut-font.py` makes both files in
+`src/fonts` from the published ones: it keeps the weights and the characters the
+page prints. A character outside that set comes from a system font.
 
-`src/styles.css` also defines "Anybody Fallback", a local Arial (or a metric
-twin) sized to Anybody, so text barely moves when the web font swaps in. There
-is one face for each range of weights the page uses. `size-adjust` is Anybody's
-width divided by Arial's over the page's own text at those weights, measured at
-1000px so hinting cannot round it. The overrides are Anybody's ascent (795) and
-descent (240) per 1000 units, divided by `size-adjust`. Android ships none of
-these fonts, so there the text first paints in unadjusted Roboto and still
-shifts at the swap.
+`src/lib/typeWidths.ts` holds how wide the letters are, so a plan's name is as
+large as its box from the first paint. Work the widths out again after changing
+either font.
+
+`src/fonts.css` also defines a fallback for each width, a local Arial (or a
+metric twin) sized to it, so text barely moves when the web font swaps in.
+`size-adjust` is the web font's width divided by Arial's over the page's own text
+at that weight, measured at 1000px so hinting cannot round it. The overrides are
+Sofia Sans's ascent (900) and descent (300) per 1000 units, divided by
+`size-adjust`. Android ships none of these fonts, so there Roboto stands in at
+the same sizes. Its text is 1% narrower than the web font's, and its bold text 5
+to 6%.
 
 ## Linting & Formatting
 

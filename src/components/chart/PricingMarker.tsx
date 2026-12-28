@@ -33,7 +33,7 @@ export function PricingMarker({
 
 /**
  * Fills the left half of `d` over a page-coloured backing; `id` names the
- * clip. It ends in a slant, as an estimated plan's name does in the week.
+ * clip, which ends in a slant.
  */
 function HalfFill({ id, d, fill }: { id: string; d: string; fill: string }) {
 	return (

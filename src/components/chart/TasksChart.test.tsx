@@ -124,7 +124,7 @@ describe("TasksChart", () => {
 		expect(html).toContain("$50 a week at API prices");
 		expect(html).toContain(">half the weekly cap<");
 		expect(html).toContain(
-			"Not measured by us yet. Fable 5.2 fills it 2.5× faster than Opus 5.5.",
+			`Not measured by us yet. ${familyName(fable)} fills it 2.5× faster than ${familyName(opus)}.`,
 		);
 	});
 });

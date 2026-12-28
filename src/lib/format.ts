@@ -1,10 +1,15 @@
 import { printedScore, SCORE_DECIMALS } from "#/domain/rounding";
 
+/** Two significant digits, never in exponent form. */
+const smallFormat = new Intl.NumberFormat("en-US", {
+	maximumSignificantDigits: 2,
+});
+
 /** Dollar amounts with enough precision to tell sub-cent tasks apart. */
 export function formatUsd(value: number): string {
 	if (value >= 100) return `$${Math.round(value).toLocaleString("en-US")}`;
 	if (value >= 1) return `$${Number(value.toFixed(2))}`;
-	return `$${Number(value.toPrecision(2))}`;
+	return `$${smallFormat.format(Number(value.toPrecision(2)))}`;
 }
 
 /** An amount in a sentence keeps both its cents: "$5.2" reads "$5.20". */
@@ -102,6 +107,16 @@ const compactCount = new Intl.NumberFormat("en-US", {
 	notation: "compact",
 	maximumSignificantDigits: 3,
 });
+
+/** From here up a cost is too long for a narrow column. */
+const LONG_COST_USD = 100_000;
+
+/** `formatCost` for a narrow column: "$5,000", and "$123K" once it is long. */
+export function formatShortCost(value: number): string {
+	return value < LONG_COST_USD
+		? formatCost(value)
+		: `$${compactCount.format(value)}`;
+}
 
 /** Token counts at a glance: 850, 38.1K, 1.23M. */
 export function formatTokens(value: number): string {

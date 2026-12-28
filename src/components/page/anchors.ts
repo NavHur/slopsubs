@@ -1,3 +1,5 @@
-/** The page's parts that a link in it can scroll to. */
+/** The page's charts, which it scrolls to when a link opens one of them. */
 export const CHARTS_ID = "charts";
+/** What the header's links lead to. Both can take the focus. */
+export const CHART_TABS_ID = "chart-tabs";
 export const SOURCES_ID = "sources";

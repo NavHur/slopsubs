@@ -61,7 +61,7 @@ describe("valueLines", () => {
 describe("valueLines hidden efforts", () => {
 	it("leaves out hidden reasoning efforts", () => {
 		const points = valuePoints({
-			benchmarks: [benchmark("none", 0), ...benchmarks],
+			benchmarks: [benchmark("none", 1), ...benchmarks],
 			families: [opus],
 			plans: [plan],
 			samples: [sample(0, 10, 120)],
@@ -75,7 +75,7 @@ describe("valueLines hidden efforts", () => {
 describe("valueLines effort order", () => {
 	it("plots the non-reasoning variant first when shown", () => {
 		const points = valuePoints({
-			benchmarks: [...benchmarks, benchmark("none", 0)],
+			benchmarks: [...benchmarks, benchmark("none", 1)],
 			families: [opus],
 			plans: [plan],
 			samples: [sample(0, 10, 120)],
@@ -87,6 +87,23 @@ describe("valueLines effort order", () => {
 				.filter((p) => p.pricing.kind === "api")
 				.map((p) => p.benchmark.effort),
 		).toEqual(["none", "low", "max"]);
+	});
+});
+
+describe("valueLines costs", () => {
+	it("draws no point for a task that costs $0, which is no price", () => {
+		const points = valuePoints({
+			benchmarks: [
+				...benchmarks,
+				{ ...benchmark("none", 1), costPerTaskUsd: 0 },
+			],
+			families: [opus],
+			plans: [plan],
+			samples: [sample(0, 10, 120)],
+			showApi: false,
+			hiddenEfforts: [],
+		});
+		expect(points.map((p) => p.benchmark.effort)).toEqual(["low", "max"]);
 	});
 });
 

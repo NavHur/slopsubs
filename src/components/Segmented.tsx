@@ -13,7 +13,7 @@ export function Segmented<T extends string>({
 	onChange: (value: T) => void;
 }) {
 	return (
-		<fieldset aria-label={label} className="flex pl-0.5">
+		<fieldset aria-label={label} className="flex pl-[3px]">
 			{options.map((option) => (
 				<OptionButton
 					key={option.value}
@@ -21,7 +21,7 @@ export function Segmented<T extends string>({
 					on={option.value === value}
 					onClick={() => onChange(option.value)}
 					compact
-					className="-ml-0.5 max-sm:font-stretch-75%"
+					className="-ml-[3px]"
 				/>
 			))}
 		</fieldset>

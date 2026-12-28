@@ -175,7 +175,7 @@ export function PlanRow({
 }: PlanRowProps) {
 	const { value } = figures;
 	return (
-		<li className="flex items-start gap-3 text-15md leading-snug">
+		<li className="flex items-start gap-3 text-17md leading-snug">
 			<label className="flex min-h-9 min-w-0 flex-1 cursor-pointer items-start gap-2.5 py-1.5 pointer-coarse:min-h-11 pointer-coarse:py-2.5">
 				<input
 					type="checkbox"

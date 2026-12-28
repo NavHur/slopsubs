@@ -12,7 +12,12 @@ import {
 	routeRequests,
 	siteOrigin,
 } from "./effects/browser.ts";
-import { LINKS, LONG_NAMES_SEARCH } from "./shared-links.ts";
+import {
+	LINKS,
+	pathOf,
+	type SharedLink,
+	WRAPPED_ROWS,
+} from "./shared-links.ts";
 
 const VIEWPORTS = [
 	{ width: 1440, height: 900 },
@@ -20,12 +25,6 @@ const VIEWPORTS = [
 	{ width: 1280, height: 800 },
 	{ width: 752, height: 900 },
 	{ width: 360, height: 800 },
-];
-
-/** Phone views whose ranked-cost rows wrap, so a wider reading could move them. */
-const WRAPPED_ROWS = [
-	{ width: 390, search: LONG_NAMES_SEARCH },
-	{ width: 360, search: "?benchmark=omniscience&chart=ranked-cost" },
 ];
 
 /** Long enough for the view to show and the jump to a linked chart to settle. */
@@ -61,7 +60,7 @@ const LinkState = Schema.Struct({
 	controls: Schema.Record(Schema.String, Schema.NullOr(Schema.Boolean)),
 });
 
-type Expected = Omit<(typeof LINKS)[number], "search">;
+type Expected = Omit<SharedLink, "page" | "search">;
 
 /** What is wrong with where the page landed: a chart's link puts the charts at
  * the top of the window, and any other stays at the top of the page. */
@@ -116,8 +115,8 @@ function readLinkState(
 					document.documentElement.scrollWidth -
 					document.documentElement.clientWidth,
 				scrolledPx: scrollY,
-				chartsPx: document.getElementById("charts")?.getBoundingClientRect()
-					.top,
+				chartsPx:
+					document.getElementById("charts")?.getBoundingClientRect().top ?? 0,
 				layoutShift: window.layoutShift,
 			}),
 			{ selector: shows, names: Object.keys(controls) },
@@ -175,16 +174,16 @@ const checkLink = Effect.fnUntraced(function* (
 	browser: Browser,
 	origin: string,
 	viewport: (typeof VIEWPORTS)[number],
-	{ search, ...expected }: (typeof LINKS)[number],
+	link: SharedLink,
 ) {
 	const page = yield* openBrowserPage(browser, { viewport });
 	const problems = recordProblems(page);
-	yield* openLink(page, new URL(search, origin).href);
-	const state = yield* readLinkState(page, expected);
+	yield* openLink(page, new URL(pathOf(link), origin).href);
+	const state = yield* readLinkState(page, link);
 	problems.push(
-		...landingProblems(state, expected),
-		...urlProblems(page, search),
-		...stateProblems(state, expected),
+		...landingProblems(state, link),
+		...urlProblems(page, link.search),
+		...stateProblems(state, link),
 	);
 	return { problems, layoutShift: state.layoutShift };
 }, Effect.scoped);
@@ -192,18 +191,23 @@ const checkLink = Effect.fnUntraced(function* (
 /** Longer than the 2 s the CSS fallback once waited, shorter than its 10 s. */
 const SLOW_BUNDLE_MS = 3000;
 
-const readVisibility = Effect.fnUntraced(function* (page: Page, url: string) {
+/** Whether everything that a shared link's view changes is out of sight. */
+const readHidden = Effect.fnUntraced(function* (page: Page, url: string) {
 	yield* browserOperation("goto", () =>
 		page.goto(url, { waitUntil: "commit" }),
 	);
 	yield* browserOperation("waitForTimeout", () =>
 		page.waitForTimeout(SLOW_BUNDLE_MS - 500),
 	);
-	return yield* browserRead(Schema.String, "Read view visibility", () =>
+	return yield* browserRead(Schema.Boolean, "Read view visibility", () =>
 		page.evaluate(() => {
-			const view = document.querySelector("[data-view-dependent]");
-			if (!view) throw new Error("No view-dependent element");
-			return getComputedStyle(view).visibility;
+			const parts = Array.from(
+				document.querySelectorAll('[data-view-dependent], a[href^="/plans"]'),
+			);
+			if (parts.length === 0) throw new Error("No view-dependent element");
+			return parts.every(
+				(part) => getComputedStyle(part).visibility === "hidden",
+			);
 		}),
 	);
 });
@@ -221,23 +225,18 @@ const staysHiddenWhileSlow = Effect.fnUntraced(function* (
 			),
 		),
 	);
-	const visibility = yield* Effect.raceFirst(
-		readVisibility(page, url),
-		routeFailed,
-	);
-
-	return visibility === "hidden";
+	return yield* Effect.raceFirst(readHidden(page, url), routeFailed);
 }, Effect.scoped);
 
 const reportLink = Effect.fnUntraced(function* (
 	width: number,
-	search: string,
+	path: string,
 	result: { problems: string[]; layoutShift: number },
 ) {
 	const ok = result.problems.length === 0;
 	const shift = result.layoutShift.toFixed(4);
 	yield* Console.log(
-		`${ok ? "ok  " : "FAIL"} ${width}px ${search || "/"} (layout shift ${shift})`,
+		`${ok ? "ok  " : "FAIL"} ${width}px /${path} (layout shift ${shift})`,
 	);
 	for (const problem of result.problems) yield* Console.log(`     ${problem}`);
 	return ok;
@@ -256,7 +255,7 @@ const checkLinks = Effect.fnUntraced(function* (
 		({ viewport, link }) =>
 			checkLink(browser, origin, viewport, link).pipe(
 				Effect.flatMap((result) =>
-					reportLink(viewport.width, link.search, result),
+					reportLink(viewport.width, pathOf(link), result),
 				),
 			),
 		{ concurrency: PAGES_AT_ONCE },

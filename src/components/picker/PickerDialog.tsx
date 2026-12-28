@@ -63,9 +63,9 @@ export function PickerDialog({
 			aria-label="Plans and models"
 			onClose={onClose}
 			onKeyDown={onKeyDown}
-			className="paper flex-col text-fg open:flex max-lg:size-full max-lg:max-h-none max-lg:max-w-none lg:sticky lg:top-0 lg:max-h-dvh lg:w-full lg:self-start lg:border-l-2 lg:border-fg"
+			className="ground flex-col text-fg open:flex max-lg:size-full max-lg:max-h-none max-lg:max-w-none lg:sticky lg:top-0 lg:max-h-dvh lg:w-full lg:self-start lg:border-l-(length:--edge) lg:border-fg"
 		>
-			<div className="flex shrink-0 items-center justify-between border-b-2 border-fg px-(--gutter) lg:px-5">
+			<div className="flex shrink-0 items-center justify-between border-b-(length:--edge) border-fg px-(--gutter) lg:px-5">
 				{tabs}
 				<button type="button" onClick={onClose} className="action min-h-13">
 					Done

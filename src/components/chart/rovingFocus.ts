@@ -113,6 +113,13 @@ function groupItems(group: string, from: Element) {
 	);
 }
 
+/** The rendered item with this key, in any group: a page draws one chart. */
+export function rovingItem(key: string) {
+	return document.querySelector<HTMLElement | SVGElement>(
+		`[data-roving-key="${CSS.escape(key)}"]`,
+	);
+}
+
 function centerOfElement(element: Element | undefined): Center | undefined {
 	if (!element) return undefined;
 	const box = element.getBoundingClientRect();

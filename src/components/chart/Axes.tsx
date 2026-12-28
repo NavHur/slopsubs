@@ -31,7 +31,7 @@ export function Axes(props: AxesProps) {
 	const { margin, height } = layout;
 	const bottom = height - margin.bottom;
 	return (
-		<g className="fill-muted text-14md tabular-nums">
+		<g className="fill-muted text-16md tabular-nums">
 			<ScoreTicks {...props} />
 			<line
 				x1={margin.left}

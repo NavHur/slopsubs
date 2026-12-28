@@ -69,7 +69,7 @@ export function Row(props: RowProps) {
 	return (
 		<div
 			className={cn(
-				"grid items-center border-b-2 border-grid text-15md",
+				"grid items-center border-b-2 border-grid text-17md",
 				layout.compact && "pt-2.5",
 			)}
 			style={{ gridTemplateColumns: layout.columns, columnGap: COLUMN_GAP_PX }}

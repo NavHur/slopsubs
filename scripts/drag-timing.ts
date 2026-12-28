@@ -1,4 +1,4 @@
-// Times a drag along the week's strip on the built page with Chrome's CPU
+// Times a drag of the week's slider on the built page with Chrome's CPU
 // profiler, splitting script time into React's work and layout reads.
 
 import { Effect, Schema, Struct } from "effect";
@@ -15,7 +15,7 @@ import { openPage, type ViewportName } from "./page-session.ts";
 export const CPU_SLOWDOWN = 4;
 /** Timed passes per viewport; the report keeps each figure's median. */
 const TIMED_RUNS = 3;
-/** How many moves take the handle from one end of the strip to the other. */
+/** How many moves take the slider from one end to the other. */
 export const DRAG_STEPS = 60;
 /** Time between moves, long enough for a throttled commit. */
 const STEP_MS = 50;
@@ -121,25 +121,25 @@ const startProfiler = Effect.fnUntraced(function* (page: Page) {
 	return cdp;
 });
 
-const StripBox = Schema.Struct({
+const SliderBox = Schema.Struct({
 	x: Schema.Finite,
 	y: Schema.Finite,
 	width: Schema.Finite,
 	height: Schema.Finite,
 });
 
-/** Where the strip that sizes the week is on screen. */
-export function stripBox(page: Page) {
-	return browserRead(StripBox, "Find the week's strip", () =>
+/** Where the slider that sizes the week is on screen. */
+export function sliderBox(page: Page) {
+	return browserRead(SliderBox, "Find the week's slider", () =>
 		page.getByRole("slider").boundingBox(),
 	);
 }
 
 /** Drags the week from its smallest to its largest, with `pause` after each
- * move. Every plan's name redraws on the way. */
-export const dragStrip = Effect.fnUntraced(function* (
+ * move. Every plan's box redraws on the way. */
+export const dragSlider = Effect.fnUntraced(function* (
 	page: Page,
-	{ x, y, width, height }: typeof StripBox.Type,
+	{ x, y, width, height }: typeof SliderBox.Type,
 	pause: () => Effect.Effect<void, BrowserOperationError>,
 ) {
 	const middle = y + height / 2;
@@ -164,10 +164,10 @@ const timedDrag = Effect.fnUntraced(function* (
 	viewport: ViewportName,
 ) {
 	const page = yield* openPage(browser, { url: origin, viewport });
-	const strip = yield* stripBox(page);
+	const slider = yield* sliderBox(page);
 	const cdp = yield* startProfiler(page);
 	yield* browserOperation("send", () => cdp.send("Profiler.start"));
-	yield* dragStrip(page, strip, () =>
+	yield* dragSlider(page, slider, () =>
 		browserOperation("waitForTimeout", () => page.waitForTimeout(STEP_MS)),
 	);
 	const { profile } = yield* browserOperation("send", () =>

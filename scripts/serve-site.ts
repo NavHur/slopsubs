@@ -88,17 +88,21 @@ function emptyResponse(response: AssetResponse, status: number) {
 	});
 }
 
-/** Serves the prerendered build, with / mapped to index.html. */
+/** The file the site's host answers a path with: a page has its own, named
+ * after it. */
+function fileAt(path: string) {
+	if (path.endsWith("/")) return `${path}index.html`;
+	return extname(path) === "" ? `${path}.html` : path;
+}
+
+/** Serves the prerendered build. */
 function serveAsset(request: AssetRequest, response: AssetResponse) {
 	return Effect.gen(function* () {
 		const target = yield* Schema.decodeUnknownEffect(RequestTarget)(
 			request.url ?? "/",
 		);
 		const path = normalize(new URL(target, BASE_URL).pathname);
-		const file = join(
-			SITE_DIR,
-			path.endsWith("/") ? `${path}index.html` : path,
-		);
+		const file = join(SITE_DIR, fileAt(path));
 		const body = yield* readAsset(file);
 		const extension = extname(file);
 		const compressed = COMPRESSED.has(extension);

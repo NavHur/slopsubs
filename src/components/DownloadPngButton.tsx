@@ -18,6 +18,7 @@ export function DownloadPngButton({
 	onDownload: (() => ChartExport) | null;
 }) {
 	const [status, setStatus] = useState<ExportStatus>("idle");
+	const busy = status === "busy";
 	function download(exportChart: () => ChartExport) {
 		setStatus("busy");
 		Effect.runFork(
@@ -36,8 +37,10 @@ export function DownloadPngButton({
 	return (
 		<button
 			type="button"
-			disabled={!onDownload || status === "busy"}
-			onClick={onDownload ? () => download(onDownload) : undefined}
+			disabled={!onDownload}
+			// Disabling it would drop the focus it was just pressed with.
+			aria-disabled={busy || undefined}
+			onClick={onDownload && !busy ? () => download(onDownload) : undefined}
 			className="action min-h-11"
 		>
 			<span aria-live="polite">{STATUS_TEXT[status]}</span>

@@ -1,9 +1,28 @@
 import { cn } from "cn";
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, use } from "react";
 import type { Plan } from "#/domain/model";
 import type { WeeklyAllowance } from "#/domain/value";
 
 type Cap = { plan: Plan; basis: WeeklyAllowance["basis"] };
+
+/** Whether the row's sources are links, or only names to read. */
+const RowHasLinks = createContext(true);
+
+/** The page a figure comes from. */
+export function SourceLink({
+	href,
+	children,
+}: {
+	href: string;
+	children: ReactNode;
+}) {
+	if (!use(RowHasLinks)) return <b className="font-bold">{children}</b>;
+	return (
+		<a href={href} target="_blank" rel="noreferrer" className="action">
+			{children}
+		</a>
+	);
+}
 
 /** A link to where one of a plan's figures comes from, named for the plan to
  * a screen reader, which may list links on their own. */
@@ -17,25 +36,30 @@ export function PlanSource({
 	children: ReactNode;
 }) {
 	return (
-		<a href={href} target="_blank" rel="noreferrer" className="action">
+		<SourceLink href={href}>
 			<span className="sr-only">{plan.label}: </span>
 			{children}
-		</a>
+		</SourceLink>
 	);
 }
 
 /** Links to sources side by side, each at least 24px tall for a finger. */
 export function SourceRow({
 	className,
+	linked = true,
 	children,
 }: {
 	className?: string;
+	/** Without links, the sources are named where they would be. */
+	linked?: boolean;
 	children: ReactNode;
 }) {
 	return (
-		<p className={cn("flex flex-wrap gap-x-5 [&_a]:min-h-6", className)}>
-			{children}
-		</p>
+		<RowHasLinks value={linked}>
+			<p className={cn("flex flex-wrap gap-x-5 *:min-h-6", className)}>
+				{children}
+			</p>
+		</RowHasLinks>
 	);
 }
 

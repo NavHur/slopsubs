@@ -81,21 +81,21 @@ function preferredCorner(
 /**
  * Docks a tooltip in a corner of `plot` so it stays off the data and never
  * covers `anchor`: bottom-right by default, top-left when `anchor` sits in
- * the bottom-right quadrant or too near the bottom-right card (and when
- * `avoid` would be covered by bottom-right while top-left clears both). On
- * compact charts where neither plot corner fits and clears `anchor`, it tries the outer
- * `bounds` corners and finally falls back around the point.
+ * the bottom-right quadrant or too near the bottom-right card, or when only
+ * top-left clears the points to `avoid`. On compact charts where neither plot
+ * corner fits and clears `anchor`, it tries the outer `bounds` corners and
+ * finally falls back around the point.
  */
 export function tooltipPlacement({
 	anchor,
-	avoid = null,
+	avoid = [],
 	tooltip,
 	plot,
 	bounds,
 }: {
 	anchor: Point;
-	/** A second point (e.g. pinned during comparison) to keep clear when a plot corner can avoid both. */
-	avoid?: Point | null;
+	/** Other points to keep clear when a plot corner can, the most important first. */
+	avoid?: readonly Point[];
 	tooltip: Box;
 	plot: Rect;
 	bounds: Box;
@@ -103,13 +103,13 @@ export function tooltipPlacement({
 	const order: readonly Corner[] = inBottomRight(anchor, plot)
 		? ["top-left", "bottom-right"]
 		: ["bottom-right", "top-left"];
+	for (let kept = avoid.length; kept >= 0; kept--) {
+		const clear = [anchor, ...avoid.slice(0, kept)];
+		const placement = preferredCorner(order, plot, tooltip, bounds, clear);
+		if (placement) return placement;
+	}
 	const chartRect: Rect = { left: 0, top: 0, ...bounds };
-	const clearBoth = avoid
-		? preferredCorner(order, plot, tooltip, bounds, [anchor, avoid])
-		: undefined;
 	return (
-		clearBoth ??
-		preferredCorner(order, plot, tooltip, bounds, [anchor]) ??
 		preferredCorner(order, chartRect, tooltip, bounds, [anchor]) ??
 		aroundPoint(anchor, tooltip, bounds)
 	);

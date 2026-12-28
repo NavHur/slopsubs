@@ -1,8 +1,12 @@
-import { createFileRoute } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	type SearchSchemaInput,
+} from "@tanstack/react-router";
 import { ValuePage } from "#/components/page/ValuePage";
-import { parseViewSearch } from "#/lib/view";
+import { parseViewSearch, type ViewSearch } from "#/lib/view";
 
 export const Route = createFileRoute("/")({
-	validateSearch: parseViewSearch,
+	validateSearch: (search: Partial<ViewSearch> & SearchSchemaInput) =>
+		parseViewSearch(search),
 	component: ValuePage,
 });

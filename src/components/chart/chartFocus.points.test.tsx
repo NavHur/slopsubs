@@ -175,6 +175,18 @@ describe("useChartFocus, points", () => {
 });
 
 describe("useChartFocus, points", () => {
+	it("previews the point the keyboard reaches while the mouse rests on another", () => {
+		const chart = mount(points);
+		chart.act((f) => f.pointTarget(atHaiku).onMouseEnter());
+		chart.act((f) => f.pointTarget(atOpus).onFocus(keyboard));
+		expect(chart.focus().details?.point).toBe(atOpus);
+		chart.act((f) => f.modelTarget(gpt).onMouseEnter());
+		chart.act((f) => f.modelTarget(haiku).onFocus(keyboard));
+		chart.act((f) => f.pointTarget(atOpus).onBlur());
+		chart.act((f) => f.pointTarget(atHaiku).onMouseLeave());
+		expect(litTags(chart.focus(), all)).toEqual([haiku]);
+	});
+
 	it("fades 3D options further than beaten ones, and keeps a shown one solid", () => {
 		const chart = mount(points);
 		expect(chart.focus().option(atGpt, false)).toBe(0.25);

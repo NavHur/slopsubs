@@ -74,6 +74,13 @@ function shownAfter(pick: ChartPick, shown: ChartSelection): ChartSelection {
 }
 
 describe("what the week puts in the charts", () => {
+	it("is the answer when only plans over the budget hold the week", () => {
+		const week = { ...apiUsd(50, [opus]), monthlyBudgetUsd: 5 };
+		const result = recommend([max, pro], week);
+		const pick = chartPick(result, { any: false, effort: "high" });
+		expect(pick).toMatchObject({ plans: [pro.id], fitCount: 1 });
+	});
+
 	it("is the three cheapest plans that cover it, and its model", () => {
 		expect(pickFor([wide, max, small, big, pro])).toEqual({
 			plans: [pro.id, big.id, max.id],
