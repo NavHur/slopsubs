@@ -162,8 +162,8 @@ function ShortList({
 						key={s.plan.id}
 						plan={s.plan}
 						basis={s.basis}
-						share={s.coverage}
-						shareLabel={`${formatShare(s.coverage)} covered`}
+						share={s.weeks}
+						shareLabel={`${formatShare(s.weeks)} covered`}
 						detail={shortDetail(s, any)}
 						families={s.families}
 					/>

@@ -27,6 +27,7 @@ const promoted = testPlan({
 function fit(families: FamilyId[]): PlanFit {
 	return {
 		kind: "fits",
+		weeks: 2,
 		plan: promoted,
 		families,
 		basis: "published",
@@ -38,12 +39,12 @@ function fit(families: FamilyId[]): PlanFit {
 function short(families: FamilyId[]): PlanShort {
 	return {
 		kind: "short",
+		weeks: 0.5,
 		plan: promoted,
 		families,
 		basis: "published",
-		coverage: 0.5,
 		binding: families[0],
-		shortUsdPerMonth: 10,
+		restUsdPerMonth: 10,
 	};
 }
 
@@ -53,11 +54,13 @@ function ranked(overrides: Partial<Ranked>): Ranked {
 		priced: [],
 		apiUsdPerMonth: 100,
 		apiCheaper: false,
+		paysOffBelow: false,
 		breakEvenScale: null,
 		monthlyBudgetUsd: null,
 		fits: [],
 		cheapestOverBudget: null,
 		short: [],
+		reaches: [],
 		unsized: [],
 		gaps: [],
 		overBudget: [],

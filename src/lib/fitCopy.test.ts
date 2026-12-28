@@ -58,9 +58,11 @@ it("keeps the cents that put a plan over the budget", () => {
 		budget: 199.5,
 	});
 	expect(verdictHeadline(result)).toBe(
-		"No plan within your $199.5 budget covers this week. Google AI Ultra (20x) does, at $199.99 a month.",
+		"No plan within your $199.50 budget covers this week. Google AI Ultra (20x) does, at $199.99 a month.",
 	);
-	expect(answersSummary(inputs, BENCHMARK, result)).toContain("$199.5 a month");
+	expect(answersSummary(inputs, BENCHMARK, result)).toContain(
+		"$199.50 a month",
+	);
 });
 
 function perToken() {
@@ -93,7 +95,7 @@ describe("verdictHeadline", () => {
 		const { result } = answer({ unit: "apiUsd", amount: 0.9, budget: 4 });
 		expect(result.fits).toEqual([]);
 		expect(verdictHeadline(result)).toBe(
-			"Paying per token is cheaper: about $3.9 a month, within your $4 budget.",
+			"Paying per token is cheaper: about $3.90 a month, within your $4 budget.",
 		);
 	});
 
@@ -267,12 +269,12 @@ describe("the quoted crossing for Terra weeks", () => {
 function short(families: FamilyId[], binding: FamilyId): PlanShort {
 	return {
 		plan: planValues(false)[0].plan,
+		weeks: 0.5,
 		families,
 		basis: "measured",
 		kind: "short",
 		binding,
-		coverage: 0.5,
-		shortUsdPerMonth: 40,
+		restUsdPerMonth: 40,
 	};
 }
 

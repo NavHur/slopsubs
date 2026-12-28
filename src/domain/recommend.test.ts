@@ -72,9 +72,8 @@ describe("recommendPlans shared weekly caps", () => {
 		expect(result.fits[0].capUse).toBeCloseTo(0.85);
 	});
 
-	it("reports how much of the week a plan covers when the gauge overflows", () => {
-		// $1,000 of Opus (67% of the gauge) and $250 of Fable (42%) overflow it;
-		// moving $50 of Fable out costs $217 a month, $117 more than the credit.
+	it("prices the days a mix leaves, all of its models in them", () => {
+		// $1,000 of Opus (67% of the gauge) and $250 of Fable (42%) overflow it.
 		const result = ranked(
 			recommend(
 				[max],
@@ -85,9 +84,31 @@ describe("recommendPlans shared weekly caps", () => {
 			),
 		);
 		expect(result.short).toHaveLength(1);
-		expect(result.short[0].binding).toBe(opus);
-		expect(result.short[0].shortUsdPerMonth).toBeCloseTo(116.67, 1);
-		expect(result.short[0].coverage).toBeCloseTo(0.9785, 3);
+		const [{ binding, weeks, restUsdPerMonth }] = result.short;
+		expect(binding).toBe(opus);
+		// The credit fills $23 a week, 3.8% of the gauge, so it stops at 103.8/108.3.
+		expect(weeks).toBeCloseTo(0.9586, 3);
+		expect(restUsdPerMonth).toBeCloseTo((1 - weeks) * 1250 * (52 / 12));
+	});
+});
+
+describe("recommendPlans between plans at one price", () => {
+	it("puts the one with more to spare first, however they are listed", () => {
+		const roomier = plan("roomier", { reportedCap: reported({ [opus]: 900 }) });
+		for (const plans of [
+			[pro, roomier],
+			[roomier, pro],
+		]) {
+			const { fits } = ranked(recommend(plans, apiUsd(100, [opus])));
+			expect(fits.map((f) => f.plan.id)).toEqual(["roomier", "pro"]);
+		}
+	});
+
+	it("does the same for the cheapest one over the budget", () => {
+		const roomier = plan("roomier", { reportedCap: reported({ [opus]: 900 }) });
+		const week = { ...apiUsd(100, [opus]), monthlyBudgetUsd: 10 };
+		const result = ranked(recommend([pro, roomier], week));
+		expect(result.cheapestOverBudget?.plan.id).toBe("roomier");
 	});
 });
 
@@ -111,15 +132,6 @@ describe("recommendPlans plan gaps", () => {
 		]);
 	});
 
-	it("says when a plan doesn't serve a model at the effort", () => {
-		const capped = plan("capped", {
-			reportedCap: reported({ [opus]: 300 }),
-			maxEffortByFamily: { [opus]: "medium" },
-		});
-		const result = ranked(recommend([capped], tasks(10, [opus])));
-		expect(result.gaps).toMatchObject([{ family: opus, gap: "effort" }]);
-	});
-
 	it("gives the same answer for tasks and their API-priced dollars", () => {
 		// 100 Opus tasks at $2 and 100 Sonnet tasks at $1.
 		const byTasks = ranked(recommend([pro, max], tasks(200, [opus, sonnet])));
@@ -130,6 +142,26 @@ describe("recommendPlans plan gaps", () => {
 		]);
 		expect(byUsd.priced).toEqual([]);
 		expect({ ...byTasks, priced: [] }).toEqual(byUsd);
+	});
+});
+
+describe("recommendPlans efforts a plan or benchmark lacks", () => {
+	it("says when a plan doesn't serve a model at the effort", () => {
+		const capped = plan("capped", {
+			reportedCap: reported({ [opus]: 300 }),
+			maxEffortByFamily: { [opus]: "medium" },
+		});
+		const result = ranked(recommend([capped], tasks(10, [opus])));
+		expect(result.gaps).toMatchObject([{ family: opus, gap: "effort" }]);
+	});
+
+	it("names a model a plan lacks before one it only serves at other efforts", () => {
+		const capped = plan("capped", {
+			reportedCap: reported({ [opus]: 300 }),
+			maxEffortByFamily: { [opus]: "medium" },
+		});
+		const result = ranked(recommend([capped], tasks(10, [opus, sonnet])));
+		expect(result.gaps).toMatchObject([{ family: sonnet, gap: "model" }]);
 	});
 
 	it("won't guess a cost for a model the benchmark didn't run at the effort", () => {

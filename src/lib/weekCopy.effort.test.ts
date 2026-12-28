@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vite-plus/test";
+import type { FamilyId } from "#/domain/model";
+import type { Recommendation } from "#/domain/recommend";
+import {
+	apiUsd,
+	point,
+	pro,
+	recommend,
+	tasks,
+} from "#/domain/recommend-test-fixtures";
+import { familyId } from "#/domain/test-ids";
+import { fitInputs } from "./fit";
+import { said } from "./weekCopyFixtures";
+
+type Unpriced = Extract<Recommendation, { kind: "unpriced" }>;
+
+const opus = familyId("claude-opus-5-5");
+const step = familyId("step-5");
+const kimi = familyId("kimi-k2-7-code");
+const glm = familyId("glm-5-4");
+
+const POINTS = [
+	point(opus, 2),
+	point(step, 3, "default"),
+	point(kimi, 1, "default"),
+];
+
+/** The note on 50 tasks a week, each model priced by recommendPlans. */
+function note(families: FamilyId[]) {
+	const result = recommend([pro], tasks(50, families), POINTS);
+	return said(result, fitInputs({ unit: "tasks", amount: 50 })).note;
+}
+
+describe("a week of a model with only one effort", () => {
+	it("says its tasks aren't priced at the effort in the question", () => {
+		expect(note([step])).toMatch(
+			/ Step 5 has only one effort, so its tasks are priced at that\.$/,
+		);
+	});
+
+	it("names only that model beside one priced at the effort", () => {
+		expect(note([step, opus])).toMatch(
+			/ Step 5 has only one effort, so its tasks are priced at that\.$/,
+		);
+		expect(note([opus])).not.toContain("only one effort");
+	});
+
+	it("names each of them", () => {
+		expect(note([step, kimi])).toMatch(
+			/ Step 5 and Kimi K2\.7 Code have only one effort each, so their tasks are priced at that\.$/,
+		);
+	});
+
+	it("leaves it out of a week at API prices, which has no effort", () => {
+		const result = recommend([pro], apiUsd(250, [step]), POINTS);
+		expect(said(result, fitInputs(undefined)).note).not.toContain("effort");
+	});
+});
+
+describe("a week that can't be priced", () => {
+	const inputs = fitInputs({ unit: "tasks", amount: 50, effort: "low" });
+
+	function headline(over: Partial<Unpriced>) {
+		const result: Unpriced = {
+			kind: "unpriced",
+			families: [],
+			priced: [],
+			workingEfforts: [],
+			...over,
+		};
+		return said(result, inputs).headline;
+	}
+
+	it("doesn't suggest another effort for a model with no cost at all", () => {
+		expect(headline({ families: [{ family: kimi, lacks: "cost" }] })).toBe(
+			"No price for this week, because Intelligence Index has no cost for Kimi K2.7 Code. Try another benchmark, or set the week at API prices.",
+		);
+	});
+
+	it("names every model without a price", () => {
+		const families = [
+			{ family: kimi, lacks: "cost" as const },
+			{ family: glm, lacks: "effort" as const },
+		];
+		expect(headline({ families })).toBe(
+			"No price for this week, because Intelligence Index has no low-effort cost for Kimi K2.7 Code and GLM-5.4. Try another benchmark, or set the week at API prices.",
+		);
+	});
+
+	it("suggests another effort only when one would price the week", () => {
+		const families = [{ family: glm, lacks: "effort" as const }];
+		expect(headline({ families, workingEfforts: ["minimal"] })).toContain(
+			"Try another effort or benchmark, or set the week at API prices.",
+		);
+		expect(headline({ families })).toContain(
+			"Try another benchmark, or set the week at API prices.",
+		);
+	});
+});

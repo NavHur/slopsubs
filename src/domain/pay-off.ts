@@ -1,4 +1,12 @@
-import type { PlanValue } from "./value";
+import type { Plan } from "./model";
+
+/** A plan, and how many weeks like this one it covers. */
+export type PlanReach = { plan: Plan; weeks: number };
+
+/** Sorts plans cheapest first; at one price, the one that covers more leads. */
+export function byPrice(a: PlanReach, b: PlanReach): number {
+	return a.plan.monthlyPriceUsd - b.plan.monthlyPriceUsd || b.weeks - a.weeks;
+}
 
 /** The usage multiples at which a plan costs no more than paying per token. */
 type PayOffRange = { from: number; to: number };
@@ -6,59 +14,28 @@ type PayOffRange = { from: number; to: number };
 /** A plan whose cap ends at its price's worth of usage ties; it never saves. */
 const TIE_MARGIN = 1e-9;
 
+/** The multiple of this week's usage that costs the plan's price per token. */
+export function payOffStart(plan: Plan, apiUsdPerMonth: number): number {
+	return plan.monthlyPriceUsd / apiUsdPerMonth;
+}
+
+/** Whether the plan covers enough past its price's worth of usage to save. */
+export function paysOff(reach: PlanReach, apiUsdPerMonth: number): boolean {
+	const from = payOffStart(reach.plan, apiUsdPerMonth);
+	return Number.isFinite(from) && reach.weeks > from * (1 + TIE_MARGIN);
+}
+
 /** Each plan's range: from its price's worth of API usage to where its cap runs out. */
 export function payOffRanges(
-	plans: readonly PlanValue[],
-	fitsAt: (plan: PlanValue, scale: number) => boolean,
+	reaches: readonly PlanReach[],
 	apiUsdPerMonth: number,
 ): PayOffRange[] {
-	return plans.flatMap((p) => {
-		const from = p.plan.monthlyPriceUsd / apiUsdPerMonth;
-		if (!Number.isFinite(from)) return [];
-		const to = largestFittingScale(
-			(scale) => fitsAt(p, scale),
-			Math.max(MAX_SCALE, 2 * from),
-		);
-		return to > from * (1 + TIE_MARGIN) ? [{ from, to }] : [];
-	});
-}
-
-const MAX_SCALE = 2 ** 40;
-const BISECTIONS = 60;
-
-/**
- * The most the week can grow and still fit: a plan fits up to some multiple of
- * it. Infinity once a probe that fits reaches `limit`; -Infinity if it never fits.
- */
-function largestFittingScale(
-	fitsAt: (scale: number) => boolean,
-	limit: number,
-): number {
-	if (!fitsAt(0)) return -Infinity;
-	let lo = 0;
-	let hi = 1;
-	while (fitsAt(hi)) {
-		if (hi >= limit) return Infinity;
-		lo = hi;
-		hi *= 2;
-	}
-	return bisectFit(fitsAt, lo, hi);
-}
-
-/** The edge between a scale that fits and one that doesn't, from above. */
-function bisectFit(
-	fitsAt: (scale: number) => boolean,
-	fits: number,
-	short: number,
-): number {
-	let lo = fits;
-	let hi = short;
-	for (let step = 0; step < BISECTIONS; step++) {
-		const mid = (lo + hi) / 2;
-		if (fitsAt(mid)) lo = mid;
-		else hi = mid;
-	}
-	return hi;
+	return reaches
+		.filter((reach) => paysOff(reach, apiUsdPerMonth))
+		.map(({ plan, weeks }) => ({
+			from: payOffStart(plan, apiUsdPerMonth),
+			to: weeks,
+		}));
 }
 
 /**
@@ -74,7 +51,7 @@ export function breakEvenScale({
 	apiCheaper: boolean;
 }): number | null {
 	if (ranges.length === 0) return null;
-	return apiCheaper ? nextPayOff(ranges) : payOffStart(ranges);
+	return apiCheaper ? nextPayOff(ranges) : runStart(ranges);
 }
 
 function nextPayOff(ranges: readonly PayOffRange[]): number | null {
@@ -83,7 +60,7 @@ function nextPayOff(ranges: readonly PayOffRange[]): number | null {
 }
 
 /** Where the unbroken run of plans paying off that holds scale 1 begins. */
-function payOffStart(ranges: readonly PayOffRange[]): number | null {
+function runStart(ranges: readonly PayOffRange[]): number | null {
 	let start = 1;
 	for (let next = lowestReaching(ranges, 1); next < start;) {
 		start = next;

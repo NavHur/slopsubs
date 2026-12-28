@@ -21,10 +21,10 @@ function perToken() {
 }
 
 it.each([
-	[3.9, 199.5, "about $3.9 a month, within your $199.5 budget."],
-	[199.55, 199.7, "about $199.55 a month, within your $199.7 budget."],
-	[199.33, 199.2, "about $199.33 a month, though that is over your $199.2"],
-	[199.55, 250.5, "about $200 a month, within your $250.5 budget."],
+	[3.9, 199.5, "about $3.90 a month, within your $199.50 budget."],
+	[199.55, 199.7, "about $199.55 a month, within your $199.70 budget."],
+	[199.33, 199.2, "about $199.33 a month, though that is over your $199.20"],
+	[199.55, 250.5, "about $200 a month, within your $250.50 budget."],
 	[199.334, 199.33, "about $199.334 a month, though that is over your $199.33"],
 	[1199.33004, 1199.33, "about $1,199.33004 a month, though that is over"],
 	[19.996, 19.99, "about $20 a month, though that is over your $19.99"],
@@ -52,6 +52,7 @@ it.each([
 			families: [],
 			basis: "measured" as const,
 			kind: "fits" as const,
+			weeks: 2,
 			capUse: 0.5,
 			creditUsdPerMonth: 0,
 		};

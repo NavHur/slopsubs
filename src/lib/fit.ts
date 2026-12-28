@@ -1,7 +1,7 @@
 import * as Schema from "effect/Schema";
 import { samples } from "#/data";
-import { REASONING_LEVELS } from "#/domain/enums";
-import type { Effort, FamilyId } from "#/domain/model";
+import { REASONING_LEVELS, type ReasoningLevel } from "#/domain/enums";
+import type { FamilyId } from "#/domain/model";
 import type { Workload } from "#/domain/recommend";
 import { type PlanValue, planValue } from "#/domain/value";
 import {
@@ -11,10 +11,11 @@ import {
 	frontierTier,
 	NOTABLE_FAMILIES,
 } from "./families";
+import { ENTRY_RANGE } from "./numberEntry";
 import { plansPriced } from "./promos";
 import { knownItems, optionalValid } from "./search-schema";
 
-/** The notable models by name, behind the quiz's "More models". */
+/** The notable models by name, behind "More models". */
 export const MORE_FIT_FAMILIES: readonly FamilyId[] = [
 	...NOTABLE_FAMILIES,
 ].sort((a, b) =>
@@ -29,31 +30,24 @@ export const ANY_FAMILIES: readonly FamilyId[] = FRONTIER_FAMILIES.filter(
 export const FIT_UNITS = ["apiUsd", "tasks"] as const;
 export type FitUnit = (typeof FIT_UNITS)[number];
 
-/** The quiz's own effort labels: reasoning off reads "Non-reasoning". */
-export function effortLabel(effort: Effort): string {
-	if (effort === "none") return "Non-reasoning";
-	return effort === "xhigh"
-		? "X-high"
-		: effort[0].toUpperCase() + effort.slice(1);
-}
-
-/** The quiz's starting amount for a week, in each unit. */
+/** The amount a link that names none means, in each unit. */
 export const DEFAULT_AMOUNT = {
 	apiUsd: 250,
 	tasks: 50,
 } satisfies Record<FitUnit, number>;
-const DEFAULT_FAMILY = Schema.decodeUnknownSync(
-	Schema.Literals(COVERED_FAMILIES),
-)("claude-opus-5-6");
 
-/** The efforts the quiz offers: Minimal has no point on any quiz model. */
-export const QUIZ_EFFORTS = REASONING_LEVELS.filter(
-	(effort) => effort !== "minimal",
-);
+/** The model a link that names none means: Opus 5.6, or the first flagship once
+ * the data drops it. */
+export function defaultFamily(covered: readonly FamilyId[]): FamilyId {
+	return (
+		covered.find((family) => family === "claude-opus-5-6") ??
+		ANY_FAMILIES.find((family) => covered.includes(family)) ??
+		covered[0]
+	);
+}
+const DEFAULT_FAMILY = defaultFamily(COVERED_FAMILIES);
 
-export type QuizEffort = (typeof QUIZ_EFFORTS)[number];
-
-const Positive = Schema.Finite.check(Schema.isGreaterThan(0));
+const EntryNumber = Schema.Finite.check(Schema.isBetween(ENTRY_RANGE));
 
 function fitSelection(kept: string[]) {
 	return kept.length ? [...new Set(kept)] : undefined;
@@ -68,26 +62,34 @@ export const FitSearchSchema = Schema.Struct({
 	/** Plain strings: structural sharing reads a brand as String's methods. */
 	models: knownItems<string>(COVERED_FAMILIES, fitSelection),
 	/** Each model's percent of the week; unset models get an equal part. */
-	weights: optionalValid(Schema.Record(Schema.String, Positive)),
+	weights: optionalValid(Schema.Record(Schema.String, EntryNumber)),
 	unit: optionalValid(Schema.Literals(FIT_UNITS)),
-	amount: optionalValid(Positive),
-	effort: optionalValid(Schema.Literals(QUIZ_EFFORTS)),
-	budget: optionalValid(Positive),
+	amount: optionalValid(EntryNumber),
+	effort: optionalValid(Schema.Literals(REASONING_LEVELS)),
+	budget: optionalValid(EntryNumber),
 });
 export type FitSearch = typeof FitSearchSchema.Type;
 
-/** The inputs with every default filled in, as the section shows them. */
+/** The example week the page opens on. A link that carries a `fit` param gets
+ * fitInputs' defaults for what it leaves out, not these. */
+export const OPENING_FIT: FitSearch = {
+	any: true,
+	unit: "apiUsd",
+	amount: 250,
+};
+
+/** The inputs with every default filled in, as the question shows them. */
 export type FitInputs = {
 	any: boolean;
 	models: FamilyId[];
 	weights: Record<string, number>;
 	unit: FitUnit;
 	amount: number;
-	effort: QuizEffort;
+	effort: ReasoningLevel;
 	budget: number | null;
 };
 
-/** Quiz drafts bypass URL decoding but still need nonempty family IDs. */
+/** The page's own edits bypass URL decoding but still need nonempty family IDs. */
 const isFamilyIds = Schema.is(
 	Schema.mutable(
 		Schema.Array(Schema.NonEmptyString.pipe(Schema.brand("FamilyId"))),
@@ -157,9 +159,14 @@ export function modelWeight(
 	return inputs.weights[family] ?? 100 / inputs.models.length;
 }
 
-/** The URL patch for a new unit: its own default amount comes with it. */
-export function unitChange(unit: FitUnit): Partial<FitSearch> {
-	return { unit, amount: DEFAULT_AMOUNT[unit] };
+/** The weights with one model's share set, or cleared back to its equal part. */
+export function shareSet(
+	weights: Record<string, number>,
+	family: FamilyId,
+	share: number | null,
+): Record<string, number> {
+	const { [family]: _cleared, ...others } = weights;
+	return share === null ? others : { ...others, [family]: share };
 }
 
 /** Every plan's value, worked out once with promo pricing and once without. */

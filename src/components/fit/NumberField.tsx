@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { type ReactNode, useState } from "react";
-import { type FieldEntry, parseEntry } from "#/lib/fitQuiz";
+import { type FieldEntry, parseEntry } from "#/lib/numberEntry";
 
 function fieldText(value: number | null): string {
 	return value === null ? "" : String(value);

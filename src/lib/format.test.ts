@@ -10,6 +10,7 @@ vi.hoisted(() => {
 
 import {
 	formatApiComparison,
+	formatCost,
 	formatCount,
 	formatDay,
 	formatDuration,
@@ -19,6 +20,7 @@ import {
 	formatTokens,
 	formatUsdTo,
 	ratioFactor,
+	formatBudget,
 } from "./format";
 
 describe("ratioFactor", () => {
@@ -80,11 +82,23 @@ describe("formatPercent", () => {
 	});
 });
 
+describe("formatCost", () => {
+	it("keeps both cents of an amount that has any", () => {
+		expect([5.2, 0.5, 1.15, 20, 1083.4].map(formatCost)).toEqual([
+			"$5.20",
+			"$0.50",
+			"$1.15",
+			"$20",
+			"$1,083",
+		]);
+	});
+});
+
 describe("formatPrice", () => {
 	it("keeps the cents of a price from $100 up", () => {
 		expect([199.99, 199.5, 200, 1500].map(formatPrice)).toEqual([
 			"$199.99",
-			"$199.5",
+			"$199.50",
 			"$200",
 			"$1,500",
 		]);
@@ -168,4 +182,9 @@ describe("formatDuration", () => {
 		expect(formatDuration(3900)).toBe("1h 5m");
 		expect(formatDuration(7170)).toBe("2h 0m");
 	});
+});
+
+it("tells a budget apart from the price just above it", () => {
+	expect(formatBudget(19.999999999999996)).toBe("$19.999999999999996");
+	expect(formatBudget(20)).toBe("$20");
 });

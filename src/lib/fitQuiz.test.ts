@@ -1,19 +1,21 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { FitSearch } from "./fit";
-import { fitInputs, modelWeight, unitChange } from "./fit";
+import { fitInputs, modelWeight } from "./fit";
 import {
 	advanced,
 	answered,
 	canAdvance,
+	effortLabel,
 	entered,
-	parseEntry,
 	type QuestionScreen,
 	type QuizScreen,
 	quizScreen,
 	restarted,
 	shareField,
+	unitChange,
 	wentBack,
 } from "./fitQuiz";
+import { parseEntry } from "./numberEntry";
 
 type Question = QuestionScreen;
 
@@ -60,6 +62,18 @@ describe("the plan-fit quiz", () => {
 
 	it("opens a shared link's answers straight to the result", () => {
 		expect(quizScreen({ amount: 500 }, null)).toEqual({ kind: "result" });
+	});
+});
+
+describe("the quiz's own words", () => {
+	it("label reasoning off as the benchmarks do", () => {
+		expect(effortLabel("none")).toBe("Non-reasoning");
+		expect(effortLabel("xhigh")).toBe("X-high");
+		expect(effortLabel("low")).toBe("Low");
+	});
+
+	it("start a new unit at its own default amount", () => {
+		expect(unitChange("tasks")).toEqual({ unit: "tasks", amount: 50 });
 	});
 });
 
@@ -116,15 +130,6 @@ function usage(draft: FitSearch): Question {
 }
 
 describe("number fields in the quiz", () => {
-	it("tells a blank, a non-positive or unreadable entry from a number", () => {
-		expect(parseEntry("")).toEqual({ kind: "blank" });
-		expect(parseEntry("  ")).toEqual({ kind: "blank" });
-		expect(parseEntry("0")).toEqual({ kind: "invalid" });
-		expect(parseEntry("-5")).toEqual({ kind: "invalid" });
-		expect(parseEntry("", true)).toEqual({ kind: "invalid" });
-		expect(parseEntry("1.5")).toEqual({ kind: "number", value: 1.5 });
-	});
-
 	it("takes a typed amount as the answer", () => {
 		const progress = entered(usage({}), "amount", parseEntry("80"));
 		expect(progress.draft).toEqual({ amount: 80 });

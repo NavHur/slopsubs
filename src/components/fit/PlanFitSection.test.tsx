@@ -157,10 +157,10 @@ describe("QuizQuestion", () => {
 		expect(questionHtml(screen(2, {}))).not.toContain('aria-invalid="true"');
 	});
 
-	it("offers Low but excludes Minimal for weekly tasks", () => {
+	it("offers every effort for weekly tasks, Minimal included", () => {
 		const usage = questionHtml(screen(1, { unit: "tasks" }));
 		expect(usage).toContain(">Low</button>");
-		expect(usage).not.toContain(">Minimal</button>");
+		expect(usage).toContain(">Minimal</button>");
 	});
 
 	it("wraps the effort choices at phone width, and no other control", () => {

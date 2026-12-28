@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
+import type { ReasoningLevel } from "#/domain/enums";
 import type { FamilyId } from "#/domain/model";
 import type { Recommendation } from "#/domain/recommend";
 import { point, pro, recommend, tasks } from "#/domain/recommend-test-fixtures";
 import { familyId } from "#/domain/test-ids";
-import { fitInputs, type QuizEffort } from "./fit";
+import { fitInputs } from "./fit";
 import { answersSummary, unpricedLine } from "./fitCopy";
 
 type Unpriced = Extract<Recommendation, { kind: "unpriced" }>;
@@ -26,7 +27,7 @@ function unpriced(over: Partial<Unpriced>): Unpriced {
 }
 
 /** The summary of a 50-task week, priced by recommendPlans. */
-function taskWeekSummary(families: FamilyId[], effort: QuizEffort) {
+function taskWeekSummary(families: FamilyId[], effort: ReasoningLevel) {
 	const points = [point(opus, 2), point(step, 3, "default")];
 	const result = recommend([pro], tasks(50, families, effort), points);
 	const week = fitInputs({ unit: "tasks", amount: 50, effort });
@@ -70,14 +71,14 @@ describe("unpricedLine", () => {
 		);
 	});
 
-	it("suggests another effort only when the quiz offers one that works", () => {
+	it("suggests another effort only when one would price the week", () => {
 		const families = [{ family: glm, lacks: "effort" as const }];
-		const offered = unpriced({ families, workingEfforts: ["max"] });
-		expect(unpricedLine(offered, inputs, BENCHMARK)).toContain(
+		const works = unpriced({ families, workingEfforts: ["minimal"] });
+		expect(unpricedLine(works, inputs, BENCHMARK)).toContain(
 			"Try another effort or benchmark, or enter API dollars.",
 		);
-		const notOffered = unpriced({ families, workingEfforts: ["minimal"] });
-		expect(unpricedLine(notOffered, inputs, BENCHMARK)).toContain(
+		const none = unpriced({ families });
+		expect(unpricedLine(none, inputs, BENCHMARK)).toContain(
 			"Try another benchmark, or enter API dollars.",
 		);
 	});

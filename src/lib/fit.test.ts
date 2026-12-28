@@ -1,16 +1,17 @@
 import type * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 import { frontier } from "#/data";
+import { REASONING_LEVELS } from "#/domain/enums";
 import type { FamilyId } from "#/domain/model";
 import { familyId } from "#/domain/test-ids";
 import { COVERED_FAMILIES, familyName, NOTABLE_FAMILIES } from "./families";
 import {
-	effortLabel,
+	defaultFamily,
 	fitInputs,
 	fitWorkload,
 	modelToggle,
 	MORE_FIT_FAMILIES,
-	unitChange,
+	shareSet,
 } from "./fit";
 import { parseViewSearch } from "./view";
 
@@ -32,7 +33,7 @@ describe("the fit param", () => {
 			fitInputs(parseViewSearch({ benchmark: "omniscience" }).fit),
 		).toEqual({
 			any: false,
-			models: [opus],
+			models: [defaultFamily(COVERED_FAMILIES)],
 			weights: {},
 			unit: "apiUsd",
 			amount: 250,
@@ -57,7 +58,19 @@ describe("the fit param", () => {
 		});
 	});
 
-	it("counts a model repeated in a shared link once, in order", () => {
+	it("drops an amount too large or too small for the page to draw", () => {
+		for (const amount of [6e307, 1e9 + 1, 1e-300])
+			expect(parseFit({ amount }).amount).toBe(250);
+		expect(parseFit({ amount: 1e9 }).amount).toBe(1e9);
+	});
+
+	it("reads a fit param that isn't an object as unset", () => {
+		expect(parseFit("max")).toEqual(parseFit(undefined));
+	});
+});
+
+describe("the models of a fit param", () => {
+	it("are counted once each, in order, when a link repeats one", () => {
 		const inputs = parseFit({ models: [fable, opus, fable] });
 		expect(inputs.models).toEqual([fable, opus]);
 		expect(fitWorkload(inputs).models).toEqual({
@@ -68,9 +81,16 @@ describe("the fit param", () => {
 			],
 		});
 	});
+});
 
-	it("reads a fit param that isn't an object as unset", () => {
-		expect(parseFit("max")).toEqual(parseFit(undefined));
+describe("the model a fit param that names none means", () => {
+	it("is Opus 5.6 while a plan covers it", () => {
+		expect(defaultFamily([fable, opus])).toBe(opus);
+	});
+
+	it("is another flagship once the data drops Opus 5.6", () => {
+		const covered = COVERED_FAMILIES.filter((family) => family !== opus);
+		expect(frontier[defaultFamily(covered)]?.tier).toBe("Large");
 	});
 });
 
@@ -91,10 +111,9 @@ describe("the models a fit param can name", () => {
 	it("keeps Any flagship to the largest frontier models", () => {
 		const { models } = fitWorkload(parseFit({ any: true }));
 		if (models.kind !== "any") throw new Error(models.kind);
-		expect(models.families).toContain(opus);
-		expect(models.families.map((f) => frontier[f]?.tier)).toEqual(
-			models.families.map(() => "Large"),
-		);
+		expect(models.families.length).toBeGreaterThan(0);
+		for (const family of models.families)
+			expect(frontier[family]?.tier).toBe("Large");
 	});
 });
 
@@ -130,15 +149,10 @@ describe("the fit param's effort and weights", () => {
 	});
 });
 
-describe("the fit param's effort labels and shares", () => {
-	it("drops minimal effort, which the quiz can't price", () => {
-		expect(parseFit({ unit: "tasks", effort: "minimal" }).effort).toBe("high");
-	});
-
-	it("labels reasoning off as the benchmarks do", () => {
-		expect(effortLabel("none")).toBe("Non-reasoning");
-		expect(effortLabel("xhigh")).toBe("X-high");
-		expect(effortLabel("low")).toBe("Low");
+describe("the fit param's efforts and shares", () => {
+	it.each(REASONING_LEVELS)("prices a week of tasks at %s effort", (effort) => {
+		const inputs = parseFit({ unit: "tasks", effort });
+		expect(fitWorkload(inputs).usage).toMatchObject({ effort });
 	});
 
 	it("gives each chosen model its percent, an equal part when unset", () => {
@@ -191,8 +205,8 @@ describe("modelToggle", () => {
 	});
 });
 
-describe("unitChange", () => {
-	it("starts a new unit at its own default amount", () => {
-		expect(unitChange("tasks")).toEqual({ unit: "tasks", amount: 50 });
-	});
+it("sets one model's share, and clears it back to an equal part", () => {
+	const weights = shareSet({ [opus]: 80 }, fable, 20);
+	expect(weights).toEqual({ [opus]: 80, [fable]: 20 });
+	expect(shareSet(weights, fable, null)).toEqual({ [opus]: 80 });
 });

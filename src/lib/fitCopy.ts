@@ -6,9 +6,9 @@ import type {
 	Recommendation,
 } from "#/domain/recommend";
 import { familyName } from "./families";
-import { type FitInputs, QUIZ_EFFORTS } from "./fit";
+import type { FitInputs } from "./fit";
 import type { ChartPick } from "./fitCharts";
-import { formatCount, formatPrice, formatUsd, formatUsdTo } from "./format";
+import { formatCost, formatCount, formatPrice, formatUsdTo } from "./format";
 
 /** The most fraction digits number formatting takes. */
 const MAX_DECIMALS = 20;
@@ -29,7 +29,7 @@ export function formatAmount(
 	benchmarkName: string,
 ): string {
 	return inputs.unit === "apiUsd"
-		? `${formatUsd(amount)} of API usage`
+		? `${formatCost(amount)} of API usage`
 		: `${formatCount(amount)} ${benchmarkName} tasks`;
 }
 
@@ -106,7 +106,7 @@ function nothingFitsHeadline(result: Ranked): string {
 	}
 	const [closest] = result.short;
 	if (closest) {
-		return `${noPlanSubject(monthlyBudgetUsd)} covers this week. ${closest.plan.label} comes closest, at ${formatShare(closest.coverage)} of it and ${formatUsd(closest.shortUsdPerMonth)} a month short.`;
+		return `${noPlanSubject(monthlyBudgetUsd)} covers this week. ${closest.plan.label} comes closest, at ${formatShare(closest.weeks)} of it and ${formatCost(closest.restUsdPerMonth)} a month short.`;
 	}
 	return monthlyBudgetUsd === null
 		? "No plan we can size covers these models."
@@ -125,7 +125,7 @@ function perTokenBudgetClause({ apiUsdPerMonth, monthlyBudgetUsd }: Ranked) {
 /** The per-token cost, printed only as precisely as it takes to stay on the
  * side of the amount beside it that the true cost is on. */
 function costBeside(cost: number, isWithin: (value: number) => boolean) {
-	let printed = formatUsd(cost);
+	let printed = formatCost(cost);
 	for (let decimals = 2; decimals <= MAX_DECIMALS; decimals++) {
 		const shown = Number(printed.replace(/[$,]/g, ""));
 		if (isWithin(shown) === isWithin(cost)) break;
@@ -145,7 +145,7 @@ function apiCheaperHeadline(result: Ranked): string {
 		const { apiUsdPerMonth, monthlyBudgetUsd } = result;
 		const cost =
 			monthlyBudgetUsd === null
-				? formatUsd(apiUsdPerMonth)
+				? formatCost(apiUsdPerMonth)
 				: costBeside(apiUsdPerMonth, (value) => value <= monthlyBudgetUsd);
 		return `${perTokenLead(cost)}${perTokenBudgetClause(result)}.`;
 	}
@@ -185,7 +185,7 @@ export function baselineLine(
 		// The verdict already gives the per-token price.
 		return amount && `A plan starts to pay off above about ${amount} a week.`;
 	}
-	const perMonth = `Paying per token would cost about ${formatUsd(result.apiUsdPerMonth)} a month`;
+	const perMonth = `Paying per token would cost about ${formatCost(result.apiUsdPerMonth)} a month`;
 	return amount
 		? `${perMonth}; it would win if your usage fell to about ${amount} a week.`
 		: `${perMonth}.`;
@@ -210,7 +210,7 @@ export function fitDetail(fit: PlanFit, any: boolean): string {
 	const credit =
 		fit.creditUsdPerMonth > 0
 			? [
-					`plus ${formatUsd(fit.creditUsdPerMonth)} a month of included API credit`,
+					`plus ${formatCost(fit.creditUsdPerMonth)} a month of included API credit`,
 				]
 			: [];
 	return [
@@ -225,12 +225,12 @@ export function shortDetail(short: PlanShort, any: boolean): string {
 	return [
 		...anyModelPart(short.families, any, short.binding),
 		`${familyName(short.binding)} runs out first`,
-		`${formatUsd(short.shortUsdPerMonth)} a month short`,
+		`${formatCost(short.restUsdPerMonth)} a month short`,
 	].join(", ");
 }
 
 /** Why the week can't be priced, naming the models with no cost at the effort
- * asked for. It suggests another effort only if a quiz effort would work. */
+ * asked for. It suggests another effort only if one would work. */
 export function unpricedLine(
 	result: Extract<Recommendation, { kind: "unpriced" }>,
 	inputs: FitInputs,
@@ -240,9 +240,8 @@ export function unpricedLine(
 	const cost = result.families.some((f) => f.lacks === "effort")
 		? `${effortAdjective(inputs.effort)} cost`
 		: "cost";
-	const change = QUIZ_EFFORTS.some((e) => result.workingEfforts.includes(e))
-		? "effort or benchmark"
-		: "benchmark";
+	const change =
+		result.workingEfforts.length > 0 ? "effort or benchmark" : "benchmark";
 	return `${benchmarkName} has no ${cost} for ${names}, so a week of its tasks can't be priced. Try another ${change}, or enter API dollars.`;
 }
 

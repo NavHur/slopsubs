@@ -7,9 +7,19 @@ export function formatUsd(value: number): string {
 	return `$${Number(value.toPrecision(2))}`;
 }
 
+/** An amount in a sentence keeps both its cents: "$5.2" reads "$5.20". */
+function withCents(dollars: string): string {
+	return dollars.replace(/\.\d$/, (tenths) => `${tenths}0`);
+}
+
+/** `formatUsd` for a sentence. */
+export function formatCost(value: number): string {
+	return withCents(formatUsd(value));
+}
+
 const decimalFormats = new Map<number, Intl.NumberFormat>();
 
-/** Dollars to at most `maxDecimals` places, trailing zeros trimmed. */
+/** Dollars in a sentence, to at most `maxDecimals` places. */
 export function formatUsdTo(value: number, maxDecimals: number): string {
 	let format = decimalFormats.get(maxDecimals);
 	if (!format) {
@@ -18,10 +28,45 @@ export function formatUsdTo(value: number, maxDecimals: number): string {
 		});
 		decimalFormats.set(maxDecimals, format);
 	}
-	return `$${format.format(value)}`;
+	return withCents(`$${format.format(value)}`);
 }
 
-/** A price or a budget, which keeps its cents however large: "$199.99". */
+const budgetFormat = new Intl.NumberFormat("en-US", {
+	// Enough to tell any two numbers apart.
+	maximumSignificantDigits: 17,
+});
+
+/** A budget as given: rounding to cents could make 19.999 read as $20. */
+export function formatBudget(value: number): string {
+	return withCents(`$${budgetFormat.format(value)}`);
+}
+
+/** How far above a whole number of steps a limit may divide by rounding alone. */
+const STEP_SLACK = 1e-6;
+
+/** The step between two-digit numbers near `value`. */
+function twoDigitStep(value: number): number {
+	return 10 ** (Math.floor(Math.log10(value)) - 1);
+}
+
+function lastStepUnder(limit: number, step: number): number {
+	return (Math.ceil(limit / step - STEP_SLACK) - 1) * step;
+}
+
+/** An amount under `limit` that `formatCost` prints as it is. */
+export function costUnder(limit: number): number {
+	if (limit >= 100) return lastStepUnder(limit, 1);
+	return lastStepUnder(limit, limit >= 1 ? 0.01 : twoDigitStep(limit));
+}
+
+/** A count under `limit` that `formatCount` prints as it is. */
+export function countUnder(limit: number): number {
+	// Three digits from a thousand up, one step finer than two.
+	if (limit >= 1000) return lastStepUnder(limit, twoDigitStep(limit) / 10);
+	return lastStepUnder(limit, limit >= 10 ? 1 : twoDigitStep(limit));
+}
+
+/** A price, which keeps its cents however large: "$199.99". */
 export function formatPrice(value: number): string {
 	return formatUsdTo(value, 2);
 }

@@ -22,10 +22,6 @@ export type PlanFitOutcome =
 			kind: "short";
 			/** The family whose limit runs out first. */
 			binding: FamilyId;
-			/** Share of the week's API-priced need the plan covers, 0 to 1. */
-			coverage: number;
-			/** API-priced need left over once the cap and credit are spent. */
-			shortUsdPerMonth: number;
 	  };
 
 /**
@@ -41,21 +37,59 @@ export function planFit(
 	plan: Plan,
 	needs: readonly FamilyNeed[],
 ): PlanFitOutcome {
-	const capUse = Math.max(gaugeUse(needs), ...needs.map(shareUse));
+	const capUse = tightestUse(needs);
 	if (capUse <= 1) return { kind: "fits", capUse, creditUsdPerMonth: 0 };
 	const overflowUsdPerMonth = weeklyOverflow(needs) * WEEKS_PER_MONTH;
 	if (overflowUsdPerMonth <= plan.includedApiCreditUsd) {
 		return { kind: "fits", capUse: 1, creditUsdPerMonth: overflowUsdPerMonth };
 	}
-	const shortUsdPerMonth = overflowUsdPerMonth - plan.includedApiCreditUsd;
-	const needUsdPerMonth =
-		sumOf(needs, (n) => n.apiUsdPerWeek) * WEEKS_PER_MONTH;
-	return {
-		kind: "short",
-		binding: bindingFamily(needs),
-		coverage: 1 - shortUsdPerMonth / needUsdPerMonth,
-		shortUsdPerMonth,
-	};
+	return { kind: "short", binding: bindingFamily(needs) };
+}
+
+/**
+ * How many weeks like this one the plan covers: the most its needs can be
+ * multiplied by and still fit the weekly cap, then the bundled credit. Worked
+ * evenly, a week too big for the plan stops after this part of it.
+ */
+export function weeksCovered(plan: Plan, needs: readonly FamilyNeed[]): number {
+	const onCap = 1 / tightestUse(needs);
+	const creditUsdPerWeek = plan.includedApiCreditUsd / WEEKS_PER_MONTH;
+	return creditUsdPerWeek > 0 && Number.isFinite(onCap)
+		? weeksWithCredit(needs, { onCap, creditUsdPerWeek })
+		: onCap;
+}
+
+const BISECTIONS = 60;
+
+/** The weeks at which what the cap can't hold just uses up the credit. */
+function weeksWithCredit(
+	needs: readonly FamilyNeed[],
+	{ onCap, creditUsdPerWeek }: { onCap: number; creditUsdPerWeek: number },
+): number {
+	const widestCap = Math.max(...needs.map((n) => n.allowance.capApiUsd));
+	const needUsdPerWeek = sumOf(needs, (n) => n.apiUsdPerWeek);
+	let covered = onCap;
+	// The cap never pays for more than its widest family's worth of the week.
+	let past = (widestCap + creditUsdPerWeek) / needUsdPerWeek;
+	for (let step = 0; step < BISECTIONS; step++) {
+		const weeks = (covered + past) / 2;
+		if (weeklyOverflow(timesOver(needs, weeks)) <= creditUsdPerWeek)
+			covered = weeks;
+		else past = weeks;
+	}
+	return past;
+}
+
+function timesOver(needs: readonly FamilyNeed[], weeks: number): FamilyNeed[] {
+	return needs.map((need) => ({
+		...need,
+		apiUsdPerWeek: need.apiUsdPerWeek * weeks,
+	}));
+}
+
+/** The share of the weekly cap the week uses, at its tightest limit. */
+function tightestUse(needs: readonly FamilyNeed[]): number {
+	return Math.max(gaugeUse(needs), ...needs.map(shareUse));
 }
 
 function gaugeUse(needs: readonly FamilyNeed[]): number {
