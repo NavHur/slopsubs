@@ -1,5 +1,4 @@
 import {
-	type RefObject,
 	useEffect,
 	useEffectEvent,
 	useMemo,
@@ -80,11 +79,10 @@ export type { RestingEmphasis, ShownDetails };
 
 /**
  * Pins and previews of the models and points in `points`, forgotten when
- * they leave it. While details or model pins show, Escape meant for `chart`
- * closes the details first, then the pins.
+ * they leave it. While details or model pins show, Escape closes the details
+ * first, then the pins.
  */
 export function useChartFocus(
-	chart: RefObject<HTMLElement | null>,
 	points: readonly ValuePoint[],
 	resting: RestingEmphasis = NOTHING_RESTING,
 	/** Runs after a press on a point, by pointer or key. */
@@ -92,7 +90,7 @@ export function useChartFocus(
 ): ChartFocus {
 	const [state, dispatch] = useFocusState(points);
 	const details = shownDetails(state, points);
-	const closeDetails = useDismissals(chart, state, details, dispatch);
+	const closeDetails = useDismissals(state, details, dispatch);
 	const modelTarget = useModelTargets(dispatch);
 	const pointTarget = usePointTargets(points, state.points, {
 		dispatch,
@@ -149,7 +147,6 @@ function useLinkedState(
 
 /** Lets Escape close the details, then the model pins; returns the former. */
 function useDismissals(
-	chart: RefObject<HTMLElement | null>,
 	state: FocusState,
 	details: ShownDetails | null,
 	dispatch: Dispatch,
@@ -157,7 +154,7 @@ function useDismissals(
 	function closeDetails() {
 		dispatch({ type: "closeDetails" });
 	}
-	useChartEscape(chart, [
+	useChartEscape([
 		{ open: details !== null, close: closeDetails },
 		{
 			open: state.models.pinned.length > 0,
@@ -293,16 +290,10 @@ function onKeyboardFocus(action: () => void) {
 	};
 }
 
-/**
- * Escape meant for the chart, not for a text field or for the sheet that made
- * the chart inert.
- */
-function isChartEscape(event: KeyboardEvent, chart: HTMLElement | null) {
-	return (
-		event.key === "Escape" &&
-		!isTextEntryTarget(event.target) &&
-		!chart?.closest("[inert]")
-	);
+/** Escape meant for the chart, not for a text field. The plan and model
+ * lists keep their own from reaching it. */
+function isChartEscape(event: KeyboardEvent) {
+	return event.key === "Escape" && !isTextEntryTarget(event.target);
 }
 
 /** Something Escape closes while it is `open`. */
@@ -310,18 +301,15 @@ type Dismissable = { open: boolean; close: () => void };
 
 /** While any layer is open, Escape closes the first open one, so the layers
  * peel off in order. */
-export function useChartEscape(
-	chart: RefObject<HTMLElement | null>,
-	layers: readonly Dismissable[],
-) {
+export function useChartEscape(layers: readonly Dismissable[]) {
 	const closeFirst = useEffectEvent(() => layers.find((l) => l.open)?.close());
 	const enabled = layers.some((l) => l.open);
 	useEffect(() => {
 		if (!enabled) return undefined;
 		function onKeyDown(event: KeyboardEvent) {
-			if (isChartEscape(event, chart.current)) closeFirst();
+			if (isChartEscape(event)) closeFirst();
 		}
 		window.addEventListener("keydown", onKeyDown);
 		return () => window.removeEventListener("keydown", onKeyDown);
-	}, [enabled, chart]);
+	}, [enabled]);
 }

@@ -1,0 +1,82 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>The share card, public/og.png</title>
+<!--
+	Drawn by scripts/render-brand-images.ts at 1200x630. It names no plan or
+	price: the data is refreshed twice a day, and this picture is not.
+	The colors are the light theme's in src/styles.css.
+-->
+<style>
+	@font-face {
+		font-family: Anybody;
+		src: url("../../src/fonts/anybody-basic.woff2") format("woff2");
+		font-weight: 100 900;
+		font-stretch: 50% 150%;
+	}
+	body {
+		width: 1200px;
+		height: 630px;
+		margin: 0;
+		display: grid;
+		grid-template-rows: 1fr auto;
+		background: #a59ff2;
+		color: #17113b;
+		font-family: Anybody;
+	}
+	h1 {
+		align-self: center;
+		margin: 0;
+		padding: 0 56px;
+		font: 900 90px/1.05 Anybody;
+	}
+	.band {
+		padding: 0 56px 20px;
+		background: #17113b;
+		color: #fff;
+	}
+	ol {
+		display: grid;
+		grid-template-columns: repeat(7, 1fr);
+		margin: 0;
+		padding: 18px 0 0;
+		list-style: none;
+		font: 700 20px/1.3 Anybody;
+	}
+	li {
+		padding: 0 0 12px 12px;
+		border-left: 3px solid;
+	}
+	svg {
+		display: block;
+		overflow: visible;
+	}
+	text {
+		font: 900 232px Anybody;
+		font-stretch: 85%;
+		fill: #d8f53d;
+	}
+	.hollow {
+		fill: #17113b;
+		stroke: #d8f53d;
+		stroke-width: 11px;
+		stroke-linejoin: round;
+		paint-order: stroke;
+	}
+</style>
+<h1>Which AI plan<br />covers your week?</h1>
+<div class="band">
+	<ol>
+		<li>Monday</li>
+		<li>Tuesday</li>
+		<li>Wednesday</li>
+		<li>Thursday</li>
+		<li>Friday</li>
+		<li>Saturday</li>
+		<li>Sunday</li>
+	</ol>
+	<svg viewBox="0 0 1088 254">
+		<text y="192" textLength="1084">
+			slop<tspan class="hollow" dx="8">subs</tspan>
+		</text>
+	</svg>
+</div>

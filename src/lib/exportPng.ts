@@ -2,18 +2,19 @@ import * as Effect from "effect/Effect";
 import { createElement, Fragment, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { DEFAULT_HEIGHT } from "#/components/chart/geometry";
-import { DM_SANS, DM_SANS_LATIN_URL } from "#/lib/webFont";
+import { SITE_FONT, SITE_FONT_URL } from "#/lib/webFont";
 import { ChartExportError } from "./chart-export";
 import { cachedFontDataUrl, FontAssets } from "./export-font";
 import { type Box, rasterize, type Rendered, type TextRun } from "./rasterize";
 import { requireInstance } from "./requireValue";
+import { type Span, textLines } from "./textLines";
 
 /** The chart lays out at this size for export, whatever the screen size, so
  * phones export the wide desktop layout too, not their compact one. A chart
  * that fills its box gets the default height, stable whether or not the host
  * fills the screen; one sized by its content keeps its own height. */
 const CHART_SIZE = { width: 1200, height: DEFAULT_HEIGHT };
-const TITLE_FONT = `600 20px "${DM_SANS}", sans-serif`;
+const TITLE_FONT = `900 20px "${SITE_FONT}", sans-serif`;
 /** One line of the header: the 20px title and a single-row legend both sit
  * level in it. A wrapped legend makes the header taller. */
 const HEADER_ROW_PX = 24;
@@ -33,18 +34,20 @@ const INLINED_STYLES = [
 	"stroke",
 	"stroke-width",
 	"stroke-dasharray",
+	"stroke-linecap",
 	"opacity",
 	"font-family",
 	"font-size",
 	"font-weight",
+	"font-stretch",
 	"font-variant-numeric",
 ] as const;
 
 /**
  * Renders `chart` offscreen and downloads it as a PNG titled `title`, with
  * `legend` right-aligned beside the title, wrapping onto more rows when it
- * would not fit: a downloaded image has no side panel to explain the chart's
- * lines. The chart's root marks its laid-out width with `data-chart-width`.
+ * would not fit: a downloaded image has no page around it to explain the
+ * chart's lines. The chart's root marks its laid-out width with `data-chart-width`.
  */
 export const downloadChartPng = Effect.fnUntraced(function* ({
 	chart,
@@ -148,8 +151,9 @@ function createHost() {
 	host.inert = true;
 	host.setAttribute("aria-hidden", "true");
 	// An image holds no links, and nothing that only a screen reader says.
+	// Nor does it make room for a finger, whatever screen it is made on.
 	host.className =
-		"flex flex-col bg-bg text-fg [&_.sr-only]:hidden [&_a]:hidden";
+		"paper flex flex-col [&_.sr-only]:hidden [&_a]:hidden [&_[data-model-legend]_button]:min-h-9";
 	Object.assign(host.style, {
 		position: "fixed",
 		top: "0",
@@ -206,29 +210,32 @@ function outerSvgs(host: HTMLElement): SVGSVGElement[] {
 	);
 }
 
-/** One text node as drawn; null for blank text and text inside an SVG. */
-function textRun(node: Node, origin: DOMRect, range: Range): TextRun | null {
+/** One text node's lines as drawn; none for blank text or text in an SVG. */
+function textRuns(node: Node, origin: DOMRect, range: Range): TextRun[] {
 	const parent = node.parentElement;
-	const text = node.textContent?.trim();
-	if (!parent || !text || parent.closest("svg")) return null;
-	range.selectNodeContents(node);
-	const computed = getComputedStyle(parent);
-	return {
-		...boxIn(range.getBoundingClientRect(), origin),
-		text,
-		font: `${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`,
-		color: computed.color,
-	};
+	if (!parent || !(node instanceof Text) || parent.closest("svg")) return [];
+	const { fontWeight, fontSize, fontFamily, color } = getComputedStyle(parent);
+	const font = `${fontWeight} ${fontSize} ${fontFamily}`;
+	function boxOf({ start, end }: Span) {
+		range.setStart(node, start);
+		range.setEnd(node, end);
+		return range.getBoundingClientRect();
+	}
+	return textLines(node.data, boxOf).map((span) =>
+		Object.assign(boxIn(boxOf(span), origin), {
+			text: node.data.slice(span.start, span.end),
+			font,
+			color,
+		}),
+	);
 }
 
 function htmlTexts(host: HTMLElement, origin: DOMRect): TextRun[] {
 	const runs: TextRun[] = [];
 	const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
 	const range = document.createRange();
-	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-		const run = textRun(node, origin, range);
-		if (run) runs.push(run);
-	}
+	for (let node = walker.nextNode(); node; node = walker.nextNode())
+		runs.push(...textRuns(node, origin, range));
 	return runs;
 }
 
@@ -260,12 +267,12 @@ function serializeWithStyles(svg: SVGSVGElement): string {
 	return new XMLSerializer().serializeToString(clone);
 }
 
-const fontDataUrl = cachedFontDataUrl(DM_SANS_LATIN_URL).pipe(
+const fontDataUrl = cachedFontDataUrl(SITE_FONT_URL).pipe(
 	Effect.provide(FontAssets.layer),
 );
 
-/** DM Sans as data URLs: an SVG image cannot fetch the page's web fonts. */
+/** The font as a data URL: an SVG image cannot fetch the page's web fonts. */
 const embeddedFontCss = Effect.fnUntraced(function* () {
 	const dataUrl = yield* fontDataUrl;
-	return `@font-face { font-family: "${DM_SANS}"; font-weight: 100 1000; src: url(${dataUrl}) format("woff2"); }`;
+	return `@font-face { font-family: "${SITE_FONT}"; font-weight: 100 900; font-stretch: 50% 150%; src: url(${dataUrl}) format("woff2"); }`;
 });

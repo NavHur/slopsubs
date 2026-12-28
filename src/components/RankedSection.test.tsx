@@ -8,6 +8,7 @@ import { familyName } from "#/lib/families";
 import { pagePlot } from "#/lib/pagePlot";
 import { parseViewSearch } from "#/lib/view";
 import type { PinLink } from "./chart/pinLink";
+import { testFrame } from "./chartFrameFixture";
 import { ChartServicesContext } from "./chartServices";
 import { RankedSection } from "./RankedSection";
 
@@ -20,11 +21,12 @@ const services = {
 /** The default page's ranked rows, API prices on, and the section's markup. */
 function ranked() {
 	const view = parseViewSearch({ api: true });
-	const plot = pagePlot(view).charts["ranked-cost"];
+	const page = pagePlot(view);
+	const plot = page.charts["ranked-cost"];
 	if (plot.kind === "empty") throw new Error(plot.reason);
 	const html = renderToStaticMarkup(
 		<ChartServicesContext value={services}>
-			<RankedSection plot={plot} view={view} />
+			<RankedSection plot={plot} frame={testFrame(page, view)} />
 		</ChartServicesContext>,
 	);
 	return { rows: plot.drawn, html };

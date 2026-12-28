@@ -1,32 +1,32 @@
-import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vite-plus/test";
+// @vitest-environment happy-dom
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 import { Segmented } from "./Segmented";
 
-const options = [
-	{ value: "a", label: "A" },
-	{ value: "b", label: "B" },
+afterEach(cleanup);
+
+const OPTIONS = [
+	{ value: "log", label: "Log" },
+	{ value: "linear", label: "Linear" },
 ] as const;
 
-function fieldset(wrap?: boolean): string {
-	const html = renderToStaticMarkup(
+it("says which choice is on, and reports the one pressed", async () => {
+	const onChange = vi.fn<(value: "log" | "linear") => void>();
+	render(
 		<Segmented
-			label="Choice"
-			options={options}
-			value="a"
-			onChange={vi.fn<() => void>()}
-			wrap={wrap}
+			label="Scale"
+			options={OPTIONS}
+			value="log"
+			onChange={onChange}
 		/>,
 	);
-	return html.match(/<fieldset[^>]*>/)?.[0] ?? "";
-}
-
-describe("Segmented", () => {
-	it("keeps its options in one row, as a scroll row needs", () => {
-		expect(fieldset()).toContain("<fieldset");
-		expect(fieldset()).not.toContain("flex-wrap");
-	});
-
-	it("wraps its options onto more rows when asked", () => {
-		expect(fieldset(true)).toContain("flex-wrap");
-	});
+	expect(screen.getByRole("group", { name: "Scale" })).toBeTruthy();
+	expect(
+		screen.getByRole("button", { name: "Log", pressed: true }),
+	).toBeTruthy();
+	await userEvent.click(
+		screen.getByRole("button", { name: "Linear", pressed: false }),
+	);
+	expect(onChange).toHaveBeenCalledWith("linear");
 });

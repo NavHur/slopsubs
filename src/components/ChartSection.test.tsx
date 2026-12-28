@@ -19,16 +19,16 @@ import type { exportChartPng } from "#/lib/chart-export";
 import { COVERED_FAMILIES, familyName } from "#/lib/families";
 import { type ChartPlot, type PagePlot, pagePlot } from "#/lib/pagePlot";
 import {
-	type ChartView,
+	CHART_NAMES,
 	type LinkedPins,
 	NO_LINKED_PINS,
 	type PinnableChart,
 	parseViewSearch,
-	SECTION_NAMES,
 	type ViewSearch,
 } from "#/lib/view";
 import type { PinLink } from "./chart/pinLink";
-import type { ChartSection } from "./ChartSection";
+import { testFrame } from "./chartFrameFixture";
+import type { ChartFrame, ChartSection } from "./ChartSection";
 import { ChartServicesContext } from "./chartServices";
 import {
 	expectNothingPinned,
@@ -71,7 +71,7 @@ afterEach(() => {
 });
 
 const { tabLabel } = BENCHMARK_VIEWS.intelligence;
-const PROMO_NOTE = "Includes promo pricing";
+const PROMO_NOTE = "Includes promo pricing.";
 
 function first<T>(plot: ChartPlot<T>) {
 	if (plot.kind !== "draws") throw new Error(plot.reason);
@@ -90,7 +90,7 @@ it("rejects a tasks plot for the ranked section", () => {
 const SECTIONS: {
 	chart: PinnableChart;
 	label: (plot: PagePlot) => string;
-	section: (plot: PagePlot, view: ChartView) => ReactElement;
+	section: (plot: PagePlot, frame: ChartFrame) => ReactElement;
 	/** A link on which the chart draws nothing. */
 	emptyOn: Partial<ViewSearch>;
 	title: string;
@@ -99,13 +99,8 @@ const SECTIONS: {
 	{
 		chart: "cost-vs-score",
 		label: ({ charts }) => familyName(first(charts["cost-vs-score"]).modelId),
-		section: ({ charts, pricings }, view) => (
-			<ValueSection
-				plot={charts["cost-vs-score"]}
-				pricings={[...pricings.values()]}
-				view={view}
-				onViewChange={vi.fn<() => void>()}
-			/>
+		section: ({ charts }, frame) => (
+			<ValueSection plot={charts["cost-vs-score"]} frame={frame} />
 		),
 		emptyOn: { plans: [] },
 		title: BENCHMARK_VIEWS.intelligence.chartTitle,
@@ -114,11 +109,11 @@ const SECTIONS: {
 	{
 		chart: "tradeoffs",
 		label: ({ charts }) => familyName(first(charts.tradeoffs).modelId),
-		section: ({ charts, pricings }, view) => (
+		section: ({ charts }, frame) => (
 			<TradeoffSection
 				plot={charts.tradeoffs}
-				pricings={[...pricings.values()]}
-				benchmark={BENCHMARK_VIEWS[view.benchmark]}
+				frame={frame}
+				camera={{ linked: undefined, write: vi.fn<() => void>() }}
 			/>
 		),
 		emptyOn: { benchmark: "frontiercode" },
@@ -128,8 +123,8 @@ const SECTIONS: {
 	{
 		chart: "tasks-per-week",
 		label: ({ charts }) => first(charts["tasks-per-week"]).plan.label,
-		section: ({ charts }, view) => (
-			<TasksSection plot={charts["tasks-per-week"]} view={view} />
+		section: ({ charts }, frame) => (
+			<TasksSection plot={charts["tasks-per-week"]} frame={frame} />
 		),
 		emptyOn: { plans: [] },
 		title: `${tabLabel} tasks per week on each plan`,
@@ -138,8 +133,8 @@ const SECTIONS: {
 	{
 		chart: "ranked-cost",
 		label: ({ charts }) => familyName(first(charts["ranked-cost"]).family),
-		section: ({ charts }, view) => (
-			<RankedSection plot={charts["ranked-cost"]} view={view} />
+		section: ({ charts }, frame) => (
+			<RankedSection plot={charts["ranked-cost"]} frame={frame} />
 		),
 		emptyOn: { plans: [] },
 		title: `Effective cost per ${tabLabel} task, cheapest first`,
@@ -151,10 +146,12 @@ const SECTIONS: {
 function mount(
 	{ section }: (typeof SECTIONS)[number],
 	search: Partial<ViewSearch>,
+	overrides: Partial<ChartFrame> = {},
 ) {
 	const view = parseViewSearch(search);
 	const plot = pagePlot(view, fixturePlans(view.promos));
-	const { container } = render(section(plot, view), {
+	const frame = testFrame(plot, view, overrides);
+	const { container } = render(section(plot, frame), {
 		wrapper: WithServices,
 	});
 	const root = container.querySelector("section");
@@ -188,11 +185,22 @@ describe.each(SECTIONS)("the $chart section", (entry) => {
 		expect(downloadButton().disabled).toBe(true);
 	});
 
-	it("is headed by the name its nav link carries", () => {
+	it("is headed by the name on its tab", () => {
 		mount(entry, {});
 		expect(
-			screen.getByRole("heading", { name: SECTION_NAMES[entry.chart] }),
+			screen.getByRole("heading", { name: CHART_NAMES[entry.chart] }),
 		).toBeTruthy();
+	});
+
+	it("says what it shows and which picked models it leaves out, drawn or empty", () => {
+		const said = "What this draws.";
+		const undrawn = "Not in the picked plans: Some Model.";
+		for (const search of [{}, entry.emptyOn]) {
+			mount(entry, search, { sentence: <p>{said}</p>, undrawn: [undrawn] });
+			expect(screen.getByText(said)).toBeTruthy();
+			expect(screen.getByText(undrawn)).toBeTruthy();
+			cleanup();
+		}
 	});
 
 	it("draws what its entry holds and exports it under its title and file name", () => {
@@ -211,27 +219,18 @@ describe.each(SECTIONS)("the $chart section", (entry) => {
 			}),
 		);
 	});
+});
 
-	it("says on the page and in the PNG's title that its figures count a promotion", () => {
+it.each(SECTIONS)(
+	"says on the page and in the PNG that the $chart figures count a promotion",
+	(entry) => {
 		mount(entry, { plans: [PROMOTED_PLAN_ID] });
 		expect(screen.getByText(PROMO_NOTE)).toBeTruthy();
 		fireEvent.click(downloadButton());
 		const [[png]] = services.exportChartPng.mock.calls;
 		expect(png.title).toBe(`${entry.title} (promo pricing)`);
-	});
-});
-
-describe("the cost-vs-score section", () => {
-	it.each([false, true])(
-		"keeps the empty desktop section at least 540px high with Labels %s",
-		(labels) => {
-			const [value] = SECTIONS;
-			const { root } = mount(value, { ...value.emptyOn, labels });
-			expect(drawnChart(root)).toBeNull();
-			expect(root.classList.contains("lg:min-h-[540px]")).toBe(true);
-		},
-	);
-});
+	},
+);
 
 describe("the cost-vs-score section's PNG", () => {
 	const crowded = {
@@ -280,7 +279,8 @@ function pinnedSection() {
 	function on(search: Partial<ViewSearch>) {
 		const view = parseViewSearch(search);
 		useLinkedPins.mockReturnValue({ ...pins, onChange });
-		return value.section(pagePlot(view, fixturePlans(view.promos)), view);
+		const plot = pagePlot(view, fixturePlans(view.promos));
+		return value.section(plot, testFrame(plot, view));
 	}
 	return { on, pins: () => pins, emptyOn: value.emptyOn };
 }

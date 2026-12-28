@@ -1,58 +1,52 @@
-import { ChartSettingsMenu, ThemeToggle } from "../HeaderActions";
-import { PlotFilters } from "../PlotFilters";
-import type { ValuePageState } from "./useValuePage";
+import { toggleTheme } from "#/lib/theme";
+import { CHARTS_ID, SOURCES_ID } from "./anchors";
 
-/** One sticky row from sm. On phones its two halves part: the logo scrolls away and the filters stick. */
-export function PageHeader({ page }: { page: ValuePageState }) {
-	const { view, update, sheet, pickedCounts } = page;
+/** The wordmark, the ways down to the page's other parts, and the theme. */
+export function PageHeader() {
 	return (
-		<header
-			inert={sheet.open}
-			className="z-20 shrink-0 border-line bg-bg max-sm:contents sm:sticky sm:top-0 sm:flex sm:h-(--header-h) sm:items-center sm:gap-3 sm:border-b sm:px-7 lg:static"
-		>
-			<BrandBar
-				labels={view.labels}
-				onLabelsChange={(labels) => update({ labels })}
-			/>
-			<PlotFilters
-				benchmark={view.benchmark}
-				onBenchmarkChange={(id) => update({ benchmark: id })}
-				counts={pickedCounts}
-				onOpenPicker={sheet.openOn}
-				className="border-line bg-bg max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:h-(--filters-h) max-sm:border-y max-sm:px-4"
-			/>
+		<header className="wrap flex flex-wrap items-center gap-x-4 pt-2.5 text-16md whitespace-nowrap max-[22.5rem]:gap-x-3 sm:gap-x-7 sm:pt-4">
+			{/* A design call, not a fix: the full reload resets the page's client state (open lists, details), which a router Link would keep. */}
+			{/* react-doctor-disable-next-line react-doctor/tanstack-start-no-anchor-element */}
+			<a
+				href="/"
+				className="mr-auto text-24md font-black font-stretch-110% max-[22.5rem]:text-20md sm:text-28md sm:font-stretch-120%"
+			>
+				<Wordmark />
+			</a>
+			<PageLinks />
+			<button
+				type="button"
+				aria-label="Toggle light and dark theme"
+				onClick={toggleTheme}
+				className="action min-h-11"
+			>
+				Theme
+			</button>
 		</header>
 	);
 }
 
-type SettingsProps = {
-	labels: boolean;
-	onLabelsChange: (labels: boolean) => void;
-};
-
-function BrandBar(settings: SettingsProps) {
+/** Covered, then not: the page's one rule, on its own name. */
+function Wordmark() {
 	return (
-		<div className="flex h-[52px] shrink-0 items-center px-4 sm:flex-1 sm:px-0">
-			{/* A design call, not a fix: the full reload resets the page's client state (open panels, hover), which a router Link would keep. */}
-			{/* react-doctor-disable-next-line react-doctor/tanstack-start-no-anchor-element */}
-			<a href="/" className="text-22md font-semibold tracking-tight">
-				slop<span className="text-accent">subs</span>
-			</a>
-			<DisplaySettings {...settings} />
-		</div>
+		<>
+			slop<span className="ml-[0.03em] tracking-[0.035em] hollow">subs</span>
+		</>
 	);
 }
 
-function DisplaySettings({ labels, onLabelsChange }: SettingsProps) {
+function PageLinks() {
 	return (
-		<div
-			data-view-dependent
-			className="ml-auto flex items-center gap-1 max-sm:-mr-3"
-		>
-			<ThemeToggle />
-			<div className="max-sm:hidden">
-				<ChartSettingsMenu labels={labels} onLabelsChange={onLabelsChange} />
-			</div>
-		</div>
+		<nav aria-label="Page" className="flex gap-x-7">
+			<a href={`#${CHARTS_ID}`} className="action flex min-h-11 items-center">
+				Charts
+			</a>
+			<a
+				href={`#${SOURCES_ID}`}
+				className="action flex min-h-11 items-center max-sm:hidden"
+			>
+				Sources
+			</a>
+		</nav>
 	);
 }

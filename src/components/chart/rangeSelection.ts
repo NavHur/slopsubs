@@ -1,4 +1,4 @@
-import { type RefObject, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { pointRef } from "#/lib/view";
 import { useChartEscape } from "./chartFocus";
 import { usePinLink } from "./pinLink";
@@ -54,18 +54,11 @@ function useLinkedPin(groups: readonly RangeGroup[]) {
 	return [pinned, setPinned] as const;
 }
 
-/**
- * The pinned dot, kept in the page's link; it is forgotten when it leaves
- * the chart, and Escape meant for `chart` unpins it.
- */
-export function useRangePin(
-	groups: readonly RangeGroup[],
-	chart: RefObject<HTMLElement | null>,
-) {
+/** The pinned dot, kept in the page's link; it is forgotten when it leaves
+ * the chart, and Escape unpins it. */
+export function useRangePin(groups: readonly RangeGroup[]) {
 	const [pinned, setPinned] = useLinkedPin(groups);
-	useChartEscape(chart, [
-		{ open: pinned !== null, close: () => setPinned(null) },
-	]);
+	useChartEscape([{ open: pinned !== null, close: () => setPinned(null) }]);
 	function toggle(key: string) {
 		setPinned((current) => toggled(current, key));
 	}

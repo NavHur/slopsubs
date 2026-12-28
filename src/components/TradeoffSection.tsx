@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { PricingKey } from "#/components/chart/PricingKey";
 import {
 	type Angles,
@@ -7,14 +6,17 @@ import {
 	type ViewPreset,
 } from "#/components/chart/projection";
 import { TradeoffChart } from "#/components/chart/TradeoffChart";
-import type { TimedPoint } from "#/domain/tradeoffs";
+import {
+	type CameraLink,
+	useCameraLink,
+} from "#/components/chart/useCameraLink";
 import { linePoints } from "#/domain/value";
-import type { BenchmarkView } from "#/lib/benchmarks";
-import type { ChartPlot } from "#/lib/pagePlot";
-import type { PricingStyle, Series } from "#/lib/series";
-import { ChartSection } from "./ChartSection";
+import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
+import type { ChartPlots } from "#/lib/pagePlot";
+import { type ChartFrame, ChartSection } from "./ChartSection";
+import { ApiOption, PromoOption } from "./PriceOptions";
 import { Segmented } from "./Segmented";
-import { type Plotted, TradeoffKey } from "./TradeoffKey";
+import { TradeoffKey } from "./TradeoffKey";
 import { tradeoffPng } from "./tradeoffPng";
 
 const PRESET_OPTIONS = [
@@ -25,8 +27,8 @@ const PRESET_OPTIONS = [
 	{ value: "under", label: "Below" },
 ] as const satisfies readonly { value: ViewPreset; label: string }[];
 
-/** The camera presets, and how to turn the chart by hand. */
-function CameraControls({
+/** The camera's set positions; one is on whenever the angles match it. */
+function CameraPresets({
 	angles,
 	onAnglesChange,
 }: {
@@ -34,84 +36,71 @@ function CameraControls({
 	onAnglesChange: (angles: Angles) => void;
 }) {
 	return (
-		<div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-			<Segmented<ViewPreset | "turned">
-				label="Camera angle"
-				options={PRESET_OPTIONS}
-				value={presetAt(angles) ?? "turned"}
-				onChange={(preset) => {
-					if (preset !== "turned") onAnglesChange(VIEW_PRESETS[preset]);
-				}}
-			/>
-			<span className="text-12md text-subtle">
-				Drag, or focus the chart and use the arrow keys, to turn it. Click model
-				names to pick out several.
-			</span>
-		</div>
+		<Segmented<ViewPreset | "turned">
+			label="Camera angle"
+			options={PRESET_OPTIONS}
+			value={presetAt(angles) ?? "turned"}
+			onChange={(preset) => {
+				if (preset !== "turned") onAnglesChange(VIEW_PRESETS[preset]);
+			}}
+		/>
 	);
 }
 
-/** The key, camera presets and turnable chart. */
-function TradeoffPlot({
-	plotted,
-	angles,
-	onAnglesChange,
-	benchmark,
-}: {
-	plotted: Plotted;
-	angles: Angles;
-	onAnglesChange: (angles: Angles) => void;
-	benchmark: BenchmarkView;
-}) {
+function TurningNote() {
 	return (
-		<>
-			<TradeoffKey
-				points={linePoints(plotted.shown)}
-				className="mb-3 max-w-[72ch] leading-5"
-			/>
-			<CameraControls angles={angles} onAnglesChange={onAnglesChange} />
-			<TradeoffChart
-				series={plotted.shown}
-				angles={angles}
-				onAnglesChange={onAnglesChange}
-				view={benchmark}
-			/>
-			{/* At every width: the side panel's swatches are mostly out of sight. The PNG draws its own key. */}
-			<PricingKey pricings={plotted.pricings} className="mt-3" />
-		</>
+		<p>
+			Drag, or focus the chart and use the arrow keys, to turn it. Click model
+			names to pick out several.
+		</p>
 	);
 }
 
 /**
- * The trade-off chart's section: each option's cost, time and score, under
- * every pricing the side panel turns on, told apart by marker and line.
+ * The trade-off chart: each option's cost, time and score, under every
+ * pricing the page draws, told apart by marker and line.
  */
 export function TradeoffSection({
 	plot,
-	pricings,
-	benchmark,
+	frame,
+	camera,
 }: {
-	/** The lines' timed options to draw, or why there are none; see pagePlot. */
-	plot: ChartPlot<Series<TimedPoint>>;
-	/** Every pricing on the page, which the key lists. */
-	pricings: readonly PricingStyle[];
-	/** The benchmark the points score on. */
-	benchmark: BenchmarkView;
+	plot: ChartPlots["tradeoffs"];
+	frame: ChartFrame;
+	camera: CameraLink;
 }) {
-	const [angles, setAngles] = useState<Angles>(VIEW_PRESETS.perspective);
+	const { pricings, view } = frame;
+	const { angles, turnTo } = useCameraLink(camera);
+	const benchmark = BENCHMARK_VIEWS[view.benchmark];
 	return (
 		<ChartSection
 			id="tradeoffs"
 			plot={plot}
+			frame={frame}
+			options={
+				<>
+					<ApiOption frame={frame} />
+					<PromoOption frame={frame} />
+					<CameraPresets angles={angles} onAnglesChange={turnTo} />
+				</>
+			}
 			renderChart={(shown) => (
-				<TradeoffPlot
-					plotted={{ pricings, shown }}
-					angles={angles}
-					onAnglesChange={setAngles}
-					benchmark={benchmark}
-				/>
+				<>
+					<TradeoffKey
+						points={linePoints(shown)}
+						className="mb-3 max-w-[72ch]"
+					/>
+					<TradeoffChart
+						series={shown}
+						angles={angles}
+						onAnglesChange={turnTo}
+						view={benchmark}
+					/>
+					<PricingKey pricings={pricings} className="mt-3" />
+				</>
 			)}
 			png={(shown) => tradeoffPng({ pricings, shown }, angles, benchmark)}
+			note={plot.kind === "draws" && <TurningNote />}
 		/>
 	);
 }

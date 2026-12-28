@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { useElementSize } from "#/lib/useElementSize";
 import { RangeAxis } from "./RangeAxis";
 import { rangeLayout, rangeScale, rangeTicks } from "./rangeGeometry";
 import type { RangeGroup, RangeUnits } from "./rangeRows";
@@ -6,7 +7,6 @@ import { Group } from "./RangeRowView";
 import { dotKey, useRangePin } from "./rangeSelection";
 import { useRovingFocus } from "./rovingFocus";
 import { RovingHint } from "./RovingHint";
-import { useChartRef } from "./useChartRef";
 
 /**
  * Rows of dots on a shared log axis, one per effort from lowest to highest,
@@ -21,13 +21,9 @@ export function RangeChart({
 	groups: readonly RangeGroup[];
 	units: RangeUnits;
 }) {
-	const {
-		ref,
-		element,
-		size: { width },
-	} = useChartRef();
+	const [ref, { width }] = useElementSize();
 	const [preview, setPreview] = useState<string | null>(null);
-	const pin = useRangePin(groups, element);
+	const pin = useRangePin(groups);
 	const scale = rangeFrame(groups, width);
 	const { layout, x, ticks } = scale;
 	const rowProps = {

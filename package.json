@@ -23,7 +23,7 @@
     "measure-paint": "node scripts/measure-paint.ts",
     "build-plans": "bun scripts/run-build-plans.ts",
     "refresh-data": "bun scripts/refresh-data.ts",
-    "render-brand-images": "vp build && node scripts/render-brand-images.ts",
+    "render-brand-images": "node scripts/render-brand-images.ts",
     "profile-page": "vp build --minify false && node scripts/profile-page.ts",
     "check-shared-links": "vp build && node scripts/check-shared-links.ts",
     "check-comparison-fit": "vp build && node scripts/check-comparison-fit.ts",
@@ -31,7 +31,6 @@
     "deploy": "vp run build && wrangler deploy"
   },
   "dependencies": {
-    "@fontsource-variable/dm-sans": "^5.3.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-start": "1.170.1",

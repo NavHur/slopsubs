@@ -24,12 +24,6 @@
 		"expires": "2027-06-30"
 	},
 	{
-		"file": "src/components/fit/QuizQuestion.tsx",
-		"directive": "oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, react-doctor/no-prevent-default",
-		"reason": "Enter from the focused question heading submits, as it does from the fields; the controls inside stay native, and the quiz has nothing to post to without JavaScript.",
-		"expires": "2027-06-30"
-	},
-	{
 		"file": "src/components/RootDocument.tsx",
 		"directive": "oxlint-disable-next-line react/no-danger",
 		"reason": "Static script, no user input.",

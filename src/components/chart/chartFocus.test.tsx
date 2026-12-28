@@ -1,11 +1,9 @@
 // @vitest-environment happy-dom
 import {
-	act,
 	cleanup,
 	fireEvent,
 	render,
 	type RenderResult,
-	renderHook,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { type ChartFocus, useChartFocus } from "./chartFocus";
@@ -19,7 +17,6 @@ import {
 	keyboard,
 	litTags,
 	mount,
-	noChart,
 	opus,
 	pinnedModels,
 	point,
@@ -30,7 +27,7 @@ afterEach(cleanup);
 
 /** The focus hook under a Pin button, with a Haiku label it can unmount. */
 function Labels({ shown }: { shown: boolean }) {
-	const focus = useChartFocus(noChart, points);
+	const focus = useChartFocus(points);
 	return (
 		<>
 			<button type="button" onClick={() => focus.toggleModel(opus)}>
@@ -78,15 +75,6 @@ function expectDetailsThenPins(chart: ReturnType<typeof mount>) {
 	expect(pinnedModels(chart.focus(), all)).toEqual([opus]);
 	escape();
 	expect(pinnedModels(chart.focus(), all)).toEqual([]);
-}
-
-/** A chart's element inside a sheet that made it inert. */
-function inertChart() {
-	const sheet = document.createElement("div");
-	sheet.setAttribute("inert", "");
-	const element = document.createElement("div");
-	sheet.append(element);
-	return element;
 }
 
 describe("useChartFocus, model labels", () => {
@@ -180,14 +168,6 @@ describe("useChartFocus, Escape", () => {
 		expect(chart.focus().details?.point).toBe(atGpt);
 		expect(pinnedModels(chart.focus(), all)).toEqual([opus]);
 		expectDetailsThenPins(chart);
-	});
-
-	it("leaves Escape alone while a sheet makes the chart inert", () => {
-		const element = inertChart();
-		const hook = renderHook(() => useChartFocus({ current: element }, points));
-		act(() => hook.result.current.toggleModel(opus));
-		escape();
-		expect(pinnedModels(hook.result.current, all)).toEqual([opus]);
 	});
 
 	it("leaves Escape typed in a text field alone", () => {

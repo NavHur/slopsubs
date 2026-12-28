@@ -1,83 +1,29 @@
-import { cn } from "cn";
+import { OptionButton } from "./OptionButton";
+
+/** Choices side by side; the one matching `value`, if any, is on. */
 export function Segmented<T extends string>({
 	label,
 	options,
 	value,
 	onChange,
-	wrap = false,
 }: {
 	label: string;
 	options: readonly { value: T; label: string }[];
 	value: T;
 	onChange: (value: T) => void;
-	/** Lets the options fall onto more rows; off, they stay in one row. */
-	wrap?: boolean;
 }) {
 	return (
-		<fieldset
-			aria-label={label}
-			className={cn("flex items-center gap-x-4", wrap && "flex-wrap")}
-		>
+		<fieldset aria-label={label} className="flex pl-0.5">
 			{options.map((option) => (
-				<button
+				<OptionButton
 					key={option.value}
-					type="button"
-					aria-pressed={option.value === value}
+					label={option.label}
+					on={option.value === value}
 					onClick={() => onChange(option.value)}
-					className="whitespace-nowrap border-b border-transparent py-1 text-13md max-lg:min-h-11 text-muted transition-colors hover:text-fg aria-pressed:border-fg/60 aria-pressed:text-fg"
-				>
-					{option.label}
-				</button>
+					compact
+					className="-ml-0.5 max-sm:font-stretch-75%"
+				/>
 			))}
 		</fieldset>
-	);
-}
-
-export function Toggle({
-	label,
-	checked,
-	onChange,
-}: {
-	label: string;
-	checked: boolean;
-	onChange: (checked: boolean) => void;
-}) {
-	return (
-		<label className="flex cursor-pointer items-center gap-2 whitespace-nowrap text-13md text-muted hover:text-fg max-lg:min-h-11">
-			<input
-				type="checkbox"
-				checked={checked}
-				onChange={(e) => onChange(e.target.checked)}
-				className="size-3.5 accent-accent"
-			/>
-			{label}
-		</label>
-	);
-}
-
-/** A small text toggle, dimmed when off. */
-export function Chip({
-	label,
-	on,
-	onClick,
-	className,
-}: {
-	label: string;
-	on: boolean;
-	onClick: () => void;
-	className?: string;
-}) {
-	return (
-		<button
-			type="button"
-			aria-pressed={on}
-			onClick={onClick}
-			className={cn(
-				"text-12md text-subtle hover:text-fg aria-pressed:text-fg max-lg:min-h-11 max-lg:text-14md",
-				className,
-			)}
-		>
-			{label}
-		</button>
 	);
 }

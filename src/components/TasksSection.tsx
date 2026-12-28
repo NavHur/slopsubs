@@ -3,9 +3,9 @@ import { TasksChart } from "#/components/chart/TasksChart";
 import type { PlanTasks } from "#/domain/ranges";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import type { Footing } from "#/lib/footing";
-import type { ChartPlot } from "#/lib/pagePlot";
-import type { ChartView } from "#/lib/view";
-import { ChartSection } from "./ChartSection";
+import type { ChartPlots } from "#/lib/pagePlot";
+import { type ChartFrame, ChartSection } from "./ChartSection";
+import { PromoOption } from "./PriceOptions";
 
 /** Every row is on a plan, whose cap is firm or estimated. */
 const TASK_FOOTINGS: readonly Footing[] = ["plan", "estimated"];
@@ -17,29 +17,25 @@ function chart(plans: readonly PlanTasks[]) {
 /** How many of the benchmark's tasks each plan's weekly cap pays for. */
 export function TasksSection({
 	plot,
-	view,
+	frame,
 }: {
-	/** Each plan's rows, or why there are none; see pagePlot. */
-	plot: ChartPlot<PlanTasks>;
-	view: ChartView;
+	plot: ChartPlots["tasks-per-week"];
+	frame: ChartFrame;
 }) {
+	const { view } = frame;
 	const benchmark = BENCHMARK_VIEWS[view.benchmark];
 	return (
 		<ChartSection
 			id="tasks-per-week"
 			plot={plot}
-			lede={
+			frame={frame}
+			options={<PromoOption frame={frame} />}
+			renderChart={(plans) => (
 				<>
-					<p className="mb-3 max-w-[72ch] text-13md leading-5 text-muted">
-						How many {benchmark.tabLabel} tasks a plan&apos;s weekly cap pays
-						for when spent on one model at one effort: the cap in API-priced
-						dollars over the task&apos;s API price. A plan&apos;s rows are
-						alternatives, not a sum, and bundled API credit is left out.
-					</p>
 					<FootingKey footings={TASK_FOOTINGS} className="mb-3" />
+					{chart(plans)}
 				</>
-			}
-			renderChart={chart}
+			)}
 			png={(plans) => ({
 				chart: chart(plans),
 				legend: <FootingKey footings={TASK_FOOTINGS} className="justify-end" />,
@@ -47,6 +43,14 @@ export function TasksSection({
 				fileName: `slopsubs-tasks-per-week-${benchmark.id}.png`,
 				height: "content",
 			})}
+			note={
+				<p>
+					How many {benchmark.tabLabel} tasks a plan&apos;s weekly cap pays for
+					when spent on one model at one effort: the cap in API-priced dollars
+					over the task&apos;s API price. A plan&apos;s rows are alternatives,
+					not a sum, and bundled API credit is left out.
+				</p>
+			}
 		/>
 	);
 }

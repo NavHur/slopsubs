@@ -1,77 +1,96 @@
 import { getRouteApi } from "@tanstack/react-router";
 import * as Struct from "effect/Struct";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { plans } from "#/data";
+import { chartCoverage } from "#/lib/coverage";
 import { pagePlot } from "#/lib/pagePlot";
 import { useRenderedView, useSettleLinkedView } from "#/lib/sharedLink";
 import {
 	type ChartView,
 	DEFAULT_VIEW,
-	FIT_ONLY_PARAMS,
-	PIN_PARAMS,
-	SCROLL_ONLY_PARAMS,
+	landingChart,
+	NOT_CHARTED_PARAMS,
+	openChart,
 	type ViewSearch,
 } from "#/lib/view";
 import { useViewUpdate } from "#/lib/viewRoute";
-import type { PickerTab } from "../PickerTabs";
-import type { SectionNavHandle } from "./ChartNav";
+import type { PickerTab } from "../picker/PickerTabs";
+import type { WeekHandle } from "../week/useWeek";
+import { isReturning, jumpToCharts } from "./scrollToCharts";
 
 const Route = getRouteApi("/");
 
 /**
- * What the charts draw: no scroll-only, fit or pin params, so changing them
- * skips the charts and sidebar. ChartNav reads the whole view to build links.
- * Each chart follows its own pins through useLinkedPins.
+ * What the charts' data depends on, so changing the week, a pin or the open
+ * chart doesn't work it out again. A chart follows its own pins through
+ * useLinkedPins.
  */
 function toChartView(search: ViewSearch): ChartView {
-	return Struct.omit(search, [
-		...SCROLL_ONLY_PARAMS,
-		...FIT_ONLY_PARAMS,
-		...PIN_PARAMS,
-	]);
+	return Struct.omit(search, NOT_CHARTED_PARAMS);
 }
 
-/** The picker sheet below `lg`: whether it is open, on which list. */
-function usePickerSheet() {
-	const [open, setOpen] = useState(false);
-	const [tab, setTab] = useState<PickerTab>("plans");
-	const openerRef = useRef<HTMLButtonElement>(null);
-	const close = useCallback(() => setOpen(false), []);
-	function openOn(list: PickerTab, opener: HTMLButtonElement) {
-		openerRef.current = opener;
-		setTab(list);
-		setOpen(true);
+/** The plan and model lists: which one is open, if either is. */
+function usePicker() {
+	const [open, setOpen] = useState<PickerTab | null>(null);
+	/** Opens a list, or closes it when its own word is pressed again. */
+	function toggle(list: PickerTab, opener: HTMLButtonElement) {
+		// Closing returns focus here, and Safari doesn't focus a pressed button.
+		opener.focus();
+		setOpen(open === list ? null : list);
 	}
-	return { open, tab, setTab, openerRef, close, openOn };
+	return { open, show: setOpen, close: () => setOpen(null), toggle };
 }
 
 /** The view the page draws, and a way to patch it. */
 function usePageView() {
-	// Structural sharing keeps the selection's identity while only `chart` or
-	// `fit` changes, so the charts and sidebar skip those renders.
 	const view = useRenderedView(
 		Route.useSearch({ select: toChartView, structuralSharing: true }),
-		DEFAULT_VIEW,
+		toChartView(DEFAULT_VIEW),
+	);
+	const chart = useRenderedView(
+		Route.useSearch({ select: openChart }),
+		openChart(DEFAULT_VIEW),
+	);
+	const camera = useRenderedView(
+		Route.useSearch({ select: (search) => search.camera }),
+		undefined,
 	);
 	const navigate = useViewUpdate();
 	function update(patch: Partial<ViewSearch>) {
 		navigate(patch).catch((cause: unknown) => reportError(cause));
 	}
-	return { view, update };
+	return { view, chart, camera, update };
 }
 
 export function useValuePage() {
-	const { view, update } = usePageView();
-	const sectionNav = useRef<SectionNavHandle>(null);
-	useSettleLinkedView(() => {
-		sectionNav.current?.jumpToLinked();
+	const { view, chart, camera, update } = usePageView();
+	const lands = Route.useSearch({
+		select: (search) => landingChart(search) !== undefined,
 	});
-	const sheet = usePickerSheet();
+	useSettleLinkedView(() => {
+		if (lands && !isReturning()) jumpToCharts();
+	});
+	const picker = usePicker();
+	const week = useRef<WeekHandle>(null);
 	const plot = useMemo(() => pagePlot(view), [view]);
-	const pickedCounts = {
-		plans: plot.checkedPlans.length,
-		models: plot.shownFamilies.length,
+	const checked = new Set(plot.checkedPlans);
+	const checkedPlans = plans.filter((plan) => checked.has(plan.id));
+	const coverage = chartCoverage(
+		view.benchmark,
+		checkedPlans,
+		plot.hiddenEfforts,
+	);
+	return {
+		view,
+		chart,
+		camera,
+		update,
+		week,
+		picker,
+		plot,
+		checkedPlans,
+		coverage,
 	};
-	return { view, update, sectionNav, sheet, plot, pickedCounts };
 }
 
 export type ValuePageState = ReturnType<typeof useValuePage>;

@@ -1,23 +1,25 @@
 import { frontier, leaderboards, plans } from "#/data";
 import type { FamilyId, Frontier } from "#/domain/model";
 
-const LAB_COLORS = new Map(
-	Object.entries({
-		anthropic: "light-dark(#ae5235, #df9477)",
-		openai: "light-dark(#586878, #c5cbd3)",
-		google: "light-dark(#218347, #56ca80)",
-		xai: "light-dark(#6d55bd, #9b94ee)",
-		meta: "light-dark(#1d5aa8, #4b96ff)",
-		xiaomi: "light-dark(#c25a12, #ff9a52)",
-		zai: "light-dark(#3557b7, #7aa2f7)",
-		kimi: "light-dark(#444, #d6d6d6)",
-		deepseek: "light-dark(#3047c8, #6d84ff)",
-		minimax: "light-dark(#b0306a, #f06aa5)",
-		alibaba: "light-dark(#6b3fb5, #b08cf5)",
-		mistral: "light-dark(#c2410c, #fb8a4c)",
-	}),
-);
-const FALLBACK_COLOR = "light-dark(#666, #aaa)";
+/**
+ * The charts' colors, handed to the covered models in order and then again
+ * from the first. Each is 4.6:1 or more on the charts' ground in both themes,
+ * so a model's name can be set in it.
+ */
+export const MODEL_COLORS = [
+	"light-dark(#17113b, #ffffff)",
+	"light-dark(#c2331f, #ff8f7a)",
+	"light-dark(#5b2bd0, #b9a6ff)",
+	"light-dark(#00734f, #5fe0b0)",
+	"light-dark(#b1197f, #ff8fd2)",
+	"light-dark(#1565c9, #7ab6ff)",
+	"light-dark(#8a5a00, #f2c14e)",
+	"light-dark(#0b7a85, #5fd6e0)",
+	"light-dark(#7d2ab0, #dba0ff)",
+	"light-dark(#4d6b00, #c3e05a)",
+	"light-dark(#a34a1c, #ffab6b)",
+	"light-dark(#59607f, #a9afd0)",
+] as const;
 
 const familyEntries = Object.values(leaderboards)
 	.flatMap((board) => board.models)
@@ -25,16 +27,6 @@ const familyEntries = Object.values(leaderboards)
 // A Map keeps the last entry per key, so reverse to keep each family's first.
 familyEntries.reverse();
 const firstOfFamily = new Map(familyEntries);
-
-export function familyColor(family: FamilyId): string {
-	const frontierFamily = frontier[family];
-	if (frontierFamily) return frontierFamily.color;
-	const lab = firstOfFamily.get(family)?.lab;
-	return (lab ? LAB_COLORS.get(lab) : undefined) ?? FALLBACK_COLOR;
-}
-
-/** The color a model's name, lines and points take on every chart. */
-export type ModelColor = (family: FamilyId) => string;
 
 /** "Claude Opus 5.5" → "Opus 5.5", like the vendor's own shorthand. */
 export function familyName(family: FamilyId): string {
@@ -54,11 +46,6 @@ export function familyMatches(family: FamilyId, query: string): boolean {
 	return haystack.toLowerCase().includes(needle);
 }
 
-/** The lab's id in the benchmark data, such as "anthropic". */
-export function familyLabId(family: FamilyId): string {
-	return firstOfFamily.get(family)?.lab ?? "";
-}
-
 const FRONTIER: readonly string[] = Object.keys(frontier);
 
 /** Families a plan covers, frontier first, in dataset order. */
@@ -69,6 +56,44 @@ export const COVERED_FAMILIES: FamilyId[] = [
 function rank(family: FamilyId): number {
 	const index = FRONTIER.indexOf(family);
 	return index === -1 ? FRONTIER.length : index;
+}
+
+const COLORS = new Map(
+	COVERED_FAMILIES.map((family, i) => [
+		family,
+		MODEL_COLORS[i % MODEL_COLORS.length],
+	]),
+);
+
+/** A model's own color, which it keeps unless another shown model has it. */
+export function familyColor(family: FamilyId): string {
+	return COLORS.get(family) ?? MODEL_COLORS[0];
+}
+
+/** The color a model's name, lines and points take on every chart. */
+export type ModelColor = (family: FamilyId) => string;
+
+/**
+ * The colors with these models shown. In dataset order, a model whose own color
+ * is taken gets the first that no shown model uses, while one is left.
+ */
+export function modelColors(shown: readonly FamilyId[]): ModelColor {
+	const wanted = new Set(shown);
+	const ordered = COVERED_FAMILIES.filter((family) => wanted.has(family));
+	const owners = new Map<string, FamilyId>();
+	for (const family of ordered)
+		if (!owners.has(familyColor(family)))
+			owners.set(familyColor(family), family);
+	const free = MODEL_COLORS.filter((color) => !owners.has(color)).values();
+	const colors = new Map(
+		ordered.map((family) => {
+			const own = familyColor(family);
+			const color =
+				owners.get(own) === family ? own : (free.next().value ?? own);
+			return [family, color];
+		}),
+	);
+	return (family) => colors.get(family) ?? familyColor(family);
 }
 
 type FrontierTier = Frontier[string]["tier"];

@@ -14,15 +14,15 @@ function hidesPrerender(search: string): boolean {
 }
 
 describe("PENDING_VIEW_SCRIPT", () => {
-	it("shows the prerender for a link that keeps the default drawing", () => {
+	it("shows the prerender for a link that sets nothing the page reads", () => {
 		expect(hidesPrerender("")).toBe(false);
-		expect(hidesPrerender("?chart=ranked-cost")).toBe(false);
 		expect(hidesPrerender("?utm_source=newsletter")).toBe(false);
 	});
 
-	it("hides it for a link that sets any drawn param", () => {
+	it("hides it for a link that sets any part of the view", () => {
 		expect(hidesPrerender("?benchmark=omniscience")).toBe(true);
-		expect(hidesPrerender("?chart=ranked-cost&scale=linear")).toBe(true);
+		expect(hidesPrerender("?chart=ranked-cost")).toBe(true);
+		expect(hidesPrerender("?utm_source=newsletter&scale=linear")).toBe(true);
 		expect(hidesPrerender("?hideReasoning=%5B%5D")).toBe(true);
 	});
 

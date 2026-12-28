@@ -19,7 +19,7 @@ describe("cn", () => {
 	it("lets a caller className override the component's defaults", () => {
 		const base = "text-13md text-muted";
 		expect(cn(base, "text-fg")).toBe("text-13md text-fg");
-		expect(cn(base, "text-12md")).toBe("text-muted text-12md");
+		expect(cn(base, "text-14md")).toBe("text-muted text-14md");
 	});
 
 	it("drops falsy conditions and joins the rest", () => {
@@ -46,22 +46,22 @@ describe("cn with the theme's tokens", () => {
 			expect(cn("text-xs", `text-${token}`)).toBe(`text-xs text-${token}`);
 			expect(cn("text-fg", `text-${token}`)).toBe(`text-${token}`);
 			expect(cn("bg-bg", `bg-${token}`)).toBe(`bg-${token}`);
-			expect(cn("border-line", `border-${token}`)).toBe(`border-${token}`);
+			expect(cn("border-grid", `border-${token}`)).toBe(`border-${token}`);
 			expect(cn("bg-fg/70", `bg-${token}`)).toBe(`bg-${token}`);
 		}
 	});
 
 	it("keeps a theme colour apart from the size or width it sits beside", () => {
-		expect(cn("border border-line", "border-worse")).toBe(
+		expect(cn("border border-grid", "border-worse")).toBe(
 			"border border-worse",
 		);
-		expect(cn("border-line", "border-t")).toBe("border-line border-t");
+		expect(cn("border-grid", "border-t")).toBe("border-grid border-t");
 		expect(cn("text-muted", "text-13md")).toBe("text-muted text-13md");
-		expect(cn("focus-visible:outline-1 focus-visible:outline-line")).toBe(
-			"focus-visible:outline-1 focus-visible:outline-line",
+		expect(cn("focus-visible:outline-1 focus-visible:outline-grid")).toBe(
+			"focus-visible:outline-1 focus-visible:outline-grid",
 		);
-		expect(cn("border-line", "not-first:border-t", "lg:border-l")).toBe(
-			"border-line not-first:border-t lg:border-l",
+		expect(cn("border-grid", "not-first:border-t", "lg:border-l")).toBe(
+			"border-grid not-first:border-t lg:border-l",
 		);
 		expect(cn("grid", "grid-flow-col")).toBe("grid grid-flow-col");
 	});

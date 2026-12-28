@@ -13,6 +13,7 @@ import { formatUsd } from "#/lib/format";
 import { type PagePlot, pagePlot } from "#/lib/pagePlot";
 import { parseViewSearch, type ViewSearch } from "#/lib/view";
 import type { PinLink } from "./chart/pinLink";
+import { testFrame } from "./chartFrameFixture";
 import { ChartServicesContext } from "./chartServices";
 import { tradeoffPng } from "./tradeoffPng";
 import { TradeoffSection } from "./TradeoffSection";
@@ -22,6 +23,8 @@ const services = {
 		children({ pinned: null, held: null, onChange: vi.fn<() => void>() }),
 	exportChartPng: vi.fn<typeof exportChartPng>(),
 };
+
+const camera = { linked: undefined, write: vi.fn<() => void>() };
 
 /** What the page plots for a link's search, on its benchmark. */
 function plotOf(search: Partial<ViewSearch>) {
@@ -44,27 +47,22 @@ function timedOf({ charts }: PagePlot): TimedPoint[] {
 	});
 }
 
-/** The section as the page renders it for a plot. */
-function markupOf(
-	{ charts, pricings }: PagePlot,
-	benchmark: BenchmarkId = "intelligence",
-) {
+/** The section as the page renders it on a benchmark. */
+function markup(benchmark: BenchmarkId) {
+	const view = parseViewSearch({ benchmark });
+	const plot = pagePlot(view);
 	return renderToStaticMarkup(
 		<ChartServicesContext value={services}>
 			<TradeoffSection
-				plot={charts.tradeoffs}
-				pricings={[...pricings.values()]}
-				benchmark={BENCHMARK_VIEWS[benchmark]}
+				camera={camera}
+				plot={plot.charts.tradeoffs}
+				frame={testFrame(plot, view)}
 			/>
 		</ChartServicesContext>,
 	);
 }
 
-function markup(benchmark: BenchmarkId) {
-	return markupOf(plotOf({ benchmark }), benchmark);
-}
-
-/** The chart's point buttons, without the model tags beside them. */
+/** The chart's points; its model names are buttons too, "Highlight …". */
 const POINTS = 'g[role="button"][aria-label]:not([aria-label^="Highlight "])';
 
 /** The accessible names of the chart's point buttons, in markup order. */
@@ -128,7 +126,7 @@ function exportLegend() {
 		VIEW_PRESETS.perspective,
 		BENCHMARK_VIEWS.intelligence,
 	);
-	// The exporter draws each text node as one unwrapped line.
+	// The exporter reads the key as its text nodes.
 	const lines = renderToString(legend)
 		.split(/<[^>]*>/)
 		.map((text) => text.trim())
@@ -172,7 +170,6 @@ function expectExportLines(
 	pricings: ReturnType<typeof exportLegend>["pricings"],
 ) {
 	expect(lines).toContain(worthLine);
-	expect(lines.join(" ")).toMatch(/Full strength/);
 	expect(lines.join(" ")).toMatch(/Faded/);
 	const names = pricings.map((p) =>
 		p.footing === "estimated" ? `${p.label} (estimated cap)` : p.label,
@@ -184,7 +181,6 @@ describe("TradeoffSection", () => {
 	it("plots each timed option under every pricing, names each model and counts those worth weighing", () => {
 		const timed = timedOf(plotOf({}));
 		const html = markup("intelligence");
-		// Model labels are buttons too, but pressed or not.
 		const points = pointLabels(html);
 		const labels = html.match(/aria-label="Highlight /g);
 		const families = new Set(timed.map((p) => p.benchmark.family));
@@ -199,17 +195,13 @@ describe("TradeoffSection", () => {
 		);
 	});
 
-	it("leaves choosing pricings to the side panel", () => {
-		expect(markup("intelligence")).not.toContain('aria-label="Prices to plot"');
-	});
-
 	it("hands the PNG export a key of short one-line text nodes with the counts, meanings and every plotted pricing", () => {
 		const { all, pricings, lines } = exportLegend();
 		const worth = tradeoffFrontier(all).size;
 		expect(pricings.length).toBeGreaterThan(1);
 		expect(lines.length).toBeGreaterThan(1);
 		expect(lines.filter((line) => line.length > 60)).toEqual([]);
-		const worthLine = `${worth} of ${all.length} options worth weighing`;
+		const worthLine = `${worth} of ${all.length} options worth weighing, at full strength`;
 		expectExportLines(lines, worthLine, pricings);
 	});
 });
@@ -219,6 +211,14 @@ function expectBeatenLabel() {
 	expect(label).toContain("beaten by another option");
 	expect(label).not.toContain("beaten on cost, time and score");
 }
+
+it("says in a trade-off point's name how its plan's cap is known", () => {
+	const onPlans = timedOf(plotOf({})).filter((p) => p.pricing.kind === "plan");
+	const labels = pointLabels(markup("intelligence"));
+	expect(labels.filter((label) => / cap\b/.test(label))).toHaveLength(
+		onPlans.length,
+	);
+});
 
 describe("TradeoffSection points", () => {
 	it("names each point's pricing in its accessible name", () => {

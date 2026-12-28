@@ -17,7 +17,7 @@ const y = scaleLinear().domain([0, 80]).range([400, 0]);
 
 /** One series with its focus, as the chart draws it. */
 function Line({ series }: { series: ReturnType<typeof buildSeries>[number] }) {
-	const focus = useChartFocus({ current: null }, series.points);
+	const focus = useChartFocus(series.points);
 	return (
 		<svg>
 			<SeriesLine

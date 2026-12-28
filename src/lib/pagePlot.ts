@@ -13,6 +13,7 @@ import {
 import type { TimedPoint } from "#/domain/tradeoffs";
 import { usagePromotionsOn, type ValueLine, valueLines } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "./benchmarks";
+import { type ModelColor, modelColors } from "./families";
 import { plansPriced } from "./promos";
 import {
 	buildSeries,
@@ -58,7 +59,9 @@ export type PagePlot = {
 	checkedPlans: readonly PlanId[];
 	shownFamilies: readonly FamilyId[];
 	hiddenEfforts: readonly ReasoningLevel[];
-	/** How each pricing on the page draws, for the side panel and the keys. */
+	/** Each shown model's color, one across the charts and lists. */
+	colorOf: ModelColor;
+	/** How each pricing on the page draws, for the plan list and the keys. */
 	pricings: ReadonlyMap<PricingId, PricingStyle>;
 	/** Each chart's entry: what it draws (the plan lines and their API
 	 * lines, styled as every chart draws them, or the rows it ranks), or
@@ -66,27 +69,23 @@ export type PagePlot = {
 	charts: ChartPlots;
 };
 
-/** With no plan checked there is no plan line, and so no API line either:
- * the fix is a plan, not a model or the API toggle. */
-function nothingToPlot(plansChecked: boolean): string {
-	return plansChecked
-		? "Nothing to plot. Pick a model, or measure a plan."
-		: "Nothing to plot. Check a plan to compare it with API prices.";
-}
+/** Whether any plan is picked, and any model. */
+type Picked = { plans: boolean; models: boolean };
 
-/** API prices alone cannot fill the ranking, so it asks for a plan or a model. */
-function nothingToRank(plansChecked: boolean): string {
-	return plansChecked
-		? "Nothing to rank. Pick a model, or measure a plan."
-		: "Check a plan to rank its costs.";
+/** What every chart says when no plan draws a line. There is no API line then
+ * either, so the fix is a plan or a model, not the API toggle. With both
+ * picked, the lines under the chart say why each model is missing. */
+function nothing(picked: Picked, toDo: string, withPlan: string): string {
+	if (!picked.plans) return `Nothing to ${toDo}. Pick a plan to ${withPlan}.`;
+	return picked.models
+		? `Nothing to ${toDo}. The reason for each picked model is below.`
+		: `Nothing to ${toDo}. Pick a model that the picked plans include.`;
 }
 
 function nothingTimed(view: ChartView): string {
 	const { tabLabel } = BENCHMARK_VIEWS[view.benchmark];
 	return `No plotted model has a time per task on ${tabLabel}. Pick another benchmark to weigh time too.`;
 }
-
-const NO_KNOWN_CAP = "No selected plan has a known cap for these models.";
 
 /** A chart that draws `items`, or, with none, says `reason` instead. */
 function chartPlot<Item>(
@@ -109,29 +108,33 @@ function countsPromotion({ modelId, points }: Series) {
 
 function chartPlots({
 	view,
-	plansChecked,
+	picked,
 	lines,
 	series,
 }: {
 	view: ChartView;
-	plansChecked: boolean;
+	picked: Picked;
 	lines: readonly ValueLine[];
 	series: readonly Series[];
 }): ChartPlots {
-	const nothing = nothingToPlot(plansChecked);
+	const undrawn = nothing(picked, "draw", "compare it with API prices");
 	const timed = timedSeries(series);
 	const promoted = series.some(countsPromotion);
 	return {
-		"cost-vs-score": chartPlot(series, nothing, promoted),
+		"cost-vs-score": chartPlot(series, undrawn, promoted),
 		tradeoffs: chartPlot(
 			timed,
-			series.length > 0 ? nothingTimed(view) : nothing,
+			series.length > 0 ? nothingTimed(view) : undrawn,
 			timed.some(countsPromotion),
 		),
-		"tasks-per-week": chartPlot(tasksPerWeek(lines), NO_KNOWN_CAP, promoted),
+		"tasks-per-week": chartPlot(
+			tasksPerWeek(lines),
+			nothing(picked, "draw", "count its tasks"),
+			promoted,
+		),
 		"ranked-cost": chartPlot(
 			rankedCost(lines),
-			nothingToRank(plansChecked),
+			nothing(picked, "rank", "rank its costs"),
 			promoted,
 		),
 	};
@@ -158,15 +161,20 @@ export function pagePlot(
 		showApi: view.api,
 		hiddenEfforts,
 	});
-	const series = buildSeries(lines);
+	const colorOf = modelColors(shownFamilies);
+	const series = buildSeries(lines, colorOf);
 	return {
 		checkedPlans,
 		shownFamilies,
 		hiddenEfforts,
+		colorOf,
 		pricings: pricingStyles(series),
 		charts: chartPlots({
 			view,
-			plansChecked: checkedPlans.length > 0,
+			picked: {
+				plans: checkedPlans.length > 0,
+				models: shownFamilies.length > 0,
+			},
 			lines,
 			series,
 		}),

@@ -12,7 +12,7 @@ afterEach(cleanup);
 const id = familyId("gpt");
 
 function Tag({ name }: { name: string }) {
-	const focus = useChartFocus({ current: null }, []);
+	const focus = useChartFocus([]);
 	const roving = useRovingFocus([[id]]);
 	return (
 		<ModelTag
