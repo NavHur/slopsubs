@@ -53,16 +53,16 @@ function apiFamilies(
 }
 
 describe("valueLines API lines", () => {
-	it("draws API lines only for the families a checked plan covers", () => {
+	it("draws API lines only for the families a compared plan covers", () => {
 		expect(apiFamilies()).toEqual([opus]);
 	});
 
-	it("covers the families of every checked plan", () => {
+	it("covers the families of every compared plan", () => {
 		const fablePlan = publishedPlan(otherPlan, [fable], [fable]);
 		expect(apiFamilies({ plans: [plan, fablePlan] })).toEqual([opus, fable]);
 	});
 
-	it("keeps a family the model list has unticked off the chart", () => {
+	it("keeps a family that isn't picked off the chart", () => {
 		expect(apiFamilies({ families: [fable] })).toEqual([]);
 	});
 });
@@ -97,7 +97,7 @@ describe("valueLines API line coverage", () => {
 		).toEqual(["low", "max"]);
 	});
 
-	it("draws no API lines when no plan is checked", () => {
+	it("draws no API lines when no plan is compared", () => {
 		expect(apiFamilies({ plans: [] })).toEqual([]);
 	});
 

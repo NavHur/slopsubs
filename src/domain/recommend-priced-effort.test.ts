@@ -94,3 +94,35 @@ describe("a week with no price", () => {
 		});
 	});
 });
+
+describe("a week that any of several models may run", () => {
+	const families = [opus, sonnet, kimi];
+	const models = { kind: "any" as const, families };
+	const anyWeek = { ...tasks(10, []), models };
+
+	it("is priced on the ones with a cost, and says what the others lack", () => {
+		expect(recommend([], anyWeek, points)).toMatchObject({
+			kind: "ranked",
+			priced: [{ family: opus, effort: "high" }],
+			unpriced: [
+				{ family: sonnet, lacks: "effort" },
+				{ family: kimi, lacks: "cost" },
+			],
+		});
+	});
+
+	it("can't weigh a plan that runs only one without a cost", () => {
+		const own = plan("own", { families: [fable, kimi] });
+		const both = plan("both", {
+			families: [opus, kimi],
+			reportedCap: reported({ [opus]: 300 }),
+		});
+		const other = plan("other", { families: [fable] });
+		const result = ranked(recommend([own, both, other], anyWeek, points));
+		expect(result.fits.map((fit) => fit.plan.id)).toEqual(["both"]);
+		expect(result.gaps).toMatchObject([
+			{ plan: { id: "own" }, family: kimi, gap: "cost" },
+			{ plan: { id: "other" }, family: opus, gap: "model" },
+		]);
+	});
+});

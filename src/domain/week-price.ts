@@ -58,7 +58,14 @@ export class EmptyWorkload extends Data.TaggedError("EmptyWorkload")<{
 }> {}
 
 /** The ways to run the week, or why it has no price. */
-export type WeekPrice = { kind: "priced"; options: Demand[] } | UnpricedWeek;
+export type WeekPrice =
+	| {
+			kind: "priced";
+			options: Demand[];
+			/** The families that could have run it if they had a price. */
+			unpriced: UnpricedFamily[];
+	  }
+	| UnpricedWeek;
 
 /** The demands' families and Priced efforts; none for a week in API dollars. */
 export function pricedFamilies(
@@ -84,13 +91,16 @@ function anyDemands(
 	usage: Usage,
 	points: readonly BenchmarkPoint[],
 ): WeekPrice {
-	const options = families.flatMap((family): Demand[] => {
+	const options: Demand[] = [];
+	const unpriced: UnpricedFamily[] = [];
+	for (const family of families) {
 		const need = familyDemand({ family, part: 1 }, usage, points);
-		return need ? [[need]] : [];
-	});
-	if (options.length > 0) return { kind: "priced", options };
+		if (need) options.push([need]);
+		else unpriced.push(unpricedFamily(family, points));
+	}
+	if (options.length > 0) return { kind: "priced", options, unpriced };
 	return unpricedWeek({
-		families: families.map((family) => unpricedFamily(family, points)),
+		families: unpriced,
 		priced: [],
 		pricesWeek: (effort) =>
 			families.some((f) => priceAt(effort, f, points) !== null),
@@ -135,7 +145,11 @@ const chosenDemands = Effect.fnUntraced(function* (
 		return yield* new EmptyWorkload({
 			message: "Choose at least one model for the week",
 		});
-	return { kind: "priced", options: [demand] } satisfies WeekPrice;
+	return {
+		kind: "priced",
+		options: [demand],
+		unpriced: [],
+	} satisfies WeekPrice;
 });
 
 /** What `part` of the week needs of the family, or null without a price. */
