@@ -106,7 +106,7 @@ describe("a compared plan that can't run the week", () => {
 	it("offers one that it runs, which joins the others", async () => {
 		const onWrite = mount({ among: [rarer], amount: 100 }, [small, large]);
 		expect(verdict("Small")).toBe(`Doesn't run ${RARER}`);
-		fireEvent.click(button(`Add ${USUAL}`));
+		fireEvent.click(button(`Add ${USUAL} to Small`));
 		expect(verdict("Small")).toBe("About 80% to spare");
 		expect(isPressed(USUAL)).toBe(true);
 		expect(isPressed(RARER)).toBe(true);
@@ -117,8 +117,8 @@ describe("a compared plan that can't run the week", () => {
 	it("offers none while the models share the week, which needs them all", () => {
 		mount({ models: [usual, rarer], amount: 100 }, [small, large]);
 		expect(verdict("Small")).toBe(`Doesn't run ${RARER}`);
-		expect(findButton(`Add ${USUAL}`)).toBeNull();
-		expect(findButton(`Add ${RARER}`)).toBeNull();
+		expect(findButton(`Add ${USUAL} to Small`)).toBeNull();
+		expect(findButton(`Add ${RARER} to Small`)).toBeNull();
 	});
 });
 

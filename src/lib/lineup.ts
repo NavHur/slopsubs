@@ -37,6 +37,15 @@ export function isEstimate(column: Column): boolean {
 	return column.kind === "sized" && column.verdict.basis === "estimated";
 }
 
+/** Whether nobody can tell if a column's plan holds the week: its size, or the
+ * cost of its models, is unknown. */
+export function isUnweighed(column: Column): boolean {
+	return (
+		column.kind === "unsized" ||
+		(column.kind === "gap" && column.gap.gap === "cost")
+	);
+}
+
 function weeksOf(column: Column): number {
 	return column.kind === "sized" ? column.verdict.weeks : 0;
 }
@@ -103,9 +112,12 @@ function namePlace(box: number, week: number, needs: number): Heights["name"] {
 export type Standing = { name: string; weeks: number | null };
 
 /** Where everything in the lineup stands. A plan with no known size has only
- * its name; paying per token is a week without a box. */
-export function lineupHeights(standings: readonly Standing[]): Heights[] {
-	const width = widestWord(standings.map(({ name }) => name));
+ * its name; paying per token is a week without a box. `width` is the widest
+ * word, in ems, that the names' type is sized by where it is largest. */
+export function lineupHeights(
+	standings: readonly Standing[],
+	width = widestWord(standings.map(({ name }) => name)),
+): Heights[] {
 	const tallest = Math.max(1, ...standings.map(({ weeks }) => weeks ?? 0));
 	return standings.map(({ name, weeks }) => {
 		if (weeks === null) return { box: 0, week: 0, name: "over" };

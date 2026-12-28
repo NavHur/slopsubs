@@ -16,7 +16,7 @@ import {
 import { familyName } from "./families";
 import { type FitInputs, runsOnAny } from "./fit";
 import { formatCost, formatCount, formatShortDay } from "./format";
-import type { Column } from "./lineup";
+import { type Column, isUnweighed } from "./lineup";
 import { lackedModels, modelsPhrase, uncostedModels } from "./questionCopy";
 import { aboutIf, type PlanVerdict, weekEnd } from "./verdictCopy";
 
@@ -151,15 +151,30 @@ function rate(
 	};
 }
 
-/** That a promotion makes the plan larger than usual, and until when. */
-function boosts({ plan, families }: PlanVerdict): Fact[] {
+/** That a promotion makes the plan larger than usual, and until when. It names
+ * the models it is on where it isn't on all of those shown. */
+function boosts(plan: Plan, families: readonly FamilyId[]): Fact[] {
 	return usagePromotionsOn(plan, families)
 		.slice(0, 1)
-		.map(({ usageFactor, endsOn }) => ({
-			before: "",
-			figure: `${usageFactor}× the usual size`,
-			after: ` until ${formatShortDay(endsOn)}`,
-		}));
+		.map(({ usageFactor, endsOn }) => {
+			const on = families.filter((family) =>
+				usagePromotionsOn(plan, [family]).some(
+					(each) => each.usageFactor === usageFactor,
+				),
+			);
+			const which =
+				on.length < families.length ? ` on ${modelsPhrase(on)}` : "";
+			return {
+				before: "",
+				figure: `${usageFactor}× the usual size`,
+				after: `${which} until ${formatShortDay(endsOn)}`,
+			};
+		});
+}
+
+/** The picked models that the plan has a size for. */
+function sizedModels({ families }: PlanValue, models: readonly FamilyId[]) {
+	return models.filter((family) => families.has(family));
 }
 
 function sizedFacts(
@@ -167,11 +182,14 @@ function sizedFacts(
 	value: PlanValue,
 	inputs: FitInputs,
 ): Fact[] {
-	const held =
-		inputs.unit === "apiUsd" && !inputs.split
-			? dollarsHeld(value, inputs.models)
-			: [weekHeld(verdict, inputs)];
-	return [...held, rate(verdict, inputs), ...boosts(verdict)];
+	const isPerModel = inputs.unit === "apiUsd" && !inputs.split;
+	const held = isPerModel
+		? dollarsHeld(value, inputs.models)
+		: [weekHeld(verdict, inputs)];
+	const shown = isPerModel
+		? sizedModels(value, inputs.models)
+		: verdict.families;
+	return [...held, rate(verdict, inputs), ...boosts(verdict.plan, shown)];
 }
 
 /** What is known of a compared plan besides its price and its verdict. */
@@ -184,7 +202,10 @@ export function columnFacts(
 		case "sized":
 			return sizedFacts(column.verdict, value, inputs);
 		case "unpriced":
-			return dollarsHeld(value, inputs.models);
+			return [
+				...dollarsHeld(value, inputs.models),
+				...boosts(value.plan, sizedModels(value, inputs.models)),
+			];
 		case "gap":
 			return column.gap.gap === "model" ? [runs(column.plan)] : [];
 		case "unsized":
@@ -199,15 +220,22 @@ function runs(plan: Plan): Fact {
 }
 
 /** The model to add for a plan that runs none of the picked ones: the first of
- * its own with a known size, or just its first. None for models that share the
- * week, since another can't stand in for the one that the plan lacks. */
+ * its own with a known size, or just its first. A plan that can't be weighed is
+ * offered one that could size it. None for models that share the week, since
+ * another can't stand in for the one that the plan lacks. */
 export function modelToAdd(
 	column: Column,
 	{ plan, families }: PlanValue,
-	{ split }: Pick<FitInputs, "split">,
+	{ split, models }: Pick<FitInputs, "split" | "models">,
 ): FamilyId | null {
-	if (split || column.kind !== "gap" || column.gap.gap !== "model") return null;
-	return (
-		plan.families.find((family) => families.has(family)) ?? plan.families[0]
+	if (split) return null;
+	if (column.kind === "gap" && column.gap.gap === "model")
+		return (
+			plan.families.find((family) => families.has(family)) ?? plan.families[0]
+		);
+	if (!isUnweighed(column)) return null;
+	const another = plan.families.find(
+		(family) => families.has(family) && !models.includes(family),
 	);
+	return another ?? null;
 }

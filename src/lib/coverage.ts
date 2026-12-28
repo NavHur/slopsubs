@@ -107,7 +107,8 @@ function reasonLines<Item>(
 }
 
 /** The picked plans and models that the open chart leaves out, a line for each
- * reason. When it draws nothing, the models' reasons are about the plans too. */
+ * reason. When it draws nothing, the models' reasons are about the plans too,
+ * and the chart itself says when time is all that they lack. */
 export function undrawnLines(
 	coverage: Coverage,
 	picked: readonly FamilyId[],
@@ -125,7 +126,11 @@ export function undrawnLines(
 			({ plan }) => plan.label,
 		),
 		...reasonLines(
-			picked.filter((family) => !drawn.families.has(family)),
+			picked.filter(
+				(family) =>
+					!drawn.families.has(family) &&
+					(drawn.families.size > 0 || undrawnReason(coverage, family) !== null),
+			),
 			(family) => undrawnReason(coverage, family) ?? untimed,
 			familyName,
 		),

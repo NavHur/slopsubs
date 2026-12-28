@@ -137,16 +137,15 @@ describe("the plans and models a chart has lines for", () => {
 		expect(drawnIn(defaultPlot, "ranked-cost")).toEqual(all);
 	});
 
-	it("are the timed ones on the chart that does, if it draws any", () => {
+	it("are the timed ones on the chart that does, none if it draws none", () => {
 		const timed = drawnOf(defaultPlot.charts.tradeoffs);
 		expect(drawnIn(defaultPlot, "tradeoffs").families).toEqual(
 			new Set(timed.map(({ modelId }) => modelId)),
 		);
 		const tradeoffs = { kind: "empty", reason: "No times." } as const;
 		const untimed = { ...defaultPlot.charts, tradeoffs };
-		expect(drawnIn({ ...defaultPlot, charts: untimed }, "tradeoffs")).toEqual(
-			all,
-		);
+		const none = drawnIn({ ...defaultPlot, charts: untimed }, "tradeoffs");
+		expect([none.pricings.size, none.families.size]).toEqual([0, 0]);
 	});
 });
 

@@ -36,29 +36,46 @@ export function SizeSources({ comparison }: { comparison: Comparison }) {
 }
 
 function SizeSource({ column, value, inputs }: SizeProps) {
+	const [known] = value.families.values();
 	return (
 		<li>
 			<h3 className="display text-28md">{column.plan.label}</h3>
-			{column.kind === "sized" ? (
-				<SizedSource verdict={column.verdict} value={value} inputs={inputs} />
+			{column.kind !== "unsized" && known ? (
+				<KnownSource
+					column={column}
+					value={value}
+					inputs={inputs}
+					basis={known.allowance.basis}
+				/>
 			) : (
-				<UnsizedSource column={column} value={value} />
+				<UnknownSource column={column} />
 			)}
 		</li>
 	);
 }
 
-function SizedSource({
-	verdict,
+/** A plan with a known cap, whether or not the week can be weighed on it. Its
+ * multiple counts every model that has a size, so each one's promotion is named. */
+function KnownSource({
+	column,
 	value,
 	inputs,
-}: Omit<SizeProps, "column"> & { verdict: PlanVerdict }) {
+	basis,
+}: SizeProps & { basis: PlanVerdict["basis"] }) {
+	const { plan } = column;
+	const counted = [...value.families.keys()];
+	const isSized = column.kind === "sized";
 	return (
 		<>
-			<PlanDetails verdict={verdict} pickedModel={runsOnAny(inputs)}>
+			<PlanDetails
+				verdict={isSized ? column.verdict : { plan, basis, families: counted }}
+				counted={counted}
+				pickedModel={runsOnAny(inputs)}
+			>
 				<UseLines value={value} />
+				{!isSized && <p>Runs {modelsPhrase(plan.families)}.</p>}
 			</PlanDetails>
-			<PlanPromotions verdict={verdict} />
+			<PlanPromotions verdict={{ plan, families: counted }} />
 		</>
 	);
 }
@@ -74,19 +91,14 @@ function UseLines({ value }: { value: PlanValue }) {
 	return lines.map((line) => line && <p key={line}>{line}</p>);
 }
 
-/** What is known of a plan that has no box this week. */
-function UnsizedSource({ column, value }: Omit<SizeProps, "inputs">) {
-	const { plan } = column;
+/** What is known of a plan whose size nobody knows. */
+function UnknownSource({ column: { plan } }: { column: Column }) {
 	return (
 		<>
-			{column.kind === "unsized" ? (
-				<p>
-					Nobody has published or measured how much it holds. Its limits as the
-					vendor puts them: {plan.limits}
-				</p>
-			) : (
-				<UseLines value={value} />
-			)}
+			<p>
+				Nobody has published or measured how much it holds. Its limits as the
+				vendor puts them: {plan.limits}
+			</p>
 			<p>Runs {modelsPhrase(plan.families)}.</p>
 			<SourceRow>
 				<PlanSource plan={plan} href={plan.sourceUrl}>

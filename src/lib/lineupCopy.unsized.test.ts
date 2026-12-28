@@ -8,6 +8,7 @@ import {
 	pro,
 	reported,
 } from "#/domain/recommend-test-fixtures";
+import { familyId } from "#/domain/test-ids";
 import { familyName } from "./families";
 import { said } from "./headlineFixtures";
 
@@ -75,5 +76,38 @@ describe("comparing a plan with no known size", () => {
 				{ plans: [...all, lacking], compared: [lacking, pro] },
 			).title,
 		).toBe("None of these holds your week.");
+	});
+});
+
+describe("a title over plans that can't all be weighed", () => {
+	const unpriced = familyId("unpriced");
+	const own = plan("own", { monthlyPriceUsd: 8, families: [unpriced] });
+	const week = { among: [opus, unpriced], amount: 10 };
+
+	it("doesn't say that a plan with an unknown cost can't run it", () => {
+		const fit = { ...week, unit: "tasks" } as const;
+		expect(said(fit, { plans: [own, pro], compared: [own] }).title).toBe(
+			"Nobody knows if own holds your week.",
+		);
+	});
+
+	it("names the cheapest only of those that it can size", () => {
+		const large = plan("large", {
+			monthlyPriceUsd: 300,
+			reportedCap: reported({ [opus]: 5000 }),
+		});
+		const all = [unsized, pro, large];
+		const compared = [unsized, large];
+		expect(said({ amount: 200 }, { plans: all, compared }).title).toMatch(
+			/^Of these that we can size, large /,
+		);
+	});
+
+	it("says when the only plan that holds it is over the budget", () => {
+		const fit = { amount: 200, budget: 5 };
+		const other = plan("other", { families: [fable] });
+		expect(said(fit, { plans: [pro, other], compared: [other] }).note).toBe(
+			"pro holds it for $20 a month, over your $5 budget.",
+		);
 	});
 });

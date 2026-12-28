@@ -69,6 +69,16 @@ describe("what the compared plans' sizes rest on", () => {
 		expect(spoken(sourcesOf("Large"))).toContain("Estimated cap.");
 	});
 
+	it("are sourced for a plan that the week can't be weighed on", () => {
+		mount([promoted(small), large], { among: [rarer], amount: 100 });
+		expect(spoken(sourcesOf("Small"))).toContain("Estimated cap.");
+		expect(linkNames("Small")).toEqual([
+			"Small: Pricing source",
+			"Small: Cap source",
+			"Small: Promo source",
+		]);
+	});
+
 	it("says which plans sell a fixed amount rather than a rate window", () => {
 		const fixed = /sells a fixed amount of usage/;
 		mount([small, { ...medium, allowanceKind: "credit" }], { amount: 250 });
@@ -92,9 +102,10 @@ describe("a promotion that makes a box larger", () => {
 		);
 	});
 
-	it("goes unsaid on a model that the week doesn't use", () => {
+	it("on a model that the week doesn't use is named under the multiple", () => {
 		mount([small, promoted(large, rarer)], { amount: 250 });
 		expect(RARER).not.toBe(USUAL);
-		expect(document.body.textContent).not.toMatch(/until Jan 3/);
+		expect(spoken(column("Large"))).not.toMatch(/until Jan 3/);
+		expect(spoken(sourcesOf("Large"))).toContain("Promo until Jan 3");
 	});
 });

@@ -91,7 +91,7 @@ describe("a week that any of several models may run", () => {
 		const result = ranked(recommend([none, uncosted], week));
 		expect(leftOut(result, more)).toEqual([
 			`Without ${familyName(opus)} or ${familyName(fable)}: None.`,
-			"With no cost for their models at this effort: Uncosted.",
+			"With no cost for their models on this benchmark: Uncosted.",
 		]);
 	});
 });

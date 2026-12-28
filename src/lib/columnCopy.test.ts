@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { TEST_PROMO } from "#/components/promoFixture";
 import type { FamilyId, Plan } from "#/domain/model";
 import {
 	fable,
@@ -115,6 +116,12 @@ describe("the work a column says its plan holds", () => {
 	});
 });
 
+it("names a promotion behind a size in a week with no price", () => {
+	const promoted = { ...pro, promotionByFamily: { [opus]: TEST_PROMO } };
+	const { facts } = columnOf(promoted, { unit: "tasks", effort: "none" });
+	expect(facts.at(-1)).toBe("2× the usual size until Jan 3");
+});
+
 describe("the work a column holds of a week counted otherwise", () => {
 	it("is in tasks, and says which model they ran on", () => {
 		// Opus costs $2 a task, Fable $5: max holds more tasks of Opus.
@@ -205,6 +212,14 @@ describe("the model that a plan offers to add", () => {
 		});
 		expect(toAdd(half)).toBe(opus);
 		expect(toAdd(plan("unsized", { families: [fable, opus] }))).toBe(fable);
+	});
+
+	it("is one it has a size for when the picked one has none", () => {
+		const half = plan("half", {
+			families: [sonnet, opus],
+			reportedCap: reported({ [opus]: 300 }),
+		});
+		expect(toAdd(half)).toBe(opus);
 	});
 
 	it("is none while it runs one of the week's", () => {

@@ -4,14 +4,13 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 import { spoken } from "./components/week/weekFixtures";
 import { familyId } from "./domain/test-ids";
-import { familyName } from "./lib/families";
+import { COVERED_FAMILIES, familyName } from "./lib/families";
 import { requireValue } from "./lib/requireValue";
 import { loadBothPages, openPage } from "./pageFixtures";
 
 beforeAll(loadBothPages);
 afterEach(cleanup);
 
-// A data refresh may rename these.
 const ASTRA = familyName(familyId("gpt-6-3-astra"));
 const OPUS = familyName(familyId("claude-opus-5-6"));
 const LUNA = familyName(familyId("gpt-6-luna"));
@@ -31,7 +30,11 @@ function press(name: string | RegExp) {
 	return userEvent.click(screen.getByRole("button", { name }));
 }
 
-describe("the charts under the week", () => {
+// Skipped once a refresh retires one of the models that these cases name.
+const IDS = ["gpt-6-3-astra", "claude-opus-5-6", "gpt-6-luna", "gemini-4-neon"];
+const HAS_MODELS = IDS.every((id) => COVERED_FAMILIES.includes(familyId(id)));
+
+describe.skipIf(!HAS_MODELS)("the charts under the week", () => {
 	it("draw the compared plans and the week's models", async () => {
 		const fit = { among: ["gpt-6-3-astra"], amount: 50 };
 		await openPage("/", fit, 'plans=["chatgpt-plus"]&families=auto');
@@ -68,7 +71,7 @@ describe("the charts under the week", () => {
 	});
 });
 
-describe("the charts on a link that names other models than its week", () => {
+describe.skipIf(!HAS_MODELS)("the charts on a link of other models", () => {
 	const OTHERS =
 		'plans=["claude-max-5x","chatgpt-plus"]&families=["claude-opus-5-6"]';
 	const NOTE = "The link you opened draws other models than your week's.";
@@ -81,6 +84,7 @@ describe("the charts on a link that names other models than its week", () => {
 		await press("Draw your week's models");
 		expect(sentence()).toContain(`how ${ASTRA} scores`);
 		expect(screen.queryByText(NOTE)).toBeNull();
+		expect(document.activeElement?.tagName).toBe("SELECT");
 	});
 
 	it("follow the week once the visitor picks a model for it", async () => {

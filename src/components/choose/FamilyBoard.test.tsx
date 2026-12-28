@@ -44,13 +44,20 @@ async function written(onWrite: ReturnType<typeof mount>) {
 	return onWrite.mock.lastCall?.[0].fit;
 }
 
-/** Every model of the list, picked or not. */
-function listed(picked?: boolean): string[] {
+/** The models behind the list's buttons that match. */
+function modelNames(selector: string): string[] {
 	const list = screen.getByRole("region", { name: "Models" });
-	const state = picked === undefined ? "" : `="${picked}"`;
-	return [...list.querySelectorAll(`[aria-pressed${state}]`)]
+	return [...list.querySelectorAll(selector)]
 		.map(spoken)
 		.filter((name) => name !== ANY_ONE && name !== ALL);
+}
+
+function listedModels() {
+	return modelNames("[aria-pressed]");
+}
+
+function pickedModels() {
+	return modelNames('[aria-pressed="true"]');
 }
 
 const ANY_ONE = "Any one will do";
@@ -62,22 +69,22 @@ const FEWER = "Fewer models";
 describe("the list of models", () => {
 	it("has every model on the site, the older ones behind a button", async () => {
 		mount({ any: true });
-		expect(listed()).toHaveLength(
+		expect(listedModels()).toHaveLength(
 			COVERED_FAMILIES.length - MORE_FIT_FAMILIES.length,
 		);
 		await userEvent.click(button(MORE));
-		expect(listed().toSorted()).toEqual(
+		expect(listedModels().toSorted()).toEqual(
 			COVERED_FAMILIES.map(familyName).toSorted(),
 		);
 	});
 
 	it("weighs the plans on the models pressed in it", async () => {
 		const onWrite = mount({ among: [usual], amount: 800 });
-		expect(listed(true)).toEqual([USUAL]);
+		expect(pickedModels()).toEqual([USUAL]);
 		expect(title()).toBe("Medium holds your week for $50 a month.");
 		await userEvent.click(button(RARER));
 		await userEvent.click(button(USUAL));
-		expect(listed(true)).toEqual([RARER]);
+		expect(pickedModels()).toEqual([RARER]);
 		expect(title()).toBe("Large holds your week for $100 a month.");
 		await waitFor(() =>
 			expect(onWrite.mock.lastCall?.[0].fit).toEqual({
@@ -104,19 +111,19 @@ describe("dropping models", () => {
 		mount({ any: true });
 		const clear = screen.getByRole("button", { name: "Clear the models" });
 		await userEvent.click(clear);
-		expect(listed(true)).toEqual([]);
+		expect(pickedModels()).toEqual([]);
 		expect(title()).toBe("Pick a model.");
 		await userEvent.click(button(RARER));
-		expect(listed(true)).toEqual([RARER]);
+		expect(pickedModels()).toEqual([RARER]);
 	});
 
 	it("goes back to the flagships, with the focus on the first model", async () => {
 		const onWrite = mount({ any: true });
 		expect(findButton(FLAGSHIPS)).toBeNull();
 		await userEvent.click(button(RARER));
-		expect(listed(true)).toHaveLength(ANY_FAMILIES.length + 1);
+		expect(pickedModels()).toHaveLength(ANY_FAMILIES.length + 1);
 		await userEvent.click(button(FLAGSHIPS));
-		expect(listed(true)).toEqual(ANY_FAMILIES.map(familyName));
+		expect(pickedModels()).toEqual(ANY_FAMILIES.map(familyName));
 		expect(findButton(FLAGSHIPS)).toBeNull();
 		const first = familyName(FRONTIER_FAMILIES[0]);
 		expect(document.activeElement).toBe(button(first));
@@ -169,20 +176,20 @@ describe("the field that finds a model", () => {
 		expect(found).toContain(name);
 		expect(found.length).toBeLessThan(MORE_FIT_FAMILIES.length);
 		await userEvent.click(button(name));
-		expect(listed(true)).toContain(name);
+		expect(pickedModels()).toContain(name);
 	});
 
-	it("finds the newest ones too, which stand above it", async () => {
+	it("leaves out the newest ones, which stand above it", async () => {
 		mount({ among: [usual] });
 		const list = await find(RARER);
-		expect(list.getAllByRole("button").map(spoken)).toContain(RARER);
+		expect(list.queryByRole("button", { name: RARER })).toBeNull();
 	});
 
 	it("says when there is none", async () => {
 		mount({ among: [usual] });
 		const list = await find("no such model");
 		expect(list.queryAllByRole("button")).toEqual([]);
-		expect(list.getByText("No model goes by that name.")).toBeTruthy();
+		expect(list.getByText("No other model goes by that name.")).toBeTruthy();
 		await waitFor(() => expect(list.getByText("0 found.")).toBeTruthy());
 	});
 });
@@ -225,7 +232,7 @@ describe("a week that the models share", () => {
 		await userEvent.click(button(ALL));
 		await userEvent.click(button(RARER));
 		expect(screen.queryByText("Share of your week")).toBeNull();
-		expect(listed(true)).toEqual([USUAL]);
+		expect(pickedModels()).toEqual([USUAL]);
 	});
 
 	it("keeps its parts when its own button is pressed again", async () => {

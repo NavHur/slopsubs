@@ -94,17 +94,17 @@ function ThinEdges({
 	others: readonly PlanId[];
 	choice: Comparison["choice"];
 }) {
-	if (note === null) return null;
 	const isOffered = others.length > 0 && !sameMembers(others, choice.ids);
+	if (note === null && !isOffered) return null;
 	return (
 		<div className="flex flex-wrap items-center gap-x-2.5 pt-2.5">
-			<p>{note}</p>
+			{note && <p>{note}</p>}
 			{isOffered && (
 				<button
 					type="button"
 					onClick={({ currentTarget }) => {
 						const board = currentTarget.closest("section, dialog");
-						board?.querySelector<HTMLElement>(".toggle")?.focus();
+						board?.querySelector<HTMLElement>(".toggles .toggle")?.focus();
 						choice.pick(others);
 					}}
 					className="action min-h-6"

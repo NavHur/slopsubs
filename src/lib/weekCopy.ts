@@ -11,7 +11,7 @@ import {
 	formatCount,
 	formatUsdTo,
 } from "./format";
-import { effortName, effortPhrase, modelsPhrase } from "./questionCopy";
+import { effortName, effortPhrase } from "./questionCopy";
 
 /** The most fraction digits number formatting takes. */
 const MAX_DECIMALS = 20;
@@ -153,11 +153,14 @@ function missingCost(
 	{ effort }: Pick<FitInputs, "effort">,
 	benchmarkName: string,
 ): string {
-	const names = modelsPhrase(families.map(({ family }) => family));
-	const cost = families.some((f) => f.lacks === "effort")
-		? `${effortAdjective(effort)} cost`
-		: "cost";
-	return `${benchmarkName} has no ${cost} for ${names}`;
+	const byCost = Map.groupBy(families, ({ lacks }) =>
+		lacks === "effort" ? `${effortAdjective(effort)} cost` : "cost",
+	);
+	const said = [...byCost].map(([cost, group]) => {
+		const names = group.map(({ family }) => familyName(family));
+		return `no ${cost} for ${LIST.format(names)}`;
+	});
+	return `${benchmarkName} has ${said.join(", and ")}`;
 }
 
 /** Why the week can't be priced. It suggests another effort only if one would

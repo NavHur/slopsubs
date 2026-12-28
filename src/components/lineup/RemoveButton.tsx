@@ -1,14 +1,25 @@
 import { ANSWER_ID } from "../page/anchors";
 
-/** Finds the button like this one in the column beside it. */
-function besideIt(button: HTMLButtonElement): HTMLElement | null | undefined {
+/** Focuses the button like this one in the next column, or the previous one, or
+ * else the answer: the first that takes it, since a column may be hidden. */
+function handOff(button: HTMLButtonElement) {
 	const column = button.closest("li");
-	const next = column?.nextElementSibling ?? column?.previousElementSibling;
-	return next?.querySelector<HTMLElement>("[data-remove]");
+	const beside = [column?.nextElementSibling, column?.previousElementSibling];
+	const targets = [
+		...beside.map((each) => each?.querySelector<HTMLElement>("[data-remove]")),
+		document.getElementById(ANSWER_ID),
+	];
+	for (const target of targets) {
+		target?.focus({ preventScroll: true });
+		if (target && document.activeElement === target) {
+			// Once the column is gone, bring the focus into sight.
+			requestAnimationFrame(() => target.scrollIntoView({ block: "nearest" }));
+			return;
+		}
+	}
 }
 
-/** Takes a column out of the lineup. Its button goes too, so the focus moves to
- * the next column's, or to the answer after the last one. */
+/** Takes a column out of the lineup. Its button goes too, so the focus moves. */
 export function RemoveButton({
 	name,
 	onRemove,
@@ -22,9 +33,7 @@ export function RemoveButton({
 			type="button"
 			data-remove
 			onClick={({ currentTarget }) => {
-				const next =
-					besideIt(currentTarget) ?? document.getElementById(ANSWER_ID);
-				next?.focus({ preventScroll: true });
+				handOff(currentTarget);
 				onRemove();
 			}}
 			className="action min-h-8 pointer-coarse:min-h-11"

@@ -4,7 +4,15 @@ import type {
 	RankedRecommendation as Ranked,
 } from "#/domain/recommend";
 import type { FitInputs } from "./fit";
-import { lackedModels } from "./questionCopy";
+import { costMissing, lackedModels } from "./questionCopy";
+
+/** Why a plan's models have no cost, naming where only if it is so for all. */
+function noCost({ plan }: PlanGap, { unpriced }: Ranked): string {
+	const own = unpriced.filter(({ family }) => plan.families.includes(family));
+	const [where, ...others] = new Set(own.map(costMissing));
+	const reason = "With no cost for their models";
+	return where && others.length === 0 ? `${reason} ${where}` : reason;
+}
 
 /** The plans that can't be weighed on the week, a line for each reason. */
 function gapLines(
@@ -14,7 +22,7 @@ function gapLines(
 ): string[] {
 	const byReason = Map.groupBy(gaps, (gap) =>
 		gap.gap === "cost"
-			? "With no cost for their models at this effort"
+			? noCost(gap, result)
 			: `Without ${lackedModels(gap, result, inputs)}`,
 	);
 	return [...byReason].flatMap(([reason, group]) =>

@@ -3,7 +3,12 @@ import { describe, expect, it } from "vite-plus/test";
 import { frontier, leaderboards, plans } from "#/data";
 import { REASONING_LEVELS } from "#/domain/enums";
 import { familyId } from "#/domain/test-ids";
-import { COVERED_FAMILIES, familyName, NOTABLE_FAMILIES } from "./families";
+import {
+	COVERED_FAMILIES,
+	familyName,
+	goesBy,
+	NOTABLE_FAMILIES,
+} from "./families";
 import {
 	ANY_FAMILIES,
 	defaultFamily,
@@ -284,7 +289,7 @@ it("has the picked models share the week, and stop sharing it", () => {
 
 describe("finding a model by some words", () => {
 	it("takes its name in any case, spacing and order", () => {
-		for (const family of COVERED_FAMILIES) {
+		for (const family of MORE_FIT_FAMILIES) {
 			const words = familyName(family).split(" ");
 			expect(modelsFound(words.join(" ").toUpperCase())).toContain(family);
 			expect(modelsFound(words.toReversed().join("  "))).toContain(family);
@@ -292,13 +297,30 @@ describe("finding a model by some words", () => {
 		}
 	});
 
+	const covered = leaderboards.intelligence.models.flatMap((record) => {
+		const family = familyId(record.family);
+		return COVERED_FAMILIES.includes(family) ? [{ ...record, family }] : [];
+	});
+
 	it("takes its lab's name, or the part that the page leaves out", () => {
-		const { labName } = leaderboards.intelligence.models.find(
-			({ family }) => family === opus,
-		) ?? { labName: "Anthropic" };
-		expect(modelsFound(labName)).toContain(opus);
-		expect(modelsFound("claude")).toContain(opus);
-		expect(modelsFound("claude")).not.toContain("gpt-6-3-astra");
+		const claude = covered.filter(({ name }) => name.startsWith("Claude "));
+		const missed = [
+			...covered.filter(({ family, labName }) => !goesBy(family, labName)),
+			...claude.filter(({ family }) => !goesBy(family, "claude")),
+		];
+		expect(missed).toEqual([]);
+		expect(goesBy(familyId("no-such-model"), "such model")).toBe(true);
+		expect(goesBy(familyId("no-such-model"), "Anthropic")).toBe(false);
+	});
+
+	it("doesn't run a word from the lab's name into the model's", () => {
+		const across = covered.filter(({ family, labName, name }) => {
+			const word = labName.slice(-3) + name.slice(0, 3);
+			const either = `${labName}|${name}`.toLowerCase();
+			const isNew = !either.includes(word.toLowerCase());
+			return isNew && /^\w+$/.test(word) && goesBy(family, word);
+		});
+		expect(across).toEqual([]);
 	});
 
 	it("lists the older ones for no words, and none for others", () => {

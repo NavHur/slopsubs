@@ -10,9 +10,15 @@ import {
 	recommend,
 	small,
 } from "#/domain/recommend-test-fixtures";
+import { familyId } from "#/domain/test-ids";
 import { type FitSearch, fitInputs, fitWorkload } from "./fit";
 import { BENCHMARK } from "./headlineFixtures";
-import { formatShare, perTokenCost, perTokenEdge } from "./weekCopy";
+import {
+	formatShare,
+	perTokenCost,
+	perTokenEdge,
+	unpricedReason,
+} from "./weekCopy";
 
 /** A week of Opus with these plans to choose from, and what the page says of
  * the week at which the cheaper side changes. */
@@ -158,4 +164,20 @@ describe("formatShare", () => {
 		expect(formatShare(0)).toBe("0%");
 		expect(formatShare(0.4)).toBe("40%");
 	});
+});
+
+it("names every model without a cost, apart by what it lacks", () => {
+	const families = ["a", "b", "c", "d"].map((id, i) => ({
+		family: familyId(id),
+		lacks: i < 2 ? ("effort" as const) : ("cost" as const),
+	}));
+	const week = {
+		kind: "unpriced" as const,
+		families,
+		priced: [],
+		workingEfforts: [],
+	};
+	expect(unpricedReason(week, { effort: "high" }, "Index")).toContain(
+		"Index has no high-effort cost for a and b, and no cost for c and d.",
+	);
 });

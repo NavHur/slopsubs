@@ -36,6 +36,8 @@
 		   letters up to 5 px wider in all, which mustn't break the word. */
 		--room: calc(100cqw - 2 * var(--inset) - 6px);
 		--largest-price: 56px;
+		--widest-word: var(--plan-word);
+		--widest-price: var(--plan-price);
 		--across: var(--across-2);
 		display: grid;
 		grid-template-columns: repeat(var(--across), minmax(0, 1fr));
@@ -274,6 +276,8 @@
 			--tall: clamp(300px, 36svh, 420px);
 			--inset: 12px;
 			--largest-price: 84px;
+			--widest-word: var(--every-word);
+			--widest-price: var(--every-price);
 			--across: var(--across-4);
 			column-gap: 16px;
 			padding-inline: var(--gutter);

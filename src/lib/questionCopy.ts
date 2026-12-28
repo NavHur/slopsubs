@@ -1,6 +1,7 @@
 import type { BenchmarkId } from "#/domain/enums";
 import type { Effort, FamilyId } from "#/domain/model";
 import type { PlanGap, RankedRecommendation } from "#/domain/recommend";
+import type { UnpricedFamily } from "#/domain/week-price";
 import { BENCHMARK_VIEWS } from "./benchmarks";
 import { familyName } from "./families";
 import { type FitInputs, runsOnAny } from "./fit";
@@ -50,6 +51,11 @@ export function lackedModels(
 	return gap === "effort" ? `${lacked} at this effort` : lacked;
 }
 
+/** Where a model lacks a cost: at the effort asked for, or anywhere. */
+export function costMissing({ lacks }: Pick<UnpricedFamily, "lacks">) {
+	return lacks === "effort" ? "at this effort" : "on this benchmark";
+}
+
 /** Which of the week's models a plan runs that have no cost to weigh it by:
  * "Gemini 4 Neon has no cost at this effort". */
 export function uncostedModels(
@@ -58,12 +64,14 @@ export function uncostedModels(
 ): string {
 	const runs = new Set(plan.families);
 	const own = unpriced.filter(({ family }) => runs.has(family));
-	const isEffort = own.some(({ lacks }) => lacks === "effort");
-	return [
-		modelsPhrase(own.map(({ family }) => family)),
-		own.length > 1 ? "have" : "has",
-		`no cost ${isEffort ? "at this effort" : "on this benchmark"}`,
-	].join(" ");
+	const said = [...Map.groupBy(own, costMissing)].map(([where, group]) =>
+		[
+			modelsPhrase(group.map(({ family }) => family)),
+			group.length > 1 ? "have" : "has",
+			`no cost ${where}`,
+		].join(" "),
+	);
+	return LIST.format(said);
 }
 
 /** What the week is counted in: "at API prices", "Intelligence Index tasks". */

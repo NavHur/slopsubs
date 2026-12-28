@@ -1,4 +1,5 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
+import { useCallback } from "react";
 import { useRenderedView, useSettleLinkedView } from "#/lib/sharedLink";
 import { DEFAULT_VIEW, linkSearch, type ViewSearch } from "#/lib/view";
 import { PlansSection } from "../plans/PlansSection";
@@ -18,13 +19,16 @@ export function PlansPage() {
 	const navigate = Route.useNavigate();
 	useSettleLinkedView();
 	useArrivalFocus(TITLE_ID);
-	function update(patch: Partial<ViewSearch>) {
-		navigate({
-			search: (prev) => ({ ...prev, ...patch }),
-			replace: true,
-			resetScroll: false,
-		}).catch((cause: unknown) => reportError(cause));
-	}
+	const update = useCallback(
+		(patch: Partial<ViewSearch>) => {
+			navigate({
+				search: (prev) => ({ ...prev, ...patch }),
+				replace: true,
+				resetScroll: false,
+			}).catch((cause: unknown) => reportError(cause));
+		},
+		[navigate],
+	);
 	const comparison = useComparison({ view, onChange: update });
 	return (
 		<PageFrame
@@ -32,7 +36,7 @@ export function PlansPage() {
 			comparison={comparison}
 			planSources={<PlanSourcesLink view={view} />}
 		>
-			<PlansTitle />
+			<PlansTitle api={comparison.api} />
 			<PlansSection view={view} comparison={comparison} />
 		</PageFrame>
 	);
@@ -50,7 +54,7 @@ function PlanSourcesLink({ view }: { view: ViewSearch }) {
 	);
 }
 
-function PlansTitle() {
+function PlansTitle({ api }: { api: boolean }) {
 	return (
 		<div className="page-top wrap">
 			<h1 id={TITLE_ID} tabIndex={-1} className="page-title display">
@@ -58,9 +62,9 @@ function PlansTitle() {
 			</h1>
 			<p className="page-note">
 				Each row is one plan&apos;s box, filling up as the week grows. The label
-				marks the cheapest box that holds each week, or paying per token where
-				that costs less. Dashed edges are estimated sizes, solid ones published
-				or measured.
+				marks the cheapest box that holds each week
+				{api && ", or paying per token where that costs less"}. Dashed edges are
+				estimated sizes, solid ones published or measured.
 			</p>
 		</div>
 	);

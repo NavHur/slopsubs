@@ -19,7 +19,8 @@ import { Toggle } from "./Toggle";
 
 type BoardProps = { comparison: Comparison };
 
-/** The models that run the week, of which the charts draw the same ones. */
+/** Chooses the models that run the week. A pick here has the charts draw them
+ * too, where a link had them draw others. */
 export function FamilyBoard({
 	comparison,
 	headingId,
@@ -57,6 +58,7 @@ function ModelUse({ comparison: { week, pickModels } }: BoardProps) {
 		<fieldset aria-label="How you use the models" className="toggle-pair">
 			<Toggle
 				on={!split}
+				isIdle={!split}
 				onPress={() => {
 					if (split) pickModels(modelsPatch(models));
 				}}
@@ -65,6 +67,7 @@ function ModelUse({ comparison: { week, pickModels } }: BoardProps) {
 			</Toggle>
 			<Toggle
 				on={split}
+				isIdle={split}
 				onPress={() => {
 					if (!split) pickModels(sharedPatch(models));
 				}}
@@ -123,7 +126,7 @@ function MoreModels({ id, comparison }: BoardProps & { id: string }) {
 			<div className="toggles">
 				<ModelToggles families={found} comparison={comparison} />
 			</div>
-			{found.length === 0 && <p>No model goes by that name.</p>}
+			{found.length === 0 && <p>No other model goes by that name.</p>}
 			<Announced text={words && `${found.length} found.`} />
 		</fieldset>
 	);

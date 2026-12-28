@@ -70,11 +70,6 @@ function defaultFamilies(planIds: readonly string[]): FamilyId[] {
 	);
 }
 
-/** Whether a week of tasks named the benchmark, which the charts then share. */
-function countsTasks({ fit }: LinkedCharts): boolean {
-	return fit?.unit === "tasks";
-}
-
 /** Whether a link sets the charts in any way, and not just the week. */
 export function setsCharts(link: LinkedCharts): boolean {
 	const { plans: named, families, pin, camera, hideReasoning, chart } = link;
@@ -89,7 +84,7 @@ export function setsCharts(link: LinkedCharts): boolean {
 		link.labels !== CHART_DEFAULTS.labels ||
 		// A week in the link is sized by them too, so they may be about that.
 		(link.promos !== CHART_DEFAULTS.promos && link.fit === undefined) ||
-		(link.benchmark !== CHART_DEFAULTS.benchmark && !countsTasks(link))
+		link.benchmark !== CHART_DEFAULTS.benchmark
 	);
 }
 

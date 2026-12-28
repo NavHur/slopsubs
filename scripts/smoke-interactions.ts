@@ -127,6 +127,13 @@ export const removing = Effect.fnUntraced(function* (page: Page) {
 		yield* hasFocus(buttons.first()),
 		"Taking a box out drops the focus",
 	);
+	yield* browserOperation("Take the last box out", () =>
+		buttons.last().press("Enter"),
+	);
+	yield* checkTrue(
+		yield* hasFocus(buttons.last()),
+		"Taking the last box out drops the focus",
+	);
 });
 
 /** Follows a link to the site's other page, whose title then has the focus. */

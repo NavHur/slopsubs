@@ -59,7 +59,9 @@ export function knownItems<T extends string>(
 /** A list that names only unknown IDs comes from a stale link, so it reads as
  * unset; an empty list stays a deliberate "none selected". */
 function unlessStale<T>(kept: T[], providedCount: number): T[] | undefined {
-	return providedCount > 0 && kept.length === 0 ? undefined : kept;
+	return providedCount > 0 && kept.length === 0
+		? undefined
+		: [...new Set(kept)];
 }
 
 /** A selection of IDs this version knows. */

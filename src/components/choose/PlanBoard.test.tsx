@@ -155,12 +155,12 @@ describe("the plans that can run the week", () => {
 		expect(onWrite).toHaveBeenLastCalledWith({ plans: [large.id, huge.id] });
 		expect(findButton(RUN_IT)).toBeNull();
 		const list = screen.getByRole("region", { name: "Plans" });
-		expect(list.contains(document.activeElement)).toBe(true);
+		expect(document.activeElement).toBe(list.querySelector(".toggles .toggle"));
 	});
 
-	it("aren't offered while every plan can run it", () => {
+	it("are offered while every plan can run it too", () => {
 		mount({ amount: 250 }, { plans, compared: [small.id] });
-		expect(screen.queryByText(/^Compare the other/)).toBeNull();
+		expect(screen.getByText(/^Compare the other/)).toBeTruthy();
 	});
 });
 

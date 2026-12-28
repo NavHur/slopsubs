@@ -8,7 +8,7 @@ import type {
 } from "#/domain/recommend";
 import type { FitInputs } from "./fit";
 import { formatBudget } from "./format";
-import type { Column } from "./lineup";
+import { type Column, isUnweighed } from "./lineup";
 import { lastDay, markedPrice, toSpare } from "./verdictCopy";
 import {
 	cheaperUnsized,
@@ -130,14 +130,19 @@ function holding(
 	// Another may hold more at the same price, which is no better a deal.
 	const isCheapest = best.plan.monthlyPriceUsd === monthlyPriceUsd;
 	const price = forPrice(held.plan);
+	const isCheaperUnweighed = columns.some(
+		(column) =>
+			isUnweighed(column) && column.plan.monthlyPriceUsd < monthlyPriceUsd,
+	);
+	const ofThese = `Of these${isCheaperUnweighed ? " that we can size" : ""}`;
 	return {
 		title:
 			isCheapest || columns.length === 1
 				? `${label} holds your week ${price}.`
-				: `Of these, ${label} holds your week for the least, ${markedPrice(held.plan)} a month.`,
+				: `${ofThese}, ${label} holds your week for the least, ${markedPrice(held.plan)} a month.`,
 		note: isCheapest
 			? `${nothingCheaper(held, result)} It leaves ${toSpare(held)}.`
-			: `${best.plan.label} holds it ${forPrice(best.plan)}.`,
+			: `${best.plan.label} holds it ${forPrice(best.plan)}${overBudget(result)}.`,
 		named: id,
 		better: isCheapest ? null : best.plan,
 	};
@@ -154,17 +159,19 @@ function nothingCheaper(held: PlanFit, result: Ranked): string {
 	return `No plan ${sizedOnly(cheaperUnsized(result, held.plan), "we can size ")}does it for less.`;
 }
 
+/** Says that the plan named is over the budget, when none within it holds. */
+function overBudget({ monthlyBudgetUsd: budget, fits }: Ranked): string {
+	return budget !== null && fits.length === 0
+		? `, over your ${formatBudget(budget)} budget`
+		: "";
+}
+
 function noneHolding(result: Ranked, compared: Compared): Headline {
 	const best = bestFit(result);
 	if (!best) return nothingHolds(result, compared);
-	const { monthlyBudgetUsd: budget, fits } = result;
-	const over =
-		budget !== null && fits.length === 0
-			? `, over your ${formatBudget(budget)} budget`
-			: "";
 	return {
 		title: noneTitle(compared.columns),
-		note: `${best.plan.label} holds it ${forPrice(best.plan)}${over}.`,
+		note: `${best.plan.label} holds it ${forPrice(best.plan)}${overBudget(result)}.`,
 		named: null,
 		better: best.plan,
 	};
@@ -175,12 +182,12 @@ function noneTitle(columns: readonly Column[]): string {
 	const [only, ...others] = columns;
 	const { label } = only.plan;
 	if (others.length > 0) {
-		const isSure = columns.every(({ kind }) => kind !== "unsized");
+		const isSure = !columns.some(isUnweighed);
 		return `None of these ${isSure ? "" : "that we can size "}holds your week.`;
 	}
 	if (only.kind === "sized" && only.verdict.kind === "short")
 		return `${label} runs out ${lastDay(only.verdict)}.`;
-	return only.kind === "unsized"
+	return isUnweighed(only)
 		? `Nobody knows if ${label} holds your week.`
 		: `${label} can't run your week.`;
 }

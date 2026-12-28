@@ -25,14 +25,12 @@ export const MORE_FIT_FAMILIES: readonly FamilyId[] = [
 	familyName(a).localeCompare(familyName(b), "en", { numeric: true }),
 );
 
-/** The models that go by some words, of all there are. Without any, the notable
- * ones. */
+/** The notable models that go by some words, or all of them without any. The
+ * frontier ones are listed above the field already. */
 export function modelsFound(words: string): readonly FamilyId[] {
 	return words.trim() === ""
 		? MORE_FIT_FAMILIES
-		: [...FRONTIER_FAMILIES, ...MORE_FIT_FAMILIES].filter((family) =>
-				goesBy(family, words),
-			);
+		: MORE_FIT_FAMILIES.filter((family) => goesBy(family, words));
 }
 
 /** The flagships: the largest frontier models, which the page opens on. */

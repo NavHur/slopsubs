@@ -122,8 +122,13 @@ function Sentence({ charts }: { charts: ChartsState }) {
 					The link you opened draws other models than your week&apos;s.
 					<button
 						type="button"
-						onClick={charts.drawWeekModels}
-						className="toggle"
+						onClick={({ currentTarget }) => {
+							// The button goes, so the sentence's benchmark takes the focus.
+							const section = currentTarget.closest(`#${CHARTS_ID}`);
+							section?.querySelector("select")?.focus();
+							charts.drawWeekModels();
+						}}
+						className="action min-h-6"
 					>
 						Draw your week&apos;s models
 					</button>

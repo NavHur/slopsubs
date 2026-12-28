@@ -77,12 +77,11 @@ export type Drawn = {
 	families: ReadonlySet<FamilyId>;
 };
 
-/** What an open chart draws. The range charts rank the first chart's lines, and
- * a chart that finds no time to weigh says so itself. */
+/** What an open chart draws. The range charts rank the first chart's lines; the
+ * one that weighs time has only its own. */
 export function drawnIn({ charts }: PagePlot, open: PinnableChart): Drawn {
 	const { tradeoffs, "cost-vs-score": all } = charts;
-	const timed = open === "tradeoffs" && tradeoffs.kind === "draws";
-	const plot = timed ? tradeoffs : all;
+	const plot = open === "tradeoffs" ? tradeoffs : all;
 	const lines: readonly Series[] = plot.kind === "draws" ? plot.drawn : [];
 	return {
 		pricings: new Set(lines.map(({ pricing }) => pricing.id)),

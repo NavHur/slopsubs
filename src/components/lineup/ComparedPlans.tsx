@@ -52,8 +52,8 @@ function PerTokenLine({
 	if (!api || result.kind === "unpriced") return null;
 	return (
 		<p className="per-token-line">
-			With no plan, the same week costs <b>{perTokenCost(result)}</b> a month
-			per token.
+			Paying per token, the same week costs <b>{perTokenCost(result)}</b> a
+			month.
 		</p>
 	);
 }

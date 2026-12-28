@@ -65,16 +65,14 @@ describe("a week that can't be priced", () => {
 	it("names every model without a price", () => {
 		const shared = { among: undefined, models: [glm, fable, opus] };
 		expect(saidOf([], shared).note).toBe(
-			`Intelligence Index has no high-effort cost for ${familyName(glm)} and ${familyName(fable)}. Try another benchmark, or count your week in dollars.`,
+			`Intelligence Index has no cost for ${familyName(glm)}, and no high-effort cost for ${familyName(fable)}. Try another benchmark, or count your week in dollars.`,
 		);
 	});
 
-	it("counts them when there are many", () => {
+	it("names them all when there are many", () => {
 		const others = COVERED_FAMILIES.filter((f) => !withCost.has(f));
-		const [first, second, ...rest] = others;
-		expect(saidOf(others).note).toContain(
-			`no cost for ${familyName(first)}, ${familyName(second)} and ${rest.length} more models.`,
-		);
+		const { note } = saidOf(others);
+		for (const family of others) expect(note).toContain(familyName(family));
 	});
 
 	it("suggests another effort only when one would price the week", () => {

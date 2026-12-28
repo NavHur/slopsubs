@@ -48,7 +48,9 @@ function hasWord(name: string, word: string): boolean {
 /** Whether each of these words is in the model's full name or its lab's. */
 export function goesBy(family: FamilyId, words: string): boolean {
 	const { name = family, labName = "" } = firstOfFamily.get(family) ?? {};
-	return words.split(/\s+/).every((word) => hasWord(labName + name, word));
+	return words
+		.split(/\s+/)
+		.every((word) => hasWord(labName, word) || hasWord(name, word));
 }
 
 const FRONTIER: readonly string[] = Object.keys(frontier);

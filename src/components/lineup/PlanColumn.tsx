@@ -54,6 +54,7 @@ export function PlanColumn({
 				{family && (
 					<AddModel
 						family={family}
+						label={plan.label}
 						onAdd={() => {
 							name.current?.focus({ preventScroll: true });
 							pickModels(modelToggled(inputs, family));
@@ -82,11 +83,21 @@ function Facts({ facts }: { facts: readonly Fact[] }) {
 }
 
 /** Adds a model to the week for a plan that runs none of the picked ones. */
-function AddModel({ family, onAdd }: { family: FamilyId; onAdd: () => void }) {
+function AddModel({
+	family,
+	label,
+	onAdd,
+}: {
+	family: FamilyId;
+	/** The plan's. */
+	label: string;
+	onAdd: () => void;
+}) {
 	return (
 		<p className="column-add">
 			<button type="button" className="toggle" onClick={onAdd}>
 				Add {familyName(family)}
+				<span className="sr-only"> to {label}</span>
 			</button>
 		</p>
 	);

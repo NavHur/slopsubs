@@ -15,6 +15,8 @@ import { valueOf } from "./columnValue";
 import { PlanColumn } from "./PlanColumn";
 import { TokenColumn } from "./TokenColumn";
 
+type Priced = Extract<Recommendation, { kind: "ranked" }>;
+
 /** Paying per token, as a column: the week on its own, in no box. */
 const PER_TOKEN = { name: "Pay per token", weeks: 0 } satisfies Standing;
 
@@ -33,9 +35,26 @@ function acrossStyle(plans: number, tokens: number) {
 	};
 }
 
-/** One size for every name, and one for every price, at which the widest of
- * them fits its column. */
-type Widest = Record<"--widest-word" | "--widest-price", number>;
+/** The widest name and price of the plans, and of every column, for the widths
+ * without and with paying per token. */
+type Widest = Record<
+	"--plan-word" | "--plan-price" | "--every-word" | "--every-price",
+	number
+>;
+
+function widestOf(columns: readonly Column[], priced: Priced | null) {
+	const names = columns.map(({ plan }) => plan.label);
+	const every = priced ? [...names, PER_TOKEN.name] : names;
+	const prices = pricesOf(columns, priced).map(priceEms);
+	const plans = columns.map(({ plan }) => priceEms(markedPrice(plan)));
+	return {
+		// With no plan compared, paying per token is all there is to size by.
+		"--plan-word": widestWord(columns.length > 0 ? names : every),
+		"--plan-price": Math.max(...(columns.length > 0 ? plans : prices)),
+		"--every-word": widestWord(every),
+		"--every-price": Math.max(...prices),
+	} satisfies Widest;
+}
 
 function standingOf(column: Column): Standing {
 	const weeks = column.kind === "sized" ? column.verdict.weeks : null;
@@ -50,11 +69,11 @@ export function Lineup({ comparison }: { comparison: Comparison }) {
 	const standings = columns.map(standingOf);
 	const all = priced ? [...standings, PER_TOKEN] : standings;
 	if (all.length === 0) return null;
-	const heights = lineupHeights(all);
+	const widest = widestOf(columns, priced);
+	const heights = lineupHeights(all, widest["--plan-word"]);
 	const style: CSSProperties & Widest = {
 		...acrossStyle(columns.length, priced ? 1 : 0),
-		"--widest-word": widestWord(all.map(({ name }) => name)),
-		"--widest-price": Math.max(...pricesOf(columns, priced).map(priceEms)),
+		...widest,
 	};
 	return (
 		<ul className="columns" style={style}>
@@ -81,10 +100,7 @@ export function Lineup({ comparison }: { comparison: Comparison }) {
 	);
 }
 
-function pricesOf(
-	columns: readonly Column[],
-	priced: Extract<Recommendation, { kind: "ranked" }> | null,
-): string[] {
+function pricesOf(columns: readonly Column[], priced: Priced | null): string[] {
 	const prices = columns.map(({ plan }) => markedPrice(plan));
 	return priced ? [...prices, perTokenCost(priced)] : prices;
 }
