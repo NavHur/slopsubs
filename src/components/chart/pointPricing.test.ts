@@ -59,7 +59,7 @@ describe("how a point is paid for", () => {
 describe("the notes in a point's name", () => {
 	it("say how its cap is known, and that a promotion counts", () => {
 		expect(capNotes(planPoint(PUBLISHED))).toEqual(["published cap"]);
-		expect(capNotes(promoted)).toEqual(["estimated cap", "promo pricing"]);
+		expect(capNotes(promoted)).toEqual(["estimated cap", "usage promotion"]);
 	});
 
 	it("are none at API prices, which have no cap", () => {

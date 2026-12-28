@@ -18,9 +18,9 @@ import { plans } from "#/data";
 import type { TimedPoint } from "#/domain/tradeoffs";
 import { linePoints, type ValuePoint } from "#/domain/value";
 import { COVERED_FAMILIES, familyName } from "#/lib/families";
-import { pagePlot } from "#/lib/pagePlot";
 import type { Series } from "#/lib/series";
 import { parseViewSearch } from "#/lib/view";
+import { viewPlot } from "#/lib/viewPlotFixture";
 import {
 	apiPoint,
 	valueChart,
@@ -72,7 +72,7 @@ function hoveredDetailsLeft(p: ValuePoint) {
 
 /** Both charts with every plan, model and reasoning effort plotted. */
 function everyModelCharts() {
-	const { charts } = pagePlot(
+	const { charts } = viewPlot(
 		parseViewSearch({
 			plans: plans.map((p) => p.id),
 			families: COVERED_FAMILIES,

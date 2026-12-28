@@ -2,12 +2,13 @@ import { describe, expect, it } from "vite-plus/test";
 import { REASONING_LEVELS } from "#/domain/enums";
 import type { FamilyId } from "#/domain/model";
 import { linePoints, type ValuePoint } from "#/domain/value";
-import { type ChartPlot, type PagePlot, pagePlot } from "./pagePlot";
+import { type ChartPlot, drawnIn, type PagePlot } from "./pagePlot";
 import { parseViewSearch, type ViewSearch } from "./view";
+import { comparedIn, viewPlot } from "./viewPlotFixture";
 
 /** What the page plots for a link with this search. */
 function plotOf(search: Partial<ViewSearch>) {
-	return pagePlot(parseViewSearch(search));
+	return viewPlot(parseViewSearch(search));
 }
 
 /** What a chart draws; nothing when it is empty. */
@@ -49,6 +50,7 @@ function timedLines(lines: ReturnType<typeof linesOf>) {
 	});
 }
 
+const compared = comparedIn(parseViewSearch({}));
 const defaultPlot = plotOf({});
 const defaultPoints = linePoints(linesOf(defaultPlot));
 
@@ -92,22 +94,20 @@ describe("pagePlot's served efforts", () => {
 });
 
 describe("pagePlot on a link with no query string", () => {
-	it("draws plan lines for the checked plans and API lines for their families only", () => {
+	it("draws plan lines for the compared plans and API lines for their families only", () => {
 		const planIds = new Set(
 			defaultPoints.flatMap((p) =>
 				p.pricing.kind === "plan" ? [p.pricing.plan.id] : [],
 			),
 		);
-		expect(
-			[...planIds].every((id) => defaultPlot.checkedPlans.includes(id)),
-		).toBe(true);
+		expect([...planIds].every((id) => compared.plans.includes(id))).toBe(true);
 		const planFamilies = familiesWhere(defaultPoints, (p) => !isApi(p));
 		const apiFamilies = familiesWhere(defaultPoints, isApi);
 		expect(apiFamilies.size).toBeGreaterThan(0);
 		expect([...apiFamilies].filter((f) => !planFamilies.has(f))).toEqual([]);
-		expect(
-			[...planFamilies].every((f) => defaultPlot.shownFamilies.includes(f)),
-		).toBe(true);
+		expect([...planFamilies].every((f) => compared.families.includes(f))).toBe(
+			true,
+		);
 	});
 
 	it("hides the non-reasoning variants, as the model list does by default", () => {
@@ -119,7 +119,7 @@ describe("pagePlot on a link with no query string", () => {
 		expect(shown.some((p) => p.benchmark.effort === "none")).toBe(true);
 	});
 
-	it("draws each pricing in one style on every line, as the plan list shows it", () => {
+	it("draws each pricing in one style on every line, as the key shows it", () => {
 		expect(defaultPlot.pricings.size).toBeGreaterThan(1);
 		for (const s of linesOf(defaultPlot)) {
 			expect(defaultPlot.pricings.get(s.pricing.id)).toEqual(s.pricing);
@@ -127,8 +127,30 @@ describe("pagePlot on a link with no query string", () => {
 	});
 });
 
+describe("the plans and models a chart has lines for", () => {
+	const all = drawnIn(defaultPlot, "cost-vs-score");
+
+	it("are the same on every chart that weighs no time", () => {
+		expect(all.pricings).toEqual(new Set(defaultPlot.pricings.keys()));
+		expect(all.families).toEqual(familiesWhere(defaultPoints, () => true));
+		expect(drawnIn(defaultPlot, "tasks-per-week")).toEqual(all);
+		expect(drawnIn(defaultPlot, "ranked-cost")).toEqual(all);
+	});
+
+	it("are the timed ones on the chart that does, none if it draws none", () => {
+		const timed = drawnOf(defaultPlot.charts.tradeoffs);
+		expect(drawnIn(defaultPlot, "tradeoffs").families).toEqual(
+			new Set(timed.map(({ modelId }) => modelId)),
+		);
+		const tradeoffs = { kind: "empty", reason: "No times." } as const;
+		const untimed = { ...defaultPlot.charts, tradeoffs };
+		const none = drawnIn({ ...defaultPlot, charts: untimed }, "tradeoffs");
+		expect([none.pricings.size, none.families.size]).toEqual([0, 0]);
+	});
+});
+
 describe("pagePlot's other charts on a link with no query string", () => {
-	it("ranks API rows only for the models a checked plan draws", () => {
+	it("ranks API rows only for the models a compared plan draws", () => {
 		const planFamilies = familiesWhere(defaultPoints, (p) => !isApi(p));
 		const apiRows = drawnOf(defaultPlot.charts["ranked-cost"]).filter(isApi);
 		expect(apiRows.length).toBeGreaterThan(0);
@@ -140,9 +162,7 @@ describe("pagePlot's other charts on a link with no query string", () => {
 			(t) => t.plan.id,
 		);
 		expect(tasksPlans.length).toBeGreaterThan(0);
-		expect(
-			tasksPlans.every((id) => defaultPlot.checkedPlans.includes(id)),
-		).toBe(true);
+		expect(tasksPlans.every((id) => compared.plans.includes(id))).toBe(true);
 	});
 
 	it("leaves no chart empty", () => {
@@ -166,8 +186,6 @@ describe("pagePlot on a link that picks one plan and one model", () => {
 	const points = linePoints(linesOf(plot));
 
 	it("draws only that plan's line and that model's API line", () => {
-		expect(plot.checkedPlans).toEqual(["claude-pro"]);
-		expect(plot.shownFamilies).toEqual(["claude-sonnet-5-6"]);
 		expect(new Set(linesOf(plot).map((s) => s.pricing.id))).toEqual(
 			new Set(["claude-pro", "api"]),
 		);
@@ -226,7 +244,6 @@ describe("pagePlot with plans picked and no model", () => {
 
 	it("tells the visitor to pick a model, not a plan", () => {
 		const { charts } = plot;
-		expect(plot.checkedPlans.length).toBeGreaterThan(0);
 		expect(charts["cost-vs-score"]).toEqual({
 			kind: "empty",
 			reason: "Nothing to draw. Pick a model that the picked plans include.",
@@ -243,7 +260,6 @@ describe("pagePlot with plans picked and no model", () => {
 it("points at each model's reason when the picked plans draw none of them", () => {
 	const plot = plotOf({ hideReasoning: [...REASONING_LEVELS] });
 	const { charts } = plot;
-	expect(plot.shownFamilies.length).toBeGreaterThan(0);
 	expect(charts["tasks-per-week"]).toEqual({
 		kind: "empty",
 		reason: "Nothing to draw. The reason for each picked model is below.",

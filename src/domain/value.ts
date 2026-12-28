@@ -349,7 +349,7 @@ export function linePoints<Point>(lines: readonly PointsOf<Point>[]): Point[] {
 }
 
 /**
- * Every plotted line, API lines first, then each checked plan's in the order
+ * Every plotted line, API lines first, then each compared plan's in the order
  * the plans come: a plan line for each selected family under each plan with a
  * known cap that covers it, at that plan's effective cost, and, when `showApi`
  * is on, an API line for each family that some plan line was drawn for. With

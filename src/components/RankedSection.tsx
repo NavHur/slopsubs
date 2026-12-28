@@ -14,7 +14,8 @@ function chart(rows: readonly CostRow[]) {
 /** Rows on a plan, firm or estimated, and rows at API prices. */
 const RANKED_FOOTINGS: readonly Footing[] = ["plan", "estimated", "api"];
 
-/** Every model on every checked plan, and at API prices, cheapest first. */
+/** Every compared model on every compared plan, and at API prices, cheapest
+ * first. */
 export function RankedSection({
 	plot,
 	frame,
@@ -52,7 +53,7 @@ export function RankedSection({
 			})}
 			note={
 				<p>
-					Each model on each selected plan, and those models at API prices when
+					Each model on each compared plan, and those models at API prices when
 					they are on, from low to max effort. Rows rank by their cheapest
 					effort, so the top rows are the cheapest way to run a task at all.
 				</p>

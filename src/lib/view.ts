@@ -8,11 +8,22 @@ import {
 	type ReasoningLevel,
 	SUPERSEDED_AA_EVAL,
 } from "#/domain/enums";
-import type { FamilyId, PlanId } from "#/domain/model";
-import { COVERED_FAMILIES, frontierTier } from "./families";
+import { COVERED_FAMILIES } from "./families";
 import { FitSearchSchema } from "./fit";
+import {
+	AUTO,
+	CHART_DEFAULTS,
+	type Picks,
+	setsCharts,
+	settledPicks,
+} from "./linkedPicks";
 import { PINNABLE_CHARTS } from "./pinnable-charts";
-import { knownItems, optionalValid, withFallback } from "./search-schema";
+import {
+	knownSelection,
+	optionalValid,
+	selectionOr,
+	withFallback,
+} from "./search-schema";
 
 export type { ReasoningLevel };
 
@@ -29,17 +40,6 @@ export const CHART_NAMES = {
 	"tasks-per-week": "Tasks per week",
 	"ranked-cost": "Cost per task",
 } satisfies Record<PinnableChart, string>;
-
-/**
- * A selection of IDs this version knows. A list that names only unknown IDs
- * comes from a stale link, so it reads as unset and the default applies; an
- * empty list stays a deliberate "none selected".
- */
-function knownSelection<T extends string>(known: readonly T[]) {
-	return knownItems(known, (kept, count) =>
-		count > 0 && kept.length === 0 ? undefined : kept,
-	);
-}
 
 /** AA's index replaced Terminal-Bench 4.0 with 4.1, so a link to the 4.0
  * benchmark opens its successor rather than the default benchmark. */
@@ -116,18 +116,24 @@ const CameraRef = Schema.String.check(
  * to its default. The router validates search before passing it to the page.
  */
 const ViewSearchSchema = Schema.Struct({
-	benchmark: withFallback(Benchmark, "intelligence"),
-	scale: withFallback(Schema.Literals(["log", "linear"]), "log"),
-	pareto: withFallback(Schema.Boolean, false),
-	api: withFallback(Schema.Boolean, true),
+	benchmark: withFallback(Benchmark, CHART_DEFAULTS.benchmark),
+	scale: withFallback(Schema.Literals(["log", "linear"]), CHART_DEFAULTS.scale),
+	pareto: withFallback(Schema.Boolean, CHART_DEFAULTS.pareto),
+	/** Whether paying per token stands beside the plans. */
+	api: withFallback(Schema.Boolean, CHART_DEFAULTS.api),
 	/** Whether plans are valued with their usage promotions; see promos.ts. */
-	promos: withFallback(Schema.Boolean, true),
+	promos: withFallback(Schema.Boolean, CHART_DEFAULTS.promos),
 	/** Model names at the right end of each line; off gives the plot more room. */
-	labels: withFallback(Schema.Boolean, true),
+	labels: withFallback(Schema.Boolean, CHART_DEFAULTS.labels),
 	// Plain strings, not brands: structural sharing needs JSON shapes and reads a
-	// brand as String's methods. selectedPlans and selectedFamilies return brands.
-	plans: knownSelection<string>(plans.map((p) => p.id)),
-	families: knownSelection<string>(COVERED_FAMILIES),
+	// brand as String's methods. See picks.ts for the brands.
+	/** The plans to compare, or `auto` for the ones the page picks. */
+	plans: selectionOr<string, typeof AUTO>(
+		AUTO,
+		plans.map((p) => p.id),
+	),
+	/** The charts' models, or `auto` for the week's. */
+	families: selectionOr<string, typeof AUTO>(AUTO, COVERED_FAMILIES),
 	hideReasoning: knownSelection(REASONING_LEVELS),
 	/** The visitor's week; see fit.ts. */
 	fit: optionalValid(FitSearchSchema),
@@ -141,26 +147,23 @@ const ViewSearchSchema = Schema.Struct({
 	vs: optionalValid(PointRef),
 	camera: optionalValid(CameraRef),
 });
-export type ViewSearch = typeof ViewSearchSchema.Type;
+type LinkedView = typeof ViewSearchSchema.Type;
+/** A link's view, with every pick settled. */
+export type ViewSearch = Omit<LinkedView, "plans" | "families"> & {
+	plans: Picks;
+	families: Picks;
+};
 
-/** A held point means nothing without a pin, so it is dropped. */
-function dropLoneHeld(view: ViewSearch): ViewSearch {
-	return view.pin === undefined && view.vs !== undefined
-		? { ...view, vs: undefined }
-		: view;
+const linkedView = Schema.decodeUnknownSync(ViewSearchSchema);
+
+export function parseViewSearch(
+	search: Parameters<typeof linkedView>[0],
+): ViewSearch {
+	const link = linkedView(search);
+	// A held point means nothing without a pin, so it is dropped.
+	const vs = link.pin === undefined ? undefined : link.vs;
+	return { ...link, vs, ...settledPicks(link) };
 }
-
-export const parseViewSearch = Schema.decodeUnknownSync(
-	ViewSearchSchema.pipe(
-		Schema.decodeTo(
-			Schema.toType(ViewSearchSchema),
-			SchemaTransformation.transform({
-				decode: dropLoneHeld,
-				encode: (view) => view,
-			}),
-		),
-	),
-);
 
 /** Every search key: any of them can change what the prerendered page draws. */
 export const DRAWN_PARAMS = Object.keys(ViewSearchSchema.fields);
@@ -260,63 +263,16 @@ const DEFAULTED_PARAMS = [
 /** The search params of a link to this view: only what differs from the default
  * one, whose link is then a bare path that the prerender follows. */
 export function linkSearch(view: ViewSearch): Partial<ViewSearch> {
-	return Struct.omit(
+	const search = Struct.omit(
 		view,
 		DEFAULTED_PARAMS.filter((key) => view[key] === DEFAULT_VIEW[key]),
 	);
-}
-
-/** The plans people compare first: each harness's headline tier. */
-const DEFAULT_PLANS = ["claude-max-20x", "chatgpt-pro-200", "opencode-go"];
-
-export function selectedPlans(view: ViewSearch): PlanId[] {
-	const chosen = new Set(view.plans ?? DEFAULT_PLANS);
-	return plans.filter((p) => chosen.has(p.id)).map((p) => p.id);
-}
-
-/**
- * Labs whose plans are bought for every model they serve, so selecting one
- * shows all its models: Muse Code's Wonder, Spark and Ember sit outside the default.
- */
-const LABS_SHOWING_ALL_PLAN_MODELS = new Set(["meta"]);
-
-/** Models a selected plan turns on, by the rule above. */
-function familiesShownWith(planIds: readonly string[]): FamilyId[] {
-	const selected = new Set(planIds);
-	return plans
-		.filter(
-			(p) => selected.has(p.id) && LABS_SHOWING_ALL_PLAN_MODELS.has(p.lab),
-		)
-		.flatMap((p) => p.families);
-}
-
-/** The frontier and the models the selected plans turn on. */
-function defaultFamilies(view: ViewSearch): FamilyId[] {
-	const shown = familiesShownWith(selectedPlans(view));
-	return COVERED_FAMILIES.filter(
-		(f) => frontierTier(f) !== null || shown.includes(f),
-	);
-}
-
-export function selectedFamilies(view: ViewSearch): FamilyId[] {
-	return view.families
-		? COVERED_FAMILIES.filter((f) => view.families?.includes(f))
-		: defaultFamilies(view);
-}
-
-/**
- * The URL patch that toggles one plan. Selecting a plan that turns its models
- * on adds them to a hand-picked model list; an unset list's default already
- * follows the plans.
- */
-export function planToggled(view: ViewSearch, id: PlanId): Partial<ViewSearch> {
-	const current = selectedPlans(view);
-	const next = toggled(current, id);
-	const { families } = view;
-	if (!families || current.includes(id)) return { plans: next };
-	const picked = new Set(families);
-	const added = familiesShownWith([id]).filter((f) => !picked.has(f));
-	return { plans: next, families: [...families, ...added] };
+	const unmarked = { ...view, plans: undefined, families: undefined };
+	const isLeftToTheWeek = view.plans === AUTO && view.families === AUTO;
+	// Without its marks, a link that sets the charts opens the old defaults.
+	return isLeftToTheWeek && !setsCharts(unmarked)
+		? Struct.omit(search, ["plans", "families"])
+		: search;
 }
 
 /** A non-reasoning variant is a different mode, so it starts hidden. */
@@ -324,41 +280,4 @@ const DEFAULT_HIDDEN_REASONING: ReasoningLevel[] = ["none"];
 
 export function hiddenReasoning(view: ViewSearch): ReasoningLevel[] {
 	return view.hideReasoning ?? DEFAULT_HIDDEN_REASONING;
-}
-
-/** The URL patch that restores the default models and their filters. */
-export const DEFAULT_MODELS_VIEW = {
-	families: undefined,
-	hideReasoning: undefined,
-} satisfies Partial<ViewSearch>;
-
-export function isDefaultModelsView(view: ViewSearch): boolean {
-	return (
-		sameMembers(selectedFamilies(view), defaultFamilies(view)) &&
-		sameMembers(hiddenReasoning(view), DEFAULT_HIDDEN_REASONING)
-	);
-}
-
-/** Both selections must contain distinct IDs. */
-export function sameMembers<T>(a: readonly T[], b: readonly T[]): boolean {
-	const members = new Set(b);
-	return a.length === b.length && a.every((x) => members.has(x));
-}
-
-/** Whether every family in `group` is selected. */
-export function allSelected<T>(selected: readonly T[], group: readonly T[]) {
-	const chosen = new Set(selected);
-	return group.length > 0 && group.every((x) => chosen.has(x));
-}
-
-/** Deselects the group when all of it is selected, else selects all of it. */
-export function toggledGroup<T>(selected: readonly T[], group: readonly T[]) {
-	const dropped = new Set(group);
-	return allSelected(selected, group)
-		? selected.filter((x) => !dropped.has(x))
-		: [...new Set([...selected, ...group])];
-}
-
-export function toggled<T>(list: readonly T[], item: T): T[] {
-	return list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 }

@@ -1,6 +1,7 @@
-import { cn } from "cn";
+import type { ReactNode } from "react";
 import { FootingMark } from "#/components/chart/FootingDot";
 import { PlanSource, PlanSources, SourceRow } from "#/components/PlanSources";
+import type { FamilyId } from "#/domain/model";
 import { offerIdentity } from "#/domain/offer-identity";
 import { promotionsOn } from "#/domain/value";
 import { capFooting } from "#/lib/footing";
@@ -12,37 +13,43 @@ import {
 	verdictNotes,
 } from "#/lib/verdictCopy";
 
+type Size = Pick<PlanVerdict, "plan" | "basis"> & {
+	families: readonly FamilyId[];
+};
+
 /** What a plan's figures rest on: its cap, boosts and sources. */
 export function PlanDetails({
 	verdict,
-	any,
-	className,
+	counted = verdict.families,
+	pickedModel,
+	children,
 }: {
-	verdict: PlanVerdict;
-	/** Whether the plan's model was picked for it, by "Any flagship". */
-	any: boolean;
-	className?: string;
+	/** How the week went on the plan, or, without one, how its size is known. */
+	verdict: PlanVerdict | Size;
+	/** The models behind the figures shown, whose boosts are named. */
+	counted?: readonly FamilyId[];
+	/** Whether the plan ran the week on one of several models. */
+	pickedModel: boolean;
+	/** What else is known of it, before its sources. */
+	children?: ReactNode;
 }) {
+	const notes = "kind" in verdict ? verdictNotes(verdict, pickedModel) : [];
 	return (
-		<div
-			className={cn(
-				"flex max-w-[76ch] flex-col gap-1.5 text-18md leading-[1.35]",
-				className,
-			)}
-		>
+		<>
 			<CapLine verdict={verdict} />
-			<p>{verdictNotes(verdict, any).join(" ")}</p>
-			<BoostNotes verdict={verdict} />
+			{notes.length > 0 && <p>{notes.join(" ")}</p>}
+			{children}
+			<BoostNotes verdict={{ ...verdict, families: counted }} />
 			<SourceRow>
 				<PlanSources plan={verdict.plan} basis={verdict.basis} />
 			</SourceRow>
-		</div>
+		</>
 	);
 }
 
 /** How the cap is known, marked as the charts mark it: half filled when it is
  * an estimate. */
-function CapLine({ verdict: { plan, basis } }: { verdict: PlanVerdict }) {
+function CapLine({ verdict: { plan, basis } }: { verdict: Size }) {
 	return (
 		<p>
 			<span className="mr-1.5 inline-block align-[-0.08em]">
@@ -57,7 +64,7 @@ function CapLine({ verdict: { plan, basis } }: { verdict: PlanVerdict }) {
 export function PlanPromotions({
 	verdict: { plan, families },
 }: {
-	verdict: PlanVerdict;
+	verdict: Pick<Size, "plan" | "families">;
 }) {
 	return promotionsOn(plan, families).map((promotion) => (
 		<p key={offerIdentity(promotion)}>
@@ -70,12 +77,8 @@ export function PlanPromotions({
 }
 
 /** The reported boosts an estimated or measured cap counts, for the models
- * this week uses. */
-function BoostNotes({
-	verdict: { plan, basis, families },
-}: {
-	verdict: PlanVerdict;
-}) {
+ * behind the figures shown. */
+function BoostNotes({ verdict: { plan, basis, families } }: { verdict: Size }) {
 	return families.map((family) => {
 		const boost =
 			basis !== "published" && plan.reportedCap?.boostByFamily?.[family];

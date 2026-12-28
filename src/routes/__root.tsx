@@ -8,7 +8,7 @@ import appCss from "../styles.css?url";
 const SITE_URL = "https://slopsubs.com/";
 const TITLE = "SlopSubs: which AI plan holds your week";
 const DESCRIPTION =
-	"Set a week of work and see which AI subscription holds it for the least money, how large every other plan's box is, and what one benchmark task costs on each.";
+	"Pick AI subscriptions and models, and see side by side how much of your week each plan holds, which one does it for the least money, and what one benchmark task costs on each.";
 /** Drawn by scripts/render-brand-images.ts. */
 const CARD = {
 	url: `${SITE_URL}og.png`,

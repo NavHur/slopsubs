@@ -2,9 +2,8 @@ import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { leaderboards } from "#/data";
 import type { Plan } from "#/domain/model";
-import { recommendPlans, type Workload } from "#/domain/recommend";
+import { recommendPlans } from "#/domain/recommend";
 import {
-	apiUsd,
 	fable,
 	max,
 	opus,
@@ -14,22 +13,24 @@ import {
 	ranked,
 	recommend,
 	reported,
-	tasks,
+	sonnet,
 } from "#/domain/recommend-test-fixtures";
 import { familyId } from "#/domain/test-ids";
 import { planValue } from "#/domain/value";
 import { familyName } from "./families";
-import { fitInputs, fitWorkload, planValues } from "./fit";
+import { fitInputs, type FitSearch, fitWorkload, planValues } from "./fit";
 import { ownPlanAdvice } from "./ownPlan";
 
-/** What the page says to someone who pays for `own`, out of these plans. */
-function advice(own: Plan, workload: Workload, others = [pro, max]): string {
+/** What the page says to someone who pays for `own`, out of these plans, for a
+ * week of Opus unless it names other models. */
+function advice(own: Plan, fit: FitSearch, others = [pro, max]): string {
 	const plans = [...new Set([...others, own])];
+	const inputs = fitInputs({ among: [opus], ...fit });
 	const { call, reason } = ownPlanAdvice({
 		own: planValue(own, []),
 		points: POINTS,
-		workload,
-		result: ranked(recommend(plans, workload)),
+		inputs,
+		result: ranked(recommend(plans, fitWorkload(inputs))),
 	});
 	return call ? `${call} ${reason}` : reason;
 }
@@ -39,7 +40,8 @@ function advice(own: Plan, workload: Workload, others = [pro, max]): string {
 function siteAdvice(amount: number) {
 	const { models: points } = leaderboards.intelligence;
 	const plans = planValues(true);
-	const workload = fitWorkload(fitInputs({ any: true, amount }));
+	const inputs = fitInputs({ any: true, amount });
+	const workload = fitWorkload(inputs);
 	const result = ranked(
 		Effect.runSync(recommendPlans({ plans, points, workload })),
 	);
@@ -48,25 +50,25 @@ function siteAdvice(amount: number) {
 		answer: result.apiCheaper ? "Paying per token" : fit,
 		owners: plans.map((own) => ({
 			label: own.plan.label,
-			told: ownPlanAdvice({ own, points, workload, result }),
+			told: ownPlanAdvice({ own, points, inputs, result }),
 		})),
 	};
 }
 
 describe("a plan that holds the week", () => {
 	it("is kept when nothing cheaper does", () => {
-		expect(advice(pro, apiUsd(250, [opus]))).toBe(
+		expect(advice(pro, { amount: 250 })).toBe(
 			"Keep it. Nothing cheaper holds your week.",
 		);
 	});
 
 	it("is kept with a word on a cheaper plan that can't be sized", () => {
-		const week = apiUsd(250, [opus]);
+		const week = { amount: 250 };
 		const unsized = plan("unsized", { monthlyPriceUsd: 8 });
 		const narrowed =
 			"Keep it. Nothing cheaper that we can size holds your week.";
 		expect(advice(pro, week, [unsized])).toBe(narrowed);
-		const tight = { ...week, monthlyBudgetUsd: 5 };
+		const tight = { ...week, budget: 5 };
 		expect(advice(pro, tight, [unsized])).toBe(narrowed);
 		const dearer = { ...unsized, monthlyPriceUsd: 80 };
 		expect(advice(pro, week, [dearer])).toBe(
@@ -75,26 +77,26 @@ describe("a plan that holds the week", () => {
 	});
 
 	it("gives way to a cheaper plan that does", () => {
-		expect(advice(max, apiUsd(250, [opus]))).toBe(
+		expect(advice(max, { amount: 250 })).toBe(
 			"Switch. pro holds your week too, for $80 a month less.",
 		);
 	});
 
 	it("gives way to paying per token when that costs less", () => {
-		expect(advice(pro, apiUsd(2, [opus]))).toBe(
+		expect(advice(pro, { amount: 2 })).toBe(
 			"Switch. Paying per token covers your week too, for $11.33 a month less.",
 		);
 	});
 
 	it("is kept when paying per token would save less than a cent", () => {
 		// $19.998 a month of work, against $20 for the plan.
-		expect(advice(pro, apiUsd(4.615, [opus]))).toBe(
+		expect(advice(pro, { amount: 4.615 })).toBe(
 			"Keep it. Paying per token would save you less than a cent a month.",
 		);
 	});
 
 	it("is judged alike on any budget", () => {
-		const week = { ...apiUsd(250, [opus]), monthlyBudgetUsd: 10 };
+		const week = { amount: 250, budget: 10 };
 		expect(advice(pro, week)).toBe("Keep it. Nothing cheaper holds your week.");
 		expect(advice(max, week)).toContain("Switch. pro holds your week too");
 	});
@@ -102,32 +104,32 @@ describe("a plan that holds the week", () => {
 
 describe("a plan that is too small for the week", () => {
 	it("gives way to the cheapest that holds it", () => {
-		expect(advice(pro, apiUsd(1000, [opus]))).toBe(
+		expect(advice(pro, { amount: 1000 })).toBe(
 			"Switch. max holds your week, for $80 a month more.",
 		);
 	});
 
 	it("gives way to a larger one at the same price", () => {
 		const twin = plan("twin", { reportedCap: reported({ [opus]: 2000 }) });
-		expect(advice(pro, apiUsd(1000, [opus]), [twin, max])).toBe(
+		expect(advice(pro, { amount: 1000 }, [twin, max])).toBe(
 			"Switch. twin holds your week, at the same price.",
 		);
 	});
 
 	it("is kept when no plan holds it and none comes closer", () => {
-		expect(advice(max, apiUsd(5000, [opus]))).toBe(
+		expect(advice(max, { amount: 5000 })).toBe(
 			"Keep it. No plan holds this week, and yours comes closest.",
 		);
 	});
 
 	it("isn't judged when no plan holds the week but another comes closer", () => {
-		expect(advice(pro, apiUsd(5000, [opus]))).toBe(
+		expect(advice(pro, { amount: 5000 })).toBe(
 			"No plan holds this week. max comes closest.",
 		);
 	});
 
 	it("is weighed against the plans on the same budget when none holds it", () => {
-		const week = { ...apiUsd(5000, [opus]), monthlyBudgetUsd: 20 };
+		const week = { amount: 5000, budget: 20 };
 		expect(advice(pro, week)).toBe(
 			"Keep it. No plan holds this week, and yours comes closest on your $20 budget.",
 		);
@@ -137,7 +139,7 @@ describe("a plan that is too small for the week", () => {
 	});
 
 	it("isn't called closest of all while some plan's cap isn't known", () => {
-		expect(advice(max, apiUsd(5000, [opus]), [pro, plan("unsized", {})])).toBe(
+		expect(advice(max, { amount: 5000 }, [pro, plan("unsized", {})])).toBe(
 			"Keep it. No plan we can size holds this week, and yours comes closest.",
 		);
 	});
@@ -150,7 +152,7 @@ describe("the difference in price", () => {
 
 	it("is told when it is a whole cent", () => {
 		const twin = { ...cheaper, reportedCap: caps };
-		expect(advice(five, apiUsd(1000, [opus]), [twin])).toBe(
+		expect(advice(five, { amount: 1000 }, [twin])).toBe(
 			"Switch. cheaper holds your week too, for $0.01 a month less.",
 		);
 	});
@@ -158,7 +160,7 @@ describe("the difference in price", () => {
 	it("keeps its cents from $100 up", () => {
 		const own = plan("dear", { monthlyPriceUsd: 200, reportedCap: caps });
 		const twin = { ...five, monthlyPriceUsd: 3.9 };
-		expect(advice(own, apiUsd(1000, [opus]), [twin])).toBe(
+		expect(advice(own, { amount: 1000 }, [twin])).toBe(
 			"Switch. five holds your week too, for $196.10 a month less.",
 		);
 	});
@@ -166,7 +168,7 @@ describe("the difference in price", () => {
 
 describe("a plan that can't be weighed", () => {
 	it("gives way when it doesn't run the week's model", () => {
-		expect(advice(pro, apiUsd(100, [fable]))).toBe(
+		expect(advice(pro, { among: [fable], amount: 100 })).toBe(
 			`Switch. It doesn't run ${familyName(fable)}. max holds your week, for $80 a month more.`,
 		);
 	});
@@ -176,32 +178,35 @@ describe("a plan that can't be weighed", () => {
 			reportedCap: reported({ [opus]: 300 }),
 			maxEffortByFamily: { [opus]: "medium" },
 		});
-		expect(advice(slow, tasks(100, [opus]))).toBe(
+		expect(advice(slow, { unit: "tasks", amount: 100 })).toBe(
 			`Switch. It doesn't run ${familyName(opus)} at this effort. pro holds your week, at the same price.`,
 		);
 	});
 
-	it("gives way when it runs none of the flagships the week has a price for", () => {
+	it("isn't judged when the model it runs has no cost", () => {
 		const other = familyId("unpriced");
 		const own = plan("own", { families: [other] });
-		const models = { kind: "any" as const, families: [opus, other] };
-		expect(advice(own, { ...tasks(100, []), models })).toBe(
-			`Switch. It doesn't run ${familyName(opus)} at this effort. pro holds your week, at the same price.`,
+		const week = { among: [opus, other], amount: 100 };
+		expect(advice(own, { ...week, unit: "tasks" })).toBe(
+			`${familyName(other)} has no cost on this benchmark, so we can't say whether it holds your week.`,
 		);
-		const flagship = { kind: "any" as const, families: [opus] };
-		expect(advice(own, { ...apiUsd(100, []), models: flagship })).toBe(
-			"Switch. It doesn't run a flagship model. pro holds your week, at the same price.",
+	});
+
+	it("gives way when it runs none of several models", () => {
+		const own = plan("own", { families: [sonnet] });
+		expect(advice(own, { among: [opus, fable], amount: 100 })).toBe(
+			"Switch. It doesn't run any of your models. pro holds your week, at the same price.",
 		);
 	});
 
 	it("says only what it lacks when nothing holds the week", () => {
-		expect(advice(pro, apiUsd(5000, [fable]))).toBe(
+		expect(advice(pro, { among: [fable], amount: 5000 })).toBe(
 			`It doesn't run ${familyName(fable)}.`,
 		);
 	});
 
 	it("isn't judged while its cap isn't known", () => {
-		expect(advice(plan("unsized", {}), apiUsd(250, [opus]))).toBe(
+		expect(advice(plan("unsized", {}), { amount: 250 })).toBe(
 			"Its weekly cap isn't known yet, so we can't say whether it holds your week.",
 		);
 	});

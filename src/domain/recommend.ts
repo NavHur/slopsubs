@@ -22,8 +22,10 @@ import {
 	type PricedFamily,
 	pricedFamilies,
 	priceWeek,
+	type UnpricedFamily,
 	type UnpricedWeek,
 	type Usage,
+	type WeekPrice,
 } from "./week-price";
 
 export type Workload = {
@@ -47,8 +49,13 @@ export type PlanShort = RunsOut & {
 	restUsdPerMonth: number;
 };
 
-/** A chosen family the plan doesn't include, or doesn't serve at the effort. */
-export type PlanGap = { plan: Plan; family: FamilyId; gap: "model" | "effort" };
+/** Why a plan can't be weighed on the week: a chosen family that it doesn't
+ * include, that it doesn't serve at the effort, or that has no price. */
+export type PlanGap = {
+	plan: Plan;
+	family: FamilyId;
+	gap: "model" | "effort" | "cost";
+};
 
 export type Recommendation =
 	| UnpricedWeek
@@ -56,6 +63,8 @@ export type Recommendation =
 			kind: "ranked";
 			/** The families the week was priced for; none for one in API dollars. */
 			priced: PricedFamily[];
+			/** The families that could have run it if they had a price. */
+			unpriced: UnpricedFamily[];
 			/** The week at API prices, over a month: the per-token baseline. */
 			apiUsdPerMonth: number;
 			/**
@@ -89,6 +98,8 @@ export type Recommendation =
 			/** The same, whatever the budget. */
 			unsizedAtAnyPrice: Plan[];
 			gaps: PlanGap[];
+			/** The same, whatever the budget. */
+			gapsAtAnyPrice: PlanGap[];
 			overBudget: Plan[];
 	  };
 
@@ -114,27 +125,31 @@ export const recommendPlans = Effect.fnUntraced(function* ({
 }) {
 	const priced = yield* priceWeek(workload, points);
 	if (priced.kind === "unpriced") return priced;
-	return rankPlans(plans, priced.options, workload);
+	return rankPlans(plans, priced, workload);
 });
+
+/** The ways to run a week that has a price. */
+type PricedWeek = Extract<WeekPrice, { kind: "priced" }>;
 
 function rankPlans(
 	plans: readonly PlanValue[],
-	options: readonly Demand[],
+	week: PricedWeek,
 	{ monthlyBudgetUsd }: Workload,
 ): RankedRecommendation {
 	const budget = monthlyBudgetUsd ?? Infinity;
 	const inBudget = plans.filter((p) => p.plan.monthlyPriceUsd <= budget);
 	const overBudget = plans.filter((p) => p.plan.monthlyPriceUsd > budget);
-	const verdicts = verdictsOf(inBudget, options);
+	const verdicts = verdictsOf(inBudget, week);
 	const fits = fitsByPrice(verdicts);
-	const overVerdicts = verdictsOf(overBudget, options);
+	const overVerdicts = verdictsOf(overBudget, week);
 	const allVerdicts = [...verdicts, ...overVerdicts];
 	const overBudgetFits = fitsByPrice(overVerdicts);
 	const apiUsdPerMonth =
-		Math.min(...options.map(weeklyTotal)) * WEEKS_PER_MONTH;
+		Math.min(...week.options.map(weeklyTotal)) * WEEKS_PER_MONTH;
 	return {
 		kind: "ranked",
-		priced: pricedFamilies(options.flat()),
+		priced: pricedFamilies(week.options.flat()),
+		unpriced: week.unpriced,
 		apiUsdPerMonth,
 		...againstApi(apiUsdPerMonth, {
 			verdicts,
@@ -149,6 +164,7 @@ function rankPlans(
 		...setAside(verdicts, apiUsdPerMonth),
 		reaches: allVerdicts.filter(isSized),
 		unsizedAtAnyPrice: unsizedIn(allVerdicts),
+		gapsAtAnyPrice: gapsIn(allVerdicts),
 		overBudget: overBudget.map((p) => p.plan),
 	} satisfies Recommendation;
 }
@@ -158,8 +174,8 @@ function isSized(verdict: Verdict): verdict is Basis & PlanFitOutcome {
 	return verdict.kind === "fits" || verdict.kind === "short";
 }
 
-function verdictsOf(values: readonly PlanValue[], options: readonly Demand[]) {
-	return values.map((p) => bestVerdict(p, options));
+function verdictsOf(values: readonly PlanValue[], week: PricedWeek) {
+	return values.map((p) => bestVerdict(p, week));
 }
 
 /** How paying per token compares with the plans, over a month. */
@@ -197,14 +213,18 @@ function setAside(verdicts: readonly Verdict[], apiUsdPerMonth: number) {
 	return {
 		short: runOut.map((verdict) => withRest(verdict, apiUsdPerMonth)),
 		unsized: unsizedIn(verdicts),
-		gaps: verdicts
-			.filter((v) => v.kind === "gap")
-			.map(({ plan, family, gap }) => ({ plan, family, gap })),
+		gaps: gapsIn(verdicts),
 	};
 }
 
 function unsizedIn(verdicts: readonly Verdict[]): Plan[] {
 	return verdicts.filter((v) => v.kind === "unsized").map((v) => v.plan);
+}
+
+function gapsIn(verdicts: readonly Verdict[]): PlanGap[] {
+	return verdicts
+		.filter((v) => v.kind === "gap")
+		.map(({ plan, family, gap }) => ({ plan, family, gap }));
 }
 
 /** The plan's verdict with the cost of the days it leaves uncovered. */
@@ -224,12 +244,26 @@ function weeklyTotal(demand: Demand): number {
 }
 
 /** The plan's verdict on the way of running the week it covers most of. */
-function bestVerdict(value: PlanValue, options: readonly Demand[]): Verdict {
+function bestVerdict(
+	value: PlanValue,
+	{ options, unpriced }: PricedWeek,
+): Verdict {
 	const [first, ...rest] = options.map((demand) => verdictFor(value, demand));
 	let best = first;
 	for (const next of rest)
 		if (verdictRank(next) > verdictRank(best)) best = next;
-	return best;
+	return best.kind === "gap" ? (costGap(value, unpriced) ?? best) : best;
+}
+
+/** That a plan which can't run the week on a family with a price may do so on
+ * one without. */
+function costGap(
+	{ plan }: PlanValue,
+	unpriced: readonly UnpricedFamily[],
+): Verdict | null {
+	const runs = new Set(plan.families);
+	const own = unpriced.find(({ family }) => runs.has(family));
+	return own ? { kind: "gap", plan, family: own.family, gap: "cost" } : null;
 }
 
 /** The weeks covered, then an unknown cap, then a gap: an effort the plan
@@ -242,7 +276,7 @@ function verdictRank(verdict: Verdict): number {
 		case "unsized":
 			return -1;
 		case "gap":
-			return verdict.gap === "effort" ? -2 : -3;
+			return verdict.gap === "model" ? -3 : -2;
 		default:
 			return verdict satisfies never;
 	}

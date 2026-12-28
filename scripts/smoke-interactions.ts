@@ -65,8 +65,8 @@ function spilled(blocks: Element[]) {
 		.map((block) => block.textContent);
 }
 
-/** Whatever the week's size, the answer's name keeps to its box and the price to
- * its label. */
+/** Whatever the week's size, the title, the names in the boxes and the prices
+ * keep to their places. */
 export const answersFit = Effect.fnUntraced(function* (page: Page) {
 	const slider = page.getByRole("slider");
 	const answers = new Set<string>();
@@ -75,23 +75,65 @@ export const answersFit = Effect.fnUntraced(function* (page: Page) {
 		answers.add(yield* answer(page));
 		const wide = yield* browserRead(
 			Schema.Array(Schema.String),
-			"Measure the answer",
-			() => page.locator("h1, .price-label").evaluateAll(spilled),
+			"Measure the names and prices",
+			() => page.locator("h1, .stage-name, .price").evaluateAll(spilled),
 		);
 		yield* checkEqual(wide.join("; "), "");
 	}
 	yield* checkTrue(answers.size > 1, "One plan answers every size of week");
 });
 
-/** A box shows what its size rests on, hides it again, and keeps the focus. */
-export const shelves = Effect.fnUntraced(function* (page: Page) {
-	const box = page.locator(".shelf-item button").first();
-	const details = page.locator(".shelf-open");
-	for (const shown of [1, 0]) {
-		yield* browserOperation("Press a box", () => box.press("Enter"));
-		yield* checkEqual(yield* countOf(details), shown);
-		yield* checkTrue(yield* hasFocus(box), "Pressing a box drops the focus");
+/** A phone's button for the list of plans, which a wide window has beside the
+ * page. */
+function plansButton(page: Page) {
+	return page.getByRole("button", { name: /^Choose plans/ });
+}
+
+/** Opens the list of plans where it isn't in sight already. */
+export const openPlans = Effect.fnUntraced(function* (page: Page) {
+	const button = plansButton(page);
+	if ((yield* countOf(button)) === 0) return;
+	yield* browserOperation("Open the list of plans", () => button.click());
+	yield* checkEqual(yield* countOf(page.getByRole("dialog")), 1);
+});
+
+/** A press on a plan puts its box beside the others, and another takes it out.
+ * The plan keeps the focus. */
+export const choosing = Effect.fnUntraced(function* (page: Page) {
+	const boxes = page.locator(".stage-name");
+	const before = yield* countOf(boxes);
+	yield* openPlans(page);
+	const plan = page
+		.locator(".brand button", { hasText: "$" })
+		.filter({ visible: true })
+		.last();
+	for (const more of [1, 0]) {
+		yield* browserOperation("Press a plan", () => plan.press("Enter"));
+		yield* checkEqual(yield* countOf(boxes), before + more);
+		yield* checkTrue(yield* hasFocus(plan), "Pressing a plan drops the focus");
 	}
+	yield* press(page, "Escape");
+});
+
+/** Taking a box out moves the focus to the button of the one beside it. */
+export const removing = Effect.fnUntraced(function* (page: Page) {
+	const buttons = page.getByRole("button", { name: /^Remove / });
+	const before = yield* countOf(buttons);
+	yield* browserOperation("Take the first box out", () =>
+		buttons.first().press("Enter"),
+	);
+	yield* checkEqual(yield* countOf(buttons), before - 1);
+	yield* checkTrue(
+		yield* hasFocus(buttons.first()),
+		"Taking a box out drops the focus",
+	);
+	yield* browserOperation("Take the last box out", () =>
+		buttons.last().press("Enter"),
+	);
+	yield* checkTrue(
+		yield* hasFocus(buttons.last()),
+		"Taking the last box out drops the focus",
+	);
 });
 
 /** Follows a link to the site's other page, whose title then has the focus. */
@@ -149,24 +191,17 @@ export const points = Effect.fnUntraced(function* (page: Page) {
 	yield* checkTrue(yield* hasFocus(point), "Focus is not on the closed point");
 });
 
-/** Opens the plan list from its word in the chart's sentence. */
-export const openPlanList = Effect.fnUntraced(function* (page: Page) {
-	const word = page
-		.locator("#charts")
-		.getByRole("button", { name: /^\d+ plans$/ });
-	yield* browserOperation("Open the plan list", () => word.click());
-	yield* checkEqual(yield* countOf(page.getByRole("dialog")), 1);
-	return word;
-});
-
-/** Escape in the plan list closes the list alone: the pinned point stays, and
- * focus goes back to the word that opened it. */
-export const planList = Effect.fnUntraced(function* (page: Page) {
+/** Escape in a phone's list closes the list alone: the pinned point stays, and
+ * the focus goes back to the button that opened it. */
+export const phoneList = Effect.fnUntraced(function* (page: Page) {
 	yield* pinFirstPoint(page);
-	const word = yield* openPlanList(page);
+	yield* openPlans(page);
 	yield* press(page, "Escape");
 	yield* checkEqual(yield* countOf(page.getByRole("dialog")), 0);
-	yield* checkTrue(yield* hasFocus(word), "Focus is not on the list's word");
+	yield* checkTrue(
+		yield* hasFocus(plansButton(page)),
+		"Focus is not on the list's button",
+	);
 	yield* checkEqual(yield* countOf(detailsCloser(page)), 1);
 	yield* press(page, "Escape");
 	yield* checkEqual(yield* countOf(detailsCloser(page)), 0);
@@ -221,20 +256,6 @@ export const tabs = Effect.fnUntraced(function* (page: Page) {
 		);
 		yield* checkEqual(covered.join("; "), "");
 	}
-});
-
-/** Charting the week's plans takes the keyboard to their chart, whose sentence
- * then stands in the focus ring. */
-export const proof = Effect.fnUntraced(function* (page: Page) {
-	yield* browserOperation("Chart the week's plans", () =>
-		page.getByRole("button", { name: /^Chart the / }).press("Enter"),
-	);
-	const sentence = page.locator("#cost-vs-score h2:focus + p");
-	yield* browserOperation("Wait for the focus", () => sentence.waitFor());
-	const ring = yield* browserRead(Schema.String, "Read the focus ring", () =>
-		sentence.evaluate((words) => getComputedStyle(words).outlineStyle),
-	);
-	yield* checkEqual(ring, "solid");
 });
 
 /** With every plan and model on the cost chart, the last model's name under it

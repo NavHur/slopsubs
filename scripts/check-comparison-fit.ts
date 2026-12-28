@@ -1,8 +1,8 @@
 // Checks the prerendered comparison table fits from 320px up, and at 1440px that a
-// pinned card lets hover through and the plan list's links are tall enough to press.
+// pinned card lets hover through and every choice is tall enough to press.
 
 import { Console, Effect, Schema } from "effect";
-import type { Browser, Locator, Page } from "playwright-core";
+import type { Browser, Page } from "playwright-core";
 import {
 	coveredPoint,
 	lineBreakProblems,
@@ -19,7 +19,6 @@ import {
 	siteOrigin,
 } from "./effects/browser.ts";
 import { loadDrawn } from "./page-session.ts";
-import { openPlanList } from "./smoke-interactions.ts";
 
 const VIEWPORTS = [
 	{ width: 320, height: 640 },
@@ -194,27 +193,21 @@ const checkPinnedHitTesting = Effect.fnUntraced(function* (page: Page) {
 	yield* previewWithMouse(page, target);
 });
 
-/** Shows the plans with no measured cap, if any, and their limits. */
-function openUnmeasuredPlans(list: Locator) {
-	return browserOperation("Open the unmeasured plans", async () => {
-		const unmeasured = list.getByText(/^Not yet measured/);
-		if ((await unmeasured.count()) === 0) return;
-		await unmeasured.click();
-		await list.locator('summary[aria-label^="Limits for"]').first().waitFor();
-	});
-}
-
-/** Every link and disclosure in the open plan list is tall enough to press. */
-const checkPlanTargets = Effect.fnUntraced(function* (page: Page) {
-	yield* openPlanList(page);
-	const list = page.getByRole("dialog");
-	yield* openUnmeasuredPlans(list);
+/** Everything to press beside, on and under the boxes is tall enough for it,
+ * with the longer list of models and the sources of the boxes' sizes open. */
+const checkTargets = Effect.fnUntraced(function* (page: Page) {
+	for (const more of [/^\d+ more models$/, "What these sizes rest on"])
+		yield* browserOperation(`Open "${more}"`, () =>
+			page.getByText(more).click(),
+		);
 	const small = yield* browserRead(
 		Schema.Array(Schema.String),
-		"Measure plan list targets",
+		"Measure the targets",
 		() =>
-			list
-				.locator("a, summary")
+			page
+				.locator(".rail, .columns, .lineup-notes")
+				.locator("a, button, select, summary")
+				.filter({ visible: true })
 				.evaluateAll(
 					(nodes, min) =>
 						nodes
@@ -260,7 +253,7 @@ const checkViewport = Effect.fnUntraced(function* (
 
 	if (viewport.width === 1440) {
 		yield* checkPinnedHitTesting(page);
-		yield* checkPlanTargets(page);
+		yield* checkTargets(page);
 	}
 	return failures;
 }, Effect.scoped);

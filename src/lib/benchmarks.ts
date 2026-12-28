@@ -19,8 +19,8 @@ export type BenchmarkView = {
 	tokensLabel: string;
 	/** Who publishes the scores. */
 	source: Link;
-	/** Who measured cost and tokens per task, when not the score source. */
-	costSource?: Link;
+	/** Who gives the token counts and times that the source lacks. */
+	fallbackSource?: Link;
 	/** The source page behind one point's figures. */
 	pointSource: (point: BenchmarkPoint) => Link;
 };
@@ -51,7 +51,6 @@ function aaEval(
 		formatScore: percent ? formatPercent : formatIntelligence,
 		tokensLabel: "Output tokens per task",
 		source: ARTIFICIAL_ANALYSIS,
-		costSource: SLOPALYTICS,
 		pointSource: () => ARTIFICIAL_ANALYSIS,
 	};
 }
@@ -66,7 +65,7 @@ export const BENCHMARK_VIEWS = {
 		formatScore: formatIntelligence,
 		tokensLabel: "Tokens per task",
 		source: ARTIFICIAL_ANALYSIS,
-		costSource: SLOPALYTICS,
+		fallbackSource: SLOPALYTICS,
 		pointSource: (point) => ({
 			name: ARTIFICIAL_ANALYSIS.name,
 			url: `${ARTIFICIAL_ANALYSIS.url}/models/${point.id}`,

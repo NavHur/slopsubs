@@ -4,6 +4,7 @@ import type { Effort, FamilyId, Plan } from "#/domain/model";
 import { isPlottable, type PlanValue, planValue } from "#/domain/value";
 import { BENCHMARK_VIEWS } from "./benchmarks";
 import { familyName } from "./families";
+import type { Drawn } from "./pagePlot";
 import { requireValue } from "./requireValue";
 
 /** The families a benchmark scores, each with the efforts it has both a score
@@ -81,22 +82,57 @@ function planReason(
 		: null;
 }
 
-/** The picked models the open chart leaves out, a line for each reason.
- * `timed` holds the models a chart that also weighs time has a time for. */
+/** Why a chart that draws other plans has no line for this one. */
+function undrawnPlanReason(
+	{ plan, families }: PlanValue,
+	picked: readonly FamilyId[],
+): string {
+	const covered = new Set(plan.families);
+	const run = picked.filter((family) => covered.has(family));
+	if (run.length === 0) return "Can't run any picked model";
+	return run.some((family) => families.has(family))
+		? "Nothing to draw"
+		: "No known cap";
+}
+
+/** A line for each reason, with the names of what it holds for. */
+function reasonLines<Item>(
+	items: readonly Item[],
+	reasonFor: (item: Item) => string,
+	nameOf: (item: Item) => string,
+): string[] {
+	return [...Map.groupBy(items, reasonFor)].map(
+		([reason, alike]) => `${reason}: ${alike.map(nameOf).join(", ")}.`,
+	);
+}
+
+/** The picked plans and models that the open chart leaves out, a line for each
+ * reason. When it draws nothing, the models' reasons are about the plans too,
+ * and the chart itself says when time is all that they lack. */
 export function undrawnLines(
 	coverage: Coverage,
 	picked: readonly FamilyId[],
-	timed: ReadonlySet<FamilyId> | null = null,
+	drawn: Drawn,
 ): string[] {
 	const untimed = `No time per task on ${coverage.benchmarkName}`;
-	const byReason = Map.groupBy(
-		picked,
-		(f) =>
-			undrawnReason(coverage, f) ?? (timed && !timed.has(f) ? untimed : null),
-	);
-	byReason.delete(null);
-	return [...byReason].map(
-		([reason, families]) =>
-			`${reason}: ${families.map(familyName).join(", ")}.`,
-	);
+	const plans =
+		drawn.families.size === 0
+			? []
+			: coverage.plans.filter(({ plan }) => !drawn.pricings.has(plan.id));
+	return [
+		...reasonLines(
+			plans,
+			(value) => undrawnPlanReason(value, picked),
+			({ plan }) => plan.label,
+		),
+		...reasonLines(
+			picked.filter(
+				(family) =>
+					!drawn.families.has(family) &&
+					(drawn.families.size > 0 || undrawnReason(coverage, family) !== null),
+			),
+			(family) => undrawnReason(coverage, family) ?? untimed,
+			familyName,
+		),
+	];
 }

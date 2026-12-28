@@ -1,28 +1,30 @@
-import { leaderboards } from "#/data";
-import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
-import { PageFooter } from "../PageFooter";
+import { Link } from "@tanstack/react-router";
+import { linkSearch } from "#/lib/view";
+import { ComparedPlans } from "../lineup/ComparedPlans";
+import { ANSWER_ID } from "./anchors";
 import { ChartsBlock } from "./ChartsBlock";
-import { PageHeader } from "./PageHeader";
+import { PageFrame } from "./PageFrame";
 import { useValuePage } from "./useValuePage";
-import { WeekBlock } from "./WeekBlock";
 
-/** The page: a week and what holds it, the charts behind that, the sources. */
+/** The compared plans on the visitor's week, and the charts behind that. */
 export function ValuePage() {
-	const page = useValuePage();
-	const { benchmark } = page.view;
+	const { linked, comparison, charts } = useValuePage();
 	return (
-		<>
-			<PageHeader view={page.linked} page="week" />
-			<main data-view-dependent>
-				<WeekBlock page={page} />
-				<ChartsBlock page={page} />
-			</main>
-			<PageFooter
-				benchmark={BENCHMARK_VIEWS[benchmark]}
-				fetchedAt={leaderboards[benchmark].fetchedAt}
-			>
-				Press a plan&apos;s box to see its own sources.
-			</PageFooter>
-		</>
+		<PageFrame
+			header={{ view: linked, page: "week", headingId: ANSWER_ID }}
+			comparison={comparison}
+			planSources="Each compared plan's own sources are under the boxes."
+		>
+			<ComparedPlans comparison={comparison}>
+				<Link
+					to="/plans"
+					search={linkSearch(linked)}
+					className="action flex min-h-11 items-center text-18md"
+				>
+					See every size of week
+				</Link>
+			</ComparedPlans>
+			<ChartsBlock charts={charts} />
+		</PageFrame>
 	);
 }

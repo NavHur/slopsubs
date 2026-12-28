@@ -1,22 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
-import { familyId, planId } from "#/domain/test-ids";
-import { familyMatches } from "./families";
-import {
-	allSelected,
-	hiddenReasoning,
-	isDefaultModelsView,
-	planToggled,
-	selectedFamilies,
-	selectedPlans,
-	toggledGroup,
-	parseViewSearch,
-	openChart,
-	pinsPatch,
-} from "./view";
+import { familyId } from "#/domain/test-ids";
+import { fitInputs } from "./fit";
+import { hiddenReasoning, openChart, parseViewSearch, pinsPatch } from "./view";
 
 const opus = familyId("claude-opus-5-6");
-const haiku = familyId("claude-haiku-5-5");
-const kimi = familyId("kimi-k3");
 const view = parseViewSearch;
 
 describe("hiddenReasoning", () => {
@@ -65,38 +52,33 @@ describe("stale or hand-edited links", () => {
 		);
 	});
 
-	it("open the default models when every model they name is retired", () => {
-		expect(selectedFamilies(view({ families: ["retired-family"] }))).toEqual(
-			selectedFamilies(view({})),
-		);
+	it("leave the models to the week when every one they name is retired", () => {
+		expect(view({ families: ["retired-family"] })).toEqual(view({}));
 	});
 
 	it("keep the models that still exist", () => {
-		expect(
-			selectedFamilies(view({ families: ["retired-family", opus] })),
-		).toEqual([opus]);
+		const { fit } = view({ families: ["retired-family", opus] });
+		expect(fitInputs(fit).models).toEqual([opus]);
 	});
 
-	it("still show no models when the sender deselected them all", () => {
-		expect(selectedFamilies(view({ families: [] }))).toEqual([]);
+	it("still show no models when the sender dropped them all", () => {
+		expect(fitInputs(view({ families: [] }).fit).models).toEqual([]);
 	});
 });
 
 describe("stale or hand-edited selections", () => {
-	it("open the default plans when every plan they name is retired", () => {
-		expect(selectedPlans(view({ plans: ["retired-plan"] }))).toEqual(
-			selectedPlans(view({})),
-		);
+	it("leave the plans to the week when every one they name is retired", () => {
+		expect(view({ plans: ["retired-plan"] })).toEqual(view({}));
 	});
 
 	it("keep the plans that still exist", () => {
-		expect(
-			selectedPlans(view({ plans: ["retired-plan", "opencode-go"] })),
-		).toEqual(["opencode-go"]);
+		expect(view({ plans: ["retired-plan", "opencode-go"] }).plans).toEqual([
+			"opencode-go",
+		]);
 	});
 
-	it("still show no plans when the sender deselected them all", () => {
-		expect(selectedPlans(view({ plans: [] }))).toEqual([]);
+	it("still show no plans when the sender dropped them all", () => {
+		expect(view({ plans: [] }).plans).toEqual([]);
 	});
 
 	it("hide the default efforts when every effort they hide is unknown", () => {
@@ -129,98 +111,6 @@ describe("old shared links", () => {
 	it("still load when they carry the removed code-only switch", () => {
 		expect(() => view({ code: true })).not.toThrow();
 		expect(view({ code: true })).toEqual(view({}));
-	});
-});
-
-describe("isDefaultModelsView", () => {
-	it("holds for the default view and its explicit equivalent", () => {
-		const explicit = view({
-			families: selectedFamilies(view({})).toReversed(),
-			hideReasoning: ["none"],
-		});
-		expect(isDefaultModelsView(view({}))).toBe(true);
-		expect(isDefaultModelsView(explicit)).toBe(true);
-	});
-
-	it("fails once a model or effort changes", () => {
-		expect(isDefaultModelsView(view({ families: [opus] }))).toBe(false);
-		expect(isDefaultModelsView(view({ hideReasoning: [] }))).toBe(false);
-	});
-});
-
-describe("model groups", () => {
-	it("selects the whole group unless all of it is already selected", () => {
-		expect(toggledGroup([kimi, opus], [opus, haiku])).toEqual([
-			kimi,
-			opus,
-			haiku,
-		]);
-		expect(toggledGroup([kimi, opus, haiku], [opus, haiku])).toEqual([kimi]);
-	});
-
-	it("never counts an empty group as selected", () => {
-		expect(allSelected([opus], [])).toBe(false);
-	});
-});
-
-describe("familyMatches", () => {
-	it("matches the model name, its lab, or a blank query, ignoring case", () => {
-		expect(familyMatches(opus, "OPUS")).toBe(true);
-		expect(familyMatches(opus, "claude opus")).toBe(true);
-		expect(familyMatches(opus, "anthropic")).toBe(true);
-		expect(familyMatches(opus, "  ")).toBe(true);
-		expect(familyMatches(opus, "gemini")).toBe(false);
-	});
-});
-
-describe("selecting a Muse Code plan", () => {
-	const muse = [
-		"muse-wonder",
-		"muse-spark-1-3",
-		"muse-ember",
-		"muse-ember-1-1",
-	].map((id) => familyId(id));
-	const everyday = planId("muse-code-everyday");
-
-	it("turns on all four Muse models in the default model list", () => {
-		const families = selectedFamilies(view({ plans: [everyday] }));
-		expect(families).toEqual(expect.arrayContaining(muse));
-		expect(isDefaultModelsView(view({ plans: [everyday] }))).toBe(true);
-	});
-
-	it("leaves every Muse model off while no Muse plan is selected", () => {
-		const families = selectedFamilies(view({}));
-		expect(families).not.toContain("muse-wonder");
-		expect(families).not.toContain("muse-spark-1-3");
-		expect(families).not.toContain("muse-ember");
-		expect(families).not.toContain("muse-ember-1-1");
-	});
-
-	it("adds the Muse models to a hand-picked list when the plan is checked", () => {
-		const picked = view({ plans: [], families: [opus, "muse-ember"] });
-		expect(planToggled(picked, everyday)).toEqual({
-			plans: [everyday],
-			families: [
-				opus,
-				"muse-ember",
-				"muse-wonder",
-				"muse-spark-1-3",
-				"muse-ember-1-1",
-			],
-		});
-	});
-
-	it("keeps a hand-picked list as it is when the plan is unchecked", () => {
-		const picked = view({ plans: [everyday], families: [opus] });
-		expect(planToggled(picked, everyday)).toEqual({ plans: [] });
-	});
-
-	it("doesn't add models for a plan outside the rule", () => {
-		const picked = view({ plans: [], families: [opus] });
-		expect(planToggled(picked, planId("opencode-go"))).toEqual({
-			plans: ["opencode-go"],
-			families: [opus],
-		});
 	});
 });
 

@@ -11,8 +11,8 @@ import {
 import type { FamilyId } from "#/domain/model";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import { familyName } from "#/lib/families";
-import { pagePlot } from "#/lib/pagePlot";
 import { parseViewSearch } from "#/lib/view";
+import { viewPlot } from "#/lib/viewPlotFixture";
 import { VIEW_PRESETS } from "./projection";
 import { stubChartSize } from "./stubChartSize";
 import { TradeoffChart } from "./TradeoffChart";
@@ -23,7 +23,7 @@ beforeEach(() => stubChartSize(size));
 afterEach(cleanup);
 
 /** The page's default plot on the intelligence benchmark, cut to timed options. */
-const tradeoffs = pagePlot(parseViewSearch({})).charts.tradeoffs;
+const tradeoffs = viewPlot(parseViewSearch({})).charts.tradeoffs;
 if (tradeoffs.kind === "empty") throw new Error(tradeoffs.reason);
 const series = tradeoffs.drawn;
 const families = [...new Set(series.map((s) => s.modelId))];

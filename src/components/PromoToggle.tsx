@@ -19,7 +19,7 @@ export function PromoToggle({
 	if (!(plans?.some(hasUsagePromotion) ?? datasetHasPromotion)) return null;
 	return (
 		<CheckField checked={promos} onChange={onChange}>
-			Count promo pricing
+			Count usage promotions
 		</CheckField>
 	);
 }

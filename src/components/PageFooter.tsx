@@ -44,7 +44,7 @@ function LastChange({ fetchedAt }: { fetchedAt: string }) {
 }
 
 function BenchmarkSources({
-	benchmark: { tabLabel, source, costSource },
+	benchmark: { tabLabel, source, fallbackSource },
 }: {
 	benchmark: BenchmarkView;
 }) {
@@ -52,10 +52,13 @@ function BenchmarkSources({
 		<p>
 			The {tabLabel} figures come from{" "}
 			<SourceLink href={source.url}>{source.name}</SourceLink>
-			{costSource && (
+			{fallbackSource && (
 				<>
-					, with task costs from{" "}
-					<SourceLink href={costSource.url}>{costSource.name}</SourceLink>
+					, or from{" "}
+					<SourceLink href={fallbackSource.url}>
+						{fallbackSource.name}
+					</SourceLink>{" "}
+					where it has no token count or time
 				</>
 			)}
 			.

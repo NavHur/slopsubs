@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { plans } from "#/data";
 import { BENCHMARK_IDS, type BenchmarkId } from "#/domain/enums";
-import type { Plan } from "#/domain/model";
+import type { FamilyId, Plan } from "#/domain/model";
 import { plan, reported } from "#/domain/recommend-test-fixtures";
 import { planValue } from "#/domain/value";
 import {
@@ -11,8 +11,9 @@ import {
 	undrawnReason,
 } from "./coverage";
 import { COVERED_FAMILIES, familyName } from "./families";
-import { pagePlot } from "./pagePlot";
+import type { Drawn } from "./pagePlot";
 import { parseViewSearch } from "./view";
+import { viewPlot } from "./viewPlotFixture";
 
 const [drawn, uncosted, unscored, unplanned, uncapped] = COVERED_FAMILIES;
 
@@ -35,12 +36,18 @@ const COVERAGE: Coverage = {
 	hiddenEfforts: [],
 };
 
+/** What a chart has lines for: the picked plan with this model. */
+function linesFor(family: FamilyId): Drawn {
+	return { pricings: new Set([picked.id]), families: new Set([family]) };
+}
+
+const NO_LINES: Drawn = { pricings: new Set(), families: new Set() };
+
 describe("why a chart draws nothing for a model", () => {
 	it("says which model has no time on a chart that weighs time", () => {
-		expect(undrawnLines(COVERAGE, [drawn], new Set())).toEqual([
+		expect(undrawnLines(COVERAGE, [drawn], linesFor(unplanned))).toEqual([
 			`No time per task on Test Bench: ${familyName(drawn)}.`,
 		]);
-		expect(undrawnLines(COVERAGE, [drawn], new Set([drawn]))).toEqual([]);
 	});
 
 	it("is first what the benchmark lacks", () => {
@@ -67,11 +74,42 @@ describe("why a chart draws nothing for a model", () => {
 
 	it("is said once for the models that share it, and never for a drawn one", () => {
 		expect(
-			undrawnLines({ ...COVERAGE, plans: [] }, [drawn, unplanned]),
+			undrawnLines({ ...COVERAGE, plans: [] }, [drawn, unplanned], NO_LINES),
 		).toEqual([
 			`Not in the picked plans: ${familyName(drawn)}, ${familyName(unplanned)}.`,
 		]);
-		expect(undrawnLines(COVERAGE, [drawn])).toEqual([]);
+		expect(undrawnLines(COVERAGE, [drawn], linesFor(drawn))).toEqual([]);
+	});
+});
+
+describe("why a chart draws nothing for a plan", () => {
+	const runsIt = { families: [drawn] };
+	const others = [
+		plan("elsewhere", { families: [unplanned] }),
+		plan("sizeless", { ...runsIt, reportedCap: null }),
+		plan("shallow", {
+			...runsIt,
+			reportedCap: reported({ [drawn]: 100 }),
+			maxEffortByFamily: { [drawn]: "minimal" },
+		}),
+	];
+	const coverage: Coverage = {
+		...COVERAGE,
+		plans: [picked, ...others].map((one) => planValue(one, [])),
+	};
+
+	it("names each plan without a line beside its reason", () => {
+		expect(undrawnLines(coverage, [drawn], linesFor(drawn))).toEqual([
+			"Can't run any picked model: elsewhere.",
+			"No known cap: sizeless.",
+			"Nothing to draw: shallow.",
+		]);
+	});
+
+	it("leaves it to the models when the chart draws none", () => {
+		expect(undrawnLines(coverage, [unscored], NO_LINES)).toEqual([
+			`No Test Bench score: ${familyName(unscored)}.`,
+		]);
 	});
 });
 
@@ -83,7 +121,7 @@ function drawnWith(benchmark: BenchmarkId, picks: readonly Plan[]) {
 		families: COVERED_FAMILIES,
 		hideReasoning: [],
 	});
-	const chart = pagePlot(view).charts["cost-vs-score"];
+	const chart = viewPlot(view).charts["cost-vs-score"];
 	const lines = chart.kind === "draws" ? chart.drawn : [];
 	return new Set(lines.map(({ modelId }) => modelId));
 }

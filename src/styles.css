@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "./fonts.css";
+@import "./choose.css";
+@import "./lineup.css";
 
 @theme {
   --font-sans: "Sofia Sans Condensed", "Sofia Text Fallback", ui-sans-serif,
@@ -23,8 +25,7 @@
   --text-44md: 44px;
   --text-52md: 52px;
   --text-64md: 64px;
-  --text-88md: 88px;
-  /* A phone with room for four words in the header. */
+  /* A phone with room for a comparison's figures at their full size. */
   --breakpoint-xs: 23rem;
   /* A plan's weekly cap, and the week's work in it. */
   --color-box: light-dark(#ffb3c4, #7a2f43);
@@ -52,17 +53,19 @@
   --bg: var(--ground);
   --fg: var(--ink);
   --muted: light-dark(#6b4a50, #d9b3bb);
+  --band: light-dark(#1a0e10, #0a0405);
+  /* What is picked, on a band. */
+  --picked: #ffb3c4;
+  --on-picked: #1a0e10;
   --gutter: clamp(16px, 3vw, 44px);
-  /* How thick a box's edges and a shelf are. */
+  /* How thick a box's edges are. */
   --edge: 3px;
-  --plank: 9px;
   scrollbar-color: var(--fg) var(--bg);
 }
 
 @media (width >= 48rem) {
   :root {
     --edge: 4px;
-    --plank: 12px;
   }
 }
 
@@ -85,7 +88,7 @@
 
 /* A band across the page: ink by day, and darker than the ground at night. */
 .band {
-  --bg: light-dark(#1a0e10, #0a0405);
+  --bg: var(--band);
   --fg: #ffffff;
   --muted: #e3c4ca;
   background: var(--bg);
@@ -149,12 +152,6 @@
   animation: show-view 0s 10s forwards;
 }
 
-/* The link's week is at its level before anyone sees it. */
-:root[data-view-pending] .hero-week,
-:root[data-view-pending] .pack::before {
-  transition: none;
-}
-
 @keyframes show-view {
   to {
     visibility: visible;
@@ -185,9 +182,7 @@ body {
     color: var(--ink);
   }
 
-  /* A heading that only screen readers find gives its ring to what it heads. */
-  :focus-visible,
-  .sr-only:focus-visible + * {
+  :focus-visible {
     outline: 4px solid var(--fg);
     outline-offset: 3px;
   }
@@ -203,11 +198,11 @@ body {
   }
 }
 
-/* The page's one column: full bleed regions, content to 105rem. */
+/* What a full-width region holds: up to 105rem of it, from the left, where the
+   choices are. */
 @utility wrap {
   width: 100%;
   max-width: calc(105rem + 2 * var(--gutter));
-  margin-inline: auto;
   padding-inline: var(--gutter);
 }
 
@@ -219,18 +214,6 @@ body {
   letter-spacing: -0.01em;
 }
 
-/* A word in a sentence that changes it. */
-@utility handle {
-  font-weight: 800;
-  text-decoration: underline 0.11em;
-  text-decoration-skip-ink: none;
-  text-underline-offset: 0.2em;
-
-  &:hover {
-    text-decoration-thickness: 0.2em;
-  }
-}
-
 /* Words that do something when pressed, or lead to a source. */
 @utility action {
   cursor: pointer;
@@ -238,8 +221,10 @@ body {
   text-decoration: underline 2px;
   text-underline-offset: 4px;
 
-  &:hover {
-    text-decoration-thickness: 4px;
+  @media (hover: hover) {
+    &:hover {
+      text-decoration-thickness: 4px;
+    }
   }
 
   &:is(:disabled, [aria-disabled="true"]) {
@@ -260,310 +245,12 @@ body {
 }
 
 @layer components {
-  /* The answer: a box with its flaps open and the week in the bottom of it.
-     `--used` is how much of the box that takes. */
-  .hero {
-    --flap: 32px;
-    --tall: clamp(23.5rem, 52svh, 29rem);
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    row-gap: 14px;
-    min-height: var(--tall);
-    margin-top: var(--flap);
-    border: var(--edge) solid var(--fg);
-    border-bottom: 0;
-    padding: 10px 12px 6px;
+  /* Every plan against every size of week: a line for each plan, with its box
+     on it once for each size. As wide as its room, which its columns go by. */
+  .sizes-room {
+    container: sizes / inline-size;
   }
 
-  /* A cap that is only estimated has a dashed edge, everywhere. */
-  .hero[data-estimated] {
-    border-top-style: dashed;
-    border-inline-style: dashed;
-  }
-
-  .hero::before,
-  .hero::after {
-    content: "";
-    position: absolute;
-    bottom: calc(100% + var(--edge));
-    width: calc(50% + var(--edge) - 1px);
-    height: var(--flap);
-    background: var(--color-flap);
-  }
-
-  .hero::before {
-    left: calc(-1 * var(--edge));
-    clip-path: polygon(0 100%, 5% 0, 88% 0, 100% 100%);
-  }
-
-  .hero::after {
-    right: calc(-1 * var(--edge));
-    clip-path: polygon(0 100%, 12% 0, 95% 0, 100% 100%);
-  }
-
-  /* The week, up to the box's brim, or past it when the box is too small. */
-  .hero-week {
-    --bg: var(--color-week);
-    position: absolute;
-    inset: auto 0 0;
-    height: calc(min(1, var(--used)) * 100%);
-    background: var(--bg);
-    transition: height 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  /* Its level, marked on the box's walls, where no words lie. */
-  .hero[data-boxed] .hero-week {
-    border-image: linear-gradient(
-        to right,
-        var(--ink) 10px,
-        transparent 0 calc(100% - 10px),
-        var(--ink) 0
-      )
-      1;
-    border-top: var(--edge) solid;
-  }
-
-  .hero[data-over] .hero-week {
-    --past: calc(clamp(0.35, (var(--used) - 1) * 10, 0.8) * var(--flap));
-    z-index: 1;
-    inset-inline: calc(-1 * var(--edge));
-    height: calc(100% + var(--edge) + var(--past));
-    border: 0;
-  }
-
-  /* The edge of the box it runs over. */
-  .hero[data-over] .hero-week::after {
-    content: "";
-    position: absolute;
-    inset: var(--past) 0 0;
-    border: var(--edge) solid var(--ink);
-    border-bottom: 0;
-  }
-
-  .hero[data-over][data-estimated] .hero-week::after {
-    border-top-style: dashed;
-    border-inline-style: dashed;
-  }
-
-  /* A week that no box holds lies loose. */
-  .hero[data-loose] {
-    border-color: transparent;
-  }
-
-  .hero[data-loose]::before,
-  .hero[data-loose]::after {
-    content: none;
-  }
-
-  /* As large as its box is wide and tall. `--line` and `--half` are the ems
-     that the name takes on one line, and on the wider of two. The fallback
-     font needs 3% more than they say, so only a visitor's own spacing wraps
-     it. */
-  .box-name {
-    --size: min(8rem, 96cqw / var(--half));
-    display: block;
-    font-size: var(--size);
-    line-height: 0.86;
-    overflow-wrap: anywhere;
-  }
-
-  .box-name > span {
-    display: block;
-  }
-
-  /* The field for the week's amount, which a long one shrinks to fit. A field
-     is taller than its digits, unless it is told how tall to be. */
-  .amount {
-    --size: 76px;
-    position: relative;
-    align-items: baseline;
-    font-size: max(24px, var(--size) * min(1, 6 / var(--digits)));
-    line-height: 0.93;
-  }
-
-  /* A shadow would leave a hairline up the field's sides on a screen scaled
-     to 125%. */
-  .amount::after {
-    content: "";
-    position: absolute;
-    inset: 100% 0 auto;
-    border-top: 4px solid var(--fg);
-  }
-
-  .amount > span {
-    align-items: baseline;
-  }
-
-  .amount input {
-    height: 0.93em;
-  }
-
-  /* Its slider, whose thumb is as tall as a finger is wide. */
-  .amount-range {
-    display: block;
-    width: 100%;
-    height: 48px;
-    margin: 0;
-    appearance: none;
-    background: none;
-    cursor: ew-resize;
-    outline-offset: -1px;
-  }
-
-  .amount-range::-webkit-slider-runnable-track {
-    height: 6px;
-    background: var(--fg);
-  }
-
-  .amount-range::-moz-range-track {
-    height: 6px;
-    background: var(--fg);
-  }
-
-  .amount-range::-webkit-slider-thumb {
-    appearance: none;
-    width: 26px;
-    height: 44px;
-    margin-top: -19px;
-    border: 4px solid var(--fg);
-    border-radius: 0;
-    background: var(--ground);
-  }
-
-  .amount-range::-moz-range-thumb {
-    box-sizing: border-box;
-    width: 26px;
-    height: 44px;
-    border: 4px solid var(--fg);
-    border-radius: 0;
-    background: var(--ground);
-  }
-
-  /* Where another plan becomes the answer, under the middle of the thumb. */
-  .amount-tick {
-    position: absolute;
-    top: 50%;
-    left: calc(13px + var(--at) * (100% - 26px));
-    width: 3px;
-    height: 22px;
-    background: var(--fg);
-    translate: -50% -50%;
-  }
-
-  /* The price, hung on the edge of the shelf and, where there is room, over
-     its lower edge. A long one shrinks to fit. */
-  .price-label {
-    --size: 104px;
-    --room: 11.5rem;
-    display: flex;
-    align-items: center;
-    column-gap: 16px;
-    border: var(--edge) solid light-dark(var(--ink), transparent);
-    border-top: 0;
-    padding: 14px 14px 10px;
-    background-clip: padding-box;
-  }
-
-  .price {
-    font-size: min(var(--size), var(--room) / var(--ems));
-    line-height: 0.82;
-  }
-
-  .price > small {
-    font-size: 0.5em;
-    vertical-align: 0.66em;
-  }
-
-  /* The plans' boxes. On a phone each has a shelf of its own, beside its
-     words; on a wide screen one shelf holds several, over theirs. */
-  .shelves {
-    container-type: inline-size;
-  }
-
-  .shelf {
-    --unit: 42cqw;
-    display: grid;
-  }
-
-  .shelf-item {
-    position: relative;
-    display: grid;
-    grid-template-columns: calc(var(--unit) + 8px) minmax(0, 1fr);
-    align-items: end;
-    border-bottom: var(--plank) solid var(--fg);
-    padding-top: 14px;
-  }
-
-  /* A box, `--side` of the largest one's across, with the week's red square
-     in its corner, `--red` of that. */
-  .pack {
-    --thick: clamp(2px, var(--side) * var(--unit) / 9, 3px);
-    position: relative;
-    display: block;
-    width: calc(var(--side) * var(--unit));
-    aspect-ratio: 1;
-    background: var(--color-box);
-  }
-
-  .pack::before {
-    content: "";
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    box-sizing: content-box;
-    width: calc(var(--red) * var(--unit));
-    aspect-ratio: 1;
-    border: solid var(--fg);
-    border-width: 2px 2px 0 0;
-    background: var(--color-week) content-box;
-    transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  .pack::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border: var(--thick) solid var(--fg);
-    border-bottom: 0;
-  }
-
-  .pack[data-full]::before {
-    border: 0;
-  }
-
-  .pack[data-estimated]::after {
-    border-top-style: dashed;
-    border-inline-style: dashed;
-  }
-
-  .slip-price {
-    font-size: 40px;
-  }
-
-  .slip {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    padding: 6px 8px 8px;
-    text-align: start;
-  }
-
-  /* Down over the shelf's edge, so no seam shows between the two. */
-  .slip.plank {
-    margin-bottom: -1px;
-  }
-
-  /* The whole of a plan's place on the shelf opens it. */
-  .slip::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-  }
-
-  /* Every plan against every size of week: a shelf for each plan, with its box
-     on it once for each size. */
   .sizes {
     width: 100%;
     table-layout: fixed;
@@ -593,6 +280,20 @@ body {
     background: var(--bg);
   }
 
+  .size-link {
+    display: inline-block;
+    min-height: 24px;
+    font-size: 20px;
+    text-decoration: underline 2px;
+    text-underline-offset: 4px;
+
+    @media (hover: hover) {
+      &:hover {
+        text-decoration-thickness: 4px;
+      }
+    }
+  }
+
   .sizes tbody th {
     position: relative;
     padding-block: 12px 10px;
@@ -602,7 +303,11 @@ body {
     padding: 12px 2px 5px;
   }
 
-  /* A row's shelf in one piece, from its first cell: the cells' own borders
+  .size-price {
+    font-size: 28px;
+  }
+
+  /* A row's line in one piece, from its first cell: the cells' own borders
      would show the seams between them. */
   .sizes tbody th::after {
     content: "";
@@ -611,6 +316,17 @@ body {
     width: 100cqw;
     height: 5px;
     border-top: 5px solid var(--ink);
+  }
+
+  /* What a group of rows is, on past the first column. */
+  .sizes .size-group > th {
+    padding-block: 30px 0;
+    font-size: 28px;
+    white-space: nowrap;
+  }
+
+  .sizes .size-group > th::after {
+    content: none;
   }
 
   .sizes tfoot :is(th, td) {
@@ -644,6 +360,40 @@ body {
     word-spacing: 100vw;
   }
 
+  @container sizes (width >= 44rem) {
+    .size-link {
+      font-size: 24px;
+    }
+
+    .gauge > span {
+      word-spacing: normal;
+    }
+  }
+
+  @container sizes (width >= 58rem) {
+    .sizes {
+      font-size: 18px;
+    }
+
+    .sizes th:first-child {
+      width: 13rem;
+    }
+
+    .size-price,
+    .sizes .size-group > th {
+      font-size: 36px;
+    }
+
+    /* Up to eleven sizes side by side, the widest of them five digits. */
+    .size-link {
+      font-size: min(28px, 2.3cqw);
+    }
+
+    .gauge {
+      font-size: min(18px, 1.6cqw);
+    }
+  }
+
   .check {
     display: grid;
     place-items: center;
@@ -670,137 +420,9 @@ body {
   }
 }
 
-@media (width >= 48rem) {
-  .hero {
-    --flap: 42px;
-    --tall: clamp(24rem, 56svh, 33rem);
-    padding: 14px 24px 16px;
-  }
-
-  .box-name {
-    --size: min(16.75rem, 0.52 * var(--tall), 96cqw / var(--line));
-  }
-
-  .box-name > span {
-    display: inline;
-  }
-
-  .amount {
-    --size: 128px;
-  }
-
-  .amount::after {
-    border-top-width: 5px;
-  }
-
-  .gauge > span {
-    word-spacing: normal;
-  }
-}
-
-/* A tablet has room for two plans side by side. */
-@media (40rem <= width < 64rem) {
-  .shelves {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-flow: dense;
-  }
-
-  .shelf {
-    --unit: 21cqw;
-    display: contents;
-  }
-
-  .shelf-open {
-    grid-column: 1 / -1;
-  }
-}
-
 @media (width >= 64rem) {
-  .sizes {
-    font-size: 18px;
-  }
-
-  .sizes th:first-child {
-    width: 15.5rem;
-  }
-
-  .price-label {
-    --size: 200px;
-    --room: 21rem;
-    flex: none;
-    flex-direction: column;
-    align-items: start;
-    justify-content: center;
-    row-gap: 14px;
-    width: 26rem;
-    margin-bottom: -44px;
-    padding: 20px 24px 16px;
-  }
-
-  .shelf {
-    --unit: 24cqw;
-    position: relative;
-    grid-template-columns: var(--columns) minmax(0, 1fr);
-    grid-template-rows: auto auto;
-  }
-
-  /* The shelf in one piece, under the seams between its plans and on past the
-     last of them. */
-  .shelf::before {
-    content: "";
-    position: absolute;
-    grid-area: 2 / 1 / 3 / -1;
-    inset: 0 0 auto;
-    border-top: var(--plank) solid var(--ink);
-  }
-
-  .shelf-item {
-    grid-row: 1 / span 2;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: subgrid;
-    border-bottom: 0;
-    padding-top: 0;
-  }
-
-  .shelf-item > .pack {
-    margin-left: 10px;
-  }
-
-  /* No wider than the narrowest place on a shelf. */
-  .slip-price {
-    font-size: min(52px, 3.7cqw);
-  }
-
-  .slip {
-    align-self: stretch;
-    border-top: var(--plank) solid var(--ink);
-    padding: 8px 10px 22px;
-  }
-
-  .shelf-open {
-    grid-column: 1 / -1;
-    grid-row: 3;
-  }
-
   .chart-band:not(:has([data-model-legend])) {
     height: clamp(436px, 68svh, 680px);
-  }
-}
-
-/* A short window still gets the price under the box. */
-@media (width >= 48rem) and (height < 44rem) {
-  .hero {
-    --tall: 17rem;
-  }
-
-  .amount {
-    --size: 96px;
-  }
-
-  .price-label {
-    --size: 120px;
-    justify-content: start;
   }
 }
 
@@ -814,77 +436,9 @@ html:has(dialog:modal) {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hero-week,
-  .pack::before {
-    transition: none;
-  }
-}
-
 @media (forced-colors: active) {
-  .hero-week {
-    forced-color-adjust: none;
-    border: 0;
-    border-top: 6px solid Highlight;
-    background: none;
-  }
-
-  .hero::before,
-  .hero::after,
-  .hero-week::after {
-    content: none;
-  }
-
-  .pack::before {
-    forced-color-adjust: none;
-    border-color: CanvasText;
-    background: Highlight;
-  }
-
   .band {
     border-block: 1px solid CanvasText;
-  }
-
-  .slip.plank {
-    border: 3px solid Highlight;
-  }
-
-  /* No plates behind these words: they would cover their box's edge, or the
-     line under the words above. */
-  .box-name,
-  .price,
-  .amount,
-  .handle,
-  :has(> .handle) {
-    forced-color-adjust: none;
-    outline-color: CanvasText;
-    color: CanvasText;
-  }
-
-  .amount::after {
-    border-color: CanvasText;
-  }
-
-  .amount-tick {
-    forced-color-adjust: none;
-    background: CanvasText;
-  }
-
-  .amount-range::-webkit-slider-runnable-track {
-    forced-color-adjust: none;
-    background: CanvasText;
-  }
-
-  .amount-range::-webkit-slider-thumb {
-    forced-color-adjust: none;
-    border-color: Canvas;
-    background: Highlight;
-  }
-
-  .amount-range::-moz-range-thumb {
-    forced-color-adjust: none;
-    border-color: Canvas;
-    background: Highlight;
   }
 
   .check {

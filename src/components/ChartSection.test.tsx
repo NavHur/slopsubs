@@ -17,7 +17,7 @@ import { leaderboards, plans } from "#/data";
 import { BENCHMARK_VIEWS } from "#/lib/benchmarks";
 import type { exportChartPng } from "#/lib/chart-export";
 import { COVERED_FAMILIES, familyName } from "#/lib/families";
-import { type ChartPlot, type PagePlot, pagePlot } from "#/lib/pagePlot";
+import type { ChartPlot, PagePlot } from "#/lib/pagePlot";
 import {
 	CHART_NAMES,
 	type LinkedPins,
@@ -26,6 +26,7 @@ import {
 	parseViewSearch,
 	type ViewSearch,
 } from "#/lib/view";
+import { viewPlot } from "#/lib/viewPlotFixture";
 import type { PinLink } from "./chart/pinLink";
 import { testFrame } from "./chartFrameFixture";
 import type { ChartFrame, ChartSection } from "./ChartSection";
@@ -71,7 +72,7 @@ afterEach(() => {
 });
 
 const { tabLabel } = BENCHMARK_VIEWS.intelligence;
-const PROMO_NOTE = "Includes promo pricing.";
+const PROMO_NOTE = "Includes usage promotions.";
 
 function first<T>(plot: ChartPlot<T>) {
 	if (plot.kind !== "draws") throw new Error(plot.reason);
@@ -149,7 +150,7 @@ function mount(
 	overrides: Partial<ChartFrame> = {},
 ) {
 	const view = parseViewSearch(search);
-	const plot = pagePlot(view, fixturePlans(view.promos));
+	const plot = viewPlot(view, fixturePlans(view.promos));
 	const frame = testFrame(plot, view, overrides);
 	const { container } = render(section(plot, frame), {
 		wrapper: WithServices,
@@ -228,7 +229,7 @@ it.each(SECTIONS)(
 		expect(screen.getByText(PROMO_NOTE)).toBeTruthy();
 		fireEvent.click(downloadButton());
 		const [[png]] = services.exportChartPng.mock.calls;
-		expect(png.title).toBe(`${entry.title} (promo pricing)`);
+		expect(png.title).toBe(`${entry.title} (with usage promotions)`);
 	},
 );
 
@@ -279,7 +280,7 @@ function pinnedSection() {
 	function on(search: Partial<ViewSearch>) {
 		const view = parseViewSearch(search);
 		useLinkedPins.mockReturnValue({ ...pins, onChange });
-		const plot = pagePlot(view, fixturePlans(view.promos));
+		const plot = viewPlot(view, fixturePlans(view.promos));
 		return value.section(plot, testFrame(plot, view));
 	}
 	return { on, pins: () => pins, emptyOn: value.emptyOn };
@@ -300,7 +301,7 @@ it("forgets pinned models and point details once its chart empties and draws aga
 	openPointDetails();
 });
 
-it("omits promo pricing when only regular points have times", () => {
+it("mentions no promotion when only regular points have times", () => {
 	// Time only GPT, whatever the live data times; Claude alone is promoted.
 	const board = leaderboards.intelligence;
 	const live = board.models;

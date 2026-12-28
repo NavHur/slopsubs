@@ -1,109 +1,104 @@
+// What the page says of a week of tasks that a model has no cost for, or runs
+// only one way.
+
 import { describe, expect, it } from "vite-plus/test";
 import type { FamilyId } from "#/domain/model";
-import type { Recommendation } from "#/domain/recommend";
-import {
-	apiUsd,
-	point,
-	pro,
-	recommend,
-	tasks,
-} from "#/domain/recommend-test-fixtures";
+import { fable, point, pro } from "#/domain/recommend-test-fixtures";
 import { familyId } from "#/domain/test-ids";
-import { familyName } from "./families";
-import { fitInputs } from "./fit";
-import { said } from "./weekCopyFixtures";
-
-type Unpriced = Extract<Recommendation, { kind: "unpriced" }>;
+import { COVERED_FAMILIES, familyName } from "./families";
+import type { FitSearch } from "./fit";
+import { said } from "./headlineFixtures";
 
 const opus = familyId("claude-opus-5-5");
 const step = familyId("step-5");
 const kimi = familyId("kimi-k2-7-code");
 const glm = familyId("glm-5-4");
 
-const POINTS = [
+const points = [
 	point(opus, 2),
 	point(step, 3, "default"),
 	point(kimi, 1, "default"),
+	{ ...point(fable, 5), effort: "low" as const },
 ];
 
-/** The note on 50 tasks a week, each model priced by recommendPlans. */
-function note(families: FamilyId[]) {
-	const result = recommend([pro], tasks(50, families), POINTS);
-	return said(result, fitInputs({ unit: "tasks", amount: 50 })).note;
+const withCost = new Set(points.map(({ family }) => family));
+
+/** What is said of 50 tasks a week on any one of these models. */
+function saidOf(among: FamilyId[], fit: FitSearch = {}) {
+	const week = { unit: "tasks", amount: 50, among, ...fit } as const;
+	return said(week, { plans: [pro], points });
 }
 
 describe("a week of a model with only one effort", () => {
 	const alone = `${familyName(step)} has only one effort, so its tasks are priced at that.`;
 
 	it("says its tasks aren't priced at the effort in the question", () => {
-		expect(note([step])).toContain(alone);
+		expect(saidOf([step]).note).toContain(alone);
 	});
 
 	it("names only that model beside one priced at the effort", () => {
-		expect(note([step, opus])).toContain(alone);
-		expect(note([opus])).not.toContain("only one effort");
+		expect(saidOf([step, opus]).note).toContain(alone);
+		expect(saidOf([opus]).note).not.toContain("only one effort");
 	});
 
 	it("names each of them", () => {
-		expect(note([step, kimi])).toContain(
+		expect(saidOf([step, kimi]).note).toContain(
 			`${familyName(step)} and ${familyName(kimi)} have only one effort each, so their tasks are priced at that.`,
 		);
 	});
 
 	it("leaves it out of a week at API prices, which has no effort", () => {
-		const result = recommend([pro], apiUsd(250, [step]), POINTS);
-		expect(said(result, fitInputs(undefined)).note).not.toContain("effort");
+		const { note } = saidOf([step], { unit: "apiUsd", amount: 250 });
+		expect(note).not.toContain("effort");
 	});
 });
 
-/** What is said of 50 tasks a week at low effort that have no price. */
-function answer(over: Partial<Unpriced>) {
-	const result: Unpriced = {
-		kind: "unpriced",
-		families: [],
-		priced: [],
-		workingEfforts: [],
-		...over,
-	};
-	return said(result, fitInputs({ unit: "tasks", amount: 50, effort: "low" }));
-}
-
 describe("a week that can't be priced", () => {
 	it("doesn't suggest another effort for a model with no cost at all", () => {
-		expect(
-			answer({ families: [{ family: kimi, lacks: "cost" }] }),
-		).toMatchObject({
-			name: "No price",
-			label: null,
-			sentence: `This week has no price, because Intelligence Index has no cost for ${familyName(kimi)}. Try another benchmark, or set the week at API prices.`,
+		expect(saidOf([glm])).toMatchObject({
+			title: "This week has no price.",
+			note: `Intelligence Index has no cost for ${familyName(glm)}. Try another benchmark, or count your week in dollars.`,
+			named: null,
 		});
 	});
 
 	it("names every model without a price", () => {
-		const families = [
-			{ family: kimi, lacks: "cost" as const },
-			{ family: glm, lacks: "effort" as const },
-		];
-		expect(answer({ families }).sentence).toBe(
-			`This week has no price, because Intelligence Index has no low-effort cost for ${familyName(kimi)} and ${familyName(glm)}. Try another benchmark, or set the week at API prices.`,
+		const shared = { among: undefined, models: [glm, fable, opus] };
+		expect(saidOf([], shared).note).toBe(
+			`Intelligence Index has no cost for ${familyName(glm)}, and no high-effort cost for ${familyName(fable)}. Try another benchmark, or count your week in dollars.`,
 		);
 	});
 
-	it("says so when that is because no plan runs a flagship", () => {
-		expect(answer({ families: [] }).sentence).toBe(
-			"This week has no price, because no plan here runs a flagship model. Pick the models you use instead.",
-		);
+	it("names them all when there are many", () => {
+		const others = COVERED_FAMILIES.filter((f) => !withCost.has(f));
+		const { note } = saidOf(others);
+		for (const family of others) expect(note).toContain(familyName(family));
 	});
 
 	it("suggests another effort only when one would price the week", () => {
-		const families = [{ family: glm, lacks: "effort" as const }];
-		expect(
-			answer({ families, workingEfforts: ["minimal"] }).sentence,
-		).toContain(
-			"Try another effort or benchmark, or set the week at API prices.",
+		expect(saidOf([fable]).note).toContain("Try another effort or benchmark");
+		expect(saidOf([glm]).note).toContain("Try another benchmark");
+	});
+
+	it("says the effort in words", () => {
+		const { note } = saidOf([opus], { effort: "xhigh" });
+		expect(note).toContain("no x-high-effort cost");
+		expect(saidOf([opus], { effort: "none" }).note).toContain(
+			`no non-reasoning cost for ${familyName(opus)}`,
 		);
-		expect(answer({ families }).sentence).toContain(
-			"Try another benchmark, or set the week at API prices.",
+	});
+});
+
+describe("a week that only some of the picked models have a cost for", () => {
+	it("says that the others don't count", () => {
+		const { title, note } = saidOf([opus, fable]);
+		expect(title).toBe("pro holds your week for $20 a month.");
+		expect(note).toContain(
+			`Intelligence Index has no high-effort cost for ${familyName(fable)}, so only your other models count.`,
 		);
+	});
+
+	it("says nothing of it when they all have one", () => {
+		expect(saidOf([opus, step]).note).not.toContain("count");
 	});
 });

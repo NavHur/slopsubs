@@ -136,7 +136,7 @@ export function sliderBox(page: Page) {
 }
 
 /** Drags the week from its smallest to its largest, with `pause` after each
- * move. Every plan's box redraws on the way. */
+ * move. The compared plans' boxes redraw on the way. */
 export const dragSlider = Effect.fnUntraced(function* (
 	page: Page,
 	{ x, y, width, height }: typeof SliderBox.Type,

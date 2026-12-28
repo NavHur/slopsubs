@@ -1,9 +1,6 @@
 import { getRouteApi } from "@tanstack/react-router";
 import * as Struct from "effect/Struct";
-import { useMemo, useRef, useState } from "react";
-import { plans } from "#/data";
-import { chartCoverage } from "#/lib/coverage";
-import { pagePlot } from "#/lib/pagePlot";
+import { useCallback, useRef } from "react";
 import { useRenderedView, useSettleLinkedView } from "#/lib/sharedLink";
 import {
 	type ChartView,
@@ -14,11 +11,12 @@ import {
 	type ViewSearch,
 } from "#/lib/view";
 import { useViewUpdate } from "#/lib/viewRoute";
-import type { PickerTab } from "../picker/PickerTabs";
-import { ANSWER_ID } from "../week/AnswerBox";
 import type { WeekHandle } from "../week/useWeek";
+import { ANSWER_ID } from "./anchors";
 import { isReturning, jumpToCharts } from "./scrollToCharts";
 import { useArrivalFocus } from "./useArrivalFocus";
+import { useCharts } from "./useCharts";
+import { useComparison } from "./useComparison";
 
 const Route = getRouteApi("/");
 
@@ -31,23 +29,13 @@ function toChartView(search: ViewSearch): ChartView {
 	return Struct.omit(search, NOT_CHARTED_PARAMS);
 }
 
-/** The plan and model lists: which one is open, if either is. */
-function usePicker() {
-	const [open, setOpen] = useState<PickerTab | null>(null);
-	/** Opens a list, or closes it when its own word is pressed again. */
-	function toggle(list: PickerTab, opener: HTMLButtonElement) {
-		// Closing returns focus here, and Safari doesn't focus a pressed button.
-		opener.focus();
-		setOpen(open === list ? null : list);
-	}
-	return { open, show: setOpen, close: () => setOpen(null), toggle };
-}
+const DEFAULT_CHART_VIEW = toChartView(DEFAULT_VIEW);
 
 /** The view the page draws, and a way to patch it. */
 function usePageView() {
 	const view = useRenderedView(
 		Route.useSearch({ select: toChartView, structuralSharing: true }),
-		toChartView(DEFAULT_VIEW),
+		DEFAULT_CHART_VIEW,
 	);
 	const chart = useRenderedView(
 		Route.useSearch({ select: openChart }),
@@ -62,9 +50,12 @@ function usePageView() {
 		DEFAULT_VIEW,
 	);
 	const navigate = useViewUpdate();
-	function update(patch: Partial<ViewSearch>) {
-		navigate(patch).catch((cause: unknown) => reportError(cause));
-	}
+	const update = useCallback(
+		(patch: Partial<ViewSearch>) => {
+			navigate(patch).catch((cause: unknown) => reportError(cause));
+		},
+		[navigate],
+	);
 	return { view, linked, chart, camera, update };
 }
 
@@ -81,31 +72,19 @@ function useLanding() {
 }
 
 export function useValuePage() {
-	const { view, linked, chart, camera, update } = usePageView();
+	const { linked, update, ...drawn } = usePageView();
 	useLanding();
-	const picker = usePicker();
 	const week = useRef<WeekHandle>(null);
-	const plot = useMemo(() => pagePlot(view), [view]);
-	const checked = new Set(plot.checkedPlans);
-	const checkedPlans = plans.filter((plan) => checked.has(plan.id));
-	const coverage = chartCoverage(
-		view.benchmark,
-		checkedPlans,
-		plot.hiddenEfforts,
-	);
+	const comparison = useComparison({
+		ref: week,
+		view: linked,
+		onChange: update,
+	});
+	const charts = useCharts(comparison, { ...drawn, update, week });
 	return {
-		view,
 		/** All of the view, the week and pins too, for the site's own links. */
 		linked,
-		chart,
-		camera,
-		update,
-		week,
-		picker,
-		plot,
-		checkedPlans,
-		coverage,
+		comparison,
+		charts,
 	};
 }
-
-export type ValuePageState = ReturnType<typeof useValuePage>;

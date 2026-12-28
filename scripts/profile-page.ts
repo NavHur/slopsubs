@@ -31,6 +31,9 @@ import { summarize } from "./profile-report.ts";
 
 /** Points hovered per chart. */
 const HOVERS_PER_CHART = 12;
+/** Two plans to compare whatever the week, so that a drag leaves the charts
+ * nothing to draw. */
+const FIXED_PLANS = '?plans=["claude-pro","chatgpt-plus"]&families=auto';
 /** Outlasts the wait before the page writes a changed week to its URL. */
 const URL_WRITE_MS = 400;
 
@@ -68,7 +71,7 @@ const countedDrag = Effect.fnUntraced(function* (
 	viewport: ViewportName,
 ) {
 	const page = yield* openPage(browser, {
-		url: origin,
+		url: origin + FIXED_PLANS,
 		viewport,
 		probe: countedProbe,
 	});

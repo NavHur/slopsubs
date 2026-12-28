@@ -28,8 +28,6 @@ import {
 	type ChartView,
 	hiddenReasoning,
 	type ReasoningLevel,
-	selectedFamilies,
-	selectedPlans,
 } from "./view";
 
 /** A chart that draws its items, never none, or draws nothing and says why. */
@@ -54,20 +52,42 @@ export type DrawnItem = {
 /** Each plotted chart's plot. */
 export type ChartPlots = { [C in PinnableChart]: ChartPlot<DrawnItem[C]> };
 
+/** The plans and models that the page compares. */
+export type Compared = {
+	plans: readonly PlanId[];
+	families: readonly FamilyId[];
+};
+
 /** What the page's charts draw for one view; see the glossary's Page plot. */
 export type PagePlot = {
-	checkedPlans: readonly PlanId[];
-	shownFamilies: readonly FamilyId[];
 	hiddenEfforts: readonly ReasoningLevel[];
 	/** Each shown model's color, one across the charts and lists. */
 	colorOf: ModelColor;
-	/** How each pricing on the page draws, for the plan list and the keys. */
+	/** How each pricing on the page draws, for the keys. */
 	pricings: ReadonlyMap<PricingId, PricingStyle>;
 	/** Each chart's entry: what it draws (the plan lines and their API
 	 * lines, styled as every chart draws them, or the rows it ranks), or
 	 * why it draws nothing. */
 	charts: ChartPlots;
 };
+
+/** The plans, by their pricing, and the models that a chart has lines for. */
+export type Drawn = {
+	pricings: ReadonlySet<PricingId>;
+	families: ReadonlySet<FamilyId>;
+};
+
+/** What an open chart draws. The range charts rank the first chart's lines; the
+ * one that weighs time has only its own. */
+export function drawnIn({ charts }: PagePlot, open: PinnableChart): Drawn {
+	const { tradeoffs, "cost-vs-score": all } = charts;
+	const plot = open === "tradeoffs" ? tradeoffs : all;
+	const lines: readonly Series[] = plot.kind === "draws" ? plot.drawn : [];
+	return {
+		pricings: new Set(lines.map(({ pricing }) => pricing.id)),
+		families: new Set(lines.map(({ modelId }) => modelId)),
+	};
+}
 
 /** Whether any plan is picked, and any model. */
 type Picked = { plans: boolean; models: boolean };
@@ -141,39 +161,37 @@ function chartPlots({
 }
 
 /**
- * Everything the page's charts draw for a view: the checked plans' plan
- * lines for the shown families, their API lines when pay per token is on,
+ * Everything the page's charts draw for a view: the compared plans' plan
+ * lines for the compared models, their API lines when pay per token is on,
  * the rows the range charts rank, and why any chart is empty.
  */
 export function pagePlot(
 	view: ChartView,
+	compared: Compared,
 	plans = plansPriced(view.promos),
 ): PagePlot {
-	const checkedPlans = selectedPlans(view);
-	const checked = new Set(checkedPlans);
-	const shownFamilies = selectedFamilies(view);
+	const { families } = compared;
+	const picked = new Set(compared.plans);
 	const hiddenEfforts = hiddenReasoning(view);
 	const lines = valueLines({
 		benchmarks: leaderboards[view.benchmark].models,
-		families: shownFamilies,
-		plans: plans.filter((p) => checked.has(p.id)),
+		families,
+		plans: plans.filter((p) => picked.has(p.id)),
 		samples,
 		showApi: view.api,
 		hiddenEfforts,
 	});
-	const colorOf = modelColors(shownFamilies);
+	const colorOf = modelColors(families);
 	const series = buildSeries(lines, colorOf);
 	return {
-		checkedPlans,
-		shownFamilies,
 		hiddenEfforts,
 		colorOf,
 		pricings: pricingStyles(series),
 		charts: chartPlots({
 			view,
 			picked: {
-				plans: checkedPlans.length > 0,
-				models: shownFamilies.length > 0,
+				plans: picked.size > 0,
+				models: families.length > 0,
 			},
 			lines,
 			series,

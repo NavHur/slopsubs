@@ -93,6 +93,11 @@ export function formatDay(iso: string): string {
 	return DAY_FORMAT.format(new Date(iso));
 }
 
+/** "Oct 13", for a day so near that its year goes without saying. */
+export function formatShortDay(iso: string): string {
+	return formatDay(iso).replace(/, \d+$/, "");
+}
+
 /** An intelligence index score, to the tenth the benchmark reports. */
 export function formatIntelligence(value: number): string {
 	return printedScore(value).toFixed(SCORE_DECIMALS);
