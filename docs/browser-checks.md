@@ -91,7 +91,7 @@ page at a desktop and a phone size, in the dark theme:
 
 - the slider and the amount both change the answer, and the week reaches the URL;
 - at eleven sizes of week, the title and every plan's name and price fit their
-  place;
+  place, and no box or week rises over the answer;
 - a press on a plan compares it, a second takes it out, and the plan keeps the
   focus;
 - taking the first box out, and then the last, moves the focus to the same button

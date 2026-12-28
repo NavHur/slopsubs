@@ -166,7 +166,7 @@ The choices are in `src/choose.css` and `src/components/choose/`:
 
 The boxes are in `src/lineup.css` and `src/components/lineup/`:
 
-- **Lineup** (`Lineup.tsx`, sized by `src/lib/lineup.ts`): the tallest thing in it is the largest box, or the week when no box holds it. It has room for two columns on a small phone and seven on the widest screen. More take another row, and the rows are kept about as long as each other. Where paying per token has no room for a column, a line under the boxes says what it costs.
+- **Lineup** (`Lineup.tsx`, sized by `src/lib/lineup.ts`): the tallest thing in it is the largest box, or the week when no box holds it. Each column is as tall as whatever stands in it, so nothing rises over the answer. It has room for two columns on a small phone and seven on the widest screen. More take another row, and the rows are kept about as long as each other. Where paying per token has no room for a column, a line under the boxes says what it costs.
 - **Price** (`PriceTag.tsx`): on a label when the answer names it. That is the cheapest compared plan that holds the week, paying per token when that costs less, or the plan that comes closest when no plan at all holds it.
 - **Size sources** (`SizeSources.tsx`): one line that opens on what each compared plan's size rests on.
 
