@@ -16,6 +16,11 @@ const MAX_NAMED_MODELS = 3;
 /** Budgets to choose from, near the prices plans are sold at. */
 export const BUDGETS: readonly number[] = [10, 20, 30, 50, 100, 200, 300, 500];
 
+/** Every one of these models by name: "Opus 5.6, Fable 5.2 and Sonnet 5.6". */
+export function allModelNames(models: readonly FamilyId[]): string {
+	return LIST.format(models.map(familyName));
+}
+
 /** Models by name: "Opus 5.6 and Fable 5.2", "Opus 5.6, Fable 5.2 and 7 more
  * models". */
 export function modelsPhrase(models: readonly FamilyId[]): string {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { leaderboards } from "#/data";
+import { hasCost } from "#/domain/cost";
 import { requireValue } from "#/lib/requireValue";
 import { type FitSearch, fitInputs } from "./fit";
 import { ENTRY_RANGE } from "./numberEntry";
@@ -15,13 +16,17 @@ import {
 /** A model both benchmarks cost at high effort, whatever the data holds. */
 const model = requireValue(
 	leaderboards.intelligence.models.find(
-		({ family, effort }) =>
-			effort === "high" &&
+		(run) =>
+			run.effort === "high" &&
+			hasCost(run) &&
 			leaderboards.omniscience.models.some(
-				(point) => point.family === family && point.effort === effort,
+				(other) =>
+					other.family === run.family &&
+					other.effort === run.effort &&
+					hasCost(other),
 			),
 	),
-	"a model both benchmarks ran at high effort",
+	"a model both benchmarks cost at high effort",
 );
 
 function week(fit: FitSearch): MeasuredWeek {

@@ -9,7 +9,7 @@ import {
 	MORE_FIT_FAMILIES,
 	sharedPatch,
 } from "#/lib/fit";
-import { modelsPhrase } from "#/lib/questionCopy";
+import { allModelNames } from "#/lib/questionCopy";
 import { sameMembers } from "#/lib/selections";
 import type { Comparison } from "../page/useComparison";
 import { Announced } from "../week/Announced";
@@ -115,7 +115,7 @@ function searchNote(words: string, found: number): string {
 	if (words.trim() === "") return "";
 	const above = FRONTIER_FAMILIES.filter((family) => goesBy(family, words));
 	if (above.length > 0)
-		return `${modelsPhrase(above)} ${above.length > 1 ? "are" : "is"} listed above.`;
+		return `${allModelNames(above)} ${above.length > 1 ? "are" : "is"} listed above.`;
 	return found === 0 ? "No model goes by that name." : "";
 }
 

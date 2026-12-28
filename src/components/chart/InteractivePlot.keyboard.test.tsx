@@ -140,11 +140,11 @@ function renderTurnable() {
 	return onAnglesChange;
 }
 
-/** The first line's first two options. */
+/** A line's first two options. */
 function twoEfforts() {
-	const [line] = timedSeries;
+	const line = timedSeries.find((series) => series.points.length > 1);
+	if (!line) throw new Error("fixture needs a line of two efforts");
 	const [first, second] = line.points;
-	if (!second) throw new Error("fixture needs a line of two efforts");
 	return { line, first, second };
 }
 

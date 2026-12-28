@@ -9,12 +9,15 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { leaderboards } from "#/data";
 import {
 	COVERED_FAMILIES,
 	familyName,
 	FRONTIER_FAMILIES,
+	goesBy,
 } from "#/lib/families";
 import { ANY_FAMILIES, type FitSearch, MORE_FIT_FAMILIES } from "#/lib/fit";
+import { requireValue } from "#/lib/requireValue";
 import { LinkedComparison } from "../page/LinkedComparisonFixture";
 import type { ComparedView } from "../page/useComparison";
 import {
@@ -185,6 +188,21 @@ describe("the field that finds a model", () => {
 		expect(list.queryByRole("button", { name: RARER })).toBeNull();
 		const [note] = list.getAllByText(/ listed above\.$/);
 		expect(spoken(note)).toContain(RARER);
+	});
+
+	// A refresh can leave no lab with that many on the frontier.
+	const crowded = Object.values(leaderboards)
+		.flatMap((board) => board.models)
+		.map((run) => run.labName)
+		.find((lab) => FRONTIER_FAMILIES.filter((f) => goesBy(f, lab)).length > 3);
+
+	it.skipIf(!crowded)("names all of them, however many", async () => {
+		const lab = requireValue(crowded, "a lab with four models");
+		mount({ among: [usual] });
+		const list = await find(lab);
+		const [note] = list.getAllByText(/ listed above\.$/);
+		for (const family of FRONTIER_FAMILIES.filter((f) => goesBy(f, lab)))
+			expect(spoken(note)).toContain(familyName(family));
 	});
 
 	it("says when there is none", async () => {

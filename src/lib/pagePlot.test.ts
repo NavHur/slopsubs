@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { REASONING_LEVELS } from "#/domain/enums";
 import type { FamilyId } from "#/domain/model";
 import { linePoints, type ValuePoint } from "#/domain/value";
+import { costEveryRun } from "./costFixtures";
 import { type ChartPlot, drawnIn, type PagePlot } from "./pagePlot";
 import { parseViewSearch, type ViewSearch } from "./view";
 import { comparedIn, viewPlot } from "./viewPlotFixture";
@@ -49,6 +50,8 @@ function timedLines(lines: ReturnType<typeof linesOf>) {
 		return timed.length > 0 ? [{ ...s, points: timed }] : [];
 	});
 }
+
+costEveryRun();
 
 const compared = comparedIn(parseViewSearch({}));
 const defaultPlot = plotOf({});
