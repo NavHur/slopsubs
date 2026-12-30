@@ -38,6 +38,10 @@ and the build. Successful main verification triggers deployment of static
 assets to Cloudflare Workers (`wrangler.jsonc`).
 Only the latest pending verified deploy is retained; active deploys finish.
 
+`scripts/ci-heavy.sh` runs every check on a fresh clone: all that `main` runs, file size and complexity
+over the whole tree, and the pass-or-fail [browser checks](docs/browser-checks.md). buildbox runs it on
+`main` ([NavHur/fleet#454](https://github.com/NavHur/fleet/issues/454)).
+
 ## Benchmark Data
 
 The charts ship generated data. One command refreshes all of it:

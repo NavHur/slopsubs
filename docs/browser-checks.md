@@ -1,7 +1,9 @@
 # Browser Checks
 
 Each script serves `dist/client` and drives Chromium through `playwright-core`
-(`bunx playwright-core install chromium`). None of them runs in CI.
+(`bunx playwright-core install chromium`). Hosted CI runs none of them.
+`scripts/ci-heavy.sh` runs the three that pass or fail: shared links,
+comparison fit, and complexity smoke without `--compare`.
 
 ## Profiling The Home Page
 
