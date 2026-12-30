@@ -53,7 +53,7 @@ rounded:
   control: "0"
 components:
   toggle:
-    border: "3px; 1px while faint in a phone's list or unpicked in the wide list of models; none while unpicked in a brand's row of prices"
+    border: "3px; 1px while faint in a phone's list or unpicked in the wide list of models; none while unpicked in a brand's row of prices, or while \"I pay for this\" is off"
     minHeight: "34px, 44px for a finger, 48px in a phone's list"
     picked: "filled"
   boxed-select:
@@ -96,7 +96,7 @@ Before you add an element, ask whether the box can say it.
 
 People come here to compare plans that they have in mind, on models that they use. So what is picked is in sight and can be changed where it stands, and everything else is one press away. The first screen holds the week, the answer and the boxes, and no list.
 
-- The week and its picked models stand in a strip over the answer. Each picked model can be dropped there, and "Choose models" opens the rest. "Add a plan" stands beside the boxes, and over the charts are "Choose plans" and "Choose models". From 64rem on, a list opens in a panel at the right. The page makes room for it, so the boxes stay in sight and change with each press. On a narrower window two buttons stay at the bottom, "Choose plans" and "Choose models", each with how many are picked. They open the same lists over the whole screen.
+- The week and its picked models stand in a strip over the answer. The strip names the first ten picked models, each of which can be dropped there, and counts any past ten. "Choose models" opens the list, where any picked model can be dropped. "Add a plan" stands beside the boxes, and over the charts are "Choose plans" and "Choose models". From 64rem on, a list opens in a panel at the right. The page makes room for it, so the boxes stay in sight and change with each press. On a narrower window two buttons stay at the bottom, "Choose plans" and "Choose models", each with how many are picked. They open the same lists over the whole screen.
 - In a list, every plan and every model is a button of its own, filled while it is on. Never put them in a menu. A brand is one row, with its plans' prices as the buttons. A plan's full name shows when the mouse or the focus is on it and while it is picked, and always in a phone's list.
 - A plan that isn't picked is faint when it can't do much for the week: it doesn't run the models, they have no cost at the week's effort, it costs more than the budget, or nobody knows its size. A week that can't be priced tells only the last two. In a brand's row on a wide window a faint price also has a dotted underline. The plan can still be picked, and a line over the list says what faint means. While two to eight plans lack none of that, a button beside that line compares just those, and keeps the plan that the visitor pays for if it is compared already.
 - With two or more models picked, a pair of buttons says how they run the week. Either any one of them will do, and each plan is weighed on the one it holds most of, or the visitor uses them all and gives each a share. In a week of tasks a picked model can have no cost at the week's effort. If any one will do, the week counts on the others and a note names those left out. If the visitor uses them all, or none of them has a cost, there is no answer, and the page says which lack one.
@@ -157,7 +157,7 @@ No text is smaller than 15 px. Figures in columns use tabular numbers.
 
 The choices are in `src/choose.css` and `src/components/choose/`:
 
-- **Toggle** (`Toggle.tsx`): a plan, a model or a switch that is on or off. It says so with `aria-pressed`. In a **pair** (`toggle-pair`) one of the two is always on.
+- **Toggle** (`Toggle.tsx`): a plan, a model or a switch that is on or off. It says so with `aria-pressed`. In a **pair** (`toggle-pair`) one of the two is always on. "I pay for this", under a box, is the exception to the edge: while off it is underlined words, so that it doesn't outshine the plan, and while on it is filled.
 - **Boxed select** (`BoxedSelect.tsx`) and **entry box** (`entry-box`): native fields with the toggle's edge and height. The menu opens in the system's colors.
 - **Boxed word** (`boxed-word`): a native select in a sentence, drawn as a box round the word it shows. It is the benchmark in a chart's sentence.
 - **Strip** (`Strip.tsx`): the week's board and its picked models (`WeekModels.tsx`), over the answer.
@@ -175,7 +175,7 @@ The boxes are in `src/lineup.css` and `src/components/lineup/`:
 The rest:
 
 - **Solid button** (`solid`): the two buttons at the bottom of a phone's screen, and "Done" in a list.
-- **Action** (`action`): underlined words that do something once, or lead somewhere. A choice that stays as the visitor leaves it has an edge instead, and so has "Add Claude Max", which presses that plan's toggle.
+- **Action** (`action`): underlined words that do something once, or lead somewhere. A choice that stays as the visitor leaves it has an edge instead, and so has "Add Claude Max", which presses that plan's toggle. The one exception is "I pay for this" while off, which is drawn as these words are.
 - **Table** (`src/components/plans/PlansTable.tsx`): narrow screens show fewer sizes of week, and always the visitor's own. What covers a week for the least money, a box or paying per token, is on ink, and a screen reader hears that it is the cheapest. The name of the plan the visitor pays for is on pink, with "You pay for this" under it. A column's size links to the front page with that week.
 
 Regions are flat and meet at a hard edge. Content keeps to at most 105rem. A box's edges are 3 px, 4 px from 48rem on, and 2 px in the table. There are no cards, pills, soft shadows, rounded corners or icons, and a gradient only ever draws a hard edge.
