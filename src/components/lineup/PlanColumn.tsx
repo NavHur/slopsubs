@@ -11,6 +11,7 @@ import { familyName } from "#/lib/families";
 import { modelToggled } from "#/lib/fit";
 import { type Column, type Heights, isEstimate } from "#/lib/lineup";
 import { markedPrice } from "#/lib/verdictCopy";
+import { ListOpener } from "../choose/ListOpener";
 import { Toggle } from "../choose/Toggle";
 import { ANSWER_ID } from "../page/anchors";
 import type { Comparison } from "../page/useComparison";
@@ -111,11 +112,12 @@ function keepFocus(button: HTMLElement) {
 	});
 }
 
-/** Says that the visitor pays for the plan, or takes it out. */
+/** Puts another plan in its place, takes it out, or says that the visitor pays
+ * for it. */
 function Actions({
 	id,
 	label,
-	comparison: { week, choice },
+	comparison: { week, choice, lists },
 }: {
 	id: PlanId;
 	label: string;
@@ -124,6 +126,13 @@ function Actions({
 	const isOwned = week.inputs.have === id;
 	return (
 		<div className="column-actions">
+			<ListOpener
+				onOpen={() => lists.showInPlaceOf(id)}
+				className="action swap min-h-8"
+			>
+				Swap<span className="sr-only"> {label}</span>
+			</ListOpener>
+			<RemoveButton name={label} onRemove={() => choice.toggle(id)} />
 			<Toggle
 				on={isOwned}
 				onPress={(button) => {
@@ -133,7 +142,6 @@ function Actions({
 			>
 				I pay for this<span className="sr-only">, {label}</span>
 			</Toggle>
-			<RemoveButton name={label} onRemove={() => choice.toggle(id)} />
 		</div>
 	);
 }

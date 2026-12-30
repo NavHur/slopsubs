@@ -12,6 +12,7 @@ import {
 	routeRequests,
 	siteOrigin,
 } from "./effects/browser.ts";
+import { listProblems } from "./shared-link-lists.ts";
 import {
 	LINKS,
 	pathOf,
@@ -184,6 +185,7 @@ const checkLink = Effect.fnUntraced(function* (
 		...landingProblems(state, link),
 		...urlProblems(page, link.search),
 		...stateProblems(state, link),
+		...(yield* listProblems(page, link)),
 	);
 	return { problems, layoutShift: state.layoutShift };
 }, Effect.scoped);

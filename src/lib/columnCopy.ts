@@ -1,5 +1,5 @@
-// What a column of the lineup says under its box: how the plan does on the
-// week, how much work it holds, and what that work costs on it.
+// What the lineup says of a compared plan: how it does on the week, how much
+// work it holds, and what that work costs on it.
 
 import type { FamilyId, Plan } from "#/domain/model";
 import { offerIdentity } from "#/domain/offer-identity";
@@ -137,19 +137,15 @@ function weekHeld(
 }
 
 /** What work costs on the plan by the month's price, once all of it is used. */
-function rate(
+export function rateLine(
 	{ plan, basis, weeks }: PlanVerdict,
 	{ unit, amount }: FitInputs,
-): Fact {
+): string {
 	const perMonth = weeks * amount * WEEKS_PER_MONTH;
 	const [units, each] =
 		unit === "apiUsd" ? [perMonth / 100, "$100 of work"] : [perMonth, "task"];
 	const cost = formatCost(plan.monthlyPriceUsd / units);
-	return {
-		before: "",
-		figure: capitalized(`${aboutIf(basis)}${cost}`),
-		after: ` for each ${each} if you fill it`,
-	};
+	return `${capitalized(`${aboutIf(basis)}${cost}`)} for each ${each} if you fill it.`;
 }
 
 /** That each promotion makes the plan larger than usual, and until when. It
@@ -188,7 +184,7 @@ function sizedFacts(
 	const shown = isPerModel
 		? sizedModels(value, inputs.models)
 		: verdict.families;
-	return [...held, rate(verdict, inputs), ...boosts(verdict.plan, shown)];
+	return [...held, ...boosts(verdict.plan, shown)];
 }
 
 /** What is known of a compared plan besides its price and its verdict. */

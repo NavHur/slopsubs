@@ -22,9 +22,10 @@ import {
 	everyPlan,
 	openEveryPlan,
 	openPlans,
-	phoneList,
+	listEscape,
 	points,
 	removing,
+	swapping,
 	tabs,
 	week,
 } from "./smoke-interactions.ts";
@@ -58,18 +59,16 @@ const openDarkPage = Effect.fnUntraced(function* (
 
 type Shots = { origin: string; viewport: ViewportName; paths: CapturePaths };
 
-/** Each page as it opens, and a phone's list of plans. */
+/** Each page as it opens, and the list of plans. */
 const pageShots = Effect.fnUntraced(function* (
 	page: Page,
 	{ origin, viewport, paths }: Shots,
 ) {
 	yield* loadDrawn(page, origin);
 	yield* capture(page, `${viewport}-week`, paths);
-	if (viewport === "phone") {
-		yield* openPlans(page);
-		yield* capture(page, `${viewport}-plans`, paths);
-		yield* loadDrawn(page, origin);
-	}
+	yield* openPlans(page);
+	yield* capture(page, `${viewport}-plans`, paths);
+	yield* loadDrawn(page, origin);
 	yield* openEveryPlan(page);
 	yield* capture(page, `${viewport}-every-plan`, paths);
 });
@@ -91,16 +90,26 @@ const chartShots = Effect.fnUntraced(function* (
 	);
 });
 
+/** What the visitor changes over, in and under the boxes. */
+const comparing = Effect.fnUntraced(function* (
+	page: Page,
+	viewport: ViewportName,
+) {
+	yield* week(page);
+	yield* choosing(page);
+	// A phone has no room for "Swap": its list does the same in two presses.
+	if (viewport !== "phone") yield* swapping(page);
+	yield* removing(page);
+});
+
 const interactions = Effect.fnUntraced(function* (
 	page: Page,
 	{ origin, viewport }: Shots,
 ) {
 	yield* loadDrawn(page, origin);
-	yield* week(page);
-	yield* choosing(page);
-	yield* removing(page);
+	yield* comparing(page, viewport);
 	yield* points(page);
-	if (viewport === "phone") yield* phoneList(page);
+	yield* listEscape(page);
 	yield* tabs(page);
 	yield* everyPlan(page);
 	yield* answersFit(page);

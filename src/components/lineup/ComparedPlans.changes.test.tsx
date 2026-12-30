@@ -82,6 +82,49 @@ describe("a compared plan's Remove button", () => {
 	});
 });
 
+describe("the place beside the compared plans", () => {
+	it("opens the list of plans, even with nothing compared", () => {
+		mount({ amount: 800 }, []);
+		fireEvent.click(button("Remove Pay per token"));
+		fireEvent.click(button("Add a plan"));
+		fireEvent.click(button("Small $20"));
+		expect(columnNames()).toEqual(["Small"]);
+	});
+});
+
+describe("a compared plan's Swap button", () => {
+	it("puts each pressed plan in its place, and leaves the others", () => {
+		const onWrite = mount({ amount: 800 }, [small, large], [...PLANS, huge]);
+		fireEvent.click(button("Swap Small"));
+		expect(
+			screen.getByText("Press a plan to put in place of Small."),
+		).toBeTruthy();
+		fireEvent.click(button("Medium $50"));
+		expect(columnNames()).toEqual(["Medium", "Large", "Pay per token"]);
+		fireEvent.click(button("Huge $200"));
+		expect(columnNames()).toEqual(["Large", "Huge", "Pay per token"]);
+		expect(onWrite).toHaveBeenLastCalledWith({ plans: [large.id, huge.id] });
+	});
+
+	it("gives way to adding once its plan is taken out", () => {
+		mount({ amount: 800 }, [small, large]);
+		fireEvent.click(button("Swap Small"));
+		fireEvent.click(button("Small $20"));
+		expect(screen.queryByText(/in place of/)).toBeNull();
+		fireEvent.click(button("Medium $50"));
+		expect(columnNames()).toEqual(["Medium", "Large", "Pay per token"]);
+	});
+
+	it("leaves the focus on the answer when the list closes without it", () => {
+		mount({ amount: 800 }, [small]);
+		fireEvent.click(button("Swap Small"));
+		fireEvent.click(button("Medium $50"));
+		button("Done").focus();
+		fireEvent.click(button("Done"));
+		expect(document.activeElement).toBe(pageTitle());
+	});
+});
+
 describe("a plan that does better than the compared ones", () => {
 	it("is offered, and joins them", () => {
 		mount({ amount: 800 }, [small]);
@@ -108,8 +151,8 @@ describe("a compared plan that can't run the week", () => {
 		expect(verdict("Small")).toBe(`Doesn't run ${RARER}`);
 		fireEvent.click(button(`Add ${USUAL} to Small`));
 		expect(verdict("Small")).toBe("About 80% to spare");
-		expect(isPressed(USUAL)).toBe(true);
-		expect(isPressed(RARER)).toBe(true);
+		expect(findButton(`Drop ${USUAL}`)).toBeTruthy();
+		expect(findButton(`Drop ${RARER}`)).toBeTruthy();
 		expect(document.activeElement?.textContent).toBe("Small");
 		await waitFor(() => expect(onWrite).toHaveBeenCalled());
 	});
@@ -122,18 +165,14 @@ describe("a compared plan that can't run the week", () => {
 	});
 });
 
-const OWN_PLAN_HINT = /^Do you pay for a plan already/;
-
 describe("the plan already paid for", () => {
 	it("is marked in its column, weighed over the boxes, and goes in the link", async () => {
 		const onWrite = mount({ amount: 250 }, [small, large]);
-		expect(screen.getByText(OWN_PLAN_HINT)).toBeTruthy();
 		fireEvent.click(button("I pay for this, Large"));
 		expect(isPressed("I pay for this, Large")).toBe(true);
 		expect(answer()).toContain(
 			"You pay for Large. Switch. Small holds your week too, for $80 a month less.",
 		);
-		expect(screen.queryByText(OWN_PLAN_HINT)).toBeNull();
 		await waitFor(() =>
 			expect(onWrite).toHaveBeenLastCalledWith({
 				fit: { amount: 250, have: large.id },

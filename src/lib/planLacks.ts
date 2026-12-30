@@ -47,14 +47,12 @@ export const LACK_WORDS = {
 const LACKS = ["models", "cost", "budget", "size"] as const;
 const EITHER = new Intl.ListFormat("en-US", { type: "disjunction" });
 
-/** What a thin edge in the list of plans means; null while none has one. */
-export function thinEdgeNote(
-	lacks: ReadonlyMap<PlanId, PlanLack>,
-): string | null {
+/** What the faint ones in the list of plans lack; null while none is. */
+export function faintNote(lacks: ReadonlyMap<PlanId, PlanLack>): string | null {
 	const present = new Set(lacks.values());
 	const meanings = LACKS.filter((lack) => present.has(lack));
 	return meanings.length > 0
-		? `Thin edge: ${EITHER.format(meanings.map((lack) => LACK_WORDS[lack]))}.`
+		? `Faint: ${EITHER.format(meanings.map((lack) => LACK_WORDS[lack]))}.`
 		: null;
 }
 

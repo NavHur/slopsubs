@@ -193,9 +193,12 @@ const checkPinnedHitTesting = Effect.fnUntraced(function* (page: Page) {
 	yield* previewWithMouse(page, target);
 });
 
-/** Everything to press beside, on and under the boxes is tall enough for it,
- * with the longer list of models and the sources of the boxes' sizes open. */
+/** Everything to press over, on and under the boxes, and in the list of models, is
+ * tall enough for it, with the longer list of models and the sources of the boxes' sizes open. */
 const checkTargets = Effect.fnUntraced(function* (page: Page) {
+	yield* browserOperation("Open the list of models", () =>
+		page.getByRole("button", { name: "Choose models" }).first().click(),
+	);
 	for (const more of [/^\d+ more models$/, "What these sizes rest on"])
 		yield* browserOperation(`Open "${more}"`, () =>
 			page.getByText(more).click(),
@@ -205,7 +208,7 @@ const checkTargets = Effect.fnUntraced(function* (page: Page) {
 		"Measure the targets",
 		() =>
 			page
-				.locator(".rail, .columns, .lineup-notes")
+				.locator(".strip, .list-dialog, .columns, .lineup-notes")
 				.locator("a, button, select, summary")
 				.filter({ visible: true })
 				.evaluateAll(

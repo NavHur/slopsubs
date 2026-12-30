@@ -1,6 +1,6 @@
 import type { RankedRecommendation as Ranked } from "#/domain/recommend";
 import type { Heights } from "#/lib/lineup";
-import { perTokenCost, perTokenEdge } from "#/lib/weekCopy";
+import { perTokenCost } from "#/lib/weekCopy";
 import type { Comparison } from "../page/useComparison";
 import { PriceTag } from "./PriceTag";
 import { RemoveButton } from "./RemoveButton";
@@ -31,14 +31,12 @@ function TokenCost({
 	name,
 	isNamed,
 	result,
-	comparison: { week, benchmarkName, choice },
+	comparison: { choice },
 }: TokenProps) {
-	const edge = perTokenEdge(result, week.inputs, benchmarkName);
 	return (
 		<div className="under band">
 			<PriceTag amount={perTokenCost(result)} isNamed={isNamed} />
 			<p className="column-verdict">The same week with no plan</p>
-			{edge && <p className="column-facts">{edge}.</p>}
 			<div className="column-actions">
 				<RemoveButton name={name} onRemove={choice.toggleApi} />
 			</div>

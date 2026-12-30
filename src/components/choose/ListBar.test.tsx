@@ -86,3 +86,14 @@ it("closes the list when the window grows wide enough to have it beside the page
 	});
 	expect(screen.queryByRole("dialog")).toBeNull();
 });
+
+it("opens beside a wide page, which stays in reach, and closes on Escape", async () => {
+	Object.assign(width, { matches: true });
+	const showModal = vi.spyOn(HTMLDialogElement.prototype, "showModal");
+	await userEvent.click(button("Add a plan"));
+	expect(showModal).not.toHaveBeenCalled();
+	await userEvent.click(button("Remove Pay per token"));
+	expect(columnNames()).toEqual(["Small"]);
+	fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+	expect(screen.queryByRole("dialog")).toBeNull();
+});

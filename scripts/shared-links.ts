@@ -37,6 +37,10 @@ export type SharedLink = {
 	benchmark?: string;
 	shows: string;
 	onChart?: boolean;
+	/** Whether the page picks the plans, by "Pick for me" in their list. */
+	picksPlans?: boolean;
+	/** A model that must be picked in the list of models. */
+	pickedModel?: string;
 	/** Controls by their text, and whether each must be on. */
 	controls?: Record<string, boolean>;
 };
@@ -50,7 +54,7 @@ export const LINKS: SharedLink[] = [
 		search: "",
 		benchmark: "Intelligence Index",
 		shows: "#cost-vs-score",
-		controls: { "Pick for me": true },
+		picksPlans: true,
 	},
 	{
 		// The front page as its address reads once it is open.
@@ -58,21 +62,23 @@ export const LINKS: SharedLink[] = [
 			"?benchmark=intelligence&scale=log&pareto=false&api=true&promos=true&labels=true&plans=auto&families=auto",
 		benchmark: "Intelligence Index",
 		shows: "#cost-vs-score",
-		controls: { "Pick for me": true },
+		picksPlans: true,
 	},
 	{
 		search:
 			'?plans=["claude-max-5x","copilot-max"]&families=auto&fit={"among":["claude-opus-5-6"],"amount":900}',
 		benchmark: "Intelligence Index",
 		shows: 'input[aria-label="Dollars a week"][value="900"]',
-		controls: { "Pick for me": false, [modelName("claude-opus-5-6")]: true },
+		picksPlans: false,
+		pickedModel: modelName("claude-opus-5-6"),
 	},
 	{
 		// Named when a week and the charts could differ: both stay as they were.
 		search: `?plans=["chatgpt-pro-100"]&families=["gpt-6-3-astra"]&fit=${WEEK}`,
 		benchmark: "Intelligence Index",
 		shows: `#cost-vs-score [role="button"][aria-label*="${modelName("gpt-6-3-astra")}"]`,
-		controls: { "Pick for me": false, [modelName("claude-fable-5-2")]: true },
+		picksPlans: false,
+		pickedModel: modelName("claude-fable-5-2"),
 	},
 	{
 		search: "?benchmark=omniscience",
@@ -84,7 +90,7 @@ export const LINKS: SharedLink[] = [
 		search: "?promos=false",
 		benchmark: "Intelligence Index",
 		shows: "#cost-vs-score",
-		controls: { "Pick for me": false },
+		picksPlans: false,
 	},
 	{
 		search: "?scale=linear&pareto=true",

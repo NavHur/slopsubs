@@ -4,6 +4,8 @@ import { undrawnLines } from "#/lib/coverage";
 import { familyName } from "#/lib/families";
 import type { ChartFrame } from "../ChartSection";
 import { ChartSentence, type SentenceWords } from "../ChartSentence";
+import { ListOpener } from "../choose/ListOpener";
+import type { List } from "../choose/useLists";
 import { RankedSection } from "../RankedSection";
 import { TasksSection } from "../TasksSection";
 import { TradeoffSection } from "../TradeoffSection";
@@ -23,8 +25,11 @@ function pickedText(names: readonly string[], noun: string): string {
  * models. */
 export const ChartsBlock = memo(function ChartsBlock({
 	charts,
+	onChoose,
 }: {
 	charts: ChartsState;
+	/** Opens a list of what the charts draw. */
+	onChoose: (list: List) => void;
 }) {
 	const { chart, update } = charts;
 	return (
@@ -35,11 +40,25 @@ export const ChartsBlock = memo(function ChartsBlock({
 		>
 			<ChartTabs open={chart} onOpen={(next) => update({ chart: next })} />
 			<div className="wrap pt-6 lg:pt-9">
+				<ListOpeners onChoose={onChoose} />
 				<OpenChart charts={charts} />
 			</div>
 		</section>
 	);
 });
+
+function ListOpeners({ onChoose }: { onChoose: (list: List) => void }) {
+	return (
+		<div className="list-openers pb-4">
+			<ListOpener onOpen={() => onChoose("plans")} className="toggle">
+				Choose plans
+			</ListOpener>
+			<ListOpener onOpen={() => onChoose("models")} className="toggle">
+				Choose models
+			</ListOpener>
+		</div>
+	);
+}
 
 /** The compared plans and models that the open chart draws, in words. */
 function drawnWords(charts: ChartsState): SentenceWords["drawn"] {

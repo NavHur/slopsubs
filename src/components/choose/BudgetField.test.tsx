@@ -11,13 +11,14 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { FitSearch } from "#/lib/fit";
 import { LinkedComparison } from "../page/LinkedComparisonFixture";
 import type { ComparedView } from "../page/useComparison";
-import { answer, choose, PLANS } from "../week/weekFixtures";
+import { answer, choose, openList, PLANS } from "../week/weekFixtures";
 
 afterEach(cleanup);
 
 function mount(fit: FitSearch) {
 	const onWrite = vi.fn<(patch: Partial<ComparedView>) => void>();
 	render(<LinkedComparison plans={PLANS} fit={fit} onWrite={onWrite} />);
+	openList("plans");
 	return onWrite;
 }
 
@@ -95,7 +96,7 @@ describe("another budget", () => {
 	it("opens a link's own amount in the field, until another is chosen", async () => {
 		mount({ amount: 800, budget: 5 });
 		expect(budgetField()?.value).toBe("5");
-		expect(document.activeElement).toBe(document.body);
+		expect(document.activeElement).not.toBe(budgetField());
 		await userEvent.clear(screen.getByRole("spinbutton", { name: MONTHLY }));
 		await userEvent.keyboard("20");
 		expect(budgetField()?.value).toBe("20");
