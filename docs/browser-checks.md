@@ -101,6 +101,9 @@ page at a desktop and a phone size, in the dark theme:
 - a point pins from the keyboard, and closing its card gives it the focus back;
 - at the desktop size, a plan pressed after "Swap" takes the other's place, and
   the focus goes to the title once the list closes;
+- at that size too, a plan's name in the list shows on the pointer, the focus and
+  once picked without moving its button, and tabbing back up a short window's list
+  keeps the focus below the list's head;
 - Escape in the list of plans closes only the list, keeps the pinned
   point, and gives the focus back to the button that opened it;
 - each chart's tab opens it and names it in the URL, and a press at the center of
