@@ -144,6 +144,16 @@ export function button(name: string): HTMLButtonElement {
 	return requireValue(findButton(name), `the button ${name}`);
 }
 
+/** Opens the list of plans or models from the phone's bar, which a test's page
+ * always has. */
+export function openList(list: "plans" | "models"): HTMLElement {
+	const opener = screen
+		.getAllByRole("button")
+		.find((each) => spoken(each).startsWith(`Choose ${list} `));
+	fireEvent.click(requireValue(opener, `the button for the ${list}`));
+	return screen.getByRole("dialog");
+}
+
 export function isPressed(name: string): boolean {
 	return button(name).getAttribute("aria-pressed") === "true";
 }

@@ -24,6 +24,7 @@ import {
 	button,
 	findButton,
 	isPressed,
+	openList,
 	PLANS,
 	RARER,
 	rarer,
@@ -38,6 +39,7 @@ afterEach(cleanup);
 function mount(fit: FitSearch) {
 	const onWrite = vi.fn<(patch: Partial<ComparedView>) => void>();
 	render(<LinkedComparison plans={PLANS} fit={fit} onWrite={onWrite} />);
+	openList("models");
 	return onWrite;
 }
 
@@ -49,7 +51,7 @@ async function written(onWrite: ReturnType<typeof mount>) {
 
 /** The models behind the list's buttons that match. */
 function modelNames(selector: string): string[] {
-	const list = screen.getByRole("region", { name: "Models" });
+	const list = screen.getByRole("dialog", { name: "Models" });
 	return [...list.querySelectorAll(selector)]
 		.map(spoken)
 		.filter((name) => name !== ANY_ONE && name !== ALL);

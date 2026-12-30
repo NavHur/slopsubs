@@ -39,33 +39,17 @@ async function follow(link: string, words: string): Promise<void> {
 	await waitFor(() => expect(title()).toContain(words));
 }
 
-function skipLink(place: string): HTMLElement {
-	return screen.getByRole("link", { name: `Skip to the ${place}` });
-}
-
 describe.each(["/", "/plans"])("the start of %s", (page) => {
 	it("leads past the choices to what the page compares", async () => {
 		await openPage(page, { any: true, amount: 250 });
 		const heading = screen.getByRole("heading", { level: 1 });
-		const link = skipLink("comparison");
+		const link = screen.getByRole("link", {
+			name: "Skip to the comparison",
+		});
 		expect(link.getAttribute("href")).toBe(`#${heading.id}`);
 		// Only what can take the focus is a place to go on from.
 		expect(heading.tabIndex).toBe(-1);
 	});
-
-	it.each([
-		["models", "Models"],
-		["plans", "Plans"],
-	])(
-		"leads to the list of %s, which the address leaves out",
-		async (place, name) => {
-			const router = await openPage(page, { any: true, amount: 250 });
-			await userEvent.click(skipLink(place));
-			const list = screen.getByRole("heading", { name });
-			expect(document.activeElement).toBe(list);
-			expect(router.state.location.hash).toBe("");
-		},
-	);
 });
 
 describe("the page with every plan", () => {

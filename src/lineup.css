@@ -64,8 +64,32 @@
 		background: var(--band);
 	}
 
-	.token-column {
+	.token-column,
+	.add-column,
+	.column-actions .swap {
 		display: none;
+	}
+
+	/* A place for one more plan, as tall as the week but never too short for
+	   its words. */
+	.add-box {
+		grid-area: 1 / 1;
+		align-self: end;
+		height: calc(var(--tall) * var(--week));
+		min-height: 88px;
+		border: 3px solid var(--muted);
+		padding: 10px 12px;
+		font-size: 34px;
+		text-align: start;
+		cursor: pointer;
+
+		@media (hover: hover) {
+			&:hover {
+				border-color: var(--fg);
+				text-decoration: underline 3px;
+				text-underline-offset: 4px;
+			}
+		}
 	}
 
 	.stage {
@@ -195,7 +219,8 @@
 		}
 	}
 
-	.column-verdict {
+	.column-verdict,
+	.add-note {
 		padding: 8px var(--inset) 6px;
 		font-size: 18px;
 		font-weight: 800;
@@ -222,6 +247,15 @@
 		gap: 6px 18px;
 		margin-top: auto;
 		padding: 6px var(--inset) 0;
+
+		/* Words until it is on, so that it doesn't outshine the plan. */
+		& > .toggle:not([aria-pressed="true"]) {
+			border-color: transparent;
+			margin-left: -3px;
+			padding-inline: 0;
+			text-decoration: underline 2px;
+			text-underline-offset: 4px;
+		}
 	}
 
 	.lineup-notes {
@@ -310,7 +344,8 @@
 			padding-bottom: 8px;
 		}
 
-		.column-verdict {
+		.column-verdict,
+		.add-note {
 			padding-top: 12px;
 			padding-bottom: 8px;
 			font-size: 24px;
@@ -322,7 +357,24 @@
 		}
 	}
 
-	@container out (width >= 64rem) {
+	/* From here on a plan can be added beside the others. */
+	@container out (width >= 60rem) {
+		.page-top {
+			--title: clamp(42px, 4.5cqw, 72px);
+		}
+
+		.page-title {
+			max-width: none;
+		}
+
+		.answer {
+			min-height: calc(0.95 * var(--title) + 69px);
+		}
+
+		.add-column {
+			display: grid;
+		}
+
 		.columns {
 			--inset: 14px;
 			--across: var(--across-5);
@@ -340,6 +392,12 @@
 		.columns {
 			--across: var(--across-7);
 		}
+	}
+}
+
+@media (width >= 64rem) {
+	.column-actions .swap {
+		display: inline;
 	}
 }
 

@@ -5,6 +5,7 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -25,6 +26,7 @@ import {
 	isPressed,
 	large,
 	medium,
+	openList,
 	PLANS,
 	rarer,
 	small,
@@ -48,12 +50,13 @@ function mount(
 			onWrite={onWrite}
 		/>,
 	);
+	openList("plans");
 	return onWrite;
 }
 
 /** Every button of the list of plans, as it is read out. */
 function listed(): string[] {
-	const list = screen.getByRole("region", { name: "Plans" });
+	const list = screen.getByRole("dialog", { name: "Plans" });
 	return [...list.querySelectorAll<HTMLElement>("[aria-pressed]")].map(spoken);
 }
 
@@ -154,7 +157,7 @@ describe("the plans that can run the week", () => {
 		expect(columnNames()).toEqual(["Large", "Huge", "Pay per token"]);
 		expect(onWrite).toHaveBeenLastCalledWith({ plans: [large.id, huge.id] });
 		expect(findButton(RUN_IT)).toBeNull();
-		const list = screen.getByRole("region", { name: "Plans" });
+		const list = screen.getByRole("dialog", { name: "Plans" });
 		expect(document.activeElement).toBe(list.querySelector(".toggles .toggle"));
 	});
 
@@ -220,7 +223,7 @@ describe("a plan that can't do much for the week", () => {
 		]);
 		expect(
 			screen.getByText(
-				"Thin edge: can't run your week, over your budget, or no known size.",
+				"Faint: can't run your week, over your budget, or no known size.",
 			),
 		).toBeTruthy();
 		fireEvent.click(button("Unsized $20, no known size"));
@@ -229,7 +232,7 @@ describe("a plan that can't do much for the week", () => {
 
 	it("needs no note while there is none", () => {
 		mount({ amount: 250 }, {});
-		expect(screen.queryByText(/^Thin edge/)).toBeNull();
+		expect(screen.queryByText(/^Faint/)).toBeNull();
 	});
 });
 
@@ -237,7 +240,8 @@ it("says under the list what a starred price there means", () => {
 	const starred = { ...large, confidence: "secondary" as const };
 	mount({ amount: 250 }, { plans: [small, starred], compared: [small.id] });
 	expect(listed()).toContain("Large $100*");
+	const list = screen.getByRole("dialog", { name: "Plans" });
 	expect(
-		screen.getByText("* The price comes from secondary sources."),
+		within(list).getByText("* The price comes from secondary sources."),
 	).toBeTruthy();
 });

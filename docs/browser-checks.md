@@ -72,8 +72,8 @@ desktop widths, and fails if a figure or chip breaks over two lines or the table
 spills out of its card. At desktop width it also pins a point whose card covers
 another point, and fails unless hovering the covered point still previews it
 while the card's link and close button stay clickable. Then, still at that width,
-it opens the longer list of models and what the boxes' sizes rest on, and fails
-if a button, link or select in the rail, or on and under the boxes, is under 24px
+it opens the list of models with its longer part, and what the boxes' sizes rest on, and fails
+if a button, link or select in the strip, in that list, or on and under the boxes, is under 24px
 tall. Phones narrower than 320px are out of scope.
 
 ## Complexity Smoke
@@ -99,7 +99,12 @@ page at a desktop and a phone size, in the dark theme:
 - "Every plan" opens that page with the focus on its title, and a size of week
   there leads back to its answer;
 - a point pins from the keyboard, and closing its card gives it the focus back;
-- Escape in a phone's list of plans closes only the list, keeps the pinned
+- at the desktop size, a plan pressed after "Swap" takes the other's place, and
+  the focus goes to the title once the list closes;
+- at that size too, a plan's name in the list shows on the pointer, the focus and
+  once picked without moving its button, and tabbing back up a short window's list
+  keeps the focus below the list's head;
+- Escape in the list of plans closes only the list, keeps the pinned
   point, and gives the focus back to the button that opened it;
 - each chart's tab opens it and names it in the URL, and a press at the center of
   any of its points reaches that point;

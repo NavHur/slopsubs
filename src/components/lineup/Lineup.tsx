@@ -5,12 +5,14 @@ import {
 	columnsAcross,
 	lineupHeights,
 	type Standing,
+	weekPart,
 	widestWord,
 } from "#/lib/lineup";
 import { priceEms } from "#/lib/priceParts";
 import { markedPrice } from "#/lib/verdictCopy";
 import { perTokenCost } from "#/lib/weekCopy";
 import type { Comparison } from "../page/useComparison";
+import { AddColumn } from "./AddColumn";
 import { valueOf } from "./columnValue";
 import { PlanColumn } from "./PlanColumn";
 import { TokenColumn } from "./TokenColumn";
@@ -22,16 +24,17 @@ const PER_TOKEN = { name: "Pay per token", weeks: 0 } satisfies Standing;
 
 /** How many columns stand side by side at each width that lineup.css tells
  * apart, by how many fit there. The narrow ones have no room for paying per
- * token beside the plans. */
+ * token beside the plans, and only the widest have a place to add one. */
 function acrossStyle(plans: number, tokens: number) {
 	const all = plans + tokens;
+	const withAdd = all + 1;
 	return {
 		"--across-2": columnsAcross(plans, 2),
 		"--across-3": columnsAcross(plans, 3),
 		"--across-4": columnsAcross(all, 4),
-		"--across-5": columnsAcross(all, 5),
-		"--across-6": columnsAcross(all, 6),
-		"--across-7": columnsAcross(all, 7),
+		"--across-5": columnsAcross(withAdd, 5),
+		"--across-6": columnsAcross(withAdd, 6),
+		"--across-7": columnsAcross(withAdd, 7),
 	};
 }
 
@@ -44,15 +47,17 @@ type Widest = Record<
 
 function widestOf(columns: readonly Column[], priced: Priced | null) {
 	const names = columns.map(({ plan }) => plan.label);
-	const every = priced ? [...names, PER_TOKEN.name] : names;
+	// With nothing compared, only the place to add a plan is there.
+	const every =
+		priced || names.length === 0 ? [...names, PER_TOKEN.name] : names;
 	const prices = pricesOf(columns, priced).map(priceEms);
 	const plans = columns.map(({ plan }) => priceEms(markedPrice(plan)));
 	return {
 		// With no plan compared, paying per token is all there is to size by.
 		"--plan-word": widestWord(columns.length > 0 ? names : every),
-		"--plan-price": Math.max(...(columns.length > 0 ? plans : prices)),
+		"--plan-price": Math.max(1, ...(columns.length > 0 ? plans : prices)),
 		"--every-word": widestWord(every),
-		"--every-price": Math.max(...prices),
+		"--every-price": Math.max(1, ...prices),
 	} satisfies Widest;
 }
 
@@ -68,7 +73,6 @@ export function Lineup({ comparison }: { comparison: Comparison }) {
 	const priced = api && result.kind === "ranked" ? result : null;
 	const standings = columns.map(standingOf);
 	const all = priced ? [...standings, PER_TOKEN] : standings;
-	if (all.length === 0) return null;
 	const widest = widestOf(columns, priced);
 	const heights = lineupHeights(all, widest["--plan-word"]);
 	const style: CSSProperties & Widest = {
@@ -96,6 +100,7 @@ export function Lineup({ comparison }: { comparison: Comparison }) {
 					comparison={comparison}
 				/>
 			)}
+			<AddColumn week={weekPart(standings)} comparison={comparison} />
 		</ul>
 	);
 }

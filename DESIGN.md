@@ -53,7 +53,7 @@ rounded:
   control: "0"
 components:
   toggle:
-    border: "3px, 1px while it is thin"
+    border: "3px; 1px while faint in a phone's list or unpicked in the wide list of models; none while unpicked in a brand's row of prices, or while \"I pay for this\" is off"
     minHeight: "34px, 44px for a finger, 48px in a phone's list"
     picked: "filled"
   boxed-select:
@@ -94,28 +94,28 @@ Before you add an element, ask whether the box can say it.
 
 ## Choosing
 
-People come here to compare plans that they have in mind, on models that they use. So every choice is in sight and looks like something to press.
+People come here to compare plans that they have in mind, on models that they use. So what is picked is in sight and can be changed where it stands, and everything else is one press away. The first screen holds the week, the answer and the boxes, and no list.
 
-- From 64rem on, the choices stand in a rail at the left, which stays while the page scrolls: the week, the models that run it, and the plans to compare. On a narrower window the week is at the top of the page. Two buttons stay at the bottom, "Choose plans" and "Choose models", each with how many are picked. They open the same lists over the whole screen.
-- Every plan and every model is a button of its own, with an edge while it is off and filled while it is on. Never put them behind a word in a sentence or in a menu.
-- A plan that isn't picked has a thin edge when it can't do much for the week: it doesn't run the models, they have no cost at the week's effort, it costs more than the budget, or nobody knows its size. A week that can't be priced tells only the last two. The plan can still be picked, and a line over the list says what the thin edges mean. While two to eight plans lack none of that, a button beside that line compares just those, and keeps the plan that the visitor pays for if it is compared already.
+- The week and its picked models stand in a strip over the answer. The strip names the first ten picked models, each of which can be dropped there, and counts any past ten. "Choose models" opens the list, where any picked model can be dropped. "Add a plan" stands beside the boxes, and over the charts are "Choose plans" and "Choose models". From 64rem on, a list opens in a panel at the right. The page makes room for it, so the boxes stay in sight and change with each press. On a narrower window two buttons stay at the bottom, "Choose plans" and "Choose models", each with how many are picked. They open the same lists over the whole screen.
+- In a list, every plan and every model is a button of its own, filled while it is on. Never put them in a menu. A brand is one row, with its plans' prices as the buttons. A plan's full name shows when the mouse or the focus is on it and while it is picked, and always in a phone's list.
+- A plan that isn't picked is faint when it can't do much for the week: it doesn't run the models, they have no cost at the week's effort, it costs more than the budget, or nobody knows its size. A week that can't be priced tells only the last two. In a brand's row on a wide window a faint price also has a dotted underline. The plan can still be picked, and a line over the list says what faint means. While two to eight plans lack none of that, a button beside that line compares just those, and keeps the plan that the visitor pays for if it is compared already.
 - With two or more models picked, a pair of buttons says how they run the week. Either any one of them will do, and each plan is weighed on the one it holds most of, or the visitor uses them all and gives each a share. In a week of tasks a picked model can have no cost at the week's effort. If any one will do, the week counts on the others and a note names those left out. If the visitor uses them all, or none of them has a cost, there is no answer, and the page says which lack one.
 - The frontier models are always in the list. The others wait behind a button that says how many there are, with a field that finds one of them by its name or its lab's. When the words fit a frontier model too, a line names it and says that it is listed above. A model picked from the longer list stays in sight while that list is closed.
 - Until the visitor picks, the page does: the cheapest plan that holds the week, or the one that comes closest, and beside it up to two others. Of each other vendor the page looks at the plan nearest in price, and takes the two that hold most (of two that hold the same, the cheaper). When fewer than two other vendors can run the week, the nearest prices left fill up, the answer's own vendor included. With a budget, those two cost no more than it, but the answer can be over it: the cheapest plan that holds the week when none within the budget does. The plan the visitor pays for always joins them. The first press on a plan makes the list the visitor's own: it adds that plan to the page's picks, or takes it out of them. "Pick for me" gives the picking back. A link from before the choices were shared that sets the charts and names no plans doesn't follow the page's picks: it opens on the three headline plans that it drew then (`DEFAULT_PLANS`).
 - "Clear" empties a list, for a visitor who comes with a few plans or models in mind. The list then stays empty until the visitor presses something in it. The button stays too, so that the keyboard focus isn't lost.
 - The picked plans and models are the same everywhere: in the boxes, in the table and on the charts. No part of the page has a list of its own. The one exception is an older link, which can draw other models on its charts (see [Charts](#charts)).
-- What can be done with one plan is under its box: say "I pay for this", take it out or add one of its models. Adding is offered when the plan runs none of the picked models, or when it can't be weighed on them and runs another to try. A shared week never offers it.
+- What can be done with one plan is under its box: swap it for another, take it out, say "I pay for this" or add one of its models. "Swap" opens the list of plans, and the next plan pressed takes its place. A phone has no room for "Swap", and its list does the same in two presses. Adding a model is offered when the plan runs none of the picked models, or when it can't be weighed on them and runs another to try. A shared week never offers it.
 
 ## Order
 
-1. **The rail** holds the choices. The week comes first, because everything else is weighed against it. It opens as an example, says so, and says how visitors find the size of their own.
+1. **The strip** holds the week and the models that run it. It comes first, because everything else is weighed against it. It opens as an example, says so, and says how visitors find the size of their own.
 2. **The title** gives the answer for the compared plans. The lines under it say what that rests on and, when the page can tell, whether to keep the plan that the visitor pays for.
-3. **The boxes** stand on a band, cheapest first. Under each are its price, how the week ends in it, how much work it holds and what that work costs. A plan that can't be weighed says why there.
-4. **The notes** say how to read the boxes and what their sizes rest on, with the sources.
+3. **The boxes** stand on a band, cheapest first. Under each are its price, how the week ends in it, how much work it holds and any promotion. After the last stands "Add a plan". A plan that can't be weighed says why there.
+4. **The notes** say in one line how to read the boxes, and open on what their sizes rest on: the sources, and what each plan charges for $100 of work.
 5. **The charts** stand on the ground, one open at a time.
 6. **The sources** of the data close the page.
 
-`/plans` has the same rail beside a table. Its rows are the compared plans, then every other plan that can be sized for the week and costs no more than the budget, and the plan that the visitor pays for. The plans it leaves out are named under it, with the reason.
+`/plans` has the same strip over a table, and "Choose plans" opens the same list. Its rows are the compared plans, then every other plan that can be sized for the week and costs no more than the budget, and the plan that the visitor pays for. The plans it leaves out are named under it, with the reason.
 
 Each row draws its plan's box once for every size of week: the visitor's own, and ten round ones, up to the first that no box in the table holds, or 1,000 if that is larger. A round size within 1% of the visitor's week makes way for it. Every column is the visitor's own ranking, scaled to that size of week, so a plan holds as much here as on the front page.
 
@@ -128,9 +128,9 @@ The tokens live in `src/styles.css`. Each color has one job.
 - **Ground** is the page, white by day and near black at night.
 - **Ink** is text and edges.
 - **Box** is a plan's cap, and **flap** the open top of its box. A plan picked on a band has the box's daytime pink in both themes.
-- **Week** is the visitor's work: the red in the boxes, and the part of the rail that sets its size and its models. Nothing else is red but a worse figure in a comparison, which also says so in words.
+- **Week** is the visitor's work: the red in the boxes, and the strip that sets its size and its models. Nothing else is red but a worse figure in a comparison, which also says so in words.
 - **Band** is what the boxes stand on, and it holds the list of plans, the charts' names and the sources. It is dark in both themes.
-- **Label** is what hangs on a band: the price that the answer names, the open chart's name, or "Done" in a phone's list. It is white in both themes.
+- **Label** is what hangs on a band: the price that the answer names, the open chart's name, or "Done" in a list. It is white in both themes.
 - **Grid** divides things and carries no meaning, so it may be faint.
 - **Better and worse** color a compared figure, which also says so in words.
 
@@ -157,10 +157,11 @@ No text is smaller than 15 px. Figures in columns use tabular numbers.
 
 The choices are in `src/choose.css` and `src/components/choose/`:
 
-- **Toggle** (`Toggle.tsx`): a plan, a model or a switch that is on or off. It says so with `aria-pressed`. In a **pair** (`toggle-pair`) one of the two is always on.
+- **Toggle** (`Toggle.tsx`): a plan, a model or a switch that is on or off. It says so with `aria-pressed`. In a **pair** (`toggle-pair`) one of the two is always on. "I pay for this", under a box, is the exception to the edge: while off it is underlined words, so that it doesn't outshine the plan, and while on it is filled.
 - **Boxed select** (`BoxedSelect.tsx`) and **entry box** (`entry-box`): native fields with the toggle's edge and height. The menu opens in the system's colors.
 - **Boxed word** (`boxed-word`): a native select in a sentence, drawn as a box round the word it shows. It is the benchmark in a chart's sentence.
-- **Rail** (`Rail.tsx`) and **list** (`ListDialog.tsx`): the same boards beside the page, or over a phone's screen.
+- **Strip** (`Strip.tsx`): the week's board and its picked models (`WeekModels.tsx`), over the answer.
+- **List** (`ListDialog.tsx`): the board of plans or of models, in a panel at the right or over a phone's screen. `useLists.ts` keeps which one is open, and which plan it swaps.
 - **Week's board** (`WeekBoard.tsx`): the amount is a field as large as its line allows, over the slider.
 - **Slider** (`src/components/week/AmountSlider.tsx`): a native slider on a log scale, with a tick wherever the cheapest way to cover the week changes, be it a plan or paying per token. The ticks count every plan of a known size, whatever is picked and whatever the budget. Its scale holds still while it is dragged. A finger's pick waits until the finger lifts or moves along the slider, so a swipe that scrolls the page leaves the week alone.
 
@@ -169,11 +170,12 @@ The boxes are in `src/lineup.css` and `src/components/lineup/`:
 - **Lineup** (`Lineup.tsx`, sized by `src/lib/lineup.ts`): the tallest thing in it is the largest box, or the week when no box holds it. Each column is as tall as whatever stands in it, so nothing rises over the answer. It has room for two columns on a small phone and seven on the widest screen. More take another row, and the rows are kept about as long as each other. Where paying per token has no room for a column, a line under the boxes says what it costs.
 - **Price** (`PriceTag.tsx`): on a label when the answer names it. That is the cheapest compared plan that holds the week, paying per token when that costs less, or the plan that comes closest when no plan at all holds it.
 - **Size sources** (`SizeSources.tsx`): one line that opens on what each compared plan's size rests on.
+- **Add a plan** (`AddColumn.tsx`): an empty outline after the last box, which opens the list of plans. A window without room for it has "Choose plans" at the bottom.
 
 The rest:
 
 - **Solid button** (`solid`): the two buttons at the bottom of a phone's screen, and "Done" in a list.
-- **Action** (`action`): underlined words that do something once, or lead somewhere. A choice that stays as the visitor leaves it has an edge instead, and so has "Add Claude Max", which presses that plan's toggle.
+- **Action** (`action`): underlined words that do something once, or lead somewhere. A choice that stays as the visitor leaves it has an edge instead, and so has "Add Claude Max", which presses that plan's toggle. The one exception is "I pay for this" while off, which is drawn as these words are.
 - **Table** (`src/components/plans/PlansTable.tsx`): narrow screens show fewer sizes of week, and always the visitor's own. What covers a week for the least money, a box or paying per token, is on ink, and a screen reader hears that it is the cheapest. The name of the plan the visitor pays for is on pink, with "You pay for this" under it. A column's size links to the front page with that week.
 
 Regions are flat and meet at a hard edge. Content keeps to at most 105rem. A box's edges are 3 px, 4 px from 48rem on, and 2 px in the table. There are no cards, pills, soft shadows, rounded corners or icons, and a gradient only ever draws a hard edge.
@@ -201,6 +203,6 @@ Downloaded images use the same colors and font, with a title in place of the sen
 - A plan holds a week, with room to spare, or it runs out on a day.
 - "About", "around" and "just about" mean an estimated cap. Don't use them for anything else.
 - An amount of a dollar or more has both its cents in a sentence, or none: "$3.90 a month", "$20 a month". Charts and their cards trim them.
-- Name a control for what it does: "Add Claude Max", "Pick for me". When several read the same, a screen reader also hears which one: "Remove", then the plan's name.
+- Name a control for what it does: "Add Claude Max", "Pick for me". When several read the same, a screen reader also hears which one: "Swap" or "Remove", then the plan's name.
 - The opening week is an example. Never call it typical: nobody has measured that.
 - Sentence case and plain words. No labels above headings, and no slogans.

@@ -11,7 +11,7 @@ import {
 } from "#/domain/recommend-test-fixtures";
 import { familyId } from "#/domain/test-ids";
 import { planValue } from "#/domain/value";
-import { planLacks, plansToCompare, thinEdgeNote } from "./planLacks";
+import { planLacks, plansToCompare, faintNote } from "./planLacks";
 
 const unsized = plan("unsized", { families: [opus, fable] });
 const dear = plan("dear", { ...pro, monthlyPriceUsd: 90 });
@@ -87,15 +87,15 @@ describe("the plans to compare at one press", () => {
 	});
 });
 
-describe("the note on a thin edge", () => {
+describe("the note on faint plans", () => {
 	it("gives only the reasons in the list", () => {
-		expect(thinEdgeNote(lacksIn([pro], apiUsd(5, [opus])))).toBeNull();
+		expect(faintNote(lacksIn([pro], apiUsd(5, [opus])))).toBeNull();
 		const one = lacksIn([pro, unsized], apiUsd(5, [opus]));
-		expect(thinEdgeNote(one)).toBe("Thin edge: no known size.");
+		expect(faintNote(one)).toBe("Faint: no known size.");
 		const week = { ...apiUsd(5, [fable]), monthlyBudgetUsd: 50 };
 		const several = lacksIn([pro, unsized, max], week);
-		expect(thinEdgeNote(several)).toBe(
-			"Thin edge: can't run your week, over your budget, or no known size.",
+		expect(faintNote(several)).toBe(
+			"Faint: can't run your week, over your budget, or no known size.",
 		);
 	});
 });

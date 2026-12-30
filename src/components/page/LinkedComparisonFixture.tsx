@@ -4,7 +4,7 @@ import { planValue } from "#/domain/value";
 import type { FitSearch } from "#/lib/fit";
 import { AUTO, type Picks } from "#/lib/linkedPicks";
 import { parseViewSearch, type ViewSearch } from "#/lib/view";
-import { Rail } from "../choose/Rail";
+import { Strip } from "../choose/Strip";
 import { ComparedPlans } from "../lineup/ComparedPlans";
 import { type ComparedView, useComparison } from "./useComparison";
 
@@ -47,7 +47,7 @@ export function LinkedComparison({
 	});
 	return (
 		<>
-			<Rail comparison={comparison} />
+			<Strip comparison={comparison} />
 			<main>
 				<ComparedPlans comparison={comparison} />
 			</main>

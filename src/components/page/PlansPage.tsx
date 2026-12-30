@@ -2,6 +2,7 @@ import { getRouteApi, Link } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { useRenderedView, useSettleLinkedView } from "#/lib/sharedLink";
 import { DEFAULT_VIEW, linkSearch, type ViewSearch } from "#/lib/view";
+import { ListOpener } from "../choose/ListOpener";
 import { PlansSection } from "../plans/PlansSection";
 import { PageFrame } from "./PageFrame";
 import { useArrivalFocus } from "./useArrivalFocus";
@@ -37,6 +38,14 @@ export function PlansPage() {
 			planSources={<PlanSourcesLink view={view} />}
 		>
 			<PlansTitle api={comparison.api} />
+			<div className="wrap list-openers">
+				<ListOpener
+					onOpen={() => comparison.lists.show("plans")}
+					className="toggle"
+				>
+					Choose plans
+				</ListOpener>
+			</div>
 			<PlansSection view={view} comparison={comparison} />
 		</PageFrame>
 	);

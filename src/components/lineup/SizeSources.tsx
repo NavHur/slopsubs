@@ -1,9 +1,11 @@
 import type { PlanValue } from "#/domain/value";
+import { rateLine } from "#/lib/columnCopy";
 import { type FitInputs, runsOnAny } from "#/lib/fit";
 import type { Column } from "#/lib/lineup";
 import { modelsPhrase } from "#/lib/questionCopy";
 import { multipleLine, samplesLine } from "#/lib/sizeCopy";
 import type { PlanVerdict } from "#/lib/verdictCopy";
+import { perTokenEdge } from "#/lib/weekCopy";
 import type { Comparison } from "../page/useComparison";
 import { PlanSource, SourceRow } from "../PlanSources";
 import { PlanDetails, PlanPromotions } from "../week/PlanDetails";
@@ -15,7 +17,8 @@ type SizeProps = { column: Column; value: PlanValue; inputs: FitInputs };
  * and where to read it. */
 export function SizeSources({ comparison }: { comparison: Comparison }) {
 	const { columns, week } = comparison;
-	if (columns.length === 0) return null;
+	const edge = tokenEdge(comparison);
+	if (columns.length === 0 && !edge) return null;
 	return (
 		<details>
 			<summary className="min-h-8 w-fit cursor-pointer text-20md font-bold">
@@ -30,8 +33,25 @@ export function SizeSources({ comparison }: { comparison: Comparison }) {
 						inputs={week.inputs}
 					/>
 				))}
+				{edge && <PerTokenReach edge={edge} />}
 			</ul>
 		</details>
+	);
+}
+
+/** Up to what size of week paying per token costs less than any plan, while it
+ * stands beside them. */
+function tokenEdge({ api, result, week, benchmarkName }: Comparison) {
+	if (!api || result.kind !== "ranked") return null;
+	return perTokenEdge(result, week.inputs, benchmarkName);
+}
+
+function PerTokenReach({ edge }: { edge: string }) {
+	return (
+		<li>
+			<h3 className="display text-28md">Pay per token</h3>
+			<p>{edge}.</p>
+		</li>
 	);
 }
 
@@ -72,6 +92,7 @@ function KnownSource({
 				counted={counted}
 				pickedModel={runsOnAny(inputs)}
 			>
+				{isSized && <p>{rateLine(column.verdict, inputs)}</p>}
 				<UseLines value={value} />
 				{!isSized && <p>Runs {modelsPhrase(plan.families)}.</p>}
 			</PlanDetails>

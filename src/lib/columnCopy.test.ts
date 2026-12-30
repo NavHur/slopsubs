@@ -13,10 +13,11 @@ import {
 } from "#/domain/recommend-test-fixtures";
 import { familyId } from "#/domain/test-ids";
 import { planValue } from "#/domain/value";
-import { columnFacts, columnVerdict, modelToAdd } from "./columnCopy";
+import { columnFacts, columnVerdict, modelToAdd, rateLine } from "./columnCopy";
 import { familyName } from "./families";
 import type { FitSearch } from "./fit";
 import { said } from "./headlineFixtures";
+import { requireValue } from "./requireValue";
 
 /** What a plan's column says of a week of Opus, unless it names others: its
  * verdict, then its facts. */
@@ -27,6 +28,14 @@ function columnOf(one: Plan, fit: FitSearch) {
 		verdict: columnVerdict(columns[0], result, inputs),
 		facts: facts.map(({ before, figure, after }) => before + figure + after),
 	};
+}
+
+/** What work costs on a plan that is used in full. */
+function rateOf(one: Plan, fit: FitSearch) {
+	const { columns, inputs } = said(fit, { plans: [one] });
+	const [column] = columns;
+	const verdict = column.kind === "sized" ? column.verdict : null;
+	return rateLine(requireValue(verdict, "a sized plan"), inputs);
 }
 
 /** A plan with these caps, on every one of their models. */
@@ -154,15 +163,15 @@ describe("the work a column holds of a week counted otherwise", () => {
 describe("what work costs on a plan used in full", () => {
 	it("is for each $100 of work, whatever the size of the week", () => {
 		// Pro holds $300 a week, which is $1,300 a month, for $20.
-		const rate = "About $1.54 for each $100 of work if you fill it";
-		expect(columnOf(pro, { amount: 200 }).facts).toContain(rate);
-		expect(columnOf(pro, { amount: 50 }).facts).toContain(rate);
+		const rate = "About $1.54 for each $100 of work if you fill it.";
+		expect(rateOf(pro, { amount: 200 })).toBe(rate);
+		expect(rateOf(pro, { amount: 50 })).toBe(rate);
 	});
 
 	it("is for each task when the week is counted in them", () => {
 		// The small plan holds 3 tasks a week, which is 13 a month, for $10.
-		expect(columnOf(small, { unit: "tasks", amount: 2.5 }).facts).toContain(
-			"About $0.77 for each task if you fill it",
+		expect(rateOf(small, { unit: "tasks", amount: 2.5 })).toBe(
+			"About $0.77 for each task if you fill it.",
 		);
 	});
 });
@@ -180,8 +189,10 @@ describe("a column's other facts", () => {
 		expect([verdict, ...facts]).toEqual([
 			"33% to spare",
 			`Holds $300 of ${familyName(opus)} a week`,
-			"$1.54 for each $100 of work if you fill it",
 		]);
+		expect(rateOf(sure, { amount: 200 })).toBe(
+			"$1.54 for each $100 of work if you fill it.",
+		);
 	});
 
 	it("say until when a promotion makes the plan larger", () => {

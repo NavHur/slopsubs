@@ -24,7 +24,7 @@ export function ValuePage() {
 					See every size of week
 				</Link>
 			</ComparedPlans>
-			<ChartsBlock charts={charts} />
+			<ChartsBlock charts={charts} onChoose={comparison.lists.show} />
 		</PageFrame>
 	);
 }

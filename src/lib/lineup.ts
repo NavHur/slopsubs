@@ -111,6 +111,16 @@ function namePlace(box: number, week: number, needs: number): Heights["name"] {
 /** One column's name, and how many weeks its box holds: none without a size. */
 export type Standing = { name: string; weeks: number | null };
 
+/** How many weeks the tallest thing in the lineup holds. */
+function tallestOf(standings: readonly Standing[]): number {
+	return Math.max(1, ...standings.map(({ weeks }) => weeks ?? 0));
+}
+
+/** The week's part of the tallest thing in the lineup. */
+export function weekPart(standings: readonly Standing[]): number {
+	return 1 / tallestOf(standings);
+}
+
 /** Where everything in the lineup stands. A plan with no known size has only
  * its name; paying per token is a week without a box. `width` is the widest
  * word, in ems, that the names' type is sized by where it is largest. */
@@ -118,7 +128,7 @@ export function lineupHeights(
 	standings: readonly Standing[],
 	width = widestWord(standings.map(({ name }) => name)),
 ): Heights[] {
-	const tallest = Math.max(1, ...standings.map(({ weeks }) => weeks ?? 0));
+	const tallest = tallestOf(standings);
 	return standings.map(({ name, weeks }) => {
 		if (weeks === null) return { box: 0, week: 0, name: "over" };
 		const box = weeks / tallest;

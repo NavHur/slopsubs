@@ -14,7 +14,6 @@ import { sameMembers } from "#/lib/selections";
 import type { Comparison } from "../page/useComparison";
 import { Announced } from "../week/Announced";
 import { ShareFields } from "../week/ShareFields";
-import { BoardTitle } from "./BoardTitle";
 import { ClearButton } from "./ClearButton";
 import { Toggle } from "./Toggle";
 
@@ -22,20 +21,11 @@ type BoardProps = { comparison: Comparison };
 
 /** Chooses the models that run the week. A pick here has the charts draw them
  * too, where a link had them draw others. */
-export function FamilyBoard({
-	comparison,
-	headingId,
-}: BoardProps & {
-	/** The ID of the list's heading, unless a dialog names the list. */
-	headingId?: string;
-}) {
+export function FamilyBoard({ comparison }: BoardProps) {
 	const { week, pickModels } = comparison;
 	return (
 		<>
-			<div className="board-head">
-				<BoardTitle id={headingId}>Models</BoardTitle>
-				<BackToFlagships comparison={comparison} />
-			</div>
+			<BackToFlagships comparison={comparison} />
 			<div className="board-state">
 				<ModelUse comparison={comparison} />
 				<ClearButton
@@ -154,7 +144,7 @@ function BackToFlagships({ comparison }: BoardProps) {
 		<button
 			type="button"
 			onClick={({ currentTarget }) => {
-				const board = currentTarget.closest("section, dialog");
+				const board = currentTarget.closest("dialog");
 				board?.querySelector<HTMLElement>(".toggles .toggle")?.focus();
 				comparison.pickModels(modelsPatch(ANY_FAMILIES));
 			}}

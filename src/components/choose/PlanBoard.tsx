@@ -1,33 +1,26 @@
-import { memo, useMemo } from "react";
-import type { PlanId } from "#/domain/model";
+import { memo, useCallback, useMemo } from "react";
+import type { Plan, PlanId } from "#/domain/model";
 import { type Brand, type BrandedPlan, brandsOf } from "#/lib/brands";
 import {
 	LACK_WORDS,
 	type PlanLack,
 	planLacks,
 	plansToCompare,
-	thinEdgeNote,
+	faintNote,
 } from "#/lib/planLacks";
 import { sameMembers } from "#/lib/selections";
 import { markedPrice, starNote } from "#/lib/verdictCopy";
 import type { Comparison } from "../page/useComparison";
 import { useBudgetEntry } from "../week/useBudgetEntry";
-import { BoardTitle } from "./BoardTitle";
 import { BudgetField, BudgetSelect } from "./BudgetField";
 import { ClearButton } from "./ClearButton";
 import { Toggle } from "./Toggle";
 
 /** Every plan by brand, to pick the ones to compare, and the most that one may
  * cost. */
-export function PlanBoard({
-	comparison,
-	headingId,
-}: {
-	comparison: Comparison;
-	/** The ID of the list's heading, unless a dialog names the list. */
-	headingId?: string;
-}) {
+export function PlanBoard({ comparison }: { comparison: Comparison }) {
 	const { week, result, values, choice } = comparison;
+	const { swapped, press } = usePress(comparison);
 	const { budget } = week.inputs;
 	const entry = useBudgetEntry(budget, (next) => week.change({ budget: next }));
 	const plans = useMemo(() => values.map(({ plan }) => plan), [values]);
@@ -36,14 +29,11 @@ export function PlanBoard({
 	const star = starNote(plans);
 	return (
 		<>
-			<div className="board-head">
-				<BoardTitle id={headingId}>Plans</BoardTitle>
-				<BudgetSelect budget={budget} entry={entry} />
-			</div>
+			<BudgetSelect budget={budget} entry={entry} />
 			{entry.open && <BudgetField entry={entry} />}
-			<WhoPicks choice={choice} />
-			<ThinEdges
-				note={thinEdgeNote(lacks)}
+			<WhoPicks choice={choice} swapped={swapped} />
+			<FaintPlans
+				note={faintNote(lacks)}
 				others={plansToCompare(plans, lacks)}
 				choice={choice}
 				paid={week.inputs.have}
@@ -53,7 +43,8 @@ export function PlanBoard({
 					key={brand.name}
 					brand={brand}
 					lacks={lacks}
-					comparison={comparison}
+					choice={choice}
+					onPress={press}
 				/>
 			))}
 			<NoPlan comparison={comparison} />
@@ -62,21 +53,61 @@ export function PlanBoard({
 	);
 }
 
-/** Whether the page picks the plans for the week, or the visitor does. */
-function WhoPicks({ choice }: { choice: Comparison["choice"] }) {
-	const isEmpty = choice.ids.length === 0;
-	const own = isEmpty
+/** What a press on a plan does: it compares the plan or takes it out, or puts it
+ * in the place of the one to swap. That one is null when there is none, or once
+ * it is no longer compared. */
+function usePress({ choice, lists, picked }: Comparison) {
+	const { open, keepSwapping } = lists;
+	const swapped = picked.find(({ id }) => id === open?.inPlaceOf) ?? null;
+	const from = swapped?.id;
+	const press = useCallback(
+		(id: PlanId) => {
+			if (from === undefined || id === from) {
+				choice.toggle(id);
+				return;
+			}
+			// A compared plan is in already, so only the swapped one leaves.
+			if (choice.ids.includes(id)) {
+				choice.toggle(from);
+				return;
+			}
+			choice.swap(from, id);
+			keepSwapping(id);
+		},
+		[choice, from, keepSwapping],
+	);
+	return { swapped, press };
+}
+
+/** What the next press on a plan does, or whose picks these are. */
+function pressNote(
+	{ ids, isAutomatic }: Comparison["choice"],
+	swapped: Plan | null,
+): string {
+	if (swapped) return `Press a plan to put in place of ${swapped.label}.`;
+	if (isAutomatic) return "Press a plan to choose your own.";
+	return ids.length === 0
 		? "Press the plans to compare."
 		: "These are your own picks.";
+}
+
+/** Whether the page picks the plans for the week, or the visitor does. */
+function WhoPicks({
+	choice,
+	swapped,
+}: {
+	choice: Comparison["choice"];
+	swapped: Plan | null;
+}) {
 	return (
 		<div className="board-state">
 			<Toggle on={choice.isAutomatic} onPress={choice.toggleAutomatic}>
 				Pick for me
 			</Toggle>
-			<p>{choice.isAutomatic ? "Press a plan to choose your own." : own}</p>
+			<p>{pressNote(choice, swapped)}</p>
 			<ClearButton
 				list="plans"
-				isEmpty={isEmpty}
+				isEmpty={choice.ids.length === 0}
 				onClear={() => choice.pick([])}
 			/>
 		</div>
@@ -93,10 +124,10 @@ function keepingPaid(
 	return own && !plans.includes(own) ? [...plans, own] : plans;
 }
 
-/** What a thin edge means, and all the other plans at one press while they are
+/** What a faint plan lacks, and all the other plans at one press while they are
  * few, beside the paid-for one if it is compared. That button goes once they
  * are picked, so it leaves the focus on the list's first. */
-function ThinEdges({
+function FaintPlans({
 	note,
 	others,
 	choice,
@@ -117,7 +148,7 @@ function ThinEdges({
 				<button
 					type="button"
 					onClick={({ currentTarget }) => {
-						const board = currentTarget.closest("section, dialog");
+						const board = currentTarget.closest("dialog");
 						board?.querySelector<HTMLElement>(".toggles .toggle")?.focus();
 						choice.pick(next);
 					}}
@@ -134,19 +165,21 @@ function ThinEdges({
 type BrandProps = {
 	brand: Brand;
 	lacks: ReadonlyMap<PlanId, PlanLack>;
-	comparison: Comparison;
+	choice: Comparison["choice"];
+	onPress: (id: PlanId) => void;
 };
 
 function BrandPlans({
 	brand: { name, tool, plans },
 	lacks,
-	comparison: { choice },
+	choice,
+	onPress,
 }: BrandProps) {
 	const picked = new Set(choice.ids);
 	return (
 		<div className="brand">
 			<h3>
-				<b>{name}</b> {tool}
+				<b>{name}</b> <span className="brand-tool">{tool}</span>
 			</h3>
 			<div className="toggles">
 				{plans.map((each) => (
@@ -155,7 +188,7 @@ function BrandPlans({
 						branded={each}
 						lack={lacks.get(each.plan.id)}
 						on={picked.has(each.plan.id)}
-						onToggle={choice.toggle}
+						onPress={onPress}
 					/>
 				))}
 			</div>
@@ -169,18 +202,24 @@ const PlanToggle = memo(function PlanToggle({
 	branded: { plan, short },
 	lack,
 	on,
-	onToggle,
+	onPress,
 }: {
 	branded: BrandedPlan;
 	lack: PlanLack | undefined;
 	on: boolean;
-	onToggle: (id: PlanId) => void;
+	onPress: (id: PlanId) => void;
 }) {
 	const brand = plan.label.slice(0, plan.label.length - short.length);
 	return (
-		<Toggle on={on} thin={lack !== undefined} onPress={() => onToggle(plan.id)}>
+		<Toggle
+			on={on}
+			faint={lack !== undefined}
+			hint={lack ? `${plan.label}: ${LACK_WORDS[lack]}` : plan.label}
+			onPress={() => onPress(plan.id)}
+		>
 			<span className="sr-only">{brand}</span>
-			{short} <span className="font-medium">{markedPrice(plan)}</span>
+			<span className="tier">{short} </span>
+			<span className="price-mark font-medium">{markedPrice(plan)}</span>
 			{lack && <span className="sr-only">, {LACK_WORDS[lack]}</span>}
 		</Toggle>
 	);

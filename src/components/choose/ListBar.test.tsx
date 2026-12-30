@@ -86,3 +86,26 @@ it("closes the list when the window grows wide enough to have it beside the page
 	});
 	expect(screen.queryByRole("dialog")).toBeNull();
 });
+
+it("opens beside a wide page, which stays in reach, and closes on Escape", async () => {
+	Object.assign(width, { matches: true });
+	const showModal = vi.spyOn(HTMLDialogElement.prototype, "showModal");
+	await userEvent.click(button("Add a plan"));
+	expect(showModal).not.toHaveBeenCalled();
+	await userEvent.click(button("Remove Pay per token"));
+	expect(columnNames()).toEqual(["Small"]);
+	fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+	expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("gives the focus to the title of either page once its button is gone", async () => {
+	await userEvent.click(button("Choose plans 1 picked"));
+	const heading = screen.getByRole("heading", { level: 1 });
+	// The page with every plan has its own title, not the answer.
+	heading.removeAttribute("id");
+	button("Done").focus();
+	act(() => {
+		width.dispatchEvent(new Event("change"));
+	});
+	expect(document.activeElement).toBe(heading);
+});

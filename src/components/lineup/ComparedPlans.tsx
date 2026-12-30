@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { runsOnAny } from "#/lib/fit";
 import { isEstimate } from "#/lib/lineup";
 import { starNote } from "#/lib/verdictCopy";
 import { perTokenCost } from "#/lib/weekCopy";
@@ -35,7 +34,6 @@ function UnderLineup({ comparison, children }: ComparedProps) {
 			<div className="wrap">
 				<PerTokenLine comparison={comparison} />
 				<Legend comparison={comparison} />
-				<OwnPlanHint comparison={comparison} />
 				<SizeSources comparison={comparison} />
 				<Options comparison={comparison}>{children}</Options>
 			</div>
@@ -59,36 +57,19 @@ function PerTokenLine({
 }
 
 /** What the boxes, their edges and the star on a price mean. */
-function Legend({ comparison: { columns, week } }: { comparison: Comparison }) {
+function Legend({ comparison: { columns } }: { comparison: Comparison }) {
 	const star = starNote(columns.map(({ plan }) => plan));
 	return (
 		<>
 			{columns.some(({ kind }) => kind === "sized") && (
 				<p>
-					The boxes are to scale. A box is as tall as the work its plan holds in
-					a week, and the red is your week.
-					{columns.some(isEstimate) &&
-						" A dashed edge means the size is an estimate."}
-					{runsOnAny(week.inputs) &&
-						" Each plan is weighed on whichever of your models it holds most of."}
+					The taller the box, the more work its plan holds in a week. Red is
+					your week.
+					{columns.some(isEstimate) && " A dashed edge is an estimate."}
 				</p>
 			)}
 			{star && <p>{star}</p>}
 		</>
-	);
-}
-
-function OwnPlanHint({
-	comparison: { week, columns },
-}: {
-	comparison: Comparison;
-}) {
-	if (week.inputs.have !== null || columns.length === 0) return null;
-	return (
-		<p>
-			Do you pay for a plan already? Compare it, then press &ldquo;I pay for
-			this&rdquo; under it to see whether to keep it.
-		</p>
 	);
 }
 

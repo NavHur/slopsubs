@@ -183,7 +183,7 @@ describe("the compared plans", () => {
 	});
 
 	it("have a dashed edge only for an estimated size, which the page explains", () => {
-		const meaning = /A dashed edge means the size is an estimate/;
+		const meaning = /A dashed edge is an estimate/;
 		mount({ amount: 800 }, [...PLANS, published]);
 		expect(dashed()).toEqual(["Small", "Medium", "Large"]);
 		expect(verdict("Published")).toBe("Runs out on Thursday");

@@ -1,7 +1,8 @@
-/* The page's frame and the choices in it: the week, the models that run it, and
-   the plans to compare. From 64rem on, which ListDialog.tsx repeats, they stand
-   in a rail beside the page. Narrower, the week lies on top of the page, and a
-   bar that stays at the bottom opens the lists. */
+/* The page's frame and the choices in it: the week and the models that run it
+   lie in a strip over the page, and the lists of plans and models open from
+   buttons. From 64rem on, which ListDialog.tsx repeats, an open list stands
+   beside the page. Narrower, it covers the page, and a bar that stays at the
+   bottom opens it. */
 
 @layer components {
 	.page {
@@ -48,7 +49,9 @@
 		font-size: 18px;
 	}
 
-	.rail > .board {
+	/* A phone's bar at the bottom does what these do. */
+	.model-strip,
+	.list-openers {
 		display: none;
 	}
 
@@ -170,22 +173,6 @@
 		translate: -50% -50%;
 	}
 
-	.board {
-		padding: 14px 20px 18px;
-	}
-
-	.board.band {
-		padding-bottom: 28px;
-	}
-
-	.board-head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 4px 12px;
-	}
-
 	/* Who picks the plans, or what the models do, and a way to start anew. */
 	.board-state {
 		display: flex;
@@ -219,6 +206,13 @@
 		& > .toggle {
 			margin: -3px 0 0 -3px;
 		}
+	}
+
+	/* A picked model over the page, which a press drops. */
+	.toggle.picked-model {
+		border-color: var(--ink);
+		background: var(--ink);
+		color: var(--ground);
 	}
 
 	.brand {
@@ -256,7 +250,7 @@
 			}
 		}
 
-		&[data-thin]:not([aria-pressed="true"]) {
+		&[data-faint]:not([aria-pressed="true"]) {
 			border-width: 1px;
 			padding: 3px 11px 4px;
 			color: var(--muted);
@@ -420,49 +414,17 @@
 		.toggle,
 		.boxed-select > select,
 		.entry-box,
-		.board .action {
+		.model-strip .action,
+		.column-actions .action {
 			min-height: 44px;
 		}
 	}
 
-	/* A list over a phone's whole screen, with larger buttons for a finger. */
 	.list-dialog {
-		width: 100%;
-		max-width: none;
-		height: 100%;
-		max-height: none;
-		padding: 0 16px 40px;
+		padding: 0 20px 40px;
 		overscroll-behavior: contain;
-
-		& .toggles {
-			gap: 8px;
-		}
-
-		& :is(.toggle, .boxed-select > select, .entry-box) {
-			min-height: 48px;
-			font-size: 19px;
-		}
-
-		& .action {
-			min-height: 48px;
-		}
-
-		& .toggle {
-			padding-inline: 13px;
-
-			&[data-thin]:not([aria-pressed="true"]) {
-				padding-inline: 15px;
-			}
-		}
-
-		/* Both halves in one line on the narrowest phone too. */
-		& .toggle-pair > .toggle {
-			padding-inline: min(13px, 2.8vw);
-		}
-
-		& .brand > h3 {
-			font-size: 19px;
-		}
+		/* The head's height and the outline, so focus stays below it. */
+		scroll-padding-block-start: 84px;
 	}
 
 	.list-dialog-head {
@@ -482,90 +444,219 @@
 	html {
 		scroll-padding-bottom: 72px;
 	}
+
+	/* A list over a phone's whole screen, with larger buttons for a finger. */
+	.list-dialog {
+		width: 100%;
+		max-width: none;
+		height: 100%;
+		max-height: none;
+		padding-inline: 16px;
+
+		& .toggles {
+			gap: 8px;
+		}
+
+		& :is(.toggle, .boxed-select > select, .entry-box) {
+			min-height: 48px;
+			font-size: 19px;
+		}
+
+		& .action {
+			min-height: 48px;
+		}
+
+		& .toggle {
+			padding-inline: 13px;
+
+			&[data-faint]:not([aria-pressed="true"]) {
+				padding-inline: 15px;
+			}
+		}
+
+		/* Both halves in one line on the narrowest phone too. */
+		& .toggle-pair > .toggle {
+			padding-inline: min(13px, 2.8vw);
+		}
+
+		& .brand > h3 {
+			font-size: 19px;
+		}
+	}
 }
 
 @media (width >= 64rem) {
 	.page {
-		--name: 62px;
-		display: grid;
-		grid-template: auto auto 1fr / 372px minmax(0, 1fr);
-		align-items: start;
-		min-height: 100svh;
+		--panel: 25rem;
 		padding-bottom: 0;
 	}
 
-	.page-header {
-		display: contents;
+	/* The page makes room for an open list, so that the boxes stay in sight. */
+	.page:has(.list-dialog[open]) {
+		padding-right: var(--panel);
 	}
 
-	/* The name and the rail under it stay for the whole page. */
-	.site-name,
-	.rail {
-		position: sticky;
-		grid-area: 1 / 1 / -1 / auto;
-		background: var(--band);
+	.page-header {
+		--bg: var(--band);
+		--fg: #ffffff;
+		padding-block: 6px;
+		background: var(--bg);
+		color: var(--fg);
 	}
 
 	.site-name {
-		--fg: #ffffff;
-		top: 0;
-		display: flex;
-		align-items: center;
-		height: var(--name);
-		padding-inline: 20px;
 		font-size: 40px;
-		color: var(--fg);
-		outline-offset: -7px;
 	}
 
-	.rail {
-		top: var(--name);
-		height: calc(100svh - var(--name));
-		margin-top: var(--name);
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		scrollbar-color: #ffffff var(--band);
-		scrollbar-width: thin;
+	.page-links {
+		gap: 26px;
 	}
 
-	.rail > .board {
-		display: block;
+	.strip {
+		padding-block: 12px 14px;
 	}
 
+	/* The amount beside its slider, and the rest under them. */
 	.week-board {
-		padding: 16px 20px 0;
+		display: grid;
+		grid-template-columns: 23rem minmax(0, 1fr);
+		align-items: center;
+		gap: 2px 28px;
+		max-width: calc(105rem + 2 * var(--gutter));
+		padding-block: 0;
+
+		& > :not(.week-line, .relative) {
+			grid-column: 1 / -1;
+		}
+
+		& > .week-line {
+			grid-area: 1 / 1;
+		}
+
+		& > .relative {
+			grid-area: 1 / 2;
+		}
 	}
 
-	.week-line {
-		--most: 92px;
+	.model-strip {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+		padding: 8px var(--gutter) 0;
+		font-size: 19px;
+
+		& > .action {
+			margin-left: 8px;
+			font-size: 18px;
+		}
 	}
 
-	.week-board .amount-range {
-		margin-block: 6px 2px;
+	.list-openers {
+		display: flex;
+		gap: 8px;
 	}
 
 	.list-bar {
 		display: none;
 	}
 
-	.page-links {
-		grid-area: 1 / 2;
-		justify-content: end;
-		gap: 26px;
-		padding: 8px var(--gutter) 0;
-	}
+	.list-dialog {
+		position: fixed;
+		z-index: 6;
+		inset: 0 0 0 auto;
+		width: var(--panel);
+		max-width: none;
+		height: 100%;
+		max-height: none;
+		margin: 0;
+		border-left: 3px solid var(--ground);
+		overflow-y: auto;
+		scrollbar-color: var(--fg) var(--bg);
+		scrollbar-width: thin;
 
-	.page > main {
-		grid-area: 2 / 2;
-	}
+		/* What isn't picked is quiet. */
+		&.week .toggles > .toggle:not([aria-pressed="true"]) {
+			border-width: 1px;
+			padding: 3px 11px 4px;
+		}
 
-	.page > footer {
-		grid-area: 3 / 2;
-		align-self: stretch;
+		/* A brand is a row, and its prices are the buttons. */
+		& .brand {
+			display: grid;
+			grid-template-columns: 6.5rem minmax(0, 1fr);
+			align-items: baseline;
+			justify-items: start;
+			padding-top: 2px;
+		}
+
+		& .brand > h3 {
+			padding: 0;
+		}
+
+		& .brand-tool {
+			display: none;
+		}
+
+		& .brand .toggles {
+			gap: 0;
+		}
+
+		& .brand .toggle {
+			position: relative;
+			padding: 1px 7px 2px;
+			border-width: 3px;
+			font-variant-numeric: tabular-nums;
+
+			&:not([aria-pressed="true"]) {
+				border-color: transparent;
+			}
+
+			/* A second cue beside the dimmer color, kept in high contrast. */
+			&[data-faint]:not([aria-pressed="true"]) .price-mark {
+				text-decoration: underline dotted 2px;
+				text-underline-offset: 3px;
+			}
+		}
+
+		& .brand .toggle:has(.tier) {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+		}
+
+		/* The name keeps its line under the price while unseen, so that showing
+		   it moves nothing. */
+		& .tier {
+			order: 1;
+			max-width: 8em;
+			font-size: 15px;
+			font-weight: 600;
+			text-wrap: balance;
+			opacity: 0;
+		}
+
+		& .toggle:is(:focus-visible, [aria-pressed="true"]) .tier {
+			opacity: 1;
+		}
+
+		@media (hover: hover) {
+			& .toggle:hover .tier {
+				opacity: 1;
+			}
+		}
 	}
 }
 
 @media (forced-colors: active) {
+	.toggle.picked-model {
+		forced-color-adjust: none;
+		outline-color: CanvasText;
+		background: Highlight;
+		color: HighlightText;
+	}
+
+	.picked-model,
 	.toggle[aria-pressed="true"],
 	.band .toggle[aria-pressed="true"] {
 		border-color: Highlight;

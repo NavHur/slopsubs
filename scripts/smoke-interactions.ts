@@ -23,7 +23,7 @@ function countOf(locator: Locator) {
 	return browserRead(Schema.Int, "Count elements", () => locator.count());
 }
 
-function press(page: Page, key: string) {
+export function press(page: Page, key: string) {
 	return browserOperation(`Press ${key}`, () => page.keyboard.press(key));
 }
 
@@ -104,17 +104,17 @@ export const answersFit = Effect.fnUntraced(function* (page: Page) {
 	yield* checkTrue(answers.size > 1, "One plan answers every size of week");
 });
 
-/** A phone's button for the list of plans, which a wide window has beside the
- * page. */
+/** The button for the list of plans: a phone's at the bottom of the screen, or a
+ * wide window's over the charts. */
 function plansButton(page: Page) {
 	return page.getByRole("button", { name: /^Choose plans/ });
 }
 
-/** Opens the list of plans where it isn't in sight already. */
+/** Opens the list of plans. */
 export const openPlans = Effect.fnUntraced(function* (page: Page) {
-	const button = plansButton(page);
-	if ((yield* countOf(button)) === 0) return;
-	yield* browserOperation("Open the list of plans", () => button.click());
+	yield* browserOperation("Open the list of plans", () =>
+		plansButton(page).click(),
+	);
 	yield* checkEqual(yield* countOf(page.getByRole("dialog")), 1);
 });
 
@@ -212,9 +212,9 @@ export const points = Effect.fnUntraced(function* (page: Page) {
 	yield* checkTrue(yield* hasFocus(point), "Focus is not on the closed point");
 });
 
-/** Escape in a phone's list closes the list alone: the pinned point stays, and
+/** Escape in a list closes the list alone: the pinned point stays, and
  * the focus goes back to the button that opened it. */
-export const phoneList = Effect.fnUntraced(function* (page: Page) {
+export const listEscape = Effect.fnUntraced(function* (page: Page) {
 	yield* pinFirstPoint(page);
 	yield* openPlans(page);
 	yield* press(page, "Escape");

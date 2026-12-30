@@ -1,8 +1,14 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
-import { spoken } from "./components/week/weekFixtures";
+import { openList, spoken } from "./components/week/weekFixtures";
 import { familyId } from "./domain/test-ids";
 import { costEveryRun } from "./lib/costFixtures";
 import { COVERED_FAMILIES, familyName } from "./lib/families";
@@ -28,11 +34,18 @@ function sentence(): string {
 	);
 }
 
-/** Presses a button, opening the longer list of models for one that a refresh
- * has moved there. */
-async function press(name: string | RegExp) {
-	if (!screen.queryByRole("button", { name })) await press(/ more models$/);
+async function press(name: string) {
 	await userEvent.click(screen.getByRole("button", { name }));
+}
+
+/** Presses a plan or a model in its list, opening the longer list of models for
+ * one that a refresh has moved there. */
+async function pick(list: "plans" | "models", name: string | RegExp) {
+	const opened = within(openList(list));
+	if (!opened.queryByRole("button", { name }))
+		await userEvent.click(opened.getByText(/ more models$/));
+	await userEvent.click(opened.getByRole("button", { name }));
+	await userEvent.click(opened.getByRole("button", { name: "Done" }));
 }
 
 // Skipped once a refresh retires a model that these cases name.
@@ -47,11 +60,11 @@ describe.skipIf(!HAS_MODELS)("the charts under the week", () => {
 		await openPage("/", fit, 'plans=["chatgpt-plus"]&families=auto');
 		expect(sentence()).toContain("ChatGPT Plus and at API prices");
 		expect(sentence()).toContain(`how ${ASTRA} scores`);
-		await press(/^Claude Max /);
-		await press(OPUS);
+		await pick("plans", /^Claude Max /);
+		await pick("models", OPUS);
 		expect(sentence()).toContain("2 plans and at API prices");
 		expect(sentence()).toContain("how 2 models score");
-		await press("Pay per token");
+		await pick("plans", "Pay per token");
 		expect(sentence()).not.toContain("API prices");
 	});
 
@@ -59,7 +72,7 @@ describe.skipIf(!HAS_MODELS)("the charts under the week", () => {
 		const fit = { among: ["claude-opus-5-6"], amount: 50 };
 		const picks = 'plans=["claude-max-5x","chatgpt-plus"]&families=auto';
 		await openPage("/", fit, picks);
-		await press(NEON);
+		await pick("models", NEON);
 		expect(sentence()).toContain("on Claude Max and at API prices");
 		expect(sentence()).toContain(`how ${OPUS} scores`);
 		for (const line of [
@@ -73,7 +86,7 @@ describe.skipIf(!HAS_MODELS)("the charts under the week", () => {
 		const fit = { among: ["claude-opus-5-6"], amount: 50 };
 		await openPage("/", fit, 'plans=["chatgpt-plus"]&families=auto');
 		expect(sentence()).toContain("task costs, against how a model scores.");
-		await press(/^Claude Max /);
+		await pick("plans", /^Claude Max /);
 		expect(sentence()).toContain(`how ${OPUS} scores.`);
 	});
 });
@@ -97,7 +110,7 @@ describe.skipIf(!HAS_MODELS)("the charts on a link of other models", () => {
 	it("follow the week once the visitor picks a model for it", async () => {
 		const fit = { models: ["gpt-6-3-astra"], amount: 50 };
 		const router = await openPage("/", fit, OTHERS);
-		await press(LUNA);
+		await pick("models", LUNA);
 		await waitFor(() =>
 			expect(router.state.location.search.fit?.among).toHaveLength(2),
 		);

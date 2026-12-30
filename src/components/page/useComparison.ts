@@ -6,8 +6,9 @@ import { lineupColumns } from "#/lib/lineup";
 import { headline } from "#/lib/lineupCopy";
 import { AUTO } from "#/lib/linkedPicks";
 import { drawnFamilies, pickedPlans } from "#/lib/picks";
-import { toggled } from "#/lib/selections";
+import { replaced, toggled } from "#/lib/selections";
 import type { ViewSearch } from "#/lib/view";
+import { useLists } from "../choose/useLists";
 import { useWeek, type WeekHandle } from "../week/useWeek";
 import { useWeekResult } from "../week/useWeekResult";
 
@@ -54,6 +55,9 @@ function usePlanChoice(
 			/** Whether the page picks them for the week. */
 			isAutomatic,
 			toggle: (id: PlanId) => onChange({ plans: toggled(ids, id) }),
+			/** Puts a plan in the place of a compared one. */
+			swap: (from: PlanId, to: PlanId) =>
+				onChange({ plans: replaced(ids, from, to) }),
 			/** Leaves the picking to the page, or keeps what it picked last. */
 			toggleAutomatic: () => onChange({ plans: isAutomatic ? [...ids] : AUTO }),
 			/** Compares these plans and no others. */
@@ -93,6 +97,8 @@ export function useComparison({
 		picked,
 		api,
 		choice,
+		/** The lists of plans and models, one of which can be open. */
+		lists: useLists(choice.ids),
 		/** How the compared plans do on the week, cheapest first, and what the page
 		 * says about them. */
 		columns,
