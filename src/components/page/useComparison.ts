@@ -98,7 +98,7 @@ export function useComparison({
 		api,
 		choice,
 		/** The lists of plans and models, one of which can be open. */
-		lists: useLists(),
+		lists: useLists(choice.ids),
 		/** How the compared plans do on the week, cheapest first, and what the page
 		 * says about them. */
 		columns,

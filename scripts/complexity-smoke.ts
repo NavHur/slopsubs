@@ -25,10 +25,10 @@ import {
 	listEscape,
 	points,
 	removing,
-	swapping,
 	tabs,
 	week,
 } from "./smoke-interactions.ts";
+import { listHead, planNames, swapping } from "./smoke-lists.ts";
 import { axisHaloFailures } from "./smoke-page-checks.ts";
 import { capture, type CapturePaths, keepImage } from "./smoke-screenshots.ts";
 
@@ -98,7 +98,11 @@ const comparing = Effect.fnUntraced(function* (
 	yield* week(page);
 	yield* choosing(page);
 	// A phone has no room for "Swap": its list does the same in two presses.
-	if (viewport !== "phone") yield* swapping(page);
+	if (viewport !== "phone") {
+		yield* swapping(page);
+		yield* planNames(page);
+		yield* listHead(page);
+	}
 	yield* removing(page);
 });
 

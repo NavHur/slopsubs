@@ -12,10 +12,18 @@ export type OpenList = {
 	opening: number;
 };
 
-/** Which list of choices is open, and the ways to open and close it. They stay
- * the same, so that a plan's button has nothing to draw when a list opens. */
-export function useLists() {
+/** Which list of choices is open, and the ways to open and close it, which stay
+ * the same, so that the memoized charts aren't drawn anew for them. A swap ends
+ * once its plan is no longer compared. */
+export function useLists(compared: readonly PlanId[]) {
 	const [open, setOpen] = useState<OpenList | null>(null);
+	const [seen, setSeen] = useState(compared);
+	if (seen !== compared) {
+		setSeen(compared);
+		const target = open?.inPlaceOf;
+		if (target && seen.includes(target) && !compared.includes(target))
+			setOpen({ ...open, inPlaceOf: null });
+	}
 	const ways = useMemo(() => {
 		function openWith(next: Pick<OpenList, "list" | "inPlaceOf">) {
 			setOpen((last) => ({ ...next, opening: (last?.opening ?? 0) + 1 }));

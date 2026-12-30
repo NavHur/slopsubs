@@ -7,7 +7,6 @@ import {
 	useLayoutEffect,
 	useRef,
 } from "react";
-import { ANSWER_ID } from "../page/anchors";
 
 /** From this wide on, a list stands beside the page; see choose.css. */
 const WIDE_QUERY = "(min-width: 64rem)";
@@ -22,13 +21,13 @@ function openAtWidth(dialog: HTMLDialogElement) {
 	else dialog.showModal();
 }
 
-/** Gives the focus back to what opened the list, or to the answer if that is
- * gone: a swapped plan takes its button along. */
+/** Gives the focus back to what opened the list, or to the page's title if that
+ * is gone: a swapped plan takes its button along. */
 function closeKeepingFocus(dialog: HTMLDialogElement) {
 	dialog.close();
 	const focused = document.activeElement;
 	if (focused === document.body || dialog.contains(focused))
-		document.getElementById(ANSWER_ID)?.focus();
+		document.querySelector<HTMLElement>("main h1")?.focus();
 }
 
 /** Opens the dialog. It closes when the window crosses the width at which lists

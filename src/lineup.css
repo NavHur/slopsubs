@@ -70,7 +70,8 @@
 		display: none;
 	}
 
-	/* A place for one more plan, as tall as the week. */
+	/* A place for one more plan, as tall as the week but never too short for
+	   its words. */
 	.add-box {
 		grid-area: 1 / 1;
 		align-self: end;

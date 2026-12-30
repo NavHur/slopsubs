@@ -62,8 +62,13 @@ function usePress({ choice, lists, picked }: Comparison) {
 	const from = swapped?.id;
 	const press = useCallback(
 		(id: PlanId) => {
-			if (from === undefined || choice.ids.includes(id)) {
+			if (from === undefined || id === from) {
 				choice.toggle(id);
+				return;
+			}
+			// A compared plan is in already, so only the swapped one leaves.
+			if (choice.ids.includes(id)) {
+				choice.toggle(from);
 				return;
 			}
 			choice.swap(from, id);
@@ -209,12 +214,12 @@ const PlanToggle = memo(function PlanToggle({
 		<Toggle
 			on={on}
 			faint={lack !== undefined}
-			hint={plan.label}
+			hint={lack ? `${plan.label}: ${LACK_WORDS[lack]}` : plan.label}
 			onPress={() => onPress(plan.id)}
 		>
 			<span className="sr-only">{brand}</span>
 			<span className="tier">{short} </span>
-			<span className="font-medium">{markedPrice(plan)}</span>
+			<span className="price-mark font-medium">{markedPrice(plan)}</span>
 			{lack && <span className="sr-only">, {LACK_WORDS[lack]}</span>}
 		</Toggle>
 	);

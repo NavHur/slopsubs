@@ -23,7 +23,7 @@ function countOf(locator: Locator) {
 	return browserRead(Schema.Int, "Count elements", () => locator.count());
 }
 
-function press(page: Page, key: string) {
+export function press(page: Page, key: string) {
 	return browserOperation(`Press ${key}`, () => page.keyboard.press(key));
 }
 
@@ -134,26 +134,6 @@ export const choosing = Effect.fnUntraced(function* (page: Page) {
 		yield* checkTrue(yield* hasFocus(plan), "Pressing a plan drops the focus");
 	}
 	yield* press(page, "Escape");
-});
-
-/** A plan pressed after "Swap" takes the other's place, and the focus is on the
- * answer once the list closes, since the button left with its plan. */
-export const swapping = Effect.fnUntraced(function* (page: Page) {
-	const boxes = page.locator(".stage-name");
-	const before = yield* countOf(boxes);
-	const swap = page.getByRole("button", { name: /^Swap / }).first();
-	yield* browserOperation("Swap a plan", () => swap.press("Enter"));
-	const list = page.getByRole("dialog");
-	const plan = list.locator('.brand .toggle[aria-pressed="false"]').first();
-	yield* browserOperation("Press its replacement", () => plan.press("Enter"));
-	yield* checkEqual(yield* countOf(boxes), before);
-	yield* browserOperation("Close the list", () =>
-		list.getByRole("button", { name: "Done" }).press("Enter"),
-	);
-	yield* checkTrue(
-		yield* hasFocus(page.getByRole("heading", { level: 1 })),
-		"Swapping a plan drops the focus",
-	);
 });
 
 /** Taking a box out moves the focus to the button of the one beside it. */

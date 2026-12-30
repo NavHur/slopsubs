@@ -5,6 +5,7 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -239,7 +240,8 @@ it("says under the list what a starred price there means", () => {
 	const starred = { ...large, confidence: "secondary" as const };
 	mount({ amount: 250 }, { plans: [small, starred], compared: [small.id] });
 	expect(listed()).toContain("Large $100*");
+	const list = screen.getByRole("dialog", { name: "Plans" });
 	expect(
-		screen.getByText("* The price comes from secondary sources."),
+		within(list).getByText("* The price comes from secondary sources."),
 	).toBeTruthy();
 });

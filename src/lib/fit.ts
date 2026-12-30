@@ -220,6 +220,19 @@ export function modelWeight(
 	return inputs.weights[family] ?? 100 / inputs.models.length;
 }
 
+/** Each picked model's part of the week, its weight scaled so that all of them
+ * add up to 1, and the total that they are scaled from. */
+export function scaledShares(inputs: Pick<FitInputs, "models" | "weights">) {
+	const weights = inputs.models.map(
+		(family) => [family, modelWeight(inputs, family)] as const,
+	);
+	const total = weights.reduce((sum, [, weight]) => sum + weight, 0);
+	const shares = new Map(
+		weights.map(([family, weight]) => [family, weight / total]),
+	);
+	return { total, shares };
+}
+
 /** The weights with one model's share set, or cleared back to its equal part. */
 export function shareSet(
 	weights: Record<string, number>,

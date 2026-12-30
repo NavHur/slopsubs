@@ -423,6 +423,8 @@
 	.list-dialog {
 		padding: 0 20px 40px;
 		overscroll-behavior: contain;
+		/* The head's height and the outline, so focus stays below it. */
+		scroll-padding-block-start: 84px;
 	}
 
 	.list-dialog-head {
@@ -609,21 +611,51 @@
 			&:not([aria-pressed="true"]) {
 				border-color: transparent;
 			}
+
+			/* A second cue beside the dimmer color, kept in high contrast. */
+			&[data-faint]:not([aria-pressed="true"]) .price-mark {
+				text-decoration: underline dotted 2px;
+				text-underline-offset: 3px;
+			}
 		}
 
-		/* For a screen reader. */
+		& .brand .toggle:has(.tier) {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+		}
+
+		/* The name keeps its line under the price while unseen, so that showing
+		   it moves nothing. */
 		& .tier {
-			position: absolute;
-			width: 1px;
-			height: 1px;
-			overflow: hidden;
-			clip-path: inset(50%);
-			white-space: nowrap;
+			order: 1;
+			max-width: 8em;
+			font-size: 15px;
+			font-weight: 600;
+			text-wrap: balance;
+			opacity: 0;
+		}
+
+		& .toggle:is(:focus-visible, [aria-pressed="true"]) .tier {
+			opacity: 1;
+		}
+
+		@media (hover: hover) {
+			& .toggle:hover .tier {
+				opacity: 1;
+			}
 		}
 	}
 }
 
 @media (forced-colors: active) {
+	.toggle.picked-model {
+		forced-color-adjust: none;
+		outline-color: CanvasText;
+		background: Highlight;
+		color: HighlightText;
+	}
+
 	.picked-model,
 	.toggle[aria-pressed="true"],
 	.band .toggle[aria-pressed="true"] {

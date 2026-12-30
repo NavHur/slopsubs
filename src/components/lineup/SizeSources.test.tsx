@@ -87,6 +87,17 @@ describe("what the compared plans' sizes rest on", () => {
 	});
 });
 
+it("says where a plan starts to pay off with no plan compared", () => {
+	render(
+		<LinkedComparison
+			plans={[small, large]}
+			fit={{ amount: 1 }}
+			compared={[]}
+		/>,
+	);
+	expect(spoken(sourcesOf("Pay per token"))).toMatch(/pay off above/);
+});
+
 function promoted(plan: Plan, family: FamilyId = usual): Plan {
 	return { ...plan, promotionByFamily: { [family]: TEST_PROMO } };
 }

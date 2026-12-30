@@ -5,6 +5,7 @@ import {
 	type FitInputs,
 	type FitSearch,
 	modelWeight,
+	scaledShares,
 	shareSet,
 } from "#/lib/fit";
 import { ENTRY_RANGE, ENTRY_RANGE_WORDS } from "#/lib/numberEntry";
@@ -14,11 +15,10 @@ import { useNumberText } from "./useNumberText";
 /** "Counted as Opus 5.5 40%, Fable 5.2 60%" when the fields add up to half a
  * point or more off 100%. */
 function countedSplit(inputs: FitInputs): string | null {
-	const weights = inputs.models.map((f) => modelWeight(inputs, f));
-	const total = weights.reduce((sum, w) => sum + w, 0);
+	const { total, shares } = scaledShares(inputs);
 	if (Math.abs(total - 100) < 0.5) return null;
-	const parts = inputs.models.map(
-		(f, i) => `${familyName(f)} ${formatShare(weights[i] / total)}`,
+	const parts = [...shares].map(
+		([family, share]) => `${familyName(family)} ${formatShare(share)}`,
 	);
 	return `Counted as ${parts.join(", ")}.`;
 }

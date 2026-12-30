@@ -92,6 +92,20 @@ describe("the place beside the compared plans", () => {
 	});
 });
 
+describe("the price range under Add a plan", () => {
+	it("stars a price from another's source, and says what the star means", () => {
+		const deal = { ...small, confidence: "secondary" as const };
+		mount({ amount: 800 }, [], [deal, large]);
+		expect(screen.getByText("2 plans, from $20* to $100 a month")).toBeTruthy();
+		expect(screen.getByText(/The price comes from secondary/)).toBeTruthy();
+	});
+
+	it("is left out while there are no plans", () => {
+		mount({ amount: 800 }, [], []);
+		expect(screen.queryByText(/plans, from/)).toBeNull();
+	});
+});
+
 describe("a compared plan's Swap button", () => {
 	it("puts each pressed plan in its place, and leaves the others", () => {
 		const onWrite = mount({ amount: 800 }, [small, large], [...PLANS, huge]);
@@ -115,6 +129,14 @@ describe("a compared plan's Swap button", () => {
 		expect(columnNames()).toEqual(["Medium", "Large", "Pay per token"]);
 	});
 
+	it("keeps a pressed plan that is compared, and drops the swapped one", () => {
+		mount({ amount: 800 }, [small, large]);
+		fireEvent.click(button("Swap Small"));
+		fireEvent.click(button("Large $100"));
+		expect(columnNames()).toEqual(["Large", "Pay per token"]);
+		expect(screen.queryByText(/in place of/)).toBeNull();
+	});
+
 	it("leaves the focus on the answer when the list closes without it", () => {
 		mount({ amount: 800 }, [small]);
 		fireEvent.click(button("Swap Small"));
@@ -122,6 +144,26 @@ describe("a compared plan's Swap button", () => {
 		button("Done").focus();
 		fireEvent.click(button("Done"));
 		expect(document.activeElement).toBe(pageTitle());
+	});
+});
+
+function clearButton(): HTMLElement {
+	return screen.getByRole("button", { name: "Clear the plans" });
+}
+
+describe("a swap whose plan leaves the comparison", () => {
+	it.each([
+		["taken out in the list", () => button("Small $20")],
+		["cleared", clearButton],
+		["removed at its box", () => button("Remove Small")],
+	])("stays ended once it is %s and picked again", (_, takeOut) => {
+		mount({ amount: 800 }, [small]);
+		fireEvent.click(button("Swap Small"));
+		fireEvent.click(takeOut());
+		fireEvent.click(button("Small $20"));
+		expect(screen.queryByText(/in place of/)).toBeNull();
+		fireEvent.click(button("Medium $50"));
+		expect(columnNames()).toEqual(["Small", "Medium", "Pay per token"]);
 	});
 });
 

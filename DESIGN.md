@@ -53,7 +53,7 @@ rounded:
   control: "0"
 components:
   toggle:
-    border: "3px, none in a brand's row of prices"
+    border: "3px; 1px while faint in a phone's list or unpicked in the wide list of models; none while unpicked in a brand's row of prices"
     minHeight: "34px, 44px for a finger, 48px in a phone's list"
     picked: "filled"
   boxed-select:

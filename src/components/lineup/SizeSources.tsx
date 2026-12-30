@@ -17,7 +17,8 @@ type SizeProps = { column: Column; value: PlanValue; inputs: FitInputs };
  * and where to read it. */
 export function SizeSources({ comparison }: { comparison: Comparison }) {
 	const { columns, week } = comparison;
-	if (columns.length === 0) return null;
+	const edge = tokenEdge(comparison);
+	if (columns.length === 0 && !edge) return null;
 	return (
 		<details>
 			<summary className="min-h-8 w-fit cursor-pointer text-20md font-bold">
@@ -32,21 +33,20 @@ export function SizeSources({ comparison }: { comparison: Comparison }) {
 						inputs={week.inputs}
 					/>
 				))}
-				<PerTokenReach comparison={comparison} />
+				{edge && <PerTokenReach edge={edge} />}
 			</ul>
 		</details>
 	);
 }
 
-/** Up to what size of week paying per token costs less than any plan. */
-function PerTokenReach({
-	comparison: { api, result, week, benchmarkName },
-}: {
-	comparison: Comparison;
-}) {
+/** Up to what size of week paying per token costs less than any plan, while it
+ * stands beside them. */
+function tokenEdge({ api, result, week, benchmarkName }: Comparison) {
 	if (!api || result.kind !== "ranked") return null;
-	const edge = perTokenEdge(result, week.inputs, benchmarkName);
-	if (!edge) return null;
+	return perTokenEdge(result, week.inputs, benchmarkName);
+}
+
+function PerTokenReach({ edge }: { edge: string }) {
 	return (
 		<li>
 			<h3 className="display text-28md">Pay per token</h3>
