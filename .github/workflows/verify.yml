@@ -1,8 +1,7 @@
 name: Verify
 
-# Light checks and unit tests on ready pull requests (drafts skip); each push to main adds React Doctor
-# and the build. buildbox runs the browser checks too (scripts/ci-heavy.sh) before it moves release, which deploys.
-# Docs-only pull requests, except a data refresh, skip setup and the tests. No scheduled runs.
+# Light checks and unit tests on ready pull requests; pushes to main add React Doctor and the build.
+# The browser checks run on buildbox before it moves release, which deploys (see README).
 on:
   push:
     branches: [main]

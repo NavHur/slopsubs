@@ -42,9 +42,11 @@ runs it when `main` has changed, checking every 30 minutes, and fast-forwards `r
 passed ([NavHur/fleet#454](https://github.com/NavHur/fleet/issues/454)). Never merge into `release`.
 
 A push to `release` deploys the static assets to Cloudflare Workers (`deploy.yml`, `wrangler.jsonc`), so a
-merge, a data refresh included, goes live once it has passed there. Only the latest pending deploy is
-retained; active deploys finish. For an urgent fix, push its commit to `release`
-(`git push origin <sha>:release`). Running the Deploy workflow by hand on `main` also works, but leaves
+merge, a data refresh included, goes live once buildbox has passed it and moved `release`. Only the latest
+pending deploy is retained; active deploys finish. A run whose commit is no longer its branch's tip, such as
+a rerun of an old run, publishes nothing. For an urgent fix, merge it to `main`, then push that commit to
+`release` (`git push origin <sha>:release`); no checks run on that path. A commit that is not on `main`
+blocks buildbox's later fast-forwards. Running the Deploy workflow by hand on `main` also works, but leaves
 `release` behind: a buildbox run already testing an older commit could then deploy that over it.
 
 ## Benchmark Data
