@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
-import { nearestArea } from "./nearestArea";
+import { px } from "./geometry";
+import { nearestArea, type Spot } from "./nearestArea";
+import { type PressArea, takeEachOthersRoom } from "./pressAreaFixtures";
 import type { Point } from "./rects";
 
 function distance(a: Point, b: Point) {
@@ -14,6 +16,33 @@ function edges(corners: readonly Point[]) {
 }
 
 const lone = { id: "lone", x: 100, y: 50 };
+
+/** Where a chart draws a place, to the tenth pixel. */
+function drawn({ x, y }: Point): Point {
+	return { x: px(x), y: px(y) };
+}
+
+/** Each of `spots` and its area, as a chart draws them. */
+function drawnAreas(spots: readonly Spot[]): PressArea[] {
+	return spots.map((spot) => ({
+		center: drawn(spot),
+		corners: nearestArea(spot, spots).map(drawn),
+	}));
+}
+
+/** `count` points scattered over a `side` pixel square, the same each run. */
+function scattered(count: number, side: number, seed: number): Spot[] {
+	let state = seed;
+	function next() {
+		state = (state * 1103515245 + 12345) % 2 ** 31;
+		return (state / 2 ** 31) * side;
+	}
+	return Array.from({ length: count }, (_, index) => ({
+		id: String(index),
+		x: next(),
+		y: next(),
+	}));
+}
 
 describe("the area that picks a point", () => {
 	it("is a 24 pixel square round a point with no neighbor", () => {
@@ -62,4 +91,26 @@ describe("the area that picks a point", () => {
 		expect(edges(nearestArea(lone, crowd))).toEqual([88, 94.25, 38, 62]);
 		expect(edges(nearestArea(twin, crowd))).toEqual([94.25, 100.5, 38, 62]);
 	});
+});
+
+describe("the area that picks a point, as drawn", () => {
+	it("gives a press to the nearest point as drawn, from unrounded places", () => {
+		// Two neighbors whose shared edge, drawn to the tenth pixel, crossed
+		// over to the farther one.
+		const crowd = [
+			{ id: "astra", x: 461.56212469552065, y: 218.96385330406292 },
+			{ id: "sol", x: 444.85815088803054, y: 220.745533669328 },
+			{ id: "opus", x: 444.8593332992487, y: 212.1813704121127 },
+		];
+		expect(takeEachOthersRoom(drawnAreas(crowd))).toBe(false);
+	});
+
+	it.each([1, 2, 3, 4, 5])(
+		"gives a press to the nearest point as drawn however crowded (seed %i)",
+		(seed) => {
+			expect(takeEachOthersRoom(drawnAreas(scattered(150, 120, seed)))).toBe(
+				false,
+			);
+		},
+	);
 });
