@@ -31,7 +31,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Vite+ and install dependencies
-        uses: NavHur/actions/setup-vp-ci@953f504f78b85bf5c1dd51979f0ec98f827d0dd9 # v1.0.19
+        uses: NavHur/actions/setup-vp-ci@6aa11bdbd2eab8d99adafbce456963dc1587ee6e # v1.0.48
         with:
           node-version: 24
           cache: "true"
