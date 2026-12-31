@@ -179,15 +179,19 @@ describe("InteractivePlot, naming models", () => {
 });
 
 describe("InteractivePlot, pressing crowded points", () => {
-	it("gives a press to the nearest of them", () => {
-		render(tradeoffChart(timedSeries));
-		const targets = screen
-			.getAllByRole("button", { name: /per task/ })
-			.map(pressArea);
-		expect(targets.length).toBeGreaterThan(20);
-		expect(targets.some(({ corners }) => corners.length !== 4)).toBe(true);
-		expect(takeEachOthersRoom(targets)).toBe(false);
-	});
+	it.each([390, 960])(
+		"gives a press to the nearest of them at width %i",
+		(width) => {
+			size.width = width;
+			render(tradeoffChart(timedSeries));
+			const targets = screen
+				.getAllByRole("button", { name: /per task/ })
+				.map(pressArea);
+			expect(targets.length).toBeGreaterThan(20);
+			expect(targets.some(({ corners }) => corners.length !== 4)).toBe(true);
+			expect(takeEachOthersRoom(targets)).toBe(false);
+		},
+	);
 });
 
 describe("InteractivePlot, details on a phone", () => {

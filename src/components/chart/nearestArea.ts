@@ -1,4 +1,5 @@
 import { createContext } from "react";
+import { px } from "./geometry";
 import type { Point } from "./rects";
 
 /** A point where a plot draws it, told apart from any other on the spot. */
@@ -14,15 +15,25 @@ const REACH_PX = 12;
 /**
  * The corners of the area that picks `spot`: the square round it, less what is
  * nearer to one of `spots`. Points on one spot split what is left side by side.
+ * Nearness is measured between the places points are drawn at, so a press goes
+ * to the point that looks nearest, however crowded they are.
  */
 export function nearestArea(spot: Spot, spots: readonly Spot[]): Point[] {
-	let corners = squareRound(spot);
-	for (const other of spots) {
-		if (isCrowding(spot, other) && !isOnSpot(spot, other))
-			corners = nearerPart(corners, spot, other);
+	const center = drawnAt(spot);
+	const others = spots.map(drawnAt);
+	let corners = squareRound(center);
+	for (const other of others) {
+		if (isCrowding(center, other) && !isOnSpot(center, other))
+			corners = nearerPart(corners, center, other);
 	}
-	const sharing = spots.filter((other) => isOnSpot(spot, other));
-	return sharing.length > 1 ? stripOf(corners, spot, sharing) : corners;
+	const sharing = others.filter((other) => isOnSpot(center, other));
+	return sharing.length > 1 ? stripOf(corners, center, sharing) : corners;
+}
+
+/** Where a chart draws a spot's marker, rounded as it rounds it. Areas cut
+ * between unrounded places can reach, once drawn, past the drawn midpoint. */
+function drawnAt(spot: Spot): Spot {
+	return { ...spot, x: px(spot.x), y: px(spot.y) };
 }
 
 function isOnSpot(a: Point, b: Point) {
