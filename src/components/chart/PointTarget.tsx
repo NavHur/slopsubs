@@ -1,5 +1,5 @@
 import { use } from "react";
-import { px } from "./geometry";
+import { cornerPx, px } from "./geometry";
 import { nearestArea, PlottedPoints } from "./nearestArea";
 
 /**
@@ -22,7 +22,7 @@ export function PointTarget({
 			{points && (
 				<polygon
 					points={nearestArea({ id, x, y }, points)
-						.map((corner) => `${px(corner.x)},${px(corner.y)}`)
+						.map((corner) => `${cornerPx(corner.x)},${cornerPx(corner.y)}`)
 						.join(" ")}
 					fill="transparent"
 					className="pointer-events-auto"

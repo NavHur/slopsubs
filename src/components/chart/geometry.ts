@@ -160,6 +160,12 @@ export function px(value: number) {
 	return Math.round(value * 10) / 10;
 }
 
+/** Hundredth-pixel precision for press area corners: tenths can close the area
+ * of a point drawn between two others a tenth away. */
+export function cornerPx(value: number) {
+	return Math.round(value * 100) / 100;
+}
+
 /** Where a line runs: a cost and a score, on a point or between two. */
 export type CostScore = Pick<ValuePoint, "costPerTaskUsd" | "score">;
 
