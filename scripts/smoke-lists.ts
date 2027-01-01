@@ -10,7 +10,12 @@ import {
 	checkEqual,
 	checkTrue,
 } from "./effects/browser.ts";
-import { hasFocus, openPlans, press } from "./smoke-interactions.ts";
+import {
+	checkFocusInSight,
+	hasFocus,
+	openPlans,
+	press,
+} from "./smoke-interactions.ts";
 
 /** The names on the boxes. */
 function boxNames(page: Page) {
@@ -134,26 +139,13 @@ export const planNames = Effect.fnUntraced(function* (page: Page) {
 	yield* press(page, "Escape");
 });
 
-/** Whether the focused button is clear of the head that stays at the top. */
-function clearOfHead() {
-	const head = document.querySelector(".list-dialog-head");
-	const focused = document.activeElement;
-	if (!head || !focused || head.contains(focused)) return true;
-	return (
-		focused.getBoundingClientRect().top >= head.getBoundingClientRect().bottom
-	);
-}
-
 const tabBack = Effect.fnUntraced(function* (page: Page) {
 	yield* browserOperation("Focus the last plan", () =>
 		page.locator(".brand button").last().focus(),
 	);
 	for (let step = 0; step < 30; step++) {
 		yield* press(page, "Shift+Tab");
-		const clear = yield* browserRead(Schema.Boolean, "Look at the focus", () =>
-			page.evaluate(clearOfHead),
-		);
-		yield* checkTrue(clear, "The list's head covers the focus");
+		yield* checkFocusInSight(page);
 	}
 });
 

@@ -149,8 +149,8 @@ function twoEfforts() {
 }
 
 /** What a point scrolls to: older Firefox ignores a scroll to its group. */
-function ringOf(name: string) {
-	return pointButton(name).querySelector("circle");
+function ringOf(point: Parameters<typeof pointButton>[0]) {
+	return pointButton(point).querySelector("circle");
 }
 
 describe("InteractivePlot, keyboard groups", () => {

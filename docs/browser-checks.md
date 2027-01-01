@@ -97,15 +97,17 @@ page at a desktop and a phone size, in the dark theme:
 - a press on a plan compares it, a second takes it out, and the plan keeps the
   focus;
 - taking the first box out, and then the last, moves the focus to the same button
-  of the box beside it;
+  of the box beside it, fully in sight;
 - "Every plan" opens that page with the focus on its title, and a size of week
   there leads back to its answer;
+- Tab onto a chart point that barely shows at the window's bottom scrolls all of
+  it into sight;
 - a point pins from the keyboard, and closing its card gives it the focus back;
 - at the desktop size, a plan pressed after "Swap" takes the other's place, and
   the focus goes to the title once the list closes;
 - at that size too, a plan's name in the list shows on the pointer, the focus and
   once picked without moving its button, and tabbing back up a short window's list
-  keeps the focus below the list's head;
+  keeps the focus fully in sight at every step;
 - Escape in the list of plans closes only the list, keeps the pinned
   point, and gives the focus back to the button that opened it;
 - each chart's tab opens it and names it in the URL, and a press at the center of
@@ -115,6 +117,10 @@ page at a desktop and a phone size, in the dark theme:
 - the 3D chart's axis labels carry the halo that keeps them legible;
 - each chart downloads its image from the keyboard, the same one at both sizes,
   with none of the chart's links in it, and the button keeps the focus.
+
+"Fully in sight" means inside the window, not cut off by an ancestor, and not
+covered by anything sticky or fixed, within 1px (`checkFocusInSight`). The focus
+ring round the element doesn't count.
 
 With `--compare` it also fails on screenshots or images that differ. `--compare`
 must not be the `--out` directory.
