@@ -3,6 +3,7 @@
 import { Effect, Schema } from "effect";
 import { isAaEvalId } from "../src/domain/aa-eval-index.ts";
 import type { AaEvalId } from "../src/domain/eval-units.ts";
+import { placeKey } from "../src/domain/release-identity.ts";
 import {
 	decodeArgument,
 	FlagValue,
@@ -62,6 +63,6 @@ export function parseArgs(argv: string[]) {
 export function summaryLine(
 	rows: readonly { family: string; effort: string }[],
 ): string {
-	const variants = new Set(rows.map((r) => `${r.family}@${r.effort}`));
+	const variants = new Set(rows.map((r) => placeKey(r.family, r.effort)));
 	return `Read ${rows.length} eval rows for ${variants.size} model variants`;
 }

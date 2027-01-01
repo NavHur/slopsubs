@@ -8,7 +8,12 @@ import {
 } from "./catalog-checks";
 import { EFFORTS } from "./enums";
 import { type Effort, EffortSchema } from "./model";
-import { aaForPoint, displayName, placeKey } from "./release-identity";
+import {
+	aaForPoint,
+	displayName,
+	type PlaceKey,
+	placeKey,
+} from "./release-identity";
 import { roundedOrNull } from "./rounding";
 import { NonNegative } from "./wire-schemas";
 
@@ -177,7 +182,7 @@ const aaOnlyPoint = Effect.fnUntraced(function* (
 
 /** AA's slug can move between releases, so index by release and effort. */
 const aaByPlace = Effect.fnUntraced(function* (aaModels: readonly AaModel[]) {
-	const byPlace = new Map<string, AaModel>();
+	const byPlace = new Map<PlaceKey, AaModel>();
 	for (const aa of aaModels) {
 		const key = placeKey(aa.release, aa.effort);
 		const previous = byPlace.get(key);
@@ -193,7 +198,7 @@ const aaByPlace = Effect.fnUntraced(function* (aaModels: readonly AaModel[]) {
 const checkSlopaPlaces = Effect.fnUntraced(function* (
 	points: readonly SlopaPoint[],
 ) {
-	const byPlace = new Map<string, SlopaPoint>();
+	const byPlace = new Map<PlaceKey, SlopaPoint>();
 	for (const point of points) {
 		const key = placeKey(point.family, point.effort);
 		const previous = byPlace.get(key);
@@ -207,7 +212,7 @@ const checkSlopaPlaces = Effect.fnUntraced(function* (
 
 /** Conflicting historical scores cannot establish acceptance. */
 function indexAcceptedScores(points: MergeOptions["acceptedPoints"]) {
-	const scores = new Map<string, number | null>();
+	const scores = new Map<PlaceKey, number | null>();
 	for (const point of points) {
 		const place = placeKey(point.family, point.effort);
 		const previous = scores.get(place);
@@ -271,7 +276,7 @@ const listedMerger = Effect.fnUntraced(function* (
 function scoreCheckFor(
 	{ family, effort }: SlopaPoint,
 	{ coveredFamilies, allowScoreDrift = false }: MergeOptions,
-	acceptedScores: ReadonlyMap<string, number | null>,
+	acceptedScores: ReadonlyMap<PlaceKey, number | null>,
 ): ScoreCheck {
 	return {
 		allowScoreDrift,

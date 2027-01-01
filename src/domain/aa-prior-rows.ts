@@ -7,6 +7,7 @@ import {
 	describeRelease,
 	describeReuse,
 	isOtherRelease,
+	type PlaceKey,
 	placeKey,
 	pointRelease,
 } from "./release-identity";
@@ -72,8 +73,8 @@ function movedEffort(model: ModelReading, point: CatalogPoint) {
  * families, each with what the two list at every moved effort that no sibling
  * at a listed effort speaks for. */
 export function reusedKeys(models: readonly ModelReading[], catalog: Catalog) {
-	const places = new Set<string>();
-	const families = new Map<string, { place: string; listing: string }[]>();
+	const places = new Set<PlaceKey>();
+	const families = new Map<string, { place: PlaceKey; listing: string }[]>();
 	for (const model of models) {
 		const points = catalog.get(model.family) ?? [];
 		const point = reusedPoint(model, points);

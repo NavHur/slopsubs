@@ -5,6 +5,7 @@ import { Clock, Data, Effect, Layer, Schema, Console } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { EFFORTS } from "../src/domain/enums.ts";
 import { FrontierCodeDatasetSchema } from "../src/domain/model.ts";
+import { type PlaceKey, placeKey } from "../src/domain/release-identity.ts";
 import { roundedOrNull } from "../src/domain/rounding.ts";
 import { NonNegative } from "../src/domain/wire-schemas.ts";
 import { loadCatalogByFamily } from "./catalog-by-family.ts";
@@ -82,9 +83,9 @@ const logSkips = Effect.fnUntraced(function* (
 const requireUniqueRows = Effect.fnUntraced(function* (
 	rows: ReturnType<typeof collectRows>["rows"],
 ) {
-	const seen = new Set<string>();
+	const seen = new Set<PlaceKey>();
 	for (const { family, effort } of rows) {
-		const key = `${family}@${effort}`;
+		const key = placeKey(family, effort);
 		if (seen.has(key)) yield* new DuplicateFrontierCodeRow({ key });
 		seen.add(key);
 	}

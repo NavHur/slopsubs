@@ -1,6 +1,6 @@
 // Tells whether two listings of one catalog place mean the same release.
 
-import { Effect } from "effect";
+import { Brand, Effect } from "effect";
 import type { AaModel } from "./aa-site";
 import type { SlopaPoint } from "./catalog";
 import { CatalogMismatch } from "./catalog-checks";
@@ -12,10 +12,13 @@ export function displayName(name: string): string {
 	return name.replace(/\s*\([^)\d]*\)\s*$/, "");
 }
 
+export type PlaceKey = string & Brand.Brand<"PlaceKey">;
+const toPlaceKey = Brand.nominal<PlaceKey>();
+
 /** Where a model sits in the catalog: its family (AA's `release.slug`) and
  * effort. */
-export function placeKey(family: string, effort: string) {
-	return `${family}@${effort}`;
+export function placeKey(family: string, effort: string): PlaceKey {
+	return toPlaceKey(`${family}@${effort}`);
 }
 
 /** The release an AA record describes. */
