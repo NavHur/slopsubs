@@ -90,16 +90,13 @@ const loneEffort = COVERED_FAMILIES.filter((family) => {
 });
 
 describe("what the page with every plan says of a week's price", () => {
-	it.skipIf(loneEffort.length === 0)(
-		"names a model that has only one effort",
-		async () => {
-			const models = loneEffort.slice(0, 1);
-			await openPage("/plans", { models, unit: "tasks", effort: "high" });
-			expect(
-				screen.getByText(/ has only one effort, so its tasks are priced at /),
-			).toBeTruthy();
-		},
-	);
+	it("names a model that has only one effort", async () => {
+		const models = loneEffort.slice(0, 1);
+		await openPage("/plans", { models, unit: "tasks", effort: "high" });
+		expect(
+			screen.getByText(/ has only one effort, so its tasks are priced at /),
+		).toBeTruthy();
+	});
 
 	it("says why a week with no price has no table", async () => {
 		// Among all the models, some were never run with reasoning off.

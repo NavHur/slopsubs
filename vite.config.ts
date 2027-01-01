@@ -24,7 +24,7 @@ const config = defineConfig({
 		ignorePatterns: [
 			"src/routeTree.gen.ts",
 			"src/styles.css",
-			"src/data/*.json",
+			"src/data/**/*.json",
 			"research/**",
 			"measurements/**",
 			"*.md",
@@ -57,7 +57,14 @@ const config = defineConfig({
 			},
 		},
 		rules: fastLint ? {} : typeAwareRules,
+		jsPlugins: [
+			{ name: "fixtures", specifier: "./scripts/lint/no-conditional-skip.ts" },
+		],
 		overrides: [
+			{
+				files: ["src/**/*.test.tsx"],
+				rules: { "fixtures/no-conditional-skip": "error" },
+			},
 			{
 				// Keep the generated dataset schemas out of the client bundle.
 				// The import scripts and data tests validate those files.
@@ -100,7 +107,7 @@ const config = defineConfig({
 				rules: { "design/native-semantics": "off" },
 			},
 		],
-		ignorePatterns: ["src/routeTree.gen.ts", "src/data/*.json"],
+		ignorePatterns: ["src/routeTree.gen.ts", "src/data/**/*.json"],
 		// typeCheck makes lint report TypeScript's compiler errors, so it is the
 		// repository's only type check (skipped under VP_FAST_LINT=1).
 		options: { typeAware: !fastLint, typeCheck: !fastLint },
@@ -116,6 +123,35 @@ const config = defineConfig({
 		},
 	},
 	resolve: { tsconfigPaths: true },
+	test: {
+		projects: [
+			{
+				extends: true,
+				test: {
+					name: "fixture-data",
+					include: ["src/**/*.test.tsx"],
+					exclude: ["src/components/chart/InteractivePlot.test.tsx"],
+					alias: [
+						{
+							find: /^\.\/(chart-benchmarks|plans)\.json$/,
+							replacement: "/src/data/fixture/$1.json",
+						},
+					],
+				},
+			},
+			{
+				extends: true,
+				test: {
+					name: "shipped-data",
+					include: [
+						"src/**/*.test.ts",
+						"scripts/**/*.test.ts",
+						"src/components/chart/InteractivePlot.test.tsx",
+					],
+				},
+			},
+		],
+	},
 	// Imported only when a command needs plugins, so lint, fmt, and staged skip
 	// loading them.
 	plugins: lazyPlugins(async () => {

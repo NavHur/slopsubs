@@ -10,12 +10,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 import { openList, spoken } from "./components/week/weekFixtures";
 import { familyId } from "./domain/test-ids";
-import { costEveryRun } from "./lib/costFixtures";
-import { COVERED_FAMILIES, familyName } from "./lib/families";
+import { familyName } from "./lib/families";
 import { requireValue } from "./lib/requireValue";
 import { loadBothPages, openPage } from "./pageFixtures";
 
-beforeAll(costEveryRun);
 beforeAll(loadBothPages);
 afterEach(cleanup);
 
@@ -38,23 +36,14 @@ async function press(name: string) {
 	await userEvent.click(screen.getByRole("button", { name }));
 }
 
-/** Presses a plan or a model in its list, opening the longer list of models for
- * one that a refresh has moved there. */
+/** Presses a plan or a model in its list. */
 async function pick(list: "plans" | "models", name: string | RegExp) {
 	const opened = within(openList(list));
-	if (!opened.queryByRole("button", { name }))
-		await userEvent.click(opened.getByText(/ more models$/));
 	await userEvent.click(opened.getByRole("button", { name }));
 	await userEvent.click(opened.getByRole("button", { name: "Done" }));
 }
 
-// Skipped once a refresh retires a model that these cases name.
-const IDS = ["gpt-6-3-astra", "claude-opus-5-6", "gpt-6-luna", "gemini-4-neon"];
-const HAS_MODELS = IDS.map(familyId).every((id) =>
-	COVERED_FAMILIES.includes(id),
-);
-
-describe.skipIf(!HAS_MODELS)("the charts under the week", () => {
+describe("the charts under the week", () => {
 	it("draw the compared plans and the week's models", async () => {
 		const fit = { among: ["gpt-6-3-astra"], amount: 50 };
 		await openPage("/", fit, 'plans=["chatgpt-plus"]&families=auto');
@@ -91,7 +80,7 @@ describe.skipIf(!HAS_MODELS)("the charts under the week", () => {
 	});
 });
 
-describe.skipIf(!HAS_MODELS)("the charts on a link of other models", () => {
+describe("the charts on a link of other models", () => {
 	const OTHERS =
 		'plans=["claude-max-5x","chatgpt-plus"]&families=["claude-opus-5-6"]';
 	const NOTE = "The link you opened draws other models than your week's.";
