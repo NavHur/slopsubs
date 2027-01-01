@@ -4,7 +4,7 @@ import webPreset, {
 	testPreset,
 	typeAwareRules,
 } from "@navhur/oxlint-rules/web-preset";
-import { defineConfig, lazyPlugins } from "vite-plus";
+import { defineConfig, lazyPlugins, type Plugin } from "vite-plus";
 
 // The pre-commit hook sets VP_FAST_LINT=1 so lint skips type information and
 // finishes in a second or two; pre-push and CI run the type-aware lint.
@@ -12,6 +12,18 @@ const fastLint = process.env.VP_FAST_LINT === "1";
 
 // The one component test that stays on the shipped data (docs/adr/0002).
 const SHIPPED_DATA_TSX = "src/components/chart/InteractivePlot.test.tsx";
+
+// Matches the resolved file, so every spelling of an import gets the fixture.
+const frozenData: Plugin = {
+	name: "slopsubs:frozen-data",
+	enforce: "pre",
+	async resolveId(source, importer) {
+		const resolved = await this.resolve(source, importer);
+		const shipped = /\/src\/data\/(chart-benchmarks|plans)\.json$/;
+		if (!resolved || !shipped.test(resolved.id)) return null;
+		return resolved.id.replace(shipped, "/src/data/fixture/$1.json");
+	},
+};
 
 const config = defineConfig({
 	// The pre-commit hook formats and lint-fixes the staged files.
@@ -65,7 +77,9 @@ const config = defineConfig({
 		],
 		overrides: [
 			{
-				files: ["src/**/*.test.tsx"],
+				// Helper files too, so that none can export an alias of a guard.
+				files: ["src/**/*.{ts,tsx}"],
+				excludeFiles: ["src/**/*.test.ts"],
 				rules: { "fixtures/no-conditional-skip": "error" },
 			},
 			{
@@ -130,16 +144,11 @@ const config = defineConfig({
 		projects: [
 			{
 				extends: true,
+				plugins: [frozenData],
 				test: {
 					name: "fixture-data",
 					include: ["src/**/*.test.tsx"],
 					exclude: [SHIPPED_DATA_TSX],
-					alias: [
-						{
-							find: /^\.\/(chart-benchmarks|plans)\.json$/,
-							replacement: "/src/data/fixture/$1.json",
-						},
-					],
 				},
 			},
 			{

@@ -10,9 +10,9 @@ import fixturePlansJson from "./fixture/plans.json";
 import plansJson from "./plans.json";
 import samplesJson from "./samples.json";
 
-// The client trusts these files without parsing, so each must already equal
-// its schema's output; this catches hand edits the scripts did not make.
-describe("shipped data", () => {
+// The client trusts shipped files unparsed, so each must equal its schema's
+// output. The fixtures are edited by hand and must keep the same shape.
+describe("data files", () => {
 	it.each([
 		["chart-benchmarks.json", ChartDataSchema, chartJson],
 		["plans.json", Plans, plansJson],
