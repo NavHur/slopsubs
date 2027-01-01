@@ -25,7 +25,8 @@ export function axisHaloFailures() {
 
 /** The focused element's box, and the areas it has to stay inside: the window,
  * then each ancestor's padding box with the axes that it clips. Nothing outside
- * a fixed box clips it, and the body's overflow is the window's. */
+ * a fixed box clips it. The walk stops short of the body, which clips nothing on
+ * this site. */
 export function focusAreas() {
 	const focused = document.activeElement;
 	if (!focused || focused === document.body) return null;
@@ -54,13 +55,13 @@ export function focusAreas() {
 		};
 	});
 	const { clientWidth: right, clientHeight: bottom } = document.documentElement;
-	const page = { what: "the window", clipsX: true, clipsY: true };
+	const windowArea = { what: "the window", clipsX: true, clipsY: true };
 	const label = focused.getAttribute("aria-label") ?? focused.textContent;
 	const { x, y, width, height } = focused.getBoundingClientRect();
 	return {
 		name: `${focused.tagName.toLowerCase()} "${label?.trim().slice(0, 40)}"`,
 		box: { left: x, top: y, right: x + width, bottom: y + height },
-		areas: [{ ...page, left: 0, top: 0, right, bottom }, ...clipping],
+		areas: [{ ...windowArea, left: 0, top: 0, right, bottom }, ...clipping],
 	};
 }
 

@@ -119,8 +119,9 @@ page at a desktop and a phone size, in the dark theme:
   with none of the chart's links in it, and the button keeps the focus.
 
 "Fully in sight" means inside the window, not cut off by an ancestor, and not
-covered by anything sticky or fixed, within 1px (`checkFocusInSight`). The focus
-ring round the element doesn't count.
+covered by anything sticky or fixed, within 1px (`checkFocusInSight`). Cover is
+found by hit tests at nine points of the element. The focus ring round it doesn't
+count.
 
 With `--compare` it also fails on screenshots or images that differ. `--compare`
 must not be the `--out` directory.
