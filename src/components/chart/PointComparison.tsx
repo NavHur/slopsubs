@@ -7,9 +7,7 @@ import { familyName } from "#/lib/families";
 import { ModelColorContext } from "./chartColors";
 import {
 	type Change,
-	changeOf,
 	CHIP_BACKGROUND,
-	MISSING,
 	pointMetricRows,
 	type Row,
 } from "./pointMetrics";
@@ -108,10 +106,6 @@ function ChangeHead() {
 	);
 }
 
-function shown(value: number | null, row: Row) {
-	return value === null ? MISSING : row.format(value);
-}
-
 /** One metric: both figures and how the hovered one compares. */
 function ComparisonRow({
 	row,
@@ -122,16 +116,15 @@ function ComparisonRow({
 	selected: ValuePoint;
 	hovered: ValuePoint;
 }) {
-	const a = row.value(selected);
-	const b = row.value(hovered);
+	const figures = row.compare(row.value(selected), row.value(hovered));
 	return (
 		<tr>
 			<th scope="row" className={ROW_LABEL_CLASS}>
 				{row.label}
 			</th>
-			<td className={FIGURE_CLASS}>{shown(a, row)}</td>
-			<td className={FIGURE_CLASS}>{shown(b, row)}</td>
-			<ChangeCell change={changeOf(row, b, a)} />
+			<td className={FIGURE_CLASS}>{figures.selected}</td>
+			<td className={FIGURE_CLASS}>{figures.hovered}</td>
+			<ChangeCell change={figures.change} />
 		</tr>
 	);
 }
