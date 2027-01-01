@@ -10,31 +10,32 @@ import {
 	describeRelease,
 	isOfRelease,
 	listedRelease,
+	type PlaceKey,
 	placeKey,
 	type ReleaseChecked,
 } from "../src/domain/release-identity.ts";
 import { readJsonFile } from "./effects/files.ts";
 
 /** The rows of the release the catalog lists at their place, a warning for each
- * place whose rows are of another, and the places the catalog lacks. */
+ * place whose rows are of another, and the first place the catalog lacks. */
 function splitByRelease(
 	rows: readonly AaEvalRow[],
 	catalog: ReadonlyMap<string, readonly CatalogPoint[]>,
 ) {
 	const current: ReleaseChecked<AaEvalRow>[] = [];
 	const warnings = new Set<string>();
-	const unlisted = new Set<string>();
+	let missing: PlaceKey | undefined;
 	for (const row of rows) {
 		const place = placeKey(row.family, row.effort);
 		const listed = listedRelease(catalog, row);
-		if (!listed) unlisted.add(place);
+		if (!listed) missing ??= place;
 		else if (isOfRelease(row, listed)) current.push(row);
 		else
 			warnings.add(
 				`Left the ${place} eval rows out of the charts: they are of ${describeRelease(row.release)}, benchmarks.json lists ${describeRelease(listed)}`,
 			);
 	}
-	return { current, warnings, unlisted };
+	return { current, warnings, missing };
 }
 
 /** The rows of the release the catalog lists at their place, after warning of
@@ -44,9 +45,8 @@ export const dropStaleRows = Effect.fnUntraced(function* (
 	rows: readonly AaEvalRow[],
 	catalog: ReadonlyMap<string, readonly CatalogPoint[]>,
 ) {
-	const { current, warnings, unlisted } = splitByRelease(rows, catalog);
+	const { current, warnings, missing } = splitByRelease(rows, catalog);
 	for (const warning of warnings) yield* Console.warn(warning);
-	const [missing] = unlisted;
 	if (missing)
 		return yield* new LeaderboardDataError({
 			message: `No catalog model for ${missing}`,
