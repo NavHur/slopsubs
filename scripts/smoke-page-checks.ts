@@ -45,7 +45,9 @@ export function focusAreas() {
 		const { left, top } = element.getBoundingClientRect();
 		const { clientLeft, clientTop, clientWidth, clientHeight } = element;
 		return {
-			what: `${element.tagName.toLowerCase()}.${element.getAttribute("class")}`,
+			what: [element.tagName.toLowerCase(), element.getAttribute("class")]
+				.filter(Boolean)
+				.join("."),
 			clipsX: overflowX !== "visible",
 			clipsY: overflowY !== "visible",
 			left: left + clientLeft,
@@ -93,6 +95,9 @@ export function focusCovers() {
 			Math.min(box.right, over.right) - Math.max(box.left, over.left);
 		const high =
 			Math.min(box.bottom, over.bottom) - Math.max(box.top, over.top);
-		return `covered by ${cover.tagName.toLowerCase()}.${cover.getAttribute("class")} over ${Math.round(wide)} by ${Math.round(high)}px`;
+		const what = [cover.tagName.toLowerCase(), cover.getAttribute("class")]
+			.filter(Boolean)
+			.join(".");
+		return `covered by ${what} over ${Math.round(wide)} by ${Math.round(high)}px`;
 	});
 }

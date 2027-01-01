@@ -36,7 +36,7 @@ function past(box: typeof Edges.Type, area: typeof Area.Type) {
 	return sides
 		.filter(({ px, clips }) => clips && px > 1)
 		.map(
-			({ side, px }) => `${Math.round(px)}px past the ${side} of ${area.what}`,
+			({ side, px }) => `${Math.ceil(px)}px past the ${side} of ${area.what}`,
 		);
 }
 
