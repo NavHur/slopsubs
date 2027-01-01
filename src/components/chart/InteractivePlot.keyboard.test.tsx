@@ -149,7 +149,7 @@ function twoEfforts() {
 }
 
 /** What a point scrolls to: older Firefox ignores a scroll to its group. */
-function ringOf(point: Parameters<typeof pointButton>[0]) {
+function ringOf(point: ValuePoint) {
 	return pointButton(point).querySelector("circle");
 }
 
@@ -200,13 +200,17 @@ describe("InteractivePlot, keyboard groups", () => {
 		expect(screen.getByRole("table").textContent).toContain("Score50.0Cost$3");
 	});
 
-	it("scrolls to all of a point that Tab or an arrow key reaches", async () => {
+	it("scrolls to all of a point or model name that the keyboard reaches", async () => {
 		const user = setup();
 		const scrolls = watchScrolls();
 		await user.tab();
 		expect(scrolls).toHaveBeenLastCalledWith(ringOf(cheap));
 		await user.keyboard("{ArrowRight}");
 		expect(scrolls).toHaveBeenLastCalledWith(ringOf(pricier));
+		await user.tab();
+		expect(scrolls).toHaveBeenLastCalledWith(
+			document.activeElement?.querySelector("text"),
+		);
 	});
 
 	it("still pins a point with Enter after arrowing to it", async () => {
