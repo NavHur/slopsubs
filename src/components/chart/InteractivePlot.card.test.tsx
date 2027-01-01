@@ -15,6 +15,7 @@ import {
 	cardFloats,
 	detailsLeft,
 	pointButton,
+	ringOf,
 	shownCard,
 	valueChart,
 	watchScrolls,
@@ -96,9 +97,9 @@ describe("a point's card, closed from the keyboard", () => {
 				expect(scrolls).toHaveBeenLastCalledWith(shownCard()),
 			);
 			await user.keyboard(key);
-			await vi.waitFor(() =>
-				expect(scrolls).toHaveBeenLastCalledWith(pointButton(cheap)),
-			);
+			// The focus scrolls at once; the closing card's scroll is a frame later.
+			await new Promise(requestAnimationFrame);
+			expect(scrolls).toHaveBeenLastCalledWith(ringOf(cheap));
 		},
 	);
 });

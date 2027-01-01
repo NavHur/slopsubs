@@ -10,7 +10,8 @@ import {
 	checkEqual,
 	checkTrue,
 } from "./effects/browser.ts";
-import { loadDrawn } from "./page-session.ts";
+import { loadDrawn, settle } from "./page-session.ts";
+import { focusHidden } from "./smoke-focus.ts";
 
 /** Playwright's observations are decoded like any value out of the browser. */
 export function hasFocus(locator: Locator) {
@@ -26,6 +27,13 @@ function countOf(locator: Locator) {
 export function press(page: Page, key: string) {
 	return browserOperation(`Press ${key}`, () => page.keyboard.press(key));
 }
+
+/** What has the focus is all in sight: inside the window, uncut and uncovered.
+ * Looks after two frames, since a removal moves things after its key press. */
+export const checkFocusInSight = Effect.fnUntraced(function* (page: Page) {
+	yield* settle(page);
+	yield* checkEqual(yield* focusHidden(page), "");
+});
 
 /** The plan the page names, which its heading starts with. */
 function answer(page: Page) {
@@ -148,6 +156,7 @@ export const removing = Effect.fnUntraced(function* (page: Page) {
 		yield* hasFocus(buttons.first()),
 		"Taking a box out drops the focus",
 	);
+	yield* checkFocusInSight(page);
 	yield* browserOperation("Take the last box out", () =>
 		buttons.last().press("Enter"),
 	);
@@ -155,6 +164,7 @@ export const removing = Effect.fnUntraced(function* (page: Page) {
 		yield* hasFocus(buttons.last()),
 		"Taking the last box out drops the focus",
 	);
+	yield* checkFocusInSight(page);
 });
 
 /** Follows a link to the site's other page, whose title then has the focus. */
@@ -210,6 +220,31 @@ export const points = Effect.fnUntraced(function* (page: Page) {
 	);
 	yield* checkEqual(yield* countOf(detailsCloser(page)), 0);
 	yield* checkTrue(yield* hasFocus(point), "Focus is not on the closed point");
+});
+
+/** How much of a point shows before Tab reaches it. */
+const SLIVER_PX = 6;
+
+/** Tab scrolls to all of a chart point that barely showed at the window's
+ * bottom. */
+export const tabToPoint = Effect.fnUntraced(function* (page: Page) {
+	const stop = page
+		.locator('#cost-vs-score svg g[role="button"][tabindex="0"]')
+		.first();
+	yield* browserOperation("Focus the chart's Tab stop", () => stop.focus());
+	yield* press(page, "Shift+Tab");
+	yield* browserOperation("Leave a sliver of the point in the window", () =>
+		stop.evaluate((point, shown) => {
+			const { top } = point.getBoundingClientRect();
+			window.scrollBy({
+				top: top + shown - window.innerHeight,
+				behavior: "instant",
+			});
+		}, SLIVER_PX),
+	);
+	yield* press(page, "Tab");
+	yield* checkTrue(yield* hasFocus(stop), "Tab does not reach the point");
+	yield* checkFocusInSight(page);
 });
 
 /** Escape in a list closes the list alone: the pinned point stays, and

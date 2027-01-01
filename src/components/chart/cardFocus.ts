@@ -14,6 +14,13 @@ export function leaveCard(point: ValuePoint): void {
 	rovingItem(pointKey(point))?.focus({ preventScroll: true });
 }
 
+/** Scrolls to all of a point or model name: to the ring or text inside, since
+ * older Firefox ignores a scroll to an SVG group. */
+export function scrollToItem(item: Element) {
+	const drawn = item.querySelector("circle, text") ?? item;
+	drawn.scrollIntoView({ block: "nearest" });
+}
+
 /**
  * Scrolls as far as it takes to see what a press or Escape leaves, once that is
  * drawn: the card it opened under the plot, or else the point the keyboard is
@@ -23,6 +30,7 @@ export function revealSoon(): void {
 	requestAnimationFrame(() => {
 		const card = document.querySelector('[data-point-card="under"]');
 		const item = document.querySelector("[data-roving-key]:focus-visible");
-		(card ?? item)?.scrollIntoView({ block: "nearest" });
+		if (card) card.scrollIntoView({ block: "nearest" });
+		else if (item) scrollToItem(item);
 	});
 }

@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import type { ComponentProps } from "react";
+import { scrollToItem } from "./cardFocus";
 import type { RovingItemProps } from "./rovingFocus";
 
 type FocusablePointProps = Omit<ComponentProps<"g">, "role" | "tabIndex"> & {
@@ -42,5 +43,5 @@ export function FocusablePoint({
 /** Scrolls to all of what the keyboard reaches. Firefox scrolls only to what is
  * wholly out of sight, and could leave a point's ring outside the window. */
 function showAllOf(item: SVGGElement) {
-	if (item.matches(":focus-visible")) item.scrollIntoView({ block: "nearest" });
+	if (item.matches(":focus-visible")) scrollToItem(item);
 }

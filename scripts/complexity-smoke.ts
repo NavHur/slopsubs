@@ -26,6 +26,7 @@ import {
 	points,
 	removing,
 	tabs,
+	tabToPoint,
 	week,
 } from "./smoke-interactions.ts";
 import { listHead, planNames, swapping } from "./smoke-lists.ts";
@@ -112,6 +113,7 @@ const interactions = Effect.fnUntraced(function* (
 ) {
 	yield* loadDrawn(page, origin);
 	yield* comparing(page, viewport);
+	yield* tabToPoint(page);
 	yield* points(page);
 	yield* listEscape(page);
 	yield* tabs(page);

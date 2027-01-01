@@ -117,6 +117,11 @@ export function pinnable(names: readonly string[]) {
 	});
 }
 
+/** What a point scrolls to: older Firefox ignores a scroll to its group. */
+export function ringOf(point: ValuePoint) {
+	return pointButton(point).querySelector("circle");
+}
+
 /** Records what the page scrolls to from now on. */
 export function watchScrolls() {
 	const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
