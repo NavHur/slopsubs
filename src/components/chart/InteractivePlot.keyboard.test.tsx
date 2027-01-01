@@ -148,6 +148,11 @@ function twoEfforts() {
 	return { line, first, second };
 }
 
+/** What a point scrolls to: older Firefox ignores a scroll to its group. */
+function ringOf(name: string) {
+	return pointButton(name).querySelector("circle");
+}
+
 describe("InteractivePlot, keyboard groups", () => {
 	it("makes the points one Tab stop and the tags another, entered where focus last was", async () => {
 		const user = setup();
@@ -199,9 +204,9 @@ describe("InteractivePlot, keyboard groups", () => {
 		const user = setup();
 		const scrolls = watchScrolls();
 		await user.tab();
-		expect(scrolls).toHaveBeenLastCalledWith(pointButton(cheap));
+		expect(scrolls).toHaveBeenLastCalledWith(ringOf(cheap));
 		await user.keyboard("{ArrowRight}");
-		expect(scrolls).toHaveBeenLastCalledWith(pointButton(pricier));
+		expect(scrolls).toHaveBeenLastCalledWith(ringOf(pricier));
 	});
 
 	it("still pins a point with Enter after arrowing to it", async () => {

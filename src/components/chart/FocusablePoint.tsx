@@ -40,7 +40,11 @@ export function FocusablePoint({
 }
 
 /** Scrolls to all of what the keyboard reaches. Firefox scrolls only to what is
- * wholly out of sight, and could leave a point's ring outside the window. */
+ * wholly out of sight, and could leave a point's ring outside the window. The
+ * scroll is to the ring or name inside, since older Firefox ignores it on an SVG
+ * group. */
 function showAllOf(item: SVGGElement) {
-	if (item.matches(":focus-visible")) item.scrollIntoView({ block: "nearest" });
+	if (!item.matches(":focus-visible")) return;
+	const drawn = item.querySelector("circle, text") ?? item;
+	drawn.scrollIntoView({ block: "nearest" });
 }
