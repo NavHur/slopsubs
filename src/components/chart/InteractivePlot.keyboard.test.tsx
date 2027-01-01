@@ -26,6 +26,7 @@ import {
 	valueChart,
 	timedSeries,
 	pointButton,
+	ringOf,
 	optionButton,
 	watchScrolls,
 } from "./interactiveFixtures";
@@ -146,11 +147,6 @@ function twoEfforts() {
 	if (!line) throw new Error("fixture needs a line of two efforts");
 	const [first, second] = line.points;
 	return { line, first, second };
-}
-
-/** What a point scrolls to: older Firefox ignores a scroll to its group. */
-function ringOf(point: ValuePoint) {
-	return pointButton(point).querySelector("circle");
 }
 
 describe("InteractivePlot, keyboard groups", () => {
