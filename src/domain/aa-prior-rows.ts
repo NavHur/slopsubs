@@ -7,9 +7,12 @@ import {
 	describeRelease,
 	describeReuse,
 	isOtherRelease,
+	isOfRelease,
+	listedRelease,
 	type PlaceKey,
 	placeKey,
 	pointRelease,
+	type ReleaseChecked,
 } from "./release-identity";
 
 /** A row as the dataset ships it: the time its tokens take, not the speed. */
@@ -89,13 +92,10 @@ export function reusedKeys(models: readonly ModelReading[], catalog: Catalog) {
 	return { places, families };
 }
 
-/** Whether the row belongs to the release the catalog lists at its place. */
-function isListed(row: DatasetRow, catalog: Catalog) {
-	return (catalog.get(row.family) ?? []).some(
-		(point) =>
-			point.effort === row.effort &&
-			!isOtherRelease(pointRelease(point), row.release),
-	);
+/** The row, if it belongs to the release the catalog lists at its place. */
+function ofListedRelease(row: DatasetRow, catalog: Catalog) {
+	const listed = listedRelease(catalog, row);
+	return listed && isOfRelease(row, listed) ? [row] : [];
 }
 
 /** The dataset's rows that stand in for a reused key: those of the listed
@@ -107,12 +107,13 @@ export function keepListedRows(
 	catalog: Catalog,
 ) {
 	const filled = new Set(fresh.map((r) => placeKey(r.family, r.effort)));
-	const kept = prior.filter(
-		(row) =>
-			families.has(row.family) &&
-			!filled.has(placeKey(row.family, row.effort)) &&
-			isListed(row, catalog),
-	);
+	const kept: ReleaseChecked<DatasetRow>[] = prior
+		.filter(
+			(row) =>
+				families.has(row.family) &&
+				!filled.has(placeKey(row.family, row.effort)),
+		)
+		.flatMap((row) => ofListedRelease(row, catalog));
 	const warnings = [...families].flatMap(([family, moved]) => {
 		// AA's other effort filled a sole default: nothing there is left out.
 		const unfilled = moved.filter(({ place }) => !filled.has(place));
@@ -130,7 +131,7 @@ export function priorOfSameRelease(priorRows: readonly DatasetRow[]) {
 	const warnings = new Set<string>();
 	function priorOf(row: ResolvedRow) {
 		const before = prior.get(rowKey(row));
-		if (!before || !isOtherRelease(before.release, row.release)) return before;
+		if (!before || isOfRelease(before, row.release)) return before;
 		warnings.add(
 			`${placeKey(row.family, row.effort)} was ${describeRelease(before.release)} and is now ${describeRelease(row.release)} on AA; carried none of its earlier task figures`,
 		);

@@ -4,7 +4,7 @@ import { Brand, Effect } from "effect";
 import type { AaModel } from "./aa-site";
 import type { SlopaPoint } from "./catalog";
 import { CatalogMismatch } from "./catalog-checks";
-import type { Release } from "./model";
+import type { CatalogPoint, Release } from "./model";
 
 /** AA's name without the effort it already states separately. A trailing
  * parenthetical with a digit is a date or version, so it stays. */
@@ -31,10 +31,35 @@ export function pointRelease({ name, released }: Release): Release {
 	return { name: displayName(name), released };
 }
 
+/** The release the catalog lists at the row's place, if it lists the place. */
+export function listedRelease(
+	catalog: ReadonlyMap<string, readonly CatalogPoint[]>,
+	row: { family: string; effort: string },
+) {
+	const point = catalog
+		.get(row.family)
+		?.find(({ effort }) => effort === row.effort);
+	return point && pointRelease(point);
+}
+
 /** Whether one key's two listings are different releases. A corrected date or
  * a respelled name alone is still the same release; a reused key changes both. */
 export function isOtherRelease(a: Release, b: Release) {
 	return a.released !== b.released && a.name !== b.name;
+}
+
+declare const releaseChecked: unique symbol;
+
+/** A row whose figures belong to the release it is used under. Only
+ * `isOfRelease` makes one. */
+export type ReleaseChecked<Row> = Row & { readonly [releaseChecked]: true };
+
+/** Whether the row belongs to the release. */
+export function isOfRelease<Row extends { release: Release }>(
+	row: Row,
+	release: Release,
+): row is ReleaseChecked<Row> {
+	return !isOtherRelease(row.release, release);
 }
 
 export function describeRelease({ name, released }: Release) {

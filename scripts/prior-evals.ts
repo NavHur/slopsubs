@@ -1,5 +1,6 @@
-import { Effect } from "effect";
+import { Console, Effect } from "effect";
 import { AA_EVAL_INDEX } from "../src/domain/aa-eval-index.ts";
+import { LeaderboardDataError } from "../src/domain/leaderboards.ts";
 import {
 	type AaEvalRow,
 	AaEvalsDatasetSchema,
@@ -7,40 +8,51 @@ import {
 } from "../src/domain/model.ts";
 import {
 	describeRelease,
-	isOtherRelease,
+	isOfRelease,
+	listedRelease,
+	type PlaceKey,
 	placeKey,
-	pointRelease,
+	type ReleaseChecked,
 } from "../src/domain/release-identity.ts";
 import { readJsonFile } from "./effects/files.ts";
 
-/** Why the row is not of the release the catalog lists at its place, if it isn't.
- * A row at an unlisted place has nothing to differ from. */
-function staleness(
-	row: AaEvalRow,
+/** The rows of the release the catalog lists at their place, a warning for each
+ * place whose rows are of another, and the first place the catalog lacks. */
+function splitByRelease(
+	rows: readonly AaEvalRow[],
 	catalog: ReadonlyMap<string, readonly CatalogPoint[]>,
 ) {
-	const point = catalog
-		.get(row.family)
-		?.find(({ effort }) => effort === row.effort);
-	if (!point) return undefined;
-	const listed = pointRelease(point);
-	if (!isOtherRelease(listed, row.release)) return undefined;
-	return `Left the ${placeKey(row.family, row.effort)} eval rows out of the charts: they are of ${describeRelease(row.release)}, benchmarks.json lists ${describeRelease(listed)}`;
+	const current: ReleaseChecked<AaEvalRow>[] = [];
+	const warnings = new Set<string>();
+	let missing: PlaceKey | undefined;
+	for (const row of rows) {
+		const place = placeKey(row.family, row.effort);
+		const listed = listedRelease(catalog, row);
+		if (!listed) missing ??= place;
+		else if (isOfRelease(row, listed)) current.push(row);
+		else
+			warnings.add(
+				`Left the ${place} eval rows out of the charts: they are of ${describeRelease(row.release)}, benchmarks.json lists ${describeRelease(listed)}`,
+			);
+	}
+	return { current, warnings, missing };
 }
 
-/** Leaves out the rows of a release the catalog no longer lists. */
-export function dropStaleRows(
+/** The rows of the release the catalog lists at their place, after warning of
+ * those of another. Fails, after those warnings, on a row at a place the
+ * catalog lacks. */
+export const dropStaleRows = Effect.fnUntraced(function* (
 	rows: readonly AaEvalRow[],
-	catalog: Parameters<typeof staleness>[1],
+	catalog: ReadonlyMap<string, readonly CatalogPoint[]>,
 ) {
-	const warnings = new Set<string>();
-	const current = rows.filter((row) => {
-		const warning = staleness(row, catalog);
-		if (warning) warnings.add(warning);
-		return !warning;
-	});
-	return { rows: current, warnings: [...warnings] };
-}
+	const { current, warnings, missing } = splitByRelease(rows, catalog);
+	for (const warning of warnings) yield* Console.warn(warning);
+	if (missing)
+		return yield* new LeaderboardDataError({
+			message: `No catalog model for ${missing}`,
+		});
+	return current;
+});
 
 /** The dataset's rows a run may carry figures from: those of an unchanged
  * workload. */

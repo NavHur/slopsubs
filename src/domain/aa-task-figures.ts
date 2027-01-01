@@ -27,7 +27,7 @@ import { AA_EVAL_IDS, EFFORTS } from "./enums";
 import type { AaEvalId } from "./eval-units";
 import { flightFromHtml } from "./flight";
 import type { CatalogPoint } from "./model";
-import { placeKey } from "./release-identity";
+import { placeKey, type ReleaseChecked } from "./release-identity";
 import { roundedOrNull } from "./rounding";
 
 const SECONDS_DECIMALS = 1;
@@ -100,7 +100,7 @@ function tokensAndTime(
 /** The dataset row, with any figure AA did not publish taken from `before`. */
 function carryRow(
 	row: ResolvedRow,
-	before: DatasetRow | undefined,
+	before: ReleaseChecked<DatasetRow> | undefined,
 ): DatasetRow {
 	const { outputSpeed: _, ...published } = row;
 	return {
