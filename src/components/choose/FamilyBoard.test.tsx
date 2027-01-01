@@ -192,13 +192,13 @@ describe("the field that finds a model", () => {
 		expect(spoken(note)).toContain(RARER);
 	});
 
-	// A refresh can leave no lab with that many on the frontier.
+	/** A lab with more than three models on the frontier. */
 	const crowded = Object.values(leaderboards)
 		.flatMap((board) => board.models)
 		.map((run) => run.labName)
 		.find((lab) => FRONTIER_FAMILIES.filter((f) => goesBy(f, lab)).length > 3);
 
-	it.skipIf(!crowded)("names all of them, however many", async () => {
+	it("names all of them, however many", async () => {
 		const lab = requireValue(crowded, "a lab with four models");
 		mount({ among: [usual] });
 		const list = await find(lab);

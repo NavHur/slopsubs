@@ -4,11 +4,26 @@ import webPreset, {
 	testPreset,
 	typeAwareRules,
 } from "@navhur/oxlint-rules/web-preset";
-import { defineConfig, lazyPlugins } from "vite-plus";
+import { defineConfig, lazyPlugins, type Plugin } from "vite-plus";
 
 // The pre-commit hook sets VP_FAST_LINT=1 so lint skips type information and
 // finishes in a second or two; pre-push and CI run the type-aware lint.
 const fastLint = process.env.VP_FAST_LINT === "1";
+
+// The one component test that stays on the shipped data (docs/adr/0002).
+const SHIPPED_DATA_TSX = "src/components/chart/InteractivePlot.test.tsx";
+
+// Matches the resolved file, so every spelling of an import gets the fixture.
+const frozenData: Plugin = {
+	name: "slopsubs:frozen-data",
+	enforce: "pre",
+	async resolveId(source, importer) {
+		const resolved = await this.resolve(source, importer);
+		const shipped = /\/src\/data\/(chart-benchmarks|plans)\.json$/;
+		if (!resolved || !shipped.test(resolved.id)) return null;
+		return resolved.id.replace(shipped, "/src/data/fixture/$1.json");
+	},
+};
 
 const config = defineConfig({
 	// The pre-commit hook formats and lint-fixes the staged files.
@@ -24,7 +39,7 @@ const config = defineConfig({
 		ignorePatterns: [
 			"src/routeTree.gen.ts",
 			"src/styles.css",
-			"src/data/*.json",
+			"src/data/**/*.json",
 			"research/**",
 			"measurements/**",
 			"*.md",
@@ -57,7 +72,16 @@ const config = defineConfig({
 			},
 		},
 		rules: fastLint ? {} : typeAwareRules,
+		jsPlugins: [
+			{ name: "fixtures", specifier: "./scripts/lint/no-conditional-skip.ts" },
+		],
 		overrides: [
+			{
+				// Helper files too, so that none can export an alias of a guard.
+				files: ["src/**/*.{ts,tsx}"],
+				excludeFiles: ["src/**/*.test.ts"],
+				rules: { "fixtures/no-conditional-skip": "error" },
+			},
 			{
 				// Keep the generated dataset schemas out of the client bundle.
 				// The import scripts and data tests validate those files.
@@ -100,7 +124,7 @@ const config = defineConfig({
 				rules: { "design/native-semantics": "off" },
 			},
 		],
-		ignorePatterns: ["src/routeTree.gen.ts", "src/data/*.json"],
+		ignorePatterns: ["src/routeTree.gen.ts", "src/data/**/*.json"],
 		// typeCheck makes lint report TypeScript's compiler errors, so it is the
 		// repository's only type check (skipped under VP_FAST_LINT=1).
 		options: { typeAware: !fastLint, typeCheck: !fastLint },
@@ -116,6 +140,30 @@ const config = defineConfig({
 		},
 	},
 	resolve: { tsconfigPaths: true },
+	test: {
+		projects: [
+			{
+				extends: true,
+				plugins: [frozenData],
+				test: {
+					name: "fixture-data",
+					include: ["src/**/*.test.tsx"],
+					exclude: [SHIPPED_DATA_TSX],
+				},
+			},
+			{
+				extends: true,
+				test: {
+					name: "shipped-data",
+					include: [
+						"src/**/*.test.ts",
+						"scripts/**/*.test.ts",
+						SHIPPED_DATA_TSX,
+					],
+				},
+			},
+		],
+	},
 	// Imported only when a command needs plugins, so lint, fmt, and staged skip
 	// loading them.
 	plugins: lazyPlugins(async () => {
