@@ -9,8 +9,8 @@ import {
 import {
 	describeRelease,
 	isOfRelease,
+	listedRelease,
 	placeKey,
-	pointRelease,
 	type ReleaseChecked,
 } from "../src/domain/release-identity.ts";
 import { readJsonFile } from "./effects/files.ts";
@@ -26,14 +26,11 @@ export const dropStaleRows = Effect.fnUntraced(function* (
 	const warnings = new Set<string>();
 	for (const row of rows) {
 		const place = placeKey(row.family, row.effort);
-		const point = catalog
-			.get(row.family)
-			?.find(({ effort }) => effort === row.effort);
-		if (!point)
+		const listed = listedRelease(catalog, row);
+		if (!listed)
 			return yield* new LeaderboardDataError({
 				message: `No catalog model for ${place}`,
 			});
-		const listed = pointRelease(point);
 		if (isOfRelease(row, listed)) current.push(row);
 		else
 			warnings.add(

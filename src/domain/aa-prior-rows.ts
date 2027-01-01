@@ -8,6 +8,7 @@ import {
 	describeReuse,
 	isOtherRelease,
 	isOfRelease,
+	listedRelease,
 	type PlaceKey,
 	placeKey,
 	pointRelease,
@@ -93,10 +94,8 @@ export function reusedKeys(models: readonly ModelReading[], catalog: Catalog) {
 
 /** The row, if it belongs to the release the catalog lists at its place. */
 function ofListedRelease(row: DatasetRow, catalog: Catalog) {
-	const point = catalog
-		.get(row.family)
-		?.find(({ effort }) => effort === row.effort);
-	return point && isOfRelease(row, pointRelease(point)) ? [row] : [];
+	const listed = listedRelease(catalog, row);
+	return listed && isOfRelease(row, listed) ? [row] : [];
 }
 
 /** The dataset's rows that stand in for a reused key: those of the listed

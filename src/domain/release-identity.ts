@@ -4,7 +4,7 @@ import { Brand, Effect } from "effect";
 import type { AaModel } from "./aa-site";
 import type { SlopaPoint } from "./catalog";
 import { CatalogMismatch } from "./catalog-checks";
-import type { Release } from "./model";
+import type { CatalogPoint, Release } from "./model";
 
 /** AA's name without the effort it already states separately. A trailing
  * parenthetical with a digit is a date or version, so it stays. */
@@ -29,6 +29,17 @@ export function aaRelease(aa: Pick<AaModel, "name" | "releaseDate">): Release {
 /** The release a slopalytics or catalog point describes. */
 export function pointRelease({ name, released }: Release): Release {
 	return { name: displayName(name), released };
+}
+
+/** The release the catalog lists at the row's place, if it lists the place. */
+export function listedRelease(
+	catalog: ReadonlyMap<string, readonly CatalogPoint[]>,
+	row: { family: string; effort: string },
+) {
+	const point = catalog
+		.get(row.family)
+		?.find(({ effort }) => effort === row.effort);
+	return point && pointRelease(point);
 }
 
 /** Whether one key's two listings are different releases. A corrected date or
