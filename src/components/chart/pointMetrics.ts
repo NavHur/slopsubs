@@ -69,8 +69,9 @@ function shown(format: Row["format"], value: number | null) {
 }
 
 /**
- * `claim` beside figures that bear it out: a direction needs two that print
- * differently, so ones that print alike are told apart, or else the "Same".
+ * `claim` beside figures that bear it out. Where a direction sits beside two
+ * that print alike, `apart` gives them more places; a row without it says
+ * "Same" instead.
  */
 function backed(
 	usual: Figures,
