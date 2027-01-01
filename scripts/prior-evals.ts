@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Console, Effect } from "effect";
 import { AA_EVAL_INDEX } from "../src/domain/aa-eval-index.ts";
 import { LeaderboardDataError } from "../src/domain/leaderboards.ts";
 import {
@@ -15,29 +15,43 @@ import {
 } from "../src/domain/release-identity.ts";
 import { readJsonFile } from "./effects/files.ts";
 
-/** The rows of the release the catalog lists at their place, and a warning for
- * each place whose rows are of another. Every row's place must be in the
- * catalog. */
-export const dropStaleRows = Effect.fnUntraced(function* (
+/** The rows of the release the catalog lists at their place, a warning for each
+ * place whose rows are of another, and the places the catalog lacks. */
+function splitByRelease(
 	rows: readonly AaEvalRow[],
 	catalog: ReadonlyMap<string, readonly CatalogPoint[]>,
 ) {
 	const current: ReleaseChecked<AaEvalRow>[] = [];
 	const warnings = new Set<string>();
+	const unlisted = new Set<string>();
 	for (const row of rows) {
 		const place = placeKey(row.family, row.effort);
 		const listed = listedRelease(catalog, row);
-		if (!listed)
-			return yield* new LeaderboardDataError({
-				message: `No catalog model for ${place}`,
-			});
-		if (isOfRelease(row, listed)) current.push(row);
+		if (!listed) unlisted.add(place);
+		else if (isOfRelease(row, listed)) current.push(row);
 		else
 			warnings.add(
 				`Left the ${place} eval rows out of the charts: they are of ${describeRelease(row.release)}, benchmarks.json lists ${describeRelease(listed)}`,
 			);
 	}
-	return { rows: current, warnings: [...warnings] };
+	return { current, warnings, unlisted };
+}
+
+/** The rows of the release the catalog lists at their place, after warning of
+ * those of another. Fails, after those warnings, on a row at a place the
+ * catalog lacks. */
+export const dropStaleRows = Effect.fnUntraced(function* (
+	rows: readonly AaEvalRow[],
+	catalog: ReadonlyMap<string, readonly CatalogPoint[]>,
+) {
+	const { current, warnings, unlisted } = splitByRelease(rows, catalog);
+	for (const warning of warnings) yield* Console.warn(warning);
+	const [missing] = unlisted;
+	if (missing)
+		return yield* new LeaderboardDataError({
+			message: `No catalog model for ${missing}`,
+		});
+	return current;
 });
 
 /** The dataset's rows a run may carry figures from: those of an unchanged

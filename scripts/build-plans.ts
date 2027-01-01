@@ -79,11 +79,10 @@ export const chartData = Effect.fnUntraced(function* ({
 	}
 	// A failed eval import leaves the old file beside a newer catalog.
 	const current = yield* dropStaleRows(onPlans(aaEvals.rows), catalog);
-	for (const warning of current.warnings) yield* Console.warn(warning);
 	const evalBoard = Effect.fnUntraced(function* (evalSlug: AaEvalId) {
 		return {
 			fetchedAt: aaEvals.fetchedAt,
-			models: yield* evalPoints(current.rows, models, evalSlug),
+			models: yield* evalPoints(current, models, evalSlug),
 		};
 	});
 	const evalBoards = Object.fromEntries(
