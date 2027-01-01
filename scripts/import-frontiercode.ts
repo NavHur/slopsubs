@@ -32,7 +32,7 @@ const Leaderboard = Schema.Struct({
 
 class DuplicateFrontierCodeRow extends Data.TaggedError(
 	"DuplicateFrontierCodeRow",
-)<{ key: string }> {
+)<{ key: PlaceKey }> {
 	override get message() {
 		return `Two rows for ${this.key}`;
 	}

@@ -43,7 +43,7 @@ export function describeRelease({ name, released }: Release) {
 
 /** The sentence for a place AA and another source list different releases at. */
 export function describeReuse(
-	place: string,
+	place: PlaceKey,
 	onAa: Release,
 	other: Release,
 	source: string,
