@@ -11,28 +11,49 @@ type Expression = {
 	name?: string;
 	value?: Literal;
 	expression?: Expression;
-	expressions?: unknown[];
+	expressions?: Expression[];
+	operator?: string;
+	left?: Expression;
+	right?: Expression;
 	quasis?: { value: { cooked: string } }[];
 };
 type Member = { computed: boolean; property: Expression };
-type Declarator = {
-	id: {
-		type: string;
-		properties?: { type: string; computed: boolean; key: Expression }[];
-	};
-	init: Expression | null;
+type Pattern = {
+	type: string;
+	properties?: { type: string; computed: boolean; key: Expression }[];
 };
+type Declarator = { id: Pattern; init: Expression | null };
+type Assignment = { left: Pattern; right: Expression };
 type Context = {
 	report: (problem: { node: Expression; message: string }) => void;
 };
+
+/** Joins statically spelled parts; undefined if any part is not. */
+function joinStatic(parts: (Literal | undefined)[]) {
+	return parts.includes(undefined) ? undefined : parts.join("");
+}
+
+function templateName({ quasis = [], expressions = [] }: Expression) {
+	return joinStatic(
+		quasis.flatMap(({ value }, index) => [
+			value.cooked,
+			...expressions.slice(index, index + 1).map(spelledName),
+		]),
+	);
+}
+
+function spelledName(key: Expression): Literal | undefined {
+	return staticName(key, true);
+}
 
 /** The name a key spells out in the source; a computed variable spells none. */
 function staticName(key: Expression, computed: boolean): Literal | undefined {
 	if (!computed) return key.name ?? key.value;
 	// `as const`, `satisfies`, `!` and parentheses wrap the key they spell.
 	if (key.expression) return staticName(key.expression, true);
-	if (key.type === "TemplateLiteral" && key.expressions?.length === 0)
-		return key.quasis?.[0]?.value.cooked;
+	if (key.type === "TemplateLiteral") return templateName(key);
+	if (key.operator === "+" && key.left && key.right)
+		return joinStatic([key.left, key.right].map(spelledName));
 	return key.value;
 }
 
@@ -41,9 +62,13 @@ function check(context: Context, key: Expression, computed: boolean) {
 		context.report({ node: key, message: MESSAGE });
 }
 
-function checkDestructuring(context: Context, { id, init }: Declarator) {
-	if (!TEST_FUNCTIONS.has(init?.name)) return;
-	for (const property of id.properties ?? [])
+function checkDestructuring(
+	context: Context,
+	pattern: Pattern,
+	source: Expression | null,
+) {
+	if (!TEST_FUNCTIONS.has(source?.name)) return;
+	for (const property of pattern.properties ?? [])
 		if (property.type === "Property")
 			check(context, property.key, property.computed);
 }
@@ -54,8 +79,11 @@ const rule = {
 			MemberExpression({ computed, property }: Member) {
 				check(context, property, computed);
 			},
-			VariableDeclarator(declarator: Declarator) {
-				checkDestructuring(context, declarator);
+			VariableDeclarator({ id, init }: Declarator) {
+				checkDestructuring(context, id, init);
+			},
+			AssignmentExpression({ left, right }: Assignment) {
+				checkDestructuring(context, left, right);
 			},
 		};
 	},

@@ -49,6 +49,9 @@ it.each([
 	["a computed name", `it["skipIf"](!crowded)("names all", () => {});`],
 	["a template name", `it[\`skipIf\`](!crowded)("names all", () => {});`],
 	["an asserted name", `it["skipIf" as const](true)("names all", () => {});`],
+	["a concatenated name", `it["skip" + "If"](true)("names all", () => {});`],
+	["a substituted template", `it[\`skip\${"If"}\`](true)("a", () => {});`],
+	["an assigned guard", `let maybe; ({ skipIf: maybe } = it); maybe;`],
 	["a destructured guard", `const { skipIf } = it;`],
 	["a renamed guard", `const { runIf: maybe } = describe;`],
 	["an exported alias", `export const maybe = it.skipIf;`],
@@ -59,6 +62,12 @@ it.each([
 it.each([
 	["a variable index", `const skipIf = 0; [42].at(0); [42][skipIf];`],
 	["a computed variable", `const skipIf = "only"; it[skipIf]("a", () => {});`],
+	["a part-computed name", `const end = "If"; it["skip" + end];`],
+	["a part-computed template", `const end = "If"; it[\`skip\${end}\`];`],
+	[
+		"other assignment destructuring",
+		`let skipIf; ({ skipIf } = { skipIf: 1 }); skipIf;`,
+	],
 	["other destructuring", `const { skipIf } = { skipIf: 1 };`],
 ])("allows %s", (_what, source) => {
 	expect(lint(source)).toEqual([]);
