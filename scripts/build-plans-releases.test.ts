@@ -7,6 +7,7 @@ import {
 import {
 	AaEvalsDatasetSchema,
 	ChartDataSchema,
+	type Effort,
 	type Release,
 } from "../src/domain/model.ts";
 import { chartData } from "./build-plans.ts";
@@ -21,8 +22,8 @@ afterEach(() => {
 });
 
 /** The families charted and warnings printed for a row recorded at one release
- * when the catalog lists another, or the same one. */
-function build(release: Release, listed: Release) {
+ * when the catalog lists another, or the same one, at max. */
+function build(release: Release, listed: Release, effort: Effort = "max") {
 	const warn = vi.spyOn(console, "warn").mockReturnValue();
 	const point = { ...catalogPoint(FAMILY), ...listed };
 	const aaEvals = Schema.decodeUnknownSync(AaEvalsDatasetSchema)({
@@ -30,7 +31,7 @@ function build(release: Release, listed: Release) {
 		source: "test",
 		taskCounts: {},
 		evals: ["omniscience"],
-		rows: [priorRow({ family: FAMILY, release })],
+		rows: [priorRow({ family: FAMILY, effort, release })],
 	});
 	const chart = Schema.decodeUnknownSync(ChartDataSchema)(
 		Effect.runSync(
@@ -67,4 +68,10 @@ it("charts a row of the release the catalog lists", () => {
 		charted: [FAMILY],
 		warnings: [],
 	});
+});
+
+it("stops on a row at a place the catalog does not list", () => {
+	expect(() => build(RECORDED, RECORDED, "low")).toThrow(
+		`No catalog model for ${FAMILY}@low`,
+	);
 });

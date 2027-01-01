@@ -1,7 +1,11 @@
 import { Data, Effect } from "effect";
 import { type AaEvalId, chartScore } from "./eval-units.ts";
 import type { AaEvalRow, BenchmarkPoint, FrontierCodeRow } from "./model";
-import { type PlaceKey, placeKey } from "./release-identity.ts";
+import {
+	type PlaceKey,
+	placeKey,
+	type ReleaseChecked,
+} from "./release-identity.ts";
 
 export class LeaderboardDataError extends Data.TaggedError(
 	"LeaderboardDataError",
@@ -52,7 +56,7 @@ export const frontierCodePoints = Effect.fnUntraced(function* (
  * row's (family, effort) must be in the catalog.
  */
 export const evalPoints = Effect.fnUntraced(function* (
-	rows: readonly AaEvalRow[],
+	rows: readonly ReleaseChecked<AaEvalRow>[],
 	catalog: readonly BenchmarkPoint[],
 	evalId: AaEvalId,
 ) {

@@ -10,6 +10,7 @@ import type {
 	FamilyId,
 	FrontierCodeRow,
 } from "./model";
+import { isOfRelease } from "./release-identity";
 import { familyId } from "./test-ids";
 
 function evalPoints(...args: Parameters<typeof evalPointsEffect>) {
@@ -98,8 +99,8 @@ function evalRow(
 	family: FamilyId,
 	effort: AaEvalRow["effort"],
 	extra: Partial<AaEvalRow> = {},
-): AaEvalRow {
-	return {
+) {
+	const unchecked: AaEvalRow = {
 		family,
 		effort,
 		eval: "terminalbench-4-1",
@@ -110,6 +111,9 @@ function evalRow(
 		secondsPerTask: 500,
 		...extra,
 	};
+	if (!isOfRelease(unchecked, unchecked.release))
+		throw new Error("A row is of its own release");
+	return unchecked;
 }
 
 function scoreOn(evalId: AaEvalRow["eval"]) {

@@ -37,6 +37,20 @@ export function isOtherRelease(a: Release, b: Release) {
 	return a.released !== b.released && a.name !== b.name;
 }
 
+declare const releaseChecked: unique symbol;
+
+/** A row whose figures belong to the release it is used under. Only
+ * `isOfRelease` makes one. */
+export type ReleaseChecked<Row> = Row & { readonly [releaseChecked]: true };
+
+/** Whether the row belongs to the release. */
+export function isOfRelease<Row extends { release: Release }>(
+	row: Row,
+	release: Release,
+): row is ReleaseChecked<Row> {
+	return !isOtherRelease(row.release, release);
+}
+
 export function describeRelease({ name, released }: Release) {
 	return `${name} (${released})`;
 }
