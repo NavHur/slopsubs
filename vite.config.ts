@@ -10,6 +10,9 @@ import { defineConfig, lazyPlugins } from "vite-plus";
 // finishes in a second or two; pre-push and CI run the type-aware lint.
 const fastLint = process.env.VP_FAST_LINT === "1";
 
+// The one component test that stays on the shipped data (docs/adr/0002).
+const SHIPPED_DATA_TSX = "src/components/chart/InteractivePlot.test.tsx";
+
 const config = defineConfig({
 	// The pre-commit hook formats and lint-fixes the staged files.
 	staged: { "*": "vp check --fix" },
@@ -130,7 +133,7 @@ const config = defineConfig({
 				test: {
 					name: "fixture-data",
 					include: ["src/**/*.test.tsx"],
-					exclude: ["src/components/chart/InteractivePlot.test.tsx"],
+					exclude: [SHIPPED_DATA_TSX],
 					alias: [
 						{
 							find: /^\.\/(chart-benchmarks|plans)\.json$/,
@@ -146,7 +149,7 @@ const config = defineConfig({
 					include: [
 						"src/**/*.test.ts",
 						"scripts/**/*.test.ts",
-						"src/components/chart/InteractivePlot.test.tsx",
+						SHIPPED_DATA_TSX,
 					],
 				},
 			},

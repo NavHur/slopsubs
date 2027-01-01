@@ -29,10 +29,10 @@ function lint(source: string) {
 	return reportedMessages(result);
 }
 
-// The guards as the named commits wrote them.
+// The guards that 2401c1d8 and dff38e39 wrote (36dfe197 only widened the
+// condition of the first), then two other spellings.
 it.each([
 	["2401c1d8", `describe.skipIf(!HAS_MODELS)("the charts", () => {});`],
-	["36dfe197", `describe.skipIf(!HAS_MODELS)("the charts", () => {});`],
 	["dff38e39", `describe.skipIf(!isCosted)("the week", () => {});`],
 	["dff38e39", `it.skipIf(!crowded)("names all", async () => {});`],
 	["runIf", `it.runIf(HAS_MODELS)("names all", () => {});`],
