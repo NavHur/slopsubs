@@ -20,18 +20,94 @@ export type Change = { text: string; tone: "better" | "worse" | "same" };
 const SAME: Change = { text: "Same", tone: "same" };
 const UNKNOWN: Change = { text: MISSING, tone: "same" };
 
+/** One row of a comparison: both figures as printed, and the change chip. */
+export type Comparison = { selected: string; hovered: string; change: Change };
+
 export type Row = {
 	label: string;
 	value: (point: ValuePoint) => number | null;
+	/** One figure on its own, for a single point's card. */
 	format: (value: number) => string;
-	change: (hovered: number, selected: number) => Change;
+	/** A comparison's figures and chip, which can only be made together. */
+	compare: (selected: number | null, hovered: number | null) => Comparison;
 };
+
+/** Prints a figure to more places than usual, to tell two close ones apart. */
+type Finer = {
+	print: (value: number, decimals: number) => string;
+	startDecimals: (smaller: number) => number;
+};
+
+/** Three significant digits of the smaller cost, then as many as needed. */
+const FINER_COST: Finer = {
+	print: (usd, decimals) => `$${usd.toFixed(decimals)}`,
+	startDecimals: (smaller) => 2 - Math.floor(Math.log10(smaller)),
+};
+
+/** Tenths of a second, then as many places as needed. */
+const FINER_TIME: Finer = {
+	print: (seconds, decimals) => `${seconds.toFixed(decimals)}s`,
+	startDecimals: () => 1,
+};
+
+/** Both figures to the fewest equal places, from the start, that differ. */
+function toldApart(finer: Finer, selected: number, hovered: number) {
+	let decimals = finer.startDecimals(Math.min(selected, hovered));
+	while (finer.print(selected, decimals) === finer.print(hovered, decimals)) {
+		decimals += 1;
+	}
+	return {
+		selected: finer.print(selected, decimals),
+		hovered: finer.print(hovered, decimals),
+	};
+}
+
+type Figures = Pick<Comparison, "selected" | "hovered">;
+
+function shown(format: Row["format"], value: number | null) {
+	return value === null ? MISSING : format(value);
+}
+
+/**
+ * `claim` beside figures that bear it out: a direction needs two that print
+ * differently, so ones that print alike are told apart, or else the "Same".
+ */
+function backed(
+	usual: Figures,
+	claim: Change,
+	apart: (() => Figures) | undefined,
+): Comparison {
+	if (claim.tone === "same" || usual.selected !== usual.hovered) {
+		return { ...usual, change: claim };
+	}
+	if (!apart) return { ...usual, change: SAME };
+	return { ...apart(), change: claim };
+}
+
+/** A row's `compare`. `finer` prints the figures `format` can't tell apart. */
+function comparing(
+	format: Row["format"],
+	change: (selected: number, hovered: number) => Change,
+	finer?: Finer,
+): Row["compare"] {
+	return function compare(selected, hovered) {
+		const usual = {
+			selected: shown(format, selected),
+			hovered: shown(format, hovered),
+		};
+		if (selected === null || hovered === null) {
+			return { ...usual, change: UNKNOWN };
+		}
+		const apart = finer && (() => toldApart(finer, selected, hovered));
+		return backed(usual, change(selected, hovered), apart);
+	};
+}
 
 /**
  * A score's change in points, where higher is better: "+3.8 pts". Taken from
  * the scores as shown, so the chip agrees with the two figures beside it.
  */
-function scoreChange(hovered: number, selected: number): Change {
+function scoreChange(selected: number, hovered: number): Change {
 	const points = printedScoreGap(printedScore(selected), printedScore(hovered));
 	if (points === 0) return SAME;
 	const size = Math.abs(points).toFixed(SCORE_DECIMALS);
@@ -46,8 +122,8 @@ function scoreChange(hovered: number, selected: number): Change {
  */
 function multipleChange(
 	words: { fewer: string; more: string },
-	hovered: number,
 	selected: number,
+	hovered: number,
 ): Change {
 	if (hovered <= 0 || selected <= 0) return UNKNOWN;
 	const { factor, same } = ratioFactor(hovered / selected);
@@ -84,36 +160,37 @@ export function pointMetricRows(
 			label: "Score",
 			value: (p) => p.score,
 			format: view.formatScore,
-			change: scoreChange,
+			compare: comparing(view.formatScore, scoreChange),
 		},
 		{
 			label: costLabel(points),
 			value: (p) => p.costPerTaskUsd,
 			format: formatUsd,
-			change: (h, s) => multipleChange(COST_WORDS, h, s),
+			compare: comparing(
+				formatUsd,
+				(s, h) => multipleChange(COST_WORDS, s, h),
+				FINER_COST,
+			),
 		},
 		{
 			label: view.tokensLabel.replace(PER_TASK, ""),
 			value: (p) => p.benchmark.tokensPerTask,
 			format: formatTokens,
-			change: (h, s) => multipleChange(TOKEN_WORDS, h, s),
+			compare: comparing(formatTokens, (s, h) =>
+				multipleChange(TOKEN_WORDS, s, h),
+			),
 		},
 		{
 			label: "Time",
 			value: (p) => p.benchmark.secondsPerTask,
 			format: formatDuration,
-			change: (h, s) => multipleChange(TIME_WORDS, h, s),
+			compare: comparing(
+				formatDuration,
+				(s, h) => multipleChange(TIME_WORDS, s, h),
+				FINER_TIME,
+			),
 		},
 	];
-}
-
-export function changeOf(
-	row: Row,
-	hovered: number | null,
-	selected: number | null,
-) {
-	if (hovered === null || selected === null) return UNKNOWN;
-	return row.change(hovered, selected);
 }
 
 /** The tint's opacity is read by the contrast test in styles.test.ts. */
