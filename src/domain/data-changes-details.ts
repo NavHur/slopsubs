@@ -12,6 +12,7 @@ import type {
 	Plan,
 	PlanId,
 } from "./model";
+import { type PlaceKey, placeKey } from "./release-identity";
 
 /** A task figure moving by more than this factor either way is listed. */
 export const LISTED_TASK_FIGURE_RATIO = 1.5;
@@ -87,11 +88,11 @@ export type PlanFieldChange = {
 	| { kind: "removed" }
 );
 
-/** Points keyed "family@effort". */
+/** Points by catalog place. */
 export function byPoint<T extends Pick<BenchmarkPoint, "family" | "effort">>(
 	points: readonly T[],
-) {
-	return new Map(points.map((p) => [`${p.family}@${p.effort}`, p]));
+): Map<PlaceKey, T> {
+	return new Map(points.map((p) => [placeKey(p.family, p.effort), p]));
 }
 
 /** The factor between two magnitudes; Infinity when one side is missing or
@@ -229,7 +230,7 @@ export function identityChanges(
 	const old = pointLists(before).map((points) => byPoint(points));
 	const changes = pointLists(after).flatMap((points, list) =>
 		points.flatMap((now) =>
-			pointIdentityChange(old[list].get(`${now.family}@${now.effort}`), now),
+			pointIdentityChange(old[list].get(placeKey(now.family, now.effort)), now),
 		),
 	);
 	const unique = new Map(

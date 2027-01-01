@@ -1,6 +1,7 @@
 import { Data, Effect } from "effect";
 import { type AaEvalId, chartScore } from "./eval-units.ts";
 import type { AaEvalRow, BenchmarkPoint, FrontierCodeRow } from "./model";
+import { type PlaceKey, placeKey } from "./release-identity.ts";
 
 export class LeaderboardDataError extends Data.TaggedError(
 	"LeaderboardDataError",
@@ -31,7 +32,7 @@ export const frontierCodePoints = Effect.fnUntraced(function* (
 				});
 			return {
 				...model,
-				id: `${row.family}@${row.effort}`,
+				id: placeKey(row.family, row.effort),
 				effort: row.effort,
 				effortLabel: effort.effortLabel,
 				effortOrder: effort.effortOrder,
@@ -55,13 +56,13 @@ export const evalPoints = Effect.fnUntraced(function* (
 	catalog: readonly BenchmarkPoint[],
 	evalId: AaEvalId,
 ) {
-	const modelOf = new Map<string, BenchmarkPoint>(
-		catalog.map((m) => [`${m.family}@${m.effort}`, m]),
+	const modelOf = new Map<PlaceKey, BenchmarkPoint>(
+		catalog.map((m) => [placeKey(m.family, m.effort), m]),
 	);
 	return yield* Effect.forEach(
 		rows.filter((row) => row.eval === evalId),
 		Effect.fnUntraced(function* (row) {
-			const id = `${row.family}@${row.effort}`;
+			const id = placeKey(row.family, row.effort);
 			const model = modelOf.get(id);
 			if (!model)
 				return yield* new LeaderboardDataError({
