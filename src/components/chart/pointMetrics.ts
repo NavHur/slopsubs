@@ -12,7 +12,7 @@ import {
 	ratioFactor,
 } from "#/lib/format";
 
-export const MISSING = "—";
+const MISSING = "—";
 
 /** How the hovered figure moved from the selected one, for the hovered model. */
 export type Change = { text: string; tone: "better" | "worse" | "same" };
@@ -21,7 +21,7 @@ const SAME: Change = { text: "Same", tone: "same" };
 const UNKNOWN: Change = { text: MISSING, tone: "same" };
 
 /** One row of a comparison: both figures as printed, and the change chip. */
-export type Comparison = { selected: string; hovered: string; change: Change };
+type ComparedFigures = { selected: string; hovered: string; change: Change };
 
 export type Row = {
 	label: string;
@@ -29,10 +29,14 @@ export type Row = {
 	/** One figure on its own, for a single point's card. */
 	format: (value: number) => string;
 	/** A comparison's figures and chip, which can only be made together. */
-	compare: (selected: number | null, hovered: number | null) => Comparison;
+	compare: (selected: number | null, hovered: number | null) => ComparedFigures;
 };
 
-/** Prints a figure to more places than usual, to tell two close ones apart. */
+/**
+ * Prints a figure to more places than usual, to tell two close ones apart.
+ * Only for costs under $1 and times under a minute, where the usual formats
+ * can be too coarse.
+ */
 type Finer = {
 	print: (value: number, decimals: number) => string;
 	startDecimals: (smaller: number) => number;
@@ -41,7 +45,7 @@ type Finer = {
 /** Three significant digits of the smaller cost, then as many as needed. */
 const FINER_COST: Finer = {
 	print: (usd, decimals) => `$${usd.toFixed(decimals)}`,
-	startDecimals: (smaller) => 2 - Math.floor(Math.log10(smaller)),
+	startDecimals: (smaller) => Math.max(0, 2 - Math.floor(Math.log10(smaller))),
 };
 
 /** Tenths of a second, then as many places as needed. */
@@ -53,36 +57,34 @@ const FINER_TIME: Finer = {
 /** Both figures to the fewest equal places, from the start, that differ. */
 function toldApart(finer: Finer, selected: number, hovered: number) {
 	let decimals = finer.startDecimals(Math.min(selected, hovered));
-	while (finer.print(selected, decimals) === finer.print(hovered, decimals)) {
+	for (;;) {
+		const figures = {
+			selected: finer.print(selected, decimals),
+			hovered: finer.print(hovered, decimals),
+		};
+		if (figures.selected !== figures.hovered) return figures;
 		decimals += 1;
 	}
-	return {
-		selected: finer.print(selected, decimals),
-		hovered: finer.print(hovered, decimals),
-	};
 }
-
-type Figures = Pick<Comparison, "selected" | "hovered">;
 
 function shown(format: Row["format"], value: number | null) {
 	return value === null ? MISSING : format(value);
 }
 
 /**
- * `claim` beside figures that bear it out. Where a direction sits beside two
- * that print alike, `apart` gives them more places; a row without it says
- * "Same" instead.
+ * `usual`, unless its chip names a direction beside two figures that print
+ * alike. Then `finer` gives them more places; without it the chip says "Same".
  */
-function backed(
-	usual: Figures,
-	claim: Change,
-	apart: (() => Figures) | undefined,
-): Comparison {
-	if (claim.tone === "same" || usual.selected !== usual.hovered) {
-		return { ...usual, change: claim };
-	}
-	if (!apart) return { ...usual, change: SAME };
-	return { ...apart(), change: claim };
+function agreeing(
+	usual: ComparedFigures,
+	selected: number,
+	hovered: number,
+	finer: Finer | undefined,
+): ComparedFigures {
+	const { change } = usual;
+	if (change.tone === "same" || usual.selected !== usual.hovered) return usual;
+	if (!finer) return { ...usual, change: SAME };
+	return { ...toldApart(finer, selected, hovered), change };
 }
 
 /** A row's `compare`. `finer` prints the figures `format` can't tell apart. */
@@ -99,8 +101,8 @@ function comparing(
 		if (selected === null || hovered === null) {
 			return { ...usual, change: UNKNOWN };
 		}
-		const apart = finer && (() => toldApart(finer, selected, hovered));
-		return backed(usual, change(selected, hovered), apart);
+		const claimed = { ...usual, change: change(selected, hovered) };
+		return agreeing(claimed, selected, hovered, finer);
 	};
 }
 
@@ -127,7 +129,10 @@ function multipleChange(
 	hovered: number,
 ): Change {
 	if (hovered <= 0 || selected <= 0) return UNKNOWN;
-	const { factor, same } = ratioFactor(hovered / selected);
+	// Larger over smaller, so a swapped pair rounds alike. Twelve digits keep
+	// an exact 1.05 from landing just under it.
+	const ratio = Math.max(selected, hovered) / Math.min(selected, hovered);
+	const { factor, same } = ratioFactor(Number(ratio.toPrecision(12)));
 	if (same) return SAME;
 	return hovered < selected
 		? { text: `${factor} ${words.fewer}`, tone: "better" }
@@ -169,7 +174,7 @@ export function pointMetricRows(
 			format: formatUsd,
 			compare: comparing(
 				formatUsd,
-				(s, h) => multipleChange(COST_WORDS, s, h),
+				(selected, hovered) => multipleChange(COST_WORDS, selected, hovered),
 				FINER_COST,
 			),
 		},
@@ -177,8 +182,8 @@ export function pointMetricRows(
 			label: view.tokensLabel.replace(PER_TASK, ""),
 			value: (p) => p.benchmark.tokensPerTask,
 			format: formatTokens,
-			compare: comparing(formatTokens, (s, h) =>
-				multipleChange(TOKEN_WORDS, s, h),
+			compare: comparing(formatTokens, (selected, hovered) =>
+				multipleChange(TOKEN_WORDS, selected, hovered),
 			),
 		},
 		{
@@ -187,7 +192,7 @@ export function pointMetricRows(
 			format: formatDuration,
 			compare: comparing(
 				formatDuration,
-				(s, h) => multipleChange(TIME_WORDS, s, h),
+				(selected, hovered) => multipleChange(TIME_WORDS, selected, hovered),
 				FINER_TIME,
 			),
 		},

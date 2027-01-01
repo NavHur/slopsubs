@@ -7,7 +7,10 @@ import { PointComparison } from "./PointComparison";
 
 const family = familyId("claude-opus-5-5");
 
-function pointWith(costPerTaskUsd: number): ValuePoint {
+function pointWith(
+	costPerTaskUsd: number,
+	{ score = 45, tokens = 200000, seconds = 700 } = {},
+): ValuePoint {
 	return {
 		lineKey: `${family}@api`,
 		benchmark: {
@@ -20,14 +23,14 @@ function pointWith(costPerTaskUsd: number): ValuePoint {
 			effort: "max",
 			effortLabel: "max",
 			effortOrder: 0,
-			score: 45,
+			score,
 			costPerTaskUsd,
-			tokensPerTask: 200000,
-			secondsPerTask: 700,
+			tokensPerTask: tokens,
+			secondsPerTask: seconds,
 			inputPricePerMTokUsd: 5,
 			outputPricePerMTokUsd: 25,
 		},
-		score: 45,
+		score,
 		costPerTaskUsd,
 		pricing: { kind: "api" },
 	};
@@ -63,25 +66,6 @@ describe("comparison table columns", () => {
 
 type Metric = "score" | "cost" | "tokens" | "seconds";
 
-function pointShowing({
-	score = 45,
-	cost = 1,
-	tokens = 200000,
-	seconds = 700,
-}: Partial<Record<Metric, number>>): ValuePoint {
-	const point = pointWith(cost);
-	return {
-		...point,
-		score,
-		benchmark: {
-			...point.benchmark,
-			score,
-			tokensPerTask: tokens,
-			secondsPerTask: seconds,
-		},
-	};
-}
-
 const view = BENCHMARK_VIEWS.intelligence;
 const LABELS = {
 	score: "Score",
@@ -92,10 +76,16 @@ const LABELS = {
 
 /** What a visitor reads in one row: the two figures and the change chip. */
 function rowFor(metric: Metric, selected: number, hovered: number) {
+	function point(value: number) {
+		const { cost = 1, ...figures }: Partial<Record<Metric, number>> = {
+			[metric]: value,
+		};
+		return pointWith(cost, figures);
+	}
 	const html = renderToStaticMarkup(
 		<PointComparison
-			selected={pointShowing({ [metric]: selected })}
-			hovered={pointShowing({ [metric]: hovered })}
+			selected={point(selected)}
+			hovered={point(hovered)}
 			view={view}
 		/>,
 	);
@@ -125,6 +115,9 @@ describe("cost and time change chips", () => {
 		["cost", 0.0166, 0.01749, "$0.0166", "$0.0175", "1.1× pricier"],
 		["cost", 0.0145, 0.0154, "$0.0145", "$0.0154", "1.1× pricier"],
 		["cost", 0.10501, 0.1104, "$0.105", "$0.110", "1.1× pricier"],
+		// Exactly 1.05×, which divides to just under it one way round.
+		["cost", 0.128, 0.1344, "$0.128", "$0.134", "1.1× pricier"],
+		["cost", 0.1344, 0.128, "$0.134", "$0.128", "1.1× cheaper"],
 		["seconds", 2.9, 3.3, "2.9s", "3.3s", "1.1× slower"],
 		["seconds", 3, 3.4, "3.0s", "3.4s", "1.1× slower"],
 		["seconds", 1.16, 1.24, "1.16s", "1.24s", "1.1× slower"],
