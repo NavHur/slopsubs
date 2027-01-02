@@ -1,12 +1,18 @@
 # slopsubs architecture findings
 
-Reviewed 2026-12-26 on main at `d90a5f68bbb8bdd00b170fdad6000a766d67d0c4`.
+Reviewed 2027-01-02 on main at `67e7c3f852976618f487f9d1cd972e995d7c83ae`.
 
 Findings stay open until a later review or change closes them. Partly resolved means the named work remains open. Possibly resolved means the evidence suggests a fix but closure is unconfirmed. Each earlier entry leads with the finding's name, then (rating, status). Ratings are Strong, Worth exploring or Speculative. Statuses are open, partly resolved, possibly resolved, resolved or not rechecked; only open and partly resolved count as open. The latest dated assessment supersedes earlier statuses.
 
+## New on 2027-01-02
+
+- **Use the same verdict for the lineup and the visitor’s own plan (Strong, open).** In recommend.ts, rankPlans already judges every plan, including those over budget. It splits the verdicts into lists. To recover one verdict, lineup.ts searches two lists and adds the cost of the uncovered days. Answer.tsx passes benchmark points to ownPlan.ts, which runs the whole recommendation again for the visitor’s plan with the budget removed. Let the recommendation return a plan’s verdict by ID, including the cost of any uncovered days. Keep the budget for ranking alternatives. Set a budget below the price of the visitor’s plan and a week too large for any plan. Check that the box still shows how far the plan gets and that the advice mentions the budget instead of saying the plan comes closest.
+
+- **Price a task without ranking plans (Worth exploring, open).** To switch units, weekUnit.ts asks recommendPlans to rank an empty list of plans for one task a week, then divides the monthly cost by the weeks per month. The rule it needs is in recommend.ts, which picks the cheapest way to run the week from the options in week-price.ts. Let priceWeek give both callers the weekly API cost. With tasks costing $2 and $4, check that $12 buys six tasks when either model will do and four when they split the work equally. Check the same weekly cost against the recommendation’s monthly figure.
+
 ## New on 2026-12-26
 
-- **Show enough digits to explain a cost comparison (Strong, open).** On the Intelligence chart, compare GPT-6 Luna xhigh on Copilot Pro with GPT-6.1 Terra medium on Copilot Pro+. Both costs read $0.11, yet the second says “1.1× pricier”. PointComparison.tsx rounds each figure separately while pointMetrics.ts compares the original costs. Let the metric choose the two displayed figures and the change together. Show extra digits when rounding hides the difference. Check the rendered row in both directions.
+- **Show enough digits to explain a cost comparison (Strong, possibly resolved).** 2027-01-02 — #359 moved both figures and the change chip into one comparison in pointMetrics.ts. PointComparison.test.tsx checks $0.106 against $0.114 in both directions. Original finding — On the Intelligence chart, compare GPT-6 Luna xhigh on Copilot Pro with GPT-6.1 Terra medium on Copilot Pro+. Both costs read $0.11, yet the second says “1.1× pricier”. PointComparison.tsx rounds each figure separately while pointMetrics.ts compares the original costs. Let the metric choose the two displayed figures and the change together. Show extra digits when rounding hides the difference. Check the rendered row in both directions.
 
 ## New on 2026-12-19
 
